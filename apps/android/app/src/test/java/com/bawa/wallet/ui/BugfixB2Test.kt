@@ -113,6 +113,40 @@ class BugfixB2Test {
         )
     }
 
+    @Test
+    fun legacyStoredFormDetectionAndMigration() {
+        // A005 residual: composed stored form is legacy,
+        // decomposed (NFKD) and empty are not.
+        assertTrue(PassphrasePolicy.isLegacyStoredForm("caf\u00e9"))
+        assertFalse(PassphrasePolicy.isLegacyStoredForm("cafe\u0301"))
+        assertFalse(PassphrasePolicy.isLegacyStoredForm(""))
+        assertFalse(PassphrasePolicy.isLegacyStoredForm("plain word "))
+        // Migration yields the standard form, spaces kept;
+        // nothing to migrate yields null, never a rewrite.
+        assertTrue(
+            PassphrasePolicy.migratedForm(" caf\u00e9 ") == " cafe\u0301 ",
+        )
+        assertTrue(PassphrasePolicy.migratedForm("cafe\u0301") == null)
+        assertTrue(PassphrasePolicy.migratedForm("") == null)
+        // Idempotent: the migrated form is not legacy again.
+        val migrated = PassphrasePolicy.migratedForm("caf\u00e9")!!
+        assertFalse(PassphrasePolicy.isLegacyStoredForm(migrated))
+        // Copy names the consequence before any consent:
+        // different addresses, funds do not move themselves.
+        assertTrue(
+            PassphrasePolicy.LEGACY_STORED_LINE.contains("different"),
+        )
+        assertTrue(
+            PassphrasePolicy.LEGACY_STORED_LINE.contains("Nothing has been"),
+        )
+        assertTrue(
+            PassphrasePolicy.MIGRATE_CONSENT_LINE.contains("will change"),
+        )
+        assertTrue(
+            PassphrasePolicy.MIGRATE_CONSENT_LINE.contains("do not move"),
+        )
+    }
+
     private fun bip39SeedHex(mnemonic: String, passphrase: String): String {
         val spec = PBEKeySpec(
             Normalizer.normalize(mnemonic, Normalizer.Form.NFKD).toCharArray(),

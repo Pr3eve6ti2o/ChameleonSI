@@ -15,7 +15,10 @@ package com.bawa.wallet.engine
  *
  * The passphrase is never stored anywhere except inside the
  * encrypted vault payload, beside the phrase it belongs to
- * (WalletSecrets.passphrase); this object is its in-memory
+ * (WalletSecrets.passphrase), in NFKD form for wallets
+ * written since A005; a legacy stored form is carried
+ * byte-exact until the user consents to migrate. This
+ * object is its in-memory
  * form for the duration of one operation, like the phrase
  * itself. toString is redacted: neither half ever prints.
  */

@@ -1724,6 +1724,8 @@ If a restored wallet looks empty, check the path against this table and the BIP-
 
 [BIP-39](https://github.com/bitcoin/bips/blob/master/bip-0039.mediawiki) mnemonic-to-seed derivation applies NFKD normalisation to the mnemonic and BIP-39 passphrase, then uses PBKDF2-HMAC-SHA512 with `2048` iterations and the salt `"mnemonic"` plus the normalised BIP-39 passphrase (empty here) to produce the 64-byte seed.
 
+WalletCore itself takes the passphrase byte-exact as given and does not apply that NFKD step, so the app normalises a non-empty extra word to NFKD before storage and derivation, matching the web wallet; spaces and case stay exactly as typed. A wallet stored before that normalisation was wired in can hold a composed-form extra word: detect it at unlock, warn that the web wallet and standard restores show different addresses for the same words, keep deriving the stored form so the known addresses stay put, and store the NFKD form only after explicit consent, because switching changes every derived address and funds on the current addresses do not move by themselves.
+
 Apply these index and API rules:
 
 - Accept indices `0` to `2147483647` inclusive.
