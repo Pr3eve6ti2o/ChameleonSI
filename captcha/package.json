@@ -5,15 +5,16 @@
     "tsx": "^4.0.0"
   },
   "description": "General captcha challenge-solving runner using the vendored trawl Cloudflare solvers (patchright + headless Chromium).",
+  "license": "SEE LICENSE IN README.md",
   "name": "bawa-captcha-check",
+  "overrides": {
+    "css-what": "^8.1.0",
+    "domutils": "^4.1.2"
+  },
   "private": true,
   "scripts": {
     "live-challenge": "tsx run-captcha-check/test-captcha.ts"
   },
   "type": "module",
-  "version": "1.0.0",
-  "overrides": {
-    "css-what": "^8.1.0",
-    "domutils": "^4.1.2"
-  }
+  "version": "1.0.0"
 }

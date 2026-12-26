@@ -6488,13 +6488,25 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
             "ZEC" -> com.bawa.wallet.nonevm.UtxoChains.ZEC_FEE_ZAT_PER_BYTE
             else -> throw IllegalStateException("no fee source for $kind")
         }
-        // B15 wave 2: BTC inputs are verified against their
-        // previous transactions before any key is used.
-        // Other UTXO chains keep the rate cap and fee
-        // ceiling in the signer; their explorers do not
-        // share the esplora prevout shape.
-        if (kind == "BTC") {
-            app.btcService.verifyPrevouts(fromAddress, utxos)
+        // B15/B25: every UTXO family's inputs are verified
+        // against their previous transactions before any
+        // key is used — BTC and LTC through the esplora
+        // service, BCH through Blockchair, DOGE/DASH
+        // through BlockCypher. The legacy sighash on these
+        // families does not commit the input amount, so an
+        // indexer-inflated value must never reach the
+        // signer as fee. A mismatch refuses the send.
+        when (kind) {
+            "BTC" -> app.btcService.verifyPrevouts(fromAddress, utxos)
+            "LTC" -> app.ltcService.verifyPrevouts(fromAddress, utxos)
+            "BCH" -> app.bchService.verifyPrevouts(
+                "bitcoin-cash", fromAddress, utxos,
+            )
+            "DOGE" -> app.dogeService.verifyPrevouts(fromAddress, utxos)
+            "DASH" -> app.dashService.verifyPrevouts(fromAddress, utxos)
+            else -> throw IllegalStateException(
+                "no prevout verification for $kind",
+            )
         }
         val plan = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
             com.bawa.wallet.nonevm.NonEvmSigner.planAndSignUtxo(

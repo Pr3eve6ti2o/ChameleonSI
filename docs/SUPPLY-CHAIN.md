@@ -42,7 +42,15 @@ record being updated in the same change.
 
 Current recorded set: Wallet Core web 4.11.2, Android AAR
 4.8.4, `@noble/curves` 2.5.2, `@noble/hashes` 2.5.1,
-`@scure/bip39` 2.5.0, `viem` 2.58.15.
+`@scure/bip39` 2.5.0, `viem` 2.58.15, `@ton/core` 0.63.1,
+`@ston-fi/omniston-sdk` 0.8.14, `@velora-dex/sdk` 11.0.2,
+and the dev-only oracles `@solana/web3.js` 1.99.0,
+`@solana/spl-token` 0.4.15 and `bip39` 3.1.2. The skew
+check also fails if a dev-only oracle enters
+`dependencies` or is imported by a non-test source file:
+those packages are safe exactly as long as they stay out
+of the shipped bundle, and the `@solana/kit` migration
+(B54) remains its own change.
 
 Qualified 2026-12-26 in one batched change: Wallet Core
 4.11.1 to 4.11.2, `@scure/bip39` 2.4.0 to 2.5.0, `viem`

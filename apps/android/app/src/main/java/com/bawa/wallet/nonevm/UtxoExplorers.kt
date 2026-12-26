@@ -82,6 +82,51 @@ object Blockchair {
     fun parseBroadcast(root: JsonObject): String =
         root["data"]?.jsonObject?.get("transaction_hash")?.jsonPrimitive?.content
             ?: throw IllegalStateException("Blockchair push returned no transaction_hash: $root")
+
+    /**
+     * B25/B15 wave 3: prevout verification, pure parse seam
+     * (the [BtcPrevouts] rule for Blockchair's shape). A
+     * claimed UTXO is verified only when the transaction
+     * dashboard is keyed by the claimed txid, its outputs
+     * array carries an entry whose index is the claimed
+     * vout, that entry's value equals the claimed value,
+     * and its recipient is the sending address (CashAddr
+     * prefix and case normalised — Blockchair and the app
+     * do not agree on the prefix). Anything else is a
+     * mismatch, never a pass: the legacy sighash on this
+     * family does not commit the input amount, so an
+     * indexer-inflated value would otherwise be signed
+     * into a fee the user never reviewed.
+     */
+    fun prevoutMatches(
+        root: JsonObject,
+        utxo: BtcUtxo,
+        fromAddress: String,
+    ): Boolean {
+        val entry = root["data"]?.let {
+            runCatching { it.jsonObject }.getOrNull()
+        }?.entries?.firstOrNull { (key, _) ->
+            key.equals(utxo.txid, ignoreCase = true)
+        }?.value?.let {
+            runCatching { it.jsonObject }.getOrNull()
+        } ?: return false
+        val outputs = entry["outputs"]?.let {
+            runCatching { it.jsonArray }.getOrNull()
+        } ?: return false
+        val prevout = outputs.mapNotNull { el ->
+            runCatching { el.jsonObject }.getOrNull()
+        }.firstOrNull { output ->
+            output["index"]?.jsonPrimitive?.content?.toIntOrNull() == utxo.vout
+        } ?: return false
+        val value = prevout["value"]?.jsonPrimitive?.content
+            ?.toLongOrNull() ?: return false
+        val recipient = prevout["recipient"]?.jsonPrimitive?.content
+            ?: return false
+        fun normalise(address: String): String =
+            address.lowercase().removePrefix("bitcoincash:")
+        return value == utxo.valueSats &&
+            normalise(recipient) == normalise(fromAddress)
+    }
 }
 
 class BlockchairService(
@@ -100,6 +145,39 @@ class BlockchairService(
 
     suspend fun utxos(chainSlug: String, address: String): List<BtcUtxo> =
         dashboard(chainSlug, address).second
+
+    /**
+     * B25/B15 wave 3: verify every spendable UTXO against
+     * its previous transaction before signing, the same
+     * rule [BtcService.verifyPrevouts] applies on the
+     * esplora families. Throws on any mismatch, duplicate
+     * input or unreadable source — the caller refuses the
+     * send rather than signing on indexer-trusted values.
+     */
+    suspend fun verifyPrevouts(
+        chainSlug: String,
+        fromAddress: String,
+        utxos: List<BtcUtxo>,
+    ) {
+        val spendable = BtcSpendPolicy.spendable(utxos)
+        require(spendable.isNotEmpty()) { "no spendable inputs to verify" }
+        val seen = mutableSetOf<String>()
+        for (utxo in spendable) {
+            require(seen.add(utxo.txid.lowercase() + ":" + utxo.vout)) {
+                "duplicate UTXO input"
+            }
+            val root = NonEvmHttp.parse(
+                NonEvmHttp.getText(
+                    "$baseUrl/$chainSlug/dashboards/transaction/" +
+                        utxo.txid.lowercase(),
+                ),
+            ).jsonObject
+            require(Blockchair.prevoutMatches(root, utxo, fromAddress)) {
+                "UTXO input could not be verified against its " +
+                    "previous transaction"
+            }
+        }
+    }
 
     /**
      * RECHECK F2: confirmation count for one transaction —
@@ -198,6 +276,42 @@ object BlockCypher {
     /** Pure parse of a transaction read: its confirmation count. */
     fun parseConfirmations(root: JsonObject): Long? =
         root["confirmations"]?.jsonPrimitive?.content?.toLongOrNull()
+
+    /**
+     * B25/B15 wave 3: prevout verification, pure parse seam
+     * (the [BtcPrevouts] rule for BlockCypher's shape). A
+     * claimed UTXO is verified only when the transaction
+     * hash is the claimed txid, the claimed vout exists in
+     * its outputs, that output's value equals the claimed
+     * value, and its address list is exactly the sending
+     * address. Anything else is a mismatch, never a pass:
+     * DOGE/DASH legacy sighash does not commit the input
+     * amount, so an indexer-inflated value would otherwise
+     * be signed into a fee the user never reviewed.
+     */
+    fun prevoutMatches(
+        root: JsonObject,
+        utxo: BtcUtxo,
+        fromAddress: String,
+    ): Boolean {
+        val hash = root["hash"]?.jsonPrimitive?.content ?: return false
+        if (!hash.equals(utxo.txid, ignoreCase = true)) return false
+        val outputs = root["outputs"]?.let {
+            runCatching { it.jsonArray }.getOrNull()
+        } ?: return false
+        if (utxo.vout !in outputs.indices) return false
+        val prevout = runCatching { outputs[utxo.vout].jsonObject }
+            .getOrNull() ?: return false
+        val value = prevout["value"]?.jsonPrimitive?.content
+            ?.toLongOrNull() ?: return false
+        val addresses = prevout["addresses"]?.let {
+            runCatching { it.jsonArray }.getOrNull()
+        } ?: return false
+        val owners = addresses.mapNotNull {
+            runCatching { it.jsonPrimitive.content }.getOrNull()
+        }
+        return value == utxo.valueSats && owners == listOf(fromAddress)
+    }
 }
 
 /** BlockCypher public API for one coin ([coinSlug] "doge" / "dash"). */
@@ -231,6 +345,36 @@ class BlockCypherService(private val coinSlug: String) {
             NonEvmHttp.postJson("$baseUrl/txs/push", "{\"tx\":\"$rawTxHex\"}"),
         ).jsonObject
         return BlockCypher.parseBroadcast(root)
+    }
+
+    /**
+     * B25/B15 wave 3: verify every spendable UTXO against
+     * its previous transaction before signing, the same
+     * rule [BtcService.verifyPrevouts] applies on the
+     * esplora families. Throws on any mismatch, duplicate
+     * input or unreadable source. The transaction read
+     * asks for a wide output window so a claimed vout
+     * beyond the endpoint's default page still verifies
+     * instead of failing on truncation.
+     */
+    suspend fun verifyPrevouts(fromAddress: String, utxos: List<BtcUtxo>) {
+        val spendable = BtcSpendPolicy.spendable(utxos)
+        require(spendable.isNotEmpty()) { "no spendable inputs to verify" }
+        val seen = mutableSetOf<String>()
+        for (utxo in spendable) {
+            require(seen.add(utxo.txid.lowercase() + ":" + utxo.vout)) {
+                "duplicate UTXO input"
+            }
+            val root = NonEvmHttp.parse(
+                NonEvmHttp.getText(
+                    "$baseUrl/txs/${utxo.txid.lowercase()}?limit=1000",
+                ),
+            ).jsonObject
+            require(BlockCypher.prevoutMatches(root, utxo, fromAddress)) {
+                "UTXO input could not be verified against its " +
+                    "previous transaction"
+            }
+        }
     }
 
     /** Confirmation count for a transaction, null when unreadable. */

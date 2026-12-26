@@ -259,6 +259,7 @@
     <string name="settings_before_you_reveal_it">Before you reveal it:</string>
     <string name="settings_block_any_swap_whose_price_impact_is_above_this_swaps_at_50" formatted="false">Swaps above this are blocked. 50%+ always blocked.</string>
     <string name="settings_change_password">Change password</string>
+    <string name="settings_extra_word_form">Extra word form</string>
     <string name="settings_checks_swap_calldata_pays_you_and_hides_no_approval">Checks the swap pays you and hides no approval.</string>
     <string name="settings_choose_where_to_save">Save backup</string>
     <string name="settings_continue">Continue</string>

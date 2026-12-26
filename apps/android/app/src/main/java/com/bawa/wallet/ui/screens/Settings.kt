@@ -1335,7 +1335,7 @@ private fun SecuritySettingsContent(
     if (passphraseNeedsNfkdMigration) {
         var migrateReview by remember { mutableStateOf(false) }
         Spacer(Modifier.height(Spacing.xl))
-        HouseSectionLabel("Extra word form")
+        HouseSectionLabel(stringResource(R.string.settings_extra_word_form))
         Spacer(Modifier.height(Spacing.sm))
         HouseGroupCard(
             contentPadding = androidx.compose.foundation.layout.PaddingValues(
