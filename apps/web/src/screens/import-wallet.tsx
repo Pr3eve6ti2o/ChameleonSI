@@ -26,6 +26,11 @@ import {
   type WalletAddresses,
 } from '../wallet/core';
 import { accountName } from '../wallet/account-names';
+import {
+  formatSolLamports,
+  scanSolanaImportCandidates,
+  type SolanaCandidateScan,
+} from '../wallet/solana-import-scan';
 import { createVault, hasVault, replaceVault } from '../wallet/vault';
 import {
   PRIVATE_KEY_IMPORT_WARNINGS,
@@ -413,8 +418,15 @@ export function ImportWalletScreen() {
   // B11: scheme candidates for the current paste + explicit BIP-39 confirm.
   const [schemeCandidates, setSchemeCandidates] = useState<string[]>([]);
   const [bip39Confirmed, setBip39Confirmed] = useState(false);
-  // B12: both Solana paths, shown in the preview.
+  // B12: both Solana schemes, shown in the preview. The scan (funds/
+  // activity per candidate) runs only on the user's tap; the choice
+  // defaults to the Bawa address and a non-Bawa choice is followed
+  // watch-only after saving (see handleSaveSubmit).
   const [solanaCandidates, setSolanaCandidates] = useState<SolanaImportCandidate[]>([]);
+  const [solanaScans, setSolanaScans] = useState<SolanaCandidateScan[]>([]);
+  const [isScanningSolana, setIsScanningSolana] = useState(false);
+  const [selectedSolanaPath, setSelectedSolanaPath] = useState<string | null>(null);
+  const [solanaChoiceNotice, setSolanaChoiceNotice] = useState<string | null>(null);
   const [isRestoring, setIsRestoring] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   // Q3 (DECISIONS §61 follow-up): the restore path creates a vault
@@ -493,9 +505,14 @@ export function ImportWalletScreen() {
     try {
       const restored = await restoreWallet(split.mnemonic);
       const addresses = await deriveAddresses(restored, split.passphrase);
-      setSolanaCandidates(
-        await deriveSolanaImportCandidates(restored, split.passphrase),
+      const candidates = await deriveSolanaImportCandidates(
+        restored,
+        split.passphrase,
       );
+      setSolanaCandidates(candidates);
+      setSolanaScans([]);
+      setSelectedSolanaPath(candidates[0]?.path ?? null);
+      setSolanaChoiceNotice(null);
       setNormalizedMnemonic(restored);
       setSplitPassphrase(split.passphrase);
       setDerived(addresses);
@@ -563,6 +580,32 @@ export function ImportWalletScreen() {
     }
   }
 
+  // B12: check every Solana candidate for funds/activity. Only on
+  // tap — the candidate addresses (never the phrase) go to the
+  // Solana RPC endpoints, and import otherwise stays local. A match
+  // pre-selects that candidate when the Bawa address itself is empty,
+  // so the common Phantom restore lands on the right choice; the
+  // user can still change it before saving.
+  async function handleSolanaScan() {
+    if (isScanningSolana || solanaCandidates.length === 0) return;
+    setIsScanningSolana(true);
+    try {
+      const scans = await scanSolanaImportCandidates(solanaCandidates);
+      setSolanaScans(scans);
+      const bawaScan = scans.find((scan) => scan.candidate.usedByBawa);
+      const firstMatch = scans.find((scan) => scan.status === 'match');
+      if (
+        firstMatch !== undefined &&
+        bawaScan?.status !== 'match' &&
+        selectedSolanaPath === bawaScan?.candidate.path
+      ) {
+        setSelectedSolanaPath(firstMatch.candidate.path);
+      }
+    } finally {
+      setIsScanningSolana(false);
+    }
+  }
+
   async function handleSaveSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (isSaving || normalizedMnemonic === null) return;
@@ -616,6 +659,38 @@ export function ImportWalletScreen() {
       // addXpub in wallet-context) — the dashboard and the asset list
       // fetch on mount when the user looks at the wallet.
       await refreshVaultAccounts(undefined, { skipBackgroundRefresh: true });
+      // B12: persist a non-Bawa Solana choice as a watch-only follow,
+      // so its balance/history show here after saving. This does not
+      // make the Phantom account-1 path spendable in Bawa — no Bawa
+      // account derives it (see core.ts bawaAccount); spending from
+      // it still needs Phantom or moving the funds. A failure here
+      // never undoes the saved vault; it is reported on the saved
+      // card instead.
+      const chosen = solanaCandidates.find(
+        (candidate) => candidate.path === selectedSolanaPath,
+      );
+      if (chosen !== undefined && !chosen.usedByBawa) {
+        try {
+          const { added, skipped, persisted } = await addWatchOnlyAddress(
+            'sol',
+            chosen.address,
+            chosen.label,
+          );
+          setSolanaChoiceNotice(
+            added.length > 0 && persisted
+              ? chosen.bawaAccount !== null && chosen.bawaAccount > 0
+                ? `${chosen.label} (${chosen.path}) is now followed watch-only, so its balance and history show here. It is the same address as Bawa account ${chosen.bawaAccount + 1} — add that account to spend from it.`
+                : `${chosen.label} (${chosen.path}) is now followed watch-only, so its balance and history show here. Bawa cannot spend from this address yet — to spend, use Phantom or move the funds to your Bawa Solana address.`
+              : skipped.length > 0
+                ? `A different Solana address is already followed watch-only, so ${chosen.label} was not added. Remove the existing watch-only Solana entry, then add ${chosen.address} from the Watch-only tab to follow it.`
+                : `${chosen.label} could not be stored as watch-only on this device. Add ${chosen.address} from the Watch-only tab to follow it.`,
+          );
+        } catch {
+          setSolanaChoiceNotice(
+            `${chosen.label} could not be added watch-only. Add ${chosen.address} from the Watch-only tab to follow it.`,
+          );
+        }
+      }
       setPhraseStep('saved');
     } catch {
       setNormalizedMnemonic(null);
@@ -1359,20 +1434,66 @@ export function ImportWalletScreen() {
                 <h3 className="text-sm font-medium">
                   Solana addresses for this phrase
                 </h3>
+                <p className="text-sm text-muted-foreground">
+                  Bawa and Phantom derive different Solana addresses from
+                  the same phrase. Check which one has your funds, then
+                  choose it. Choosing a Phantom address follows it
+                  watch-only after saving; Phantom account 1 cannot be
+                  spent from in Bawa yet.
+                </p>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  disabled={isScanningSolana}
+                  onClick={() => void handleSolanaScan()}
+                >
+                  {isScanningSolana
+                    ? 'Checking…'
+                    : 'Check which address has funds'}
+                </Button>
                 <ul className="space-y-2">
-                  {solanaCandidates.map((candidate) => (
-                    <li key={candidate.path} className="rounded-lg border p-3">
-                      <p className="text-sm font-medium">
-                        {candidate.label} ({candidate.path})
-                        {candidate.usedByBawa
-                          ? ' — the address Bawa shows for account 1'
-                          : ' — shown so you can recognise it; add it as watch-only to follow it here'}
-                      </p>
-                      <p className="break-all font-mono text-xs">
-                        {candidate.address}
-                      </p>
-                    </li>
-                  ))}
+                  {solanaCandidates.map((candidate) => {
+                    const scan = solanaScans.find(
+                      (entry) => entry.candidate.path === candidate.path,
+                    );
+                    return (
+                      <li key={candidate.path} className="rounded-lg border p-3">
+                        <label className="flex min-h-11 items-start gap-3 text-sm">
+                          <input
+                            type="radio"
+                            name="solana-import-choice"
+                            className="mt-1 h-5 w-5 shrink-0"
+                            checked={selectedSolanaPath === candidate.path}
+                            onChange={() =>
+                              setSelectedSolanaPath(candidate.path)
+                            }
+                          />
+                          <span>
+                            <span className="font-medium">
+                              {candidate.label} ({candidate.path})
+                            </span>
+                            {candidate.usedByBawa
+                              ? ' — the address Bawa shows for account 1'
+                              : candidate.bawaAccount !== null
+                                ? ` — same address as Bawa account ${candidate.bawaAccount + 1}`
+                                : ' — Phantom default; Bawa cannot spend from it yet'}
+                            <span className="block break-all font-mono text-xs">
+                              {candidate.address}
+                            </span>
+                            {scan !== undefined && (
+                              <span className="block font-medium">
+                                {scan.status === 'match'
+                                  ? `Match: ${scan.lamports !== null ? `${formatSolLamports(scan.lamports)} SOL` : 'balance unchecked'}${scan.hasHistory ? ', has activity' : ''}`
+                                  : scan.status === 'empty'
+                                    ? 'No funds or activity found'
+                                    : 'Could not check this address'}
+                              </span>
+                            )}
+                          </span>
+                        </label>
+                      </li>
+                    );
+                  })}
                 </ul>
               </div>
             )}
@@ -1451,6 +1572,11 @@ export function ImportWalletScreen() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
+            {solanaChoiceNotice !== null && (
+              <Alert>
+                <AlertDescription>{solanaChoiceNotice}</AlertDescription>
+              </Alert>
+            )}
             <div className="flex flex-col gap-3">
               <Button asChild size="lg" className="w-full">
                 <Link to="/">Go to wallet</Link>
