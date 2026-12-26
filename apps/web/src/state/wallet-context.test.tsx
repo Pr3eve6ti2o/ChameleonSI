@@ -3,13 +3,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react-dom/test-utils';
 import {
+  FRESH_ADDRESS_DEVICE_WARNING,
   RECEIVE_INDEX_KEY,
   REFRESH_CONCURRENCY_LIMIT,
   WalletProvider,
   createRefreshLimiter,
+  mergeReceiveIndices,
   nextReceiveIndex,
   readReceiveIndices,
   resetReceiveIndices,
+  rollbackReceiveIndices,
   useWallet,
   writeReceiveIndices,
 } from './wallet-context';
@@ -1112,6 +1115,47 @@ describe('receive indices', () => {
     expect(readReceiveIndices().btc ?? 0).toBe(0);
   });
 
+  // A002: the counter is the only thing keeping an issued-but-unpaid
+  // address from being handed out again on this device, so it must
+  // never move backwards through an ordinary write — a stale tab
+  // writing its older map used to erase another tab's issuance.
+  it('merges counters per chain and never writes a lower index', () => {
+    expect(
+      mergeReceiveIndices({ eth: 5, btc: 1 }, { eth: 2, sol: 3 }),
+    ).toEqual({ eth: 5, btc: 1, sol: 3 });
+    writeReceiveIndices({ eth: 5, btc: 2 });
+    // A stale tab's whole-map write: eth must stay at 5, while its
+    // newer btc value still lands.
+    writeReceiveIndices({ eth: 1, btc: 4 });
+    expect(readReceiveIndices()).toEqual({ eth: 5, btc: 4 });
+  });
+
+  it('rolls back only its own candidate, never another tab issuance', () => {
+    // This attempt allocated eth 6 from 5 and failed closed; the
+    // stored counter still holds 6, so it returns to 5.
+    writeReceiveIndices({ eth: 6, btc: 2 });
+    expect(rollbackReceiveIndices({ eth: 5 }, { eth: 6 })).toEqual({
+      eth: 5,
+      btc: 2,
+    });
+    expect(readReceiveIndices()).toEqual({ eth: 5, btc: 2 });
+    // Another tab issued eth 7 while this attempt was probing its
+    // candidate 6: rolling back must keep 7 issued, not restore 5
+    // and let 6 and 7 be handed out again.
+    writeReceiveIndices({ eth: 7 });
+    expect(rollbackReceiveIndices({ eth: 5 }, { eth: 6 }).eth).toBe(7);
+    expect(readReceiveIndices().eth).toBe(7);
+  });
+
+  it('names the unpaid cross-device residual in the warning', () => {
+    // The on-chain probe cannot see an unpaid issuance, so the
+    // warning shown at payment creation and Receive rotation must
+    // say so plainly instead of implying fresh means unique.
+    expect(FRESH_ADDRESS_DEVICE_WARNING).toContain('another device');
+    expect(FRESH_ADDRESS_DEVICE_WARNING).toContain('unpaid payment link');
+    expect(FRESH_ADDRESS_DEVICE_WARNING).toContain('from one device');
+  });
+
   it('derives fresh addresses for several chains in one batch (L-02)', async () => {
     // The batched path payment-create "all" mode uses: every chain's
     // index advances in one write, one receive refresh derives them
@@ -1151,6 +1195,44 @@ describe('receive indices', () => {
       expect(exposed!.discoveredReceiveAddresses.sol).toEqual([
         { index: 1, address: expected.sol },
       ]);
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('allocates past another tab counter and serialises concurrent issuance (A002)', async () => {
+    await createVault(VECTOR_MNEMONIC, TEST_PASSWORD, TEST_PROFILES, 'TREZOR');
+    const mounted = await mountProvider();
+    try {
+      await act(async () => {
+        await exposed!.refreshVaultAccounts();
+      });
+      // Another tab issued up to eth index 5 after this tab loaded
+      // (its state still says 0) and left those links unpaid, so
+      // nothing on-chain marks them used. Allocating from state
+      // alone would reissue index 1; issuance must merge the
+      // stored counter first. Two concurrent rotations must then
+      // take 6 and 7, never both take 6. Plain rotation is used
+      // here because it may issue when the probe is unverifiable
+      // (no adapter in this harness); payment issuance shares the
+      // same merged, serialised allocation and fails closed on
+      // that probe instead.
+      writeReceiveIndices({ eth: 5 });
+      await act(async () => {
+        await Promise.all([
+          exposed!.nextReceiveAddress('eth'),
+          exposed!.nextReceiveAddress('eth'),
+        ]);
+      });
+      const at6 = await deriveAddressesAt(VECTOR_MNEMONIC, 'TREZOR', 0, 6);
+      const at7 = await deriveAddressesAt(VECTOR_MNEMONIC, 'TREZOR', 0, 7);
+      expect(exposed!.discoveredReceiveAddresses.eth).toEqual([
+        { index: 6, address: at6.eth },
+        { index: 7, address: at7.eth },
+      ]);
+      expect(exposed!.receiveAddresses.eth).toBe(at7.eth);
+      expect(exposed!.receiveIndices.eth).toBe(7);
+      expect(readReceiveIndices().eth).toBe(7);
     } finally {
       await mounted.cleanup();
     }

@@ -1182,7 +1182,38 @@ export function readReceiveIndices(): ReceiveIndices {
   }
 }
 
-export function writeReceiveIndices(indices: ReceiveIndices): boolean {
+// A002: the counter below is per-device and the on-chain probe
+// cannot see an issued-but-unpaid address, so another device or
+// browser can reissue it. The screens state that residual with
+// FRESH_ADDRESS_DEVICE_WARNING (wallet/fresh-address-warning.ts);
+// the merge/monotonic/serialised issuance below is what this
+// device can enforce on its own.
+export { FRESH_ADDRESS_DEVICE_WARNING } from '../wallet/fresh-address-warning';
+
+/** Per-chain maximum of several counter maps (sparse: 0 is omitted).
+ * A002: issuance merges this tab's state with the stored counter
+ * before allocating, so a tab opened before another tab issued an
+ * address cannot reissue that index from its stale state. */
+export function mergeReceiveIndices(
+  ...sources: ReceiveIndices[]
+): ReceiveIndices {
+  const out: ReceiveIndices = {};
+  for (const source of sources) {
+    for (const chain of ALL_CHAIN_IDS) {
+      const value = source[chain];
+      if (
+        typeof value === 'number' &&
+        Number.isSafeInteger(value) &&
+        value > (out[chain] ?? 0)
+      ) {
+        out[chain] = value;
+      }
+    }
+  }
+  return out;
+}
+
+function writeReceiveIndicesExact(indices: ReceiveIndices): boolean {
   try {
     if (typeof window === 'undefined') return false;
     window.localStorage.setItem(
@@ -1195,6 +1226,48 @@ export function writeReceiveIndices(indices: ReceiveIndices): boolean {
     // closed — issuing anyway reuses the index after reload.
     return false;
   }
+}
+
+/** Persist the counter monotonically: the stored value for a chain
+ * never goes down through this write, so a stale tab (or a rollback
+ * in one tab) cannot erase an index another tab already issued and
+ * let a later issuance hand it out again. The only decreases are
+ * the explicit ones: resetReceiveIndices (new or deleted vault)
+ * and rollbackReceiveIndices undoing this call's own unissued
+ * candidate. */
+export function writeReceiveIndices(indices: ReceiveIndices): boolean {
+  return writeReceiveIndicesExact(
+    mergeReceiveIndices(readReceiveIndices(), indices),
+  );
+}
+
+/** Undo one issuance attempt that failed closed (probe error or
+ * unverifiable payment chain) without clobbering another tab: a
+ * chain returns to its previous index only while the stored
+ * counter still holds exactly the candidate this attempt
+ * allocated. If another tab advanced past it meanwhile, the higher
+ * stored index wins and is returned, so the caller can put it in
+ * state. Chains this attempt never touched keep the stored value. */
+export function rollbackReceiveIndices(
+  previous: ReceiveIndices,
+  allocated: ReceiveIndices,
+): ReceiveIndices {
+  const stored = readReceiveIndices();
+  const out = mergeReceiveIndices(previous, stored);
+  for (const chain of ALL_CHAIN_IDS) {
+    const candidate = allocated[chain];
+    if (
+      candidate !== undefined &&
+      stored[chain] === candidate &&
+      candidate > (previous[chain] ?? 0)
+    ) {
+      const before = previous[chain] ?? 0;
+      if (before > 0) out[chain] = before;
+      else delete out[chain];
+    }
+  }
+  writeReceiveIndicesExact(out);
+  return out;
 }
 
 /** Next unused index: one past max(stored, discovered floor).
@@ -1740,6 +1813,11 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   // finisher's result was discarded as stale by the second one's
   // increment. lockVault bumps both (a lock invalidates either kind).
   const receiveDerivations = useRef(0);
+  // A002: fresh-address issuance is serialised through this queue
+  // (plus the Web Lock in runReceiveIssuance across tabs), so two
+  // concurrent calls cannot snapshot the same counter and allocate
+  // the same index for two payment links.
+  const receiveIssuanceQueue = useRef<Promise<unknown>>(Promise.resolve());
   const balanceRequests = useRef(perChain(() => 0));
   const historyRequests = useRef(perChain(() => 0));
   // M-26: epoch ms of the last failed history fetch per chain (0 =
@@ -4568,6 +4646,30 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     update(previous => ({ ...previous, receiveAddresses: out }));
   }, [update]);
 
+  // A002: one issuance at a time. The queue serialises concurrent
+  // calls in this tab; the Web Lock (where the browser provides
+  // one) serialises tabs of this browser on the same origin, so
+  // the merge-allocate-write sequence in each issuance cannot
+  // interleave with another tab handing out the same index. It
+  // cannot reach another device or browser — that residual is
+  // FRESH_ADDRESS_DEVICE_WARNING at the issuance screens.
+  const runReceiveIssuance = useCallback(
+    <T,>(task: () => Promise<T>): Promise<T> => {
+      const run = async (): Promise<T> => {
+        const locks =
+          typeof navigator === 'undefined' ? undefined : navigator.locks;
+        return locks ? locks.request(RECEIVE_INDEX_KEY, task) : task();
+      };
+      const result = receiveIssuanceQueue.current.then(run, run);
+      receiveIssuanceQueue.current = result.then(
+        () => undefined,
+        () => undefined,
+      );
+      return result;
+    },
+    [],
+  );
+
   // Lane C, item 8: advance one chain's receive index and derive its
   // fresh address. Lane A: every chain rotates, SOL and TON included.
   // W-03: the fresh address is recorded as a discovered receive
@@ -4576,11 +4678,18 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   // history refresh without waiting for a re-derive on reload — and
   // the refresh below runs so the new address's (zero) balance lands
   // with the aggregate instead of lagging a poll behind.
-  const nextReceiveAddress = useCallback(async (
+  const nextReceiveAddressInternal = useCallback(async (
     chain: ChainId,
     options?: { requireVerifiableProbe?: boolean },
   ) => {
-    const previousIndices = { ...current.current.receiveIndices };
+    // A002: allocate from the stored counter merged with this
+    // tab's state, never from state alone — another tab may have
+    // issued (and left unpaid) the next index since this tab
+    // loaded, and state alone would reissue it.
+    const previousIndices = mergeReceiveIndices(
+      current.current.receiveIndices,
+      readReceiveIndices(),
+    );
     const indices = { ...previousIndices };
     const advance = (first: boolean) => {
       if (isEvmTxChain(chain)) {
@@ -4612,8 +4721,11 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       }
     };
     const rollback = async () => {
-      writeReceiveIndices(previousIndices);
-      update(previous => ({ ...previous, receiveIndices: { ...previousIndices } }));
+      // A002: undo only this attempt's candidate; an index another
+      // tab issued meanwhile stays issued (see
+      // rollbackReceiveIndices), and state takes the merged result.
+      const rolledBack = rollbackReceiveIndices(previousIndices, indices);
+      update(previous => ({ ...previous, receiveIndices: { ...rolledBack } }));
       await refreshReceiveAddresses();
     };
     // H3 cross-device reuse: probe the candidate before issuing,
@@ -4700,6 +4812,12 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     }
   }, [update, refreshReceiveAddresses, refreshBalances, refreshHistory, loadAdapters, probeCandidate]);
 
+  const nextReceiveAddress = useCallback(
+    (chain: ChainId, options?: { requireVerifiableProbe?: boolean }) =>
+      runReceiveIssuance(() => nextReceiveAddressInternal(chain, options)),
+    [runReceiveIssuance, nextReceiveAddressInternal],
+  );
+
   // S6 (payment pages): the create flow needs the fresh address back,
   // not just the state update — the link is built from it at once.
   const createFreshReceiveAddress = useCallback(async (chain: ChainId) => {
@@ -4724,11 +4842,17 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   // generation-counter race to dodge — the S6-07 sequential fix
   // (b8b681b8) only mattered because concurrent refreshes discard
   // each other's results.
-  const createFreshReceiveAddresses = useCallback(async (
+  const createFreshReceiveAddressesInternal = useCallback(async (
     chains: ChainId[],
   ): Promise<Partial<Record<ChainId, string | null>>> => {
     const unique = [...new Set(chains)];
-    const previousIndices = { ...current.current.receiveIndices };
+    // A002: as in nextReceiveAddressInternal — allocate from the
+    // stored counter merged with state, so a stale tab cannot
+    // reissue an index another tab left unpaid.
+    const previousIndices = mergeReceiveIndices(
+      current.current.receiveIndices,
+      readReceiveIndices(),
+    );
     const indices = { ...previousIndices };
     if (unique.some((chain) => isEvmTxChain(chain))) {
       let groupNext = 0;
@@ -4806,10 +4930,12 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         }),
       );
       if (probeFailure !== null) {
-        writeReceiveIndices(previousIndices);
+        // A002: undo only this batch's candidates; another tab's
+        // issued index is never rolled back with them.
+        const rolledBack = rollbackReceiveIndices(previousIndices, indices);
         update(previous => ({
           ...previous,
-          receiveIndices: { ...previousIndices },
+          receiveIndices: { ...rolledBack },
         }));
         await refreshReceiveAddresses();
         throw new Error(
@@ -4820,10 +4946,10 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       }
       if (usedChains.length === 0) break;
       if (attempt >= RECEIVE_DISCOVERY_GAP_LIMIT) {
-        writeReceiveIndices(previousIndices);
+        const rolledBack = rollbackReceiveIndices(previousIndices, indices);
         update(previous => ({
           ...previous,
-          receiveIndices: { ...previousIndices },
+          receiveIndices: { ...rolledBack },
         }));
         await refreshReceiveAddresses();
         throw new Error(
@@ -4904,6 +5030,12 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     }
     return out;
   }, [update, refreshReceiveAddresses, refreshBalances, refreshHistory, loadAdapters, probeCandidate]);
+
+  const createFreshReceiveAddresses = useCallback(
+    (chains: ChainId[]) =>
+      runReceiveIssuance(() => createFreshReceiveAddressesInternal(chains)),
+    [runReceiveIssuance, createFreshReceiveAddressesInternal],
+  );
 
   // W-03 (receive discovery): scan one chain's receive indices past
   // the highest known one (the rotation index, or a previously

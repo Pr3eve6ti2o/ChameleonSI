@@ -16,6 +16,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import { amountPasteHandler } from './amount-paste';
 import { copyTextToClipboard } from '../ui/components/copy-text';
 import { humanReasonMessage, useWallet } from '../state/wallet-context';
+import { FRESH_ADDRESS_DEVICE_WARNING } from '../wallet/fresh-address-warning';
 import {
   availableFor,
   canRotateReceiveAddress,
@@ -904,6 +905,12 @@ export function ReceiveScreen() {
               </p>
               {canRotate && (
                 <div className="space-y-2">
+                  {/* A002: same unpaid-reissue warning as payment
+                      creation — rotating here and creating a link
+                      on another device draw on separate counters. */}
+                  <p className="text-sm text-muted-foreground">
+                    {FRESH_ADDRESS_DEVICE_WARNING}
+                  </p>
                   <Button
                     type="button"
                     variant="secondary"
