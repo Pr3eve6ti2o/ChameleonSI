@@ -21,6 +21,7 @@ import {
   tonDevnetDerivationPath,
 } from './devnet';
 import { normalizeMnemonic, normalizePassphrase } from './passphrase';
+import { solanaDerivationPath } from './solana-derivation';
 import {
   assertPartialSignerDigest,
   assertPartialSignerIntent,
@@ -534,7 +535,15 @@ async function deriveOneAddress(
     }
   }
   const coin = coinForChain(core, chain);
-  const path = pathFor(chain, account, index);
+  // B12: account-1 Solana follows the persisted import selection
+  // (legacy Bawa path, or Phantom's when the user chose that
+  // address at import); every other chain/account/index is the
+  // canonical pathFor. Signing resolves the same way (send.ts),
+  // so the shown address and the signing key cannot drift.
+  const path =
+    chain === 'sol'
+      ? solanaDerivationPath(account, index, pathFor(chain, account, index))
+      : pathFor(chain, account, index);
   // B44 (Wallet Core 4.11.2): Cardano's Icarus root key comes from
   // the entropy, so the BIP-39 passphrase never applied to it; 4.11.2
   // now refuses getKey(cardano) on a passphrase wallet and the throw
@@ -699,9 +708,11 @@ export interface SolanaImportCandidate {
    * The Bawa account index (0-based) that derives this same address,
    * or null when no Bawa (account, index) pair reaches it. Phantom
    * i >= 1 is exactly Bawa account i index 0; Phantom i = 0
-   * (m/44'/501'/0'/0') is the one orphan — Bawa account 0 index 0
-   * keeps the legacy m/44'/501'/0' and rotation appends after the
-   * change slot, so that path is never derived for spending here.
+   * (m/44'/501'/0'/0') is reached by no account pair — account 0
+   * index 0 keeps the legacy m/44'/501'/0' by default. Choosing
+   * Phantom i = 0 at import persists the Phantom selection
+   * (wallet/solana-derivation.ts) and account-1 Solana derivation
+   * and signing follow it, which is what makes it spendable here.
    */
   bawaAccount: number | null;
 }
@@ -716,8 +727,10 @@ export const SOLANA_PHANTOM_SCAN_ACCOUNTS = 4;
  * user can recognise which address is theirs instead of seeing only
  * one and concluding the wallet is empty. The import screen scans
  * these for funds/activity and offers a choice; see
- * wallet/solana-import-scan.ts. Derivation only: this does not make
- * the Phantom i = 0 address spendable in Bawa (see bawaAccount).
+ * wallet/solana-import-scan.ts. Candidates always derive on their
+ * explicit paths, whatever selection is currently persisted —
+ * choosing Phantom i = 0 at import is what persists that selection
+ * and makes the address the spendable account-1 Solana address.
  */
 export async function deriveSolanaImportCandidates(
   mnemonic: string,
@@ -1049,7 +1062,13 @@ export async function createPartialSigner(
     throw new Error('Unsupported signer chain');
   }
 
-  const derivationPath = path ?? DEFAULT_PATHS[chain];
+  // B12: the default Solana signer follows the persisted import
+  // selection, matching deriveAddresses; an explicit path wins.
+  const derivationPath =
+    path ??
+    (chain === 'sol'
+      ? solanaDerivationPath(0, 0, DEFAULT_PATHS[chain])
+      : DEFAULT_PATHS[chain]);
   if (derivationPath.length === 0) {
     throw new Error('Derivation path must not be empty');
   }

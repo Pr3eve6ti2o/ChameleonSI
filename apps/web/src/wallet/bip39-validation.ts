@@ -193,11 +193,47 @@ export interface ImportSchemeDetection {
    * import screen must get an explicit BIP-39 confirmation then.
    * False when no BIP-39 reading exists: those pastes are refused
    * with the candidates named, never confirmed into a guess.
+   *
+   * Gate consistency (B11 residual): EVERY restorable reading is
+   * gated, at every length. 12/15/24 have named rivals; 18/21 have
+   * no common rival scheme, but the same wordlist can carry other
+   * schemes and the tick is the only thing that makes the choice
+   * the user's — exempting 18/21 (and the phrase-plus-passphrase
+   * splits at 14/16/19/22/26+ words, which were never gated at
+   * all) silently chose BIP-39 for exactly those pastes.
    */
   ambiguous: boolean;
 }
 
 const WORDLIST_SET = new Set(wordlist);
+
+/**
+ * Rival schemes that share a mnemonic length and wordlist. 18/21
+ * name no specific scheme — none is common — only the honest
+ * possibility that the words belong to a different scheme.
+ */
+function rivalCandidates(mnemonicWordCount: number): string[] {
+  switch (mnemonicWordCount) {
+    case 12:
+      // Electrum seeds use the same wordlist and a share of them
+      // pass the 4-bit BIP-39 checksum; old Cardano (Byron)
+      // phrases are 12 words. Listing these only on checksum
+      // failure silently restored the wrong wallet for the
+      // passing share.
+      return ['Electrum (12 words)', 'Cardano (12 words)'];
+    case 15:
+      return ['Cardano (15 words)'];
+    case 24:
+      return ['TON native (24 words)', 'Cardano (24 words)'];
+    case 18:
+    case 21:
+      return [
+        `A different scheme using the same wordlist (${mnemonicWordCount} words)`,
+      ];
+    default:
+      return [];
+  }
+}
 
 export function detectImportSchemes(input: string): ImportSchemeDetection {
   // Normalise first so ideographic-space / fullwidth pastes detect
@@ -206,46 +242,44 @@ export function detectImportSchemes(input: string): ImportSchemeDetection {
     .filter((w) => w.length > 0)
     .map((w) => w.toLowerCase());
   const allInList = words.length > 0 && words.every((w) => WORDLIST_SET.has(w));
-  const bip39Valid =
-    (MNEMONIC_WORD_COUNTS as readonly number[]).includes(words.length) &&
-    validateBip39Mnemonic(words.join(' '));
-  const candidates: string[] = [];
-  if (bip39Valid) candidates.push('BIP-39');
-  if (allInList && words.length === 24) {
-    candidates.push('TON native (24 words)', 'Cardano (24 words)');
-  }
-  if (allInList && words.length === 15) candidates.push('Cardano (15 words)');
-  if (words.length === 25) {
-    candidates.push('Monero (25 words)', 'BIP-39 phrase plus passphrase');
-  }
-  if (words.length === 13) {
-    candidates.push('Electrum (13 words)', 'Monero legacy (13 words)');
-  }
-  // B11 residual: a 12-word phrase is ambiguous even when its BIP-39
-  // checksum passes — Electrum seeds use the same wordlist and a
-  // share of them pass the 4-bit checksum, and old Cardano (Byron)
-  // phrases are 12 words. Listing these only on checksum failure
-  // silently restored the wrong wallet for the passing share.
-  if (allInList && words.length === 12) {
-    candidates.push('Electrum (12 words)', 'Cardano (12 words)');
-  }
-  if (!bip39Valid && allInList &&
-      (MNEMONIC_WORD_COUNTS as readonly number[]).includes(words.length) &&
-      candidates.length === 0) {
-    candidates.push('A non-BIP-39 scheme using the same wordlist');
-  }
+  const exactCount = (MNEMONIC_WORD_COUNTS as readonly number[]).includes(
+    words.length,
+  );
+  const bip39Valid = exactCount && validateBip39Mnemonic(words.join(' '));
   // A BIP-39 reading exists for an exact-count valid phrase, or for
   // a longer paste with exactly the split the importer would take:
-  // a valid 12/15/18/21/24-word prefix plus extra words (the 13- and
-  // 25-word shapes). Only then can confirmation unblock anything.
-  const bip39Reading =
-    bip39Valid ||
-    ((words.length === 13 || words.length === 25) &&
-      MNEMONIC_WORD_COUNTS.some(
+  // one valid 12/15/18/21/24-word prefix plus extra words as the
+  // passphrase. Zero valid prefixes is a refusal; two or more is
+  // the splitter's ambiguous-split refusal — confirmation cannot
+  // unblock either, so neither is gated as ambiguous here.
+  const validPrefixes = exactCount
+    ? []
+    : MNEMONIC_WORD_COUNTS.filter(
         (count) =>
           words.length > count &&
           validateBip39Mnemonic(words.slice(0, count).join(' ')),
-      ));
+      );
+  const splitPrefix =
+    validPrefixes.length === 1 ? validPrefixes[0]! : null;
+  const bip39Reading = bip39Valid || splitPrefix !== null;
+
+  const candidates: string[] = [];
+  if (words.length === 25) {
+    candidates.push('Monero (25 words)', 'BIP-39 phrase plus passphrase');
+  } else if (words.length === 13) {
+    candidates.push('Electrum (13 words)', 'Monero legacy (13 words)');
+  } else if (bip39Valid) {
+    candidates.push('BIP-39', ...rivalCandidates(words.length));
+  } else if (splitPrefix !== null) {
+    candidates.push(
+      'BIP-39 phrase plus passphrase',
+      ...rivalCandidates(splitPrefix),
+    );
+  } else if (exactCount && allInList) {
+    // Checksum failed: name the rivals the words could belong to,
+    // so the refusal explains itself instead of blaming the words.
+    candidates.push(...rivalCandidates(words.length));
+  }
   const ambiguous = bip39Reading && candidates.length > 1;
   return { wordCount: words.length, bip39Valid, candidates, ambiguous };
 }

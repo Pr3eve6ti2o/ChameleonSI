@@ -454,14 +454,44 @@ describe('B03 byte-exact passphrase field and B11 scheme detection', () => {
       /Electrum|Monero/,
     );
   });
-  it('valid 18- and 21-word phrases have no common rival scheme', () => {
-    for (const { mnemonic } of VALID_MNEMONICS.filter(
-      (v) => v.wordCount === 18 || v.wordCount === 21,
-    )) {
+  it('every valid exact-count phrase is gated, 18 and 21 included', () => {
+    // B11 residual: 18/21 used to restore with no scheme tick while
+    // 12/15/24 required one. No common rival scheme owns 18/21, but
+    // the confirmation is what makes the BIP-39 choice the user's,
+    // so the gate is consistent at every length.
+    for (const { wordCount, mnemonic } of VALID_MNEMONICS) {
       const detection = detectImportSchemes(mnemonic);
-      expect(detection.candidates).toEqual(['BIP-39']);
-      expect(detection.ambiguous).toBe(false);
+      expect(detection.bip39Valid).toBe(true);
+      expect(detection.candidates[0]).toBe('BIP-39');
+      expect(detection.candidates.length).toBeGreaterThan(1);
+      expect(detection.ambiguous).toBe(true);
+      if (wordCount === 18 || wordCount === 21) {
+        expect(detection.candidates.join(' ')).toContain(
+          'different scheme using the same wordlist',
+        );
+      }
     }
+  });
+  it('phrase-plus-passphrase splits are gated at every length', () => {
+    // 14/16/19/22/26 words (a valid phrase plus extra passphrase
+    // words) used to restore ungated; only the 13- and 25-word
+    // shapes named rivals. Each split now lists its prefix's rivals.
+    for (const { wordCount, mnemonic } of VALID_MNEMONICS) {
+      const detection = detectImportSchemes(`${mnemonic} extra words`);
+      expect(detection.wordCount).toBe(wordCount + 2);
+      expect(detection.candidates.join(' ')).toContain(
+        'BIP-39 phrase plus passphrase',
+      );
+      expect(detection.candidates.length).toBeGreaterThan(1);
+      expect(detection.ambiguous).toBe(true);
+    }
+    // The named rivals follow the prefix, not the total.
+    const fifteenPlus = detectImportSchemes(
+      `${VALID_MNEMONICS[1].mnemonic} extra`,
+    );
+    expect(fifteenPlus.candidates.join(' ')).toContain('Cardano (15 words)');
+    const twelvePlus = detectImportSchemes(`${MNEMONIC_12} extra words`);
+    expect(twelvePlus.candidates.join(' ')).toContain('Electrum (12 words)');
   });
   it('ideographic-space paste detects the same candidates', () => {
     const detection = detectImportSchemes(

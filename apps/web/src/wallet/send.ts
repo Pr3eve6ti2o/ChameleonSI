@@ -46,6 +46,7 @@ import {
   type SigningIntent,
 } from './signing-intent';
 import { chainConfig, pathFor } from './chains';
+import { solanaDerivationPath } from './solana-derivation';
 import { getAdapter, getAdapterForMode, getDevnetAdapter } from './adapters';
 import {
   chainConfigForDevnetNetwork,
@@ -5116,7 +5117,14 @@ async function signSolTransaction(
       mnemonic,
       passphrase,
       core.CoinType.solana,
-      pathFor('sol', account, addressIndex),
+      // B12: account-1 signing follows the persisted import
+      // selection, exactly as address derivation does (core.ts);
+      // the public-key match check below still refuses any drift.
+      solanaDerivationPath(
+        account,
+        addressIndex,
+        pathFor('sol', account, addressIndex),
+      ),
       async (
         keyBytes,
       ): Promise<

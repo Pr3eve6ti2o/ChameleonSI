@@ -3,12 +3,21 @@
 // bip_utils oracle on the published ripple fixture (public test
 // data, never for funds); Phantom i >= 1 is cross-checked against
 // the live Bawa account derivation it must equal.
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
+  deriveAddressAt,
   deriveAddressesAt,
   deriveSolanaImportCandidates,
   type SolanaImportCandidate,
 } from './core';
+import {
+  SOLANA_DERIVATION_KEY,
+  clearSolanaDerivationSelection,
+  getSolanaDerivationSelection,
+  setSolanaDerivationSelection,
+  solanaDerivationPath,
+} from './solana-derivation';
+import { signSolOffline } from './send';
 import {
   formatSolLamports,
   scanSolanaImportCandidates,
@@ -66,6 +75,99 @@ describe('B12: deriveSolanaImportCandidates', () => {
     expect(phantom0?.bawaAccount).toBeNull();
     expect(phantom0?.usedByBawa).toBe(false);
     expect(phantom0?.address).not.toBe(bawa?.address);
+  });
+});
+
+describe('B12: persisted Phantom selection is spendable', () => {
+  // Node test environment: stub the one storage the selection uses.
+  const store = new Map<string, string>();
+  beforeEach(() => {
+    store.clear();
+    Object.defineProperty(globalThis, 'localStorage', {
+      configurable: true,
+      value: {
+        getItem: (key: string) => store.get(key) ?? null,
+        setItem: (key: string, value: string) => {
+          store.set(key, value);
+        },
+        removeItem: (key: string) => {
+          store.delete(key);
+        },
+      },
+    });
+  });
+  afterEach(() => {
+    clearSolanaDerivationSelection();
+    Reflect.deleteProperty(globalThis, 'localStorage');
+  });
+
+  it('defaults to legacy, persists phantom, and only moves account 1 index 0', () => {
+    clearSolanaDerivationSelection();
+    expect(getSolanaDerivationSelection()).toBe('bawa');
+    expect(solanaDerivationPath(0, 0, "m/44'/501'/0'")).toBe(
+      "m/44'/501'/0'",
+    );
+    setSolanaDerivationSelection('phantom');
+    expect(localStorage.getItem(SOLANA_DERIVATION_KEY)).toBe('phantom');
+    expect(getSolanaDerivationSelection()).toBe('phantom');
+    expect(solanaDerivationPath(0, 0, "m/44'/501'/0'")).toBe(
+      "m/44'/501'/0'/0'",
+    );
+    // Account 2+ and rotation keep their existing paths.
+    expect(solanaDerivationPath(1, 0, "m/44'/501'/1'/0'")).toBe(
+      "m/44'/501'/1'/0'",
+    );
+    expect(solanaDerivationPath(0, 1, "m/44'/501'/0'/0'/1'")).toBe(
+      "m/44'/501'/0'/0'/1'",
+    );
+    // A corrupt record reads as legacy, never as a moved address.
+    localStorage.setItem(SOLANA_DERIVATION_KEY, 'garbage');
+    expect(getSolanaDerivationSelection()).toBe('bawa');
+    setSolanaDerivationSelection('bawa');
+    expect(localStorage.getItem(SOLANA_DERIVATION_KEY)).toBeNull();
+  });
+
+  it('account-1 derivation and signing follow the Phantom choice', async () => {
+    const candidates = await deriveSolanaImportCandidates(RIPPLE_MNEMONIC, '');
+    const [bawa, phantom0, phantom1] = candidates;
+    clearSolanaDerivationSelection();
+    expect(await deriveAddressAt(RIPPLE_MNEMONIC, '', 'sol', 0, 0)).toBe(
+      bawa?.address,
+    );
+    setSolanaDerivationSelection('phantom');
+    try {
+      // The shown account-1 address IS the Phantom address now…
+      expect(await deriveAddressAt(RIPPLE_MNEMONIC, '', 'sol', 0, 0)).toBe(
+        phantom0?.address,
+      );
+      // …account 2 is unmoved…
+      expect(await deriveAddressAt(RIPPLE_MNEMONIC, '', 'sol', 1, 0)).toBe(
+        phantom1?.address,
+      );
+      // …candidates still derive on their explicit paths…
+      const again = await deriveSolanaImportCandidates(RIPPLE_MNEMONIC, '');
+      expect(again.map((c) => c.address)).toEqual(
+        candidates.map((c) => c.address),
+      );
+      // …and offline Solana signing spends FROM the Phantom
+      // address with its own key (the signer refuses any key whose
+      // public key does not match the sending address). Disposable
+      // fixture phrase, dummy blockhash, never broadcast.
+      const signed = await signSolOffline(
+        RIPPLE_MNEMONIC,
+        '',
+        bawa!.address,
+        '1000',
+        '11111111111111111111111111111111',
+      );
+      expect(signed.ok).toBe(true);
+      if (signed.ok) expect(signed.from).toBe(phantom0?.address);
+    } finally {
+      clearSolanaDerivationSelection();
+    }
+    expect(await deriveAddressAt(RIPPLE_MNEMONIC, '', 'sol', 0, 0)).toBe(
+      bawa?.address,
+    );
   });
 });
 

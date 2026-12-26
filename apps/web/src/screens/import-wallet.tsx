@@ -31,6 +31,7 @@ import {
   scanSolanaImportCandidates,
   type SolanaCandidateScan,
 } from '../wallet/solana-import-scan';
+import { setSolanaDerivationSelection } from '../wallet/solana-derivation';
 import { createVault, hasVault, replaceVault } from '../wallet/vault';
 import {
   PRIVATE_KEY_IMPORT_WARNINGS,
@@ -420,8 +421,10 @@ export function ImportWalletScreen() {
   const [bip39Confirmed, setBip39Confirmed] = useState(false);
   // B12: both Solana schemes, shown in the preview. The scan (funds/
   // activity per candidate) runs only on the user's tap; the choice
-  // defaults to the Bawa address and a non-Bawa choice is followed
-  // watch-only after saving (see handleSaveSubmit).
+  // defaults to the Bawa address. Choosing Phantom account 1
+  // persists that derivation as the spendable account-1 Solana
+  // address; Phantom account 2+ is followed watch-only after saving
+  // (it is already a Bawa account address — see handleSaveSubmit).
   const [solanaCandidates, setSolanaCandidates] = useState<SolanaImportCandidate[]>([]);
   const [solanaScans, setSolanaScans] = useState<SolanaCandidateScan[]>([]);
   const [isScanningSolana, setIsScanningSolana] = useState(false);
@@ -655,21 +658,44 @@ export function ImportWalletScreen() {
       setVaultPasswordConfirm('');
       setPassphraseUsed(passphrase.length > 0);
       setSplitPassphrase('');
+      // B12: persist the Solana derivation choice BEFORE refreshing
+      // accounts, so the refreshed account-1 Solana address is the
+      // one the user chose. Phantom account 1 becomes the spendable
+      // account-1 Solana address (derivation and signing both
+      // resolve through wallet/solana-derivation.ts); any other
+      // choice resets to the legacy Bawa path, so a replaced
+      // wallet's Phantom selection never carries over. If storage
+      // refuses the write, fall back to the watch-only follow below
+      // and say so — never claim spendable for a choice that would
+      // not survive a reload.
+      const chosen = solanaCandidates.find(
+        (candidate) => candidate.path === selectedSolanaPath,
+      );
+      const phantomAccount1 =
+        chosen !== undefined &&
+        chosen.scheme === 'phantom' &&
+        chosen.accountIndex === 0;
+      let selectionPersisted = true;
+      try {
+        setSolanaDerivationSelection(phantomAccount1 ? 'phantom' : 'bawa');
+      } catch {
+        selectionPersisted = false;
+      }
       // Import stays local: no balance/history fetch here (see
       // addXpub in wallet-context) — the dashboard and the asset list
       // fetch on mount when the user looks at the wallet.
       await refreshVaultAccounts(undefined, { skipBackgroundRefresh: true });
-      // B12: persist a non-Bawa Solana choice as a watch-only follow,
-      // so its balance/history show here after saving. This does not
-      // make the Phantom account-1 path spendable in Bawa — no Bawa
-      // account derives it (see core.ts bawaAccount); spending from
-      // it still needs Phantom or moving the funds. A failure here
-      // never undoes the saved vault; it is reported on the saved
-      // card instead.
-      const chosen = solanaCandidates.find(
-        (candidate) => candidate.path === selectedSolanaPath,
-      );
-      if (chosen !== undefined && !chosen.usedByBawa) {
+      if (phantomAccount1 && selectionPersisted) {
+        setSolanaChoiceNotice(
+          `${chosen.label} (${chosen.path}) is now your account 1 Solana address in Bawa — its balance and history show here and you can spend from it here.`,
+        );
+      } else if (chosen !== undefined && !chosen.usedByBawa) {
+        // Phantom account 2+ (or an unpersistable Phantom account-1
+        // choice): follow it watch-only so its balance/history show
+        // here after saving. Account 2+ is the same address as that
+        // Bawa account, so adding the account makes it spendable. A
+        // failure here never undoes the saved vault; it is reported
+        // on the saved card instead.
         try {
           const { added, skipped, persisted } = await addWatchOnlyAddress(
             'sol',
@@ -680,7 +706,7 @@ export function ImportWalletScreen() {
             added.length > 0 && persisted
               ? chosen.bawaAccount !== null && chosen.bawaAccount > 0
                 ? `${chosen.label} (${chosen.path}) is now followed watch-only, so its balance and history show here. It is the same address as Bawa account ${chosen.bawaAccount + 1} — add that account to spend from it.`
-                : `${chosen.label} (${chosen.path}) is now followed watch-only, so its balance and history show here. Bawa cannot spend from this address yet — to spend, use Phantom or move the funds to your Bawa Solana address.`
+                : `${chosen.label} (${chosen.path}) is now followed watch-only, so its balance and history show here. The Phantom choice could not be stored on this device, so Bawa cannot spend from this address yet — to spend, use Phantom or move the funds to your Bawa Solana address.`
               : skipped.length > 0
                 ? `A different Solana address is already followed watch-only, so ${chosen.label} was not added. Remove the existing watch-only Solana entry, then add ${chosen.address} from the Watch-only tab to follow it.`
                 : `${chosen.label} could not be stored as watch-only on this device. Add ${chosen.address} from the Watch-only tab to follow it.`,
@@ -1144,15 +1170,21 @@ export function ImportWalletScreen() {
                             ? validateBip39Mnemonic(words.slice(0, 24).join(' '))
                             : [12, 15, 18, 21, 24].includes(count) &&
                               validateBip39Mnemonic(words.join(' '));
+                        // B11 gate consistency: every restorable
+                        // reading confirms its scheme — every exact
+                        // count (18/21 included) and every
+                        // phrase-plus-passphrase split (13/14/16/…),
+                        // not only 12/15/24/25.
+                        if (detectImportSchemes(phrase).ambiguous) {
+                          return count === 25
+                            ? // Never label 25 words as settled —
+                              // Monero phrases are 25 words too.
+                              '25 words — Monero, or 24 plus passphrase. Confirm the scheme below.'
+                            : `${count} words ✓ — confirm the scheme below.`;
+                        }
                         return [12, 15, 18, 21, 24, 25].includes(count)
                           ? valid
-                            ? count === 25
-                              ? // B11: never label 25 words as settled —
-                                // Monero phrases are 25 words too.
-                                '25 words — Monero, or 24 plus passphrase. Confirm the scheme below.'
-                              : [12, 15, 24].includes(count)
-                                ? `${count} words ✓ — confirm the scheme below.`
-                                : `${count} words ✓`
+                            ? `${count} words ✓`
                             : `${count} words entered — not a valid phrase yet. Check every word.`
                           : `${count} ${count === 1 ? 'word' : 'words'} — a phrase has 12, 15, 18, 21 or 24 words (25 with a passphrase).`;
                       })()}
@@ -1437,9 +1469,10 @@ export function ImportWalletScreen() {
                 <p className="text-sm text-muted-foreground">
                   Bawa and Phantom derive different Solana addresses from
                   the same phrase. Check which one has your funds, then
-                  choose it. Choosing a Phantom address follows it
-                  watch-only after saving; Phantom account 1 cannot be
-                  spent from in Bawa yet.
+                  choose it. Choosing Phantom account 1 makes it your
+                  account 1 Solana address in Bawa, spendable here;
+                  Phantom account 2 or later is followed watch-only
+                  after saving.
                 </p>
                 <Button
                   type="button"
@@ -1476,7 +1509,7 @@ export function ImportWalletScreen() {
                               ? ' — the address Bawa shows for account 1'
                               : candidate.bawaAccount !== null
                                 ? ` — same address as Bawa account ${candidate.bawaAccount + 1}`
-                                : ' — Phantom default; Bawa cannot spend from it yet'}
+                                : ' — Phantom default; choose it to spend from it in Bawa'}
                             <span className="block break-all font-mono text-xs">
                               {candidate.address}
                             </span>

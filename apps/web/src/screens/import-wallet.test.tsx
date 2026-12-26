@@ -795,6 +795,92 @@ describe.sequential('ImportWalletScreen recovery phrase (Phase 1.3)', () => {
     }
   }, 30_000);
 
+  it('B11: valid 18-word phrase needs scheme confirmation too', async () => {
+    // Gate consistency: 18/21 used to restore with no tick while
+    // 12/15/24 required one.
+    const VEC =
+      'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon agent';
+    const { div, cleanup } = await mountImportScreen();
+    try {
+      await openPhraseMode(div);
+      const input = div.querySelector<HTMLInputElement>('#recovery-phrase');
+      expect(input).not.toBeNull();
+      await act(async () => {
+        setInputValue(input!, VEC);
+      });
+      expect(div.textContent).toContain(
+        '18 words ✓ — confirm the scheme below.',
+      );
+      const confirm = div.querySelector<HTMLInputElement>(
+        '#import-bip39-confirmation',
+      );
+      expect(confirm).not.toBeNull();
+      expect(confirm!.checked).toBe(false);
+      await clickButton(div, 'Restore wallet');
+      await waitFor(div, () =>
+        (div.textContent ?? '').includes('could belong to more than one scheme'),
+      );
+      expect(div.textContent).not.toContain('Check addresses');
+      await act(async () => {
+        confirm!.click();
+      });
+      await clickButton(div, 'Restore wallet');
+      await waitFor(div, () =>
+        (div.textContent ?? '').includes('Check addresses'),
+      );
+    } finally {
+      await cleanup();
+    }
+  }, 30_000);
+
+  it('B12: choosing Phantom account 1 persists it as the spendable Solana address', async () => {
+    const { div, cleanup } = await mountImportScreen();
+    try {
+      await openPhraseMode(div);
+      await restorePhrase(div, VALID_MNEMONIC);
+      await waitFor(div, () =>
+        (div.textContent ?? '').includes('Solana addresses for this phrase'),
+      );
+      expect(div.textContent).toContain(
+        'choose it to spend from it in Bawa',
+      );
+      const radios = [
+        ...div.querySelectorAll<HTMLInputElement>(
+          'input[name="solana-import-choice"]',
+        ),
+      ];
+      // Bawa account 1 first, Phantom account 1 second.
+      expect(radios.length).toBeGreaterThan(1);
+      await act(async () => {
+        radios[1]!.click();
+      });
+      const password = div.querySelector<HTMLInputElement>(
+        '#import-vault-password',
+      );
+      const confirm = div.querySelector<HTMLInputElement>(
+        '#import-vault-password-confirm',
+      );
+      await act(async () => {
+        setInputValue(password!, TEST_PASSWORD);
+        setInputValue(confirm!, TEST_PASSWORD);
+      });
+      await clickButton(div, 'Save wallet');
+      await waitFor(div, () =>
+        (div.textContent ?? '').includes('Wallet restored'),
+      );
+      expect(localStorage.getItem('bawa-solana-derivation:v1')).toBe(
+        'phantom',
+      );
+      expect(div.textContent).toContain(
+        'now your account 1 Solana address in Bawa',
+      );
+      expect(div.textContent).toContain('you can spend from it here');
+      expect(div.textContent).not.toContain('followed watch-only');
+    } finally {
+      await cleanup();
+    }
+  }, 60_000);
+
   it('restores a valid phrase and shows Ethereum-first addresses', async () => {
     const { div, cleanup } = await mountImportScreen();
     try {
