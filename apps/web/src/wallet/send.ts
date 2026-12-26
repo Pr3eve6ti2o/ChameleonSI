@@ -33,6 +33,7 @@ import { isValidKaspaAddress } from '../engine/kaspa-address';
 import { isValidStarknetAddress } from '../engine/starknet-derive';
 import { isEvmTxChain } from '../engine/watch-only-families';
 import {
+  assertValidMnemonic,
   createPartialSigner,
   deriveAddressesAt,
   deriveDevnetAddressesAt,
@@ -3283,6 +3284,7 @@ export async function signTonOffline(
   let wallet: ReturnType<typeof core.HDWallet.createWithMnemonic> | null =
     null;
   try {
+    assertValidMnemonic(core, mnemonic);
     wallet = core.HDWallet.createWithMnemonic(normalizeMnemonic(mnemonic), normalizePassphrase(passphrase));
     if (!wallet) throw new Error('Unable to restore wallet.');
     const key = requireWalletCore(
@@ -4903,6 +4905,7 @@ export async function signJettonOffline(
   let wallet: ReturnType<typeof core.HDWallet.createWithMnemonic> | null =
     null;
   try {
+    assertValidMnemonic(core, mnemonic);
     wallet = core.HDWallet.createWithMnemonic(normalizeMnemonic(mnemonic), normalizePassphrase(passphrase));
     if (!wallet) throw new Error('Unable to restore wallet.');
     const key = requireWalletCore(
