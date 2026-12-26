@@ -16,6 +16,8 @@ import {
   formatSupplyAmount,
   formatUnitPriceUsd,
   isFreshQuote,
+  quoteLockUntilMs,
+  QUOTE_LOCK_MS,
   isValidUsdPriceString,
   loadCachedPrices,
   mergePreservingFreshEntries,
@@ -3023,5 +3025,37 @@ describe('price cache bounds (Iter46)', () => {
       expect(btc.quote.providerAssetId).toBe(PRICE_IDS.btc);
     }
     expect(loaded?.eth?.status).toBe('unavailable');
+  });
+});
+
+describe('AP02 quoteLockUntilMs', () => {
+  const quote = (providerAgeMs: number, fetchAgeMs = providerAgeMs) => ({
+    chain: 'eth' as const,
+    assetId: PRICE_ASSET_IDS.eth,
+    providerAssetId: PRICE_IDS.eth,
+    usdPrice: '2500',
+    providerUpdatedAtMs: NOW_MS - providerAgeMs,
+    fetchedAtMs: NOW_MS - fetchAgeMs,
+    source: 'CoinGecko' as const,
+  });
+  it('locks for QUOTE_LOCK_MS on fresh legs', () => {
+    expect(quoteLockUntilMs(NOW_MS, [quote(0), quote(60_000)])).toBe(
+      NOW_MS + QUOTE_LOCK_MS,
+    );
+  });
+  it('never outlives a leg freshness bound', () => {
+    // Provider quote already 8 minutes old: lock ends at its
+    // 10-minute bound, not 5 minutes from pick.
+    expect(quoteLockUntilMs(NOW_MS, [quote(8 * 60_000)])).toBe(
+      NOW_MS + 2 * 60_000,
+    );
+    expect(quoteLockUntilMs(NOW_MS, [quote(0, 9 * 60_000)])).toBe(
+      NOW_MS + 60_000,
+    );
+  });
+  it('refuses stale, missing or empty legs', () => {
+    expect(quoteLockUntilMs(NOW_MS, [quote(MAX_QUOTE_AGE_MS + 1)])).toBeNull();
+    expect(quoteLockUntilMs(NOW_MS, [quote(0), null])).toBeNull();
+    expect(quoteLockUntilMs(NOW_MS, [])).toBeNull();
   });
 });

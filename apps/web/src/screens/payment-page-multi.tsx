@@ -5,13 +5,17 @@
 // price feeds — floored, so the payer never overpays on rounding),
 // then the QR + token address for that token/chain, and the same
 // watch → detected → confirmed → purchase-finished flow as the
-// legacy page. The converted amount follows the live rate and is
-// NOT locked until a payment is detected (AP02: the quiet line
-// beside the priced total names the actual feed source(s), says
-// rounded down, can change until detection, and that quotes older
-// than MAX_QUOTE_AGE_MS are not used); locking it at pick time is
-// an owner decision, not current behaviour. "Change token" starts
-// over with a fresh watch for the new option.
+// legacy page. AP02 deep-fix: the converted amount locks at pick
+// time for up to QUOTE_LOCK_MS, bound by both quote legs'
+// MAX_QUOTE_AGE_MS freshness limit (quoteLockUntilMs) — it never
+// drifts under the payer inside the window, and after the window
+// the old figure is refused and requoted at the then-live rate
+// (unavailable while the feed is stale). The quiet line beside
+// the priced total names the actual feed source(s), says rounded
+// down, the lock window, and that quotes older than
+// MAX_QUOTE_AGE_MS are not used. No server exists to sign a
+// quote, so the lock bounds drift; it does not prove the rate.
+// "Change token" starts over with a fresh watch and a fresh lock.
 //
 // The watcher duplicates the legacy page's check logic,
 // parameterised by the selected option — deliberate duplication, not
@@ -40,7 +44,9 @@ import {
 } from '../wallet/chain-amount-format';
 import {
   MAX_QUOTE_AGE_MS,
+  QUOTE_LOCK_MS,
   isFreshQuote,
+  quoteLockUntilMs,
   usePrices,
   type PriceEntry,
   type PriceQuote,
@@ -335,6 +341,15 @@ export function MultiPayerPage({
   }
   const priceUsd =
     pricingOption === null ? null : usdPriceOf(pricingOption);
+  // Wall clock for expiry and the AP02 quote lock; ticked by the
+  // countdown effect below.
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  // Back-expiry changes expiresAtMs under a mounted page: refresh
+  // the clock at once so the expired state lands immediately, not
+  // on the next 1 s tick with the QR still up.
+  useEffect(() => {
+    setNowMs(Date.now());
+  }, [params.expiresAtMs]);
 
   // --- Amounts: the pricing option is exact; every other option is
   // the price converted live (floored), or null when unpriceable. ---
@@ -398,10 +413,22 @@ export function MultiPayerPage({
   // P0: once a payment is detected the converted amount locks. The
   // live-rate conversion kept recomputing the expected total after a
   // partial payment, so Remaining and the QR amount drifted under
-  // the payer. (Locking at pick time remains an owner decision.)
+  // the payer.
   const [lockedAmount, setLockedAmount] = useState<{
     key: string;
     baseUnits: string;
+  } | null>(null);
+  // AP02: pick-time quote lock. The converted amount the payer
+  // picked is frozen until untilMs (quoteLockUntilMs: up to
+  // QUOTE_LOCK_MS, never past either quote leg's freshness
+  // bound); after that it requotes. Once incoming is observed the
+  // lock stands past its window — money may already have moved
+  // against this figure, and the detection lock takes it over.
+  const [quoteLock, setQuoteLock] = useState<{
+    key: string;
+    baseUnits: string;
+    untilMs: number;
+    sources: string[];
   } | null>(null);
   // A9: remember the last converted amount shown for the selection.
   // If the price then goes stale after a payment was made but
@@ -436,16 +463,69 @@ export function MultiPayerPage({
       /^\d+$/.test(tx.amountBaseUnits) &&
       tx.amountBaseUnits !== '0',
   );
+  const quoteLockActive =
+    quoteLock !== null &&
+    quoteLock.key === selectedKey &&
+    (nowMs < quoteLock.untilMs || observedIncoming);
   const selectedAmountBaseUnits =
     lockedAmount !== null && lockedAmount.key === selectedKey
       ? lockedAmount.baseUnits
-      : rawSelectedAmountBaseUnits !== null
-        ? rawSelectedAmountBaseUnits
-        : observedIncoming &&
-            lastKnownAmount !== null &&
-            lastKnownAmount.key === selectedKey
-          ? lastKnownAmount.baseUnits
-          : null;
+      : quoteLockActive && quoteLock !== null
+        ? quoteLock.baseUnits
+        : rawSelectedAmountBaseUnits !== null
+          ? rawSelectedAmountBaseUnits
+          : observedIncoming &&
+              lastKnownAmount !== null &&
+              lastKnownAmount.key === selectedKey
+            ? lastKnownAmount.baseUnits
+            : null;
+  // AP02: form (or re-form, after the window) the pick-time lock
+  // from the fresh quote legs. A stale leg forms no lock and the
+  // raw amount is already null then, so the page reads
+  // unavailable instead of honouring an old rate.
+  useEffect(() => {
+    if (
+      selected === null ||
+      selected.isPricingOption ||
+      selectedKey === null ||
+      rawSelectedAmountBaseUnits === null ||
+      observedIncoming ||
+      (quoteLock !== null &&
+        quoteLock.key === selectedKey &&
+        nowMs < quoteLock.untilMs)
+    ) {
+      return;
+    }
+    const legs = [pricingOption, selected].map((option) =>
+      option === null ? null : quoteOf(option),
+    );
+    const untilMs = quoteLockUntilMs(Date.now(), legs);
+    if (untilMs === null) return;
+    setQuoteLock({
+      key: selectedKey,
+      baseUnits: rawSelectedAmountBaseUnits,
+      untilMs,
+      sources: [
+        ...new Set(
+          legs
+            .map((quote) => quote?.source)
+            .filter((source): source is NonNullable<typeof source> =>
+              Boolean(source),
+            ),
+        ),
+      ],
+    });
+    // quoteOf reads the price states; they are deps via
+    // rawSelectedAmountBaseUnits/nowMs ticks.
+  }, [
+    selected,
+    selectedKey,
+    rawSelectedAmountBaseUnits,
+    observedIncoming,
+    quoteLock,
+    nowMs,
+    pricingOption,
+  ]);
   const selectedHumanAmount =
     selected !== null && selectedAmountBaseUnits !== null
       ? formatNativeAmount(selectedAmountBaseUnits, selected.tokenDecimals)
@@ -472,7 +552,6 @@ export function MultiPayerPage({
   const [lastCheckedMs, setLastCheckedMs] = useState<number | null>(null);
   const [autoPolling, setAutoPolling] = useState(true);
   const [enriched, setEnriched] = useState<EnrichedTx | null>(null);
-  const [nowMs, setNowMs] = useState(() => Date.now());
   // Deep Audit 2 (D-F17): the pay-to address wrapped mid-string and
   // left a 2-char orphan line — short form until tapped, full on tap
   // (the Add Token preview's pattern), Copy still copies the full
@@ -1314,6 +1393,7 @@ export function MultiPayerPage({
     setChecking(true);
     setLastKnownAmount(null);
     setLockedAmount(null);
+    setQuoteLock(null);
     setSelected(option);
     setChooserOpen(false);
     setIncoming([]);
@@ -1530,15 +1610,20 @@ export function MultiPayerPage({
   // missing quote falls back to the generic wording rather than
   // inventing a source; the amount itself is unavailable then
   // unless an incoming payment already froze it (A9).
-  const conversionSources = [
-    ...new Set(
-      [pricingOption, selected]
-        .map((option) => (option === null ? null : quoteOf(option)?.source))
-        .filter((source): source is NonNullable<typeof source> =>
-          Boolean(source),
-        ),
-    ),
-  ];
+  const conversionSources =
+    quoteLockActive && quoteLock !== null && quoteLock.sources.length > 0
+      ? quoteLock.sources
+      : [
+          ...new Set(
+            [pricingOption, selected]
+              .map((option) =>
+                option === null ? null : quoteOf(option)?.source,
+              )
+              .filter((source): source is NonNullable<typeof source> =>
+                Boolean(source),
+              ),
+          ),
+        ];
   const conversionRateText =
     conversionSources.length === 0
       ? 'live public price feed rates'
@@ -1634,9 +1719,10 @@ export function MultiPayerPage({
                       {convertedPayable && (
                         <p className="mt-1 text-sm text-muted-foreground [font-variant-numeric:tabular-nums]">
                           Priced total {priceHumanText}. Converted at{' '}
-                          {conversionRateText}, rounded down. Not locked
-                          — it can change until your payment is detected,
-                          so check the amount before sending. Quotes over{' '}
+                          {conversionRateText}, rounded down. Locked for
+                          up to {QUOTE_LOCK_MS / 60_000} minutes — after
+                          that it is requoted, so check the amount
+                          before sending. Quotes over{' '}
                           {MAX_QUOTE_AGE_MS / 60_000} minutes old are not
                           used.
                         </p>

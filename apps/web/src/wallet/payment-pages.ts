@@ -402,6 +402,35 @@ export const PAYMENT_POLL_EXTENDED_BUDGET_MS = 15 * 60_000;
  * also complete a second invoice created within the window.
  */
 export const PAYMENT_IAT_SKEW_MS = 2 * 60_000;
+
+/**
+ * Owner decision (2026-12-27): an UNSIGNED payment link lives at
+ * most 30 minutes from its iat, then expires; signed links are
+ * unchanged (their exp, or no expiry, stands). A missing or
+ * invalid iat fails safe: the link cannot prove it is inside the
+ * window, so it expires at open. A future iat is clamped to the
+ * open time, so it can never stretch the window past 30 minutes
+ * from first sight. The result feeds the existing expiresAtMs
+ * machinery, so a payment that already landed still reconciles
+ * (post-expiry) instead of reading unpaid.
+ */
+export const UNSIGNED_PAYMENT_LINK_MAX_AGE_MS = 30 * 60_000;
+
+export function effectivePaymentLinkExpiresAtMs(args: {
+  signed: boolean;
+  createdAtMs: number | null;
+  expiresAtMs: number | null;
+  openedAtMs: number;
+}): number | null {
+  if (args.signed) return args.expiresAtMs;
+  const capMs = isKnownCreatedAtMs(args.createdAtMs)
+    ? Math.min(args.createdAtMs, args.openedAtMs) +
+      UNSIGNED_PAYMENT_LINK_MAX_AGE_MS
+    : args.openedAtMs;
+  return args.expiresAtMs === null
+    ? capMs
+    : Math.min(args.expiresAtMs, capMs);
+}
 /**
  * Iter17: bound on the B-01 first-check gate. Each history fetch
  * times out at 10 s, but a check chains several (deep-scan pages,
