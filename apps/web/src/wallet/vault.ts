@@ -113,6 +113,7 @@ export {
   exportUnlockedKeyBytes,
 } from './vault-crypto';
 import { invalidatePartialSigners } from './core';
+import { clearSolanaDerivationSelection } from './solana-derivation';
 import { accountName } from './account-names';
 import { broadcastVaultChange } from './lock-signal';
 import { cleanDisplayText } from './guards';
@@ -639,6 +640,10 @@ export async function createVault(
   // Lane C, items 6/7/17: a fresh phrase starts with one account,
   // Account 1. Further accounts are recorded by the wallet context.
   writeVaultAccounts([0]);
+  // B12: a fresh vault starts on the legacy Solana path. Import
+  // persists a Phantom selection only after saving, from the
+  // candidate the user chose — never inherited from a prior wallet.
+  clearSolanaDerivationSelection();
   requestPersistentStorage();
   setUnlockedKey(key);
   unlockedMnemonic = normalizeMnemonic(mnemonic);
@@ -1079,6 +1084,10 @@ const WALLET_SCOPED_STORAGE_KEYS = [
   'bawa:token-balances-cache:v1',
   'bawa:token-balances-cache:v2',
   'bawa:hero-total-cache:v1',
+  // B12: the persisted Solana derivation selection belongs to the
+  // phrase it was chosen for; replace/delete must not carry it to
+  // a different wallet (wallet/solana-derivation.ts).
+  'bawa-solana-derivation:v1',
 ] as const;
 
 function clearWalletScopedStorage(): void {
