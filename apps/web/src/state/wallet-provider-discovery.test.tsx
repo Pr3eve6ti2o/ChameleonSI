@@ -404,16 +404,24 @@ describe('W-03 receive discovery — provider aggregation and scan', () => {
       });
       expect(thrown).toBeInstanceOf(Error);
       expect((thrown as Error).message).toContain('Could not check');
-      // Rolled back: the unchecked candidate was never issued.
+      // Rolled back: the unchecked candidate was never issued as a
+      // link. A002: it was published to state before the probe, so
+      // the issued-address registry recorded it first and the index
+      // is burned — the counter rolls back, but allocation must
+      // never hand that address out again.
       expect(latest?.receiveIndices.eth ?? 0).toBe(before);
       expect(latest?.discoveredReceiveAddresses.eth ?? []).toEqual([]);
-      // Payment issuance fails closed the same way.
+      // Payment issuance fails closed the same way, allocating past
+      // the burned rotation candidate and rolling back to its floor
+      // (its own candidate is recorded only after a passing probe,
+      // so it is not burned).
       await act(async () => {
         await expect(
           latest?.createFreshReceiveAddresses(['eth']),
         ).rejects.toThrow('Could not check');
       });
-      expect(latest?.receiveIndices.eth ?? 0).toBe(before);
+      expect(latest?.receiveIndices.eth ?? 0).toBe(before + 1);
+      expect(latest?.discoveredReceiveAddresses.eth ?? []).toEqual([]);
     } finally {
       await mounted.cleanup();
     }
