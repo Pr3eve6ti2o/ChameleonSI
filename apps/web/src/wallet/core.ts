@@ -661,13 +661,36 @@ export interface SolanaImportCandidate {
   label: string;
   address: string;
   usedByBawa: boolean;
+  /** Which scheme this candidate belongs to. */
+  scheme: 'bawa' | 'phantom';
+  /**
+   * The account slot in its own scheme: 0 for the Bawa legacy path,
+   * i for a Phantom m/44'/501'/i'/0' candidate.
+   */
+  accountIndex: number;
+  /**
+   * The Bawa account index (0-based) that derives this same address,
+   * or null when no Bawa (account, index) pair reaches it. Phantom
+   * i >= 1 is exactly Bawa account i index 0; Phantom i = 0
+   * (m/44'/501'/0'/0') is the one orphan — Bawa account 0 index 0
+   * keeps the legacy m/44'/501'/0' and rotation appends after the
+   * change slot, so that path is never derived for spending here.
+   */
+  bawaAccount: number | null;
 }
 
+/** Phantom account slots scanned at import: i = 0..3. */
+export const SOLANA_PHANTOM_SCAN_ACCOUNTS = 4;
+
 /**
- * B12: both Solana derivation paths a restored phrase may carry —
- * Bawa's account-0 path and the Phantom-default path — derived and
- * shown at import so the user can recognise which address is theirs
- * instead of seeing only one and concluding the wallet is empty.
+ * B12: both Solana derivation schemes a restored phrase may carry —
+ * Bawa's account-0 path (m/44'/501'/0') and the Phantom template
+ * (m/44'/501'/i'/0', i = 0..3) — derived and shown at import so the
+ * user can recognise which address is theirs instead of seeing only
+ * one and concluding the wallet is empty. The import screen scans
+ * these for funds/activity and offers a choice; see
+ * wallet/solana-import-scan.ts. Derivation only: this does not make
+ * the Phantom i = 0 address spendable in Bawa (see bawaAccount).
  */
 export async function deriveSolanaImportCandidates(
   mnemonic: string,
@@ -676,17 +699,34 @@ export async function deriveSolanaImportCandidates(
   const { core, wallet } = await openWallet(mnemonic, passphrase);
   try {
     const coin = coinForChain(core, 'sol');
-    const paths = [
-      { path: "m/44'/501'/0'", label: 'Bawa account 1', usedByBawa: true },
-      { path: "m/44'/501'/0'/0'", label: 'Phantom default', usedByBawa: false },
+    const paths: Omit<SolanaImportCandidate, 'address'>[] = [
+      {
+        path: "m/44'/501'/0'",
+        label: 'Bawa account 1',
+        usedByBawa: true,
+        scheme: 'bawa',
+        accountIndex: 0,
+        bawaAccount: 0,
+      },
+      ...Array.from({ length: SOLANA_PHANTOM_SCAN_ACCOUNTS }, (_, i) => ({
+        path: `m/44'/501'/${i}'/0'`,
+        label: i === 0 ? 'Phantom account 1' : `Phantom account ${i + 1}`,
+        usedByBawa: false,
+        scheme: 'phantom' as const,
+        accountIndex: i,
+        bawaAccount: i === 0 ? null : i,
+      })),
     ];
-    return paths.map(({ path, label, usedByBawa }) => {
-      const key = requireWalletCore(wallet.getKey(coin, path), 'derived key');
+    return paths.map((candidate) => {
+      const key = requireWalletCore(
+        wallet.getKey(coin, candidate.path),
+        'derived key',
+      );
       try {
         const pubkey = key.getPublicKeyEd25519();
         try {
           return {
-            path, label, usedByBawa,
+            ...candidate,
             address: checkedAddress(core, 'sol',
               core.CoinTypeExt.deriveAddressFromPublicKey(coin, pubkey)),
           };
