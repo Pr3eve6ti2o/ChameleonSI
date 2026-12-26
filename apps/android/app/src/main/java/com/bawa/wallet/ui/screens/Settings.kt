@@ -1372,6 +1372,11 @@ private fun SecuritySettingsContent(
                                 "Extra word switched to the standard form. " +
                                     "Check your new addresses.",
                             )
+                        } else {
+                            onMessage(
+                                com.bawa.wallet.ui.PassphrasePolicy
+                                    .MIGRATE_FAILED_LINE,
+                            )
                         }
                     },
                 )
@@ -3305,6 +3310,23 @@ private fun EncryptedBackupSection(vm: WalletViewModel, onMessage: (String) -> U
                                         style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.testTag("backup-import-preview-address"),
                 )
+                // A005: a backup can carry the extra word in the
+                // older stored form. The preview address above is
+                // that form's address; name the difference before
+                // the replace, and leave any switch to the
+                // explicit-consent step after the next unlock.
+                if (com.bawa.wallet.ui.PassphrasePolicy
+                        .isLegacyStoredForm(secrets.passphrase)
+                ) {
+                    Text(
+                        com.bawa.wallet.ui.PassphrasePolicy
+                            .LEGACY_STORED_LINE,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier
+                            .testTag("backup-import-legacy-warning"),
+                    )
+                }
                 HouseField(
                     value = walletPassword, onValueChange = { walletPassword = it },
                     label = stringResource(R.string.settings_wallet_password_to_confirm),

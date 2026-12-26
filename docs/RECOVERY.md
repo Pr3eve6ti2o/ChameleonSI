@@ -96,9 +96,22 @@ Departure: the web app offers an optional non-empty BIP-39 passphrase
 `docs/CREATE-THIS-SPEC.md` §4). A wallet created with one MUST be
 recovered with that exact passphrase — the same 24 words with the empty
 passphrase above derive different addresses on every chain (Cardano
-excepted) and the wallet looks empty. The passphrase is never stored, so
-it cannot be recovered from the backup; a forgotten passphrase loses the
-funds as surely as a lost phrase.
+excepted) and the wallet looks empty. On web the passphrase is never
+stored, so it cannot be recovered from the backup; on Android it is
+stored inside the encrypted vault payload and returns with an unlock.
+Either way a forgotten passphrase loses the funds as surely as a lost
+phrase.
+
+Normalise the passphrase to NFKD before deriving, as BIP-39 requires:
+composed and decomposed spellings of the same passphrase then derive
+the same wallet on web, Android and standard restores. One older shape
+needs care: a wallet stored on Android before that normalisation can
+hold a composed-form passphrase whose addresses differ from the NFKD
+form. The app detects that stored form, warns, and keeps deriving the
+stored bytes so the known addresses stay put; it rewrites the stored
+passphrase to NFKD only with the user's explicit consent, after funds
+on the current addresses have been checked or moved, because switching
+changes every derived address and funds do not move by themselves.
 
 NFKD-normalise the mnemonic and the BIP-39 passphrase, then derive the 64-byte seed with PBKDF2-HMAC-SHA512, using 2,048 iterations and the salt "mnemonic" plus the normalised passphrase.
 

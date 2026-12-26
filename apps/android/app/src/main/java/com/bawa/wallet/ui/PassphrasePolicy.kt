@@ -132,4 +132,10 @@ object PassphrasePolicy {
 
     const val MIGRATE_KEEP_LABEL: String =
         "Keep my current addresses"
+
+    /** Shown when a consented switch could not be stored. */
+    const val MIGRATE_FAILED_LINE: String =
+        "The switch could not be saved, so nothing changed. " +
+            "Your current addresses are unchanged; try again " +
+            "when the wallet is unlocked."
 }
