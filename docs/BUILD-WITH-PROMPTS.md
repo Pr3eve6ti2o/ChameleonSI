@@ -59,14 +59,14 @@ Run the prompts in order. Each prompt is copy-paste; replace the bracketed input
 - **Input:** the generated project; spec §2, §2.1, §3; the export files `registry/chains.json` and `registry/tokens.json`.
 - **Prompt:** "Wire the pinned engine exactly as spec §3 states (@trustwallet/wallet-core web 4.11.1, exact pin, WASM hash verified, copy-wasm as an explicit build step; the tools tree also pins 4.11.1 and the Android AAR is 4.8.4 — a recorded split, DECISIONS §182, never silently unified). Load chain data from the registry export at `registry/chains.json` + `registry/tokens.json` (95 chains, 191 RPCs, 56 testnets, 23 tokens) — never hand-write chain data. Derivation paths are fixed by spec §2.1; do not invent alternates. A chain supports an operation only if availableFor returns it."
 - **Expected output:** derivation fixtures passing, chain registry loaded, capability answers coming from `availableFor`.
-- **Gate:** derivation tests green; the Cardano passphrase caveat test (spec §2.5) passes; no chain data typed by hand. Passphrase derivation is NFKD-normalised at every site (addresses, payment API key, payment-link signing): a composed-form and a decomposed-form passphrase derive identical addresses and identical seed-derived keys, pinned by test.
+- **Gate:** derivation tests green; the Cardano passphrase caveat test (spec §2.5) passes; no chain data typed by hand. Passphrase derivation is NFKD-normalised at every site (addresses, payment API key, payment-link signing): a composed-form and a decomposed-form passphrase derive identical addresses and identical seed-derived keys, pinned by test. Keep the migration warning for wallets created before normalisation, and prove the same composed passphrase derives the same addresses on web and Android. Import detects non-BIP-39 schemes (TON native, Electrum, Cardano Icarus/Ledger, Monero) and shows the candidates for the user to choose; it never silently picks one. Solana import offers both derivation paths (the Bawa path and the Phantom-style path), scans both, and shows which one matched.
 
 ### Prompt W3 — Vault and unlock
 
 - **Input:** spec §4; `docs/SECURITY.md`.
 - **Prompt:** "Build the encrypted local vault to spec §4: vault key in memory only while open, no derived key ever written to storage, password-only unlock (the password is optional at create and import; 8 characters minimum when set), legacy stored keys deleted on boot. Locked state hides derived addresses and clears balances and history; watch-only stays visible. The BIP-39 passphrase is NFKD-normalised at the session boundary and at every derivation site, with a short composed-form note on create, import and lock; on Android the extra word is normalised before storage, a legacy composed-form stored word is detected and warned about at unlock, and it is rewritten to NFKD only with explicit consent. Auto-lock is an optional setting, off by default, and it binds a password vault only: with a password set, the switch and duration work; with no password, the control is disabled with its explanation, because there is nothing to lock."
 - **Expected output:** create, import, lock and unlock flows; nothing secret in storage.
-- **Gate:** lock, reload, and prove no address or balance renders before unlock; storage contains no key material.
+- **Gate:** lock, reload, and prove no address or balance renders before unlock; storage contains no key material. Creating or exporting backup shares asks for the password again (a plain confirm step on a passwordless vault), the same gate as phrase reveal. The derived API key is deterministic per phrase: wiping and re-importing the same phrase revives the same generation-0 key, so the Security screen states that plainly and regeneration is the rotation path.
 
 ### Prompt W4 — Balances, prices and honest loading
 
@@ -258,10 +258,34 @@ Republish after every merged wallet fix; docs-only merges need no republish. Thi
   docs in scope; classifier probes cover every advertised chain and
   feature.
 
+The recurring checks run on weekly schedules and stay visible as
+dated observations: registry endpoints and browser CORS
+(`.github/workflows/endpoint-probe.yml`), external documentation
+links (`external-links.yml`), the full-history secret scan
+(`secret-history.yml`) and the pinned security-audit toolchain
+(`security-audit.yml`). A builder shipping from this guide keeps
+those schedules, or records the dated result of running each check
+by hand before publishing. RPC trust follows the same shape:
+assert the chain id from every provider, take a 2-of-3 quorum for
+balances above the stated threshold, and keep the privacy table in
+`docs/RPC-TRUST.md` current with the endpoints you ship. The
+published site ships its third-party notices and font licences
+beside the bundle, byte-identical to the root notices.
+
 ## Notes a builder should not have to rediscover
 
 - The signing-isolation worker does not exist yet: key-handling and network code are not runtime-isolated today. Dependency sandboxing is OPTIONAL in spec §33.3; do not claim isolation that is not built.
 - `use-hide-zero.ts` is the hide-zero-balances screen module; it is real behaviour (zero rows hidden by the toggle, failed balances collapsed to one count line naming the chains) even though older guide text never named it. Hide-small-balances (known fiat under $1, persisted, shared by Home and Assets) mirrors it; loading, failed and unpriced rows never hide.
 - A shape or key literally named `seed` with a template-literal value trips the secret scanner's seed-material pattern. Name art shapes anything else; never weaken the scanner or allowlist around it.
 - The EVM watch set is 64 chains and the EVM-transaction set is 65 (the watch set plus Ronin); offline signing covers 69 chains (65 EVM plus BTC, TRX, TON, SOL). Older text saying both sets are 65 is corrected — 64 watch is the true figure, pinned by tests.
+- Hosting and scope decisions (2026-12-26): GitHub Pages hosting
+  is accepted with no server required; no browser extension is
+  being built; the backup-share flow stays as it is, with the
+  recovery phrase as the new-device restore path. A merchant
+  publishes the payment-link signing identity (kid) through a
+  channel the merchant controls. One conflict is flagged, not
+  resolved: a 30-minute maximum for unsigned legacy links versus
+  the standing rule that payment pages do not expire — signed
+  links keep never-expire until the two are reconciled in one
+  recorded rule (docs/AUDIT-SHOULD-DO-2026-12-26.md).
 - Payment detection on balance-watch paths (SPL, Jetton, TRC-20) is a balance delta, weaker than a confirmed transaction (spec §32.5 item 3). Never describe it as transaction confirmation and never mark it complete: the payer page stays at Detected — verify on-chain, with no Paid state and no return redirect.

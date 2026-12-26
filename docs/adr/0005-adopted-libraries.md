@@ -21,10 +21,12 @@ one was chosen deliberately, pinned to an exact version, and given a
 defined scope — what it is allowed to do and, just as importantly, what it
 is not allowed to do.
 
-The signing engine is settled separately by ADR-0001: Trust Wallet's
-Wallet Core 4.9.3 is the sole engine for key derivation, signing, and
-address generation. Nothing in this record changes that. The libraries
-adopted here support the engine; none of them signs anything.
+The signing engine is settled separately by ADR-0001. Correction
+(2026-12-26): Wallet Core (current pin in ADR-0001) is the derivation
+engine and one signing engine; `@noble/curves` and `@noble/hashes`
+sign and hash on the paths Wallet Core does not cover, each use
+pinned in `apps/web/package.json` and tested. The libraries adopted
+here support that arrangement within their stated scopes.
 
 Two amendments followed. On 2026-11-26, dinero.js was removed from the
 adopted set. On 2026-11-28, the record was corrected in two places: the
@@ -99,8 +101,8 @@ library derives keys, signs transactions, or generates addresses.
 
 ## Related records
 
-- [ADR-0001](0001-wallet-core-pin.md) — Wallet Core 4.9.3 as the sole
- signing engine.
+- [ADR-0001](0001-wallet-core-pin.md) — the Wallet Core pin and its
+ qualification gate.
 - [ADR-0007](0007-price-feed-provider.md) — the CoinGecko default price
  feed and its fallbacks, including the fiat call site.
 - The dependency inventory, licence check, and per-branch verification

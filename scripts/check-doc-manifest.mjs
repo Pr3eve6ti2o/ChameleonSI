@@ -30,6 +30,20 @@ if (!('mnemonic' in deps) && /\|\s*`mnemonic`\s*\|\s*0\.21\s*\|/.test(adr5)) {
 if (!adr5.includes('@noble/curves')) {
   failures.push('ADR-0005 does not record noble signing alongside Wallet Core');
 }
+// B50: the historical sole-engine wording must stay corrected, and
+// every version in the adopted-library table must match the
+// manifest pin it names.
+if (/sole engine for key derivation, signing, and\s*\naddress generation\. Nothing/.test(adr5)) {
+  failures.push('ADR-0005 sole-engine wording is uncorrected; noble signing is adopted');
+}
+for (const name of ['@scure/bip39', 'bip39', 'decimal.js', 'mnemonic-words']) {
+  const row = adr5.match(new RegExp(`\\|\\s*\`${name.replace('/', '\\/')}\`\\s*\\|\\s*([0-9][^ |]*)\\s*\\|`));
+  if (!row) {
+    failures.push(`ADR-0005 has no version row for ${name}`);
+  } else if (row[1] !== deps[name]) {
+    failures.push(`ADR-0005 ${name} ${row[1]} does not match manifest ${deps[name]}`);
+  }
+}
 
 const toolchain = read('docs/SECURITY-AUDIT-TOOLCHAIN.md');
 const fastCheckPresent = 'fast-check' in deps;

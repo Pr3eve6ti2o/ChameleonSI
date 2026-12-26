@@ -14,10 +14,17 @@ const LOCKFILES = [
   'captcha/package-lock.json',
 ];
 
+// B56: viem's top-level LICENSE is a pointer file, so some
+// registries display NOASSERTION; its src/LICENSE is MIT.
+const LICENCE_OVERRIDES = { viem: 'MIT' };
+
 const components = new Map();
 for (const lockfile of LOCKFILES) {
   const path = join(root, lockfile);
-  if (!existsSync(path)) continue;
+  if (!existsSync(path)) {
+    console.error(`generate-sbom: missing lockfile ${lockfile}`);
+    process.exit(1);
+  }
   const lock = JSON.parse(readFileSync(path, 'utf8'));
   for (const [location, entry] of Object.entries(lock.packages ?? {})) {
     if (!location.includes('node_modules/') || !entry.version) continue;
@@ -29,7 +36,28 @@ for (const lockfile of LOCKFILES) {
         name,
         version: entry.version,
         purl: `pkg:npm/${name}@${entry.version}`,
-        ...(entry.license ? { licenses: [{ license: { name: entry.license } }] } : {}),
+        ...((LICENCE_OVERRIDES[name] ?? entry.license)
+          ? {
+              licenses: [
+                { license: { name: LICENCE_OVERRIDES[name] ?? entry.license } },
+              ],
+            }
+          : {}),
+        ...(entry.integrity
+          ? {
+              hashes: [
+                {
+                  alg: entry.integrity.startsWith('sha512-')
+                    ? 'SHA-512'
+                    : 'SHA-1',
+                  content: Buffer.from(
+                    entry.integrity.split('-').slice(1).join('-'),
+                    'base64',
+                  ).toString('hex'),
+                },
+              ],
+            }
+          : {}),
         properties: [{ name: 'bawa:lockfile', value: lockfile }],
       });
     }
@@ -48,6 +76,11 @@ const sbom = {
     `${a.name}@${a.version}`.localeCompare(`${b.name}@${b.version}`),
   ),
 };
+
+if (components.size === 0) {
+  console.error('generate-sbom: no components found; refusing a vacuous SBOM');
+  process.exit(1);
+}
 
 const outIndex = process.argv.indexOf('--out');
 const text = JSON.stringify(sbom, null, 2) + '\n';

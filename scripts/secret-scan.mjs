@@ -640,7 +640,7 @@ function isExemptMnemonicRun(run) {
   return false;
 }
 
-function hasMnemonicRun(line) {
+export function hasMnemonicRun(line) {
   const tokens = line.toLowerCase().split(/[^a-z]+/).filter(Boolean);
   let run = [];
   const checkRun = () => {
