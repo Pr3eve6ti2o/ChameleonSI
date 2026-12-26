@@ -464,14 +464,22 @@ export function ImportWalletScreen() {
     const separatePassphrase = passphraseField;
     const detection = detectImportSchemes(pasted);
     setSchemeCandidates(detection.candidates);
-    if (detection.candidates.length > 1 && !bip39Confirmed) {
+    // B11: only an actually-restorable BIP-39 reading needs the
+    // confirmation; a paste with no BIP-39 reading is refused by
+    // the parser below with its candidates named. Confirming here
+    // never makes a TON/Electrum/Cardano/Monero phrase restore as
+    // that scheme — as BIP-39 it would open a different wallet.
+    if (detection.ambiguous && !bip39Confirmed) {
       setPhraseError(
         'This phrase could belong to more than one scheme: ' +
           detection.candidates.join(', ') +
-          '. Tick the BIP-39 confirmation below if it is a BIP-39 phrase, so the choice is yours and never guessed.',
+          '. Bawa restores BIP-39 phrases only. Tick the BIP-39 confirmation below if it is a BIP-39 phrase, so the choice is yours and never guessed.',
       );
       return;
     }
+    // The confirmation covers this paste only, never a later one.
+    setBip39Confirmed(false);
+    setSchemeCandidates([]);
     setPhrase('');
     setPassphraseField('');
     let split: { mnemonic: string; passphrase: string };
@@ -1010,6 +1018,11 @@ export function ImportWalletScreen() {
                       }
                       setPhrase(normalisePhrasePaste(pasted));
                       setPhraseError(null);
+                      // B11: a paste is a new phrase — a confirmation
+                      // ticked for the previous one must not carry
+                      // over and silently choose BIP-39 for this one.
+                      setBip39Confirmed(false);
+                      setSchemeCandidates([]);
                     }}
                     aria-invalid={phraseError !== null}
                     aria-describedby={phraseError ? 'recovery-phrase-error' : undefined}
@@ -1020,6 +1033,8 @@ export function ImportWalletScreen() {
                       if (expanded !== phrase) {
                         event.preventDefault();
                         setPhrase(expanded);
+                        setBip39Confirmed(false);
+                        setSchemeCandidates([]);
                       }
                     }}
                     autoComplete="off"
@@ -1057,8 +1072,12 @@ export function ImportWalletScreen() {
                         return [12, 15, 18, 21, 24, 25].includes(count)
                           ? valid
                             ? count === 25
-                              ? '25 words — 24 plus passphrase ✓'
-                              : `${count} words ✓`
+                              ? // B11: never label 25 words as settled —
+                                // Monero phrases are 25 words too.
+                                '25 words — Monero, or 24 plus passphrase. Confirm the scheme below.'
+                              : [12, 15, 24].includes(count)
+                                ? `${count} words ✓ — confirm the scheme below.`
+                                : `${count} words ✓`
                             : `${count} words entered — not a valid phrase yet. Check every word.`
                           : `${count} ${count === 1 ? 'word' : 'words'} — a phrase has 12, 15, 18, 21 or 24 words (25 with a passphrase).`;
                       })()}
@@ -1103,24 +1122,28 @@ export function ImportWalletScreen() {
                           ? schemeCandidates
                           : detectImportSchemes(phrase).candidates
                         ).join(', ')}
-                        . Bawa restores
-                        BIP-39 phrases.
+                        . Bawa restores BIP-39 phrases only — it cannot
+                        restore a TON, Electrum, Cardano or Monero
+                        phrase as that scheme, and restoring one as
+                        BIP-39 would open a different wallet.
                       </p>
-                      <label className="flex min-h-11 items-start gap-3 text-sm">
-                        <input
-                          id="import-bip39-confirmation"
-                          type="checkbox"
-                          className="mt-1 h-5 w-5 shrink-0"
-                          checked={bip39Confirmed}
-                          onChange={(event) =>
-                            setBip39Confirmed(event.target.checked)
-                          }
-                        />
-                        <span>
-                          This is a BIP-39 recovery phrase — restore it
-                          as BIP-39.
-                        </span>
-                      </label>
+                      {detectImportSchemes(phrase).ambiguous && (
+                        <label className="flex min-h-11 items-start gap-3 text-sm">
+                          <input
+                            id="import-bip39-confirmation"
+                            type="checkbox"
+                            className="mt-1 h-5 w-5 shrink-0"
+                            checked={bip39Confirmed}
+                            onChange={(event) =>
+                              setBip39Confirmed(event.target.checked)
+                            }
+                          />
+                          <span>
+                            This is a BIP-39 recovery phrase (with its
+                            passphrase, if any) — restore it as BIP-39.
+                          </span>
+                        </label>
+                      )}
                     </div>
                   )}
                 </div>

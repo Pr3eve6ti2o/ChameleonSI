@@ -413,4 +413,61 @@ describe('B03 byte-exact passphrase field and B11 scheme detection', () => {
     const bad = `${'abandon '.repeat(23)}zoo`;
     expect(() => splitMnemonicAndPassphrase(bad)).toThrow(/TON|Cardano/);
   });
+  it('valid 12-word phrase is ambiguous: Electrum and Cardano share the count', () => {
+    const detection = detectImportSchemes(MNEMONIC_12);
+    expect(detection.bip39Valid).toBe(true);
+    expect(detection.candidates).toContain('BIP-39');
+    expect(detection.candidates.join(' ')).toContain('Electrum');
+    expect(detection.candidates.join(' ')).toContain('Cardano');
+    expect(detection.ambiguous).toBe(true);
+  });
+  it('invalid 12-word checksum names Electrum but needs no confirmation', () => {
+    const bad = `${'abandon '.repeat(11)}abandon`;
+    const detection = detectImportSchemes(bad);
+    expect(detection.bip39Valid).toBe(false);
+    expect(detection.candidates.join(' ')).toContain('Electrum');
+    expect(detection.ambiguous).toBe(false);
+    expect(() => splitMnemonicAndPassphrase(bad)).toThrow(/Electrum/);
+  });
+  it('25 words with a valid 24-word prefix is ambiguous with Monero', () => {
+    const detection = detectImportSchemes(MNEMONIC_24 + ' zoo');
+    expect(detection.candidates.join(' ')).toContain('Monero');
+    expect(detection.ambiguous).toBe(true);
+  });
+  it('25 words with no valid prefix refuses and names Monero', () => {
+    const moneroLike = `${'abandon '.repeat(24)}zoo`;
+    const detection = detectImportSchemes(moneroLike);
+    expect(detection.ambiguous).toBe(false);
+    expect(() => splitMnemonicAndPassphrase(moneroLike)).toThrow(/Monero/);
+    expect(() => splitMnemonicAndPassphrase(moneroLike)).toThrow(
+      /cannot restore/,
+    );
+  });
+  it('13 words over a valid 12-word prefix is ambiguous; otherwise refused naming candidates', () => {
+    const detection = detectImportSchemes(MNEMONIC_12 + ' zoo');
+    expect(detection.candidates.join(' ')).toContain('Electrum');
+    expect(detection.candidates.join(' ')).toContain('Monero legacy');
+    expect(detection.ambiguous).toBe(true);
+    const noPrefix = `${'abandon '.repeat(12)}zoo`;
+    expect(detectImportSchemes(noPrefix).ambiguous).toBe(false);
+    expect(() => splitMnemonicAndPassphrase(noPrefix)).toThrow(
+      /Electrum|Monero/,
+    );
+  });
+  it('valid 18- and 21-word phrases have no common rival scheme', () => {
+    for (const { mnemonic } of VALID_MNEMONICS.filter(
+      (v) => v.wordCount === 18 || v.wordCount === 21,
+    )) {
+      const detection = detectImportSchemes(mnemonic);
+      expect(detection.candidates).toEqual(['BIP-39']);
+      expect(detection.ambiguous).toBe(false);
+    }
+  });
+  it('ideographic-space paste detects the same candidates', () => {
+    const detection = detectImportSchemes(
+      MNEMONIC_12.split(' ').join('\u3000'),
+    );
+    expect(detection.ambiguous).toBe(true);
+    expect(detection.candidates.join(' ')).toContain('Electrum');
+  });
 });
