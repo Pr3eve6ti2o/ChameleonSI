@@ -67,6 +67,7 @@ import {
 } from '../wallet/chain-amount-format';
 import { fiatMinorUnitsForUsdPrice, formatFiatUSD } from '../wallet/money';
 import {
+  MAX_QUOTE_AGE_MS,
   isFreshQuote,
   usePrices,
   type PriceEntry,
@@ -1367,8 +1368,13 @@ Couldn't load your API key. You can still continue.
                 <h3 id="pay-create-price-heading" className="font-semibold text-ink">
                   Price
                 </h3>
-                <p className="text-sm leading-5 text-muted-foreground">
-                  Converted per token, never rounded up.
+                <p className="w-full text-sm leading-5 text-muted-foreground">
+                  Other tokens convert on the payer page at live
+                  public-feed rates (the feed is named there), rounded
+                  down. Not locked at creation — the amount can change
+                  until payment is detected, so the value received may
+                  differ from this price. Quotes over{' '}
+                  {MAX_QUOTE_AGE_MS / 60_000} minutes old are not used.
                 </p>
               </div>
               <div className="grid grid-cols-2 gap-2">

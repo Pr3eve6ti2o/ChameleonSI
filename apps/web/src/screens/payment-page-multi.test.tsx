@@ -50,11 +50,11 @@ vi.mock('../wallet/payment-confirmation', () => ({
   supportsPaymentChainView: vi.fn(),
 }));
 
-function freshQuote(usdPrice: string) {
+function freshQuote(usdPrice: string, source = 'CoinGecko') {
   const now = Date.now();
   return {
     status: 'fresh',
-    quote: { usdPrice, providerUpdatedAtMs: now, fetchedAtMs: now },
+    quote: { usdPrice, providerUpdatedAtMs: now, fetchedAtMs: now, source },
   };
 }
 
@@ -93,7 +93,10 @@ vi.mock('../wallet/token-prices', async (importOriginal) => {
         // tokenKey('eth', USDC) = 'eth:<lowercase contract>' — inlined
         // so the hoisted mock factory never touches an import.
         entries: {
-          'eth:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48': freshQuote('1'),
+          'eth:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48': freshQuote(
+            '1',
+            'DexScreener',
+          ),
         },
       },
       refresh: vi.fn(),
@@ -394,6 +397,26 @@ describe('multi-token payer page', () => {
         10,
         { devnet: false },
       );
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('AP02: converted amount names its feeds, rounding, no lock and quote age limit', async () => {
+    const { cleanup } = await mount(multiLink(multiParams()));
+    try {
+      await selectToken('ETH · Ethereum');
+      const text = (document.body.textContent ?? '').replace(/\s+/g, ' ');
+      // Both legs named: pricing USDC via DexScreener, ETH via CoinGecko.
+      expect(text).toContain(
+        'Priced total 25 USDC. Converted at live DexScreener and CoinGecko rates, rounded down.',
+      );
+      expect(text).toContain(
+        'Not locked — it can change until your payment is detected, so check the amount before sending.',
+      );
+      expect(text).toContain('Quotes over 10 minutes old are not used.');
+      // The old wording implied the rate was fixed at page open.
+      expect(text).not.toContain('when you opened this page');
     } finally {
       await cleanup();
     }
