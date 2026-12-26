@@ -111,3 +111,49 @@ from the audit bundle as a checklist:
    counting unique tests once (B77).
 7. Registry checks cover all 95 SLIP-0044 coin types and every EVM
    chain ID (B08, A058).
+
+## Owner decisions (2026-12-26)
+
+Recorded decisions for the builder; each closes or scopes the
+audit row named.
+
+- **Hosting (A013).** GitHub Pages hosting is accepted and no
+  server is required. The wallet stays a static site; a dedicated
+  origin or a backend is a future choice, not a launch gate.
+- **Legal, security review and release process (AA01, AA02,
+  A110).** An independent security review, terms/privacy and
+  regulatory advice, and a formal release/version policy are not
+  required gates for this builder guide and its example wallets.
+  Audit wording stays scoped by named library, version and firm
+  (B46), and the release checklist above still runs.
+- **No extension (B74, B75, B76).** No browser extension is being
+  built, so extension design, store publishing and the
+  Firefox/Safari research rows close as not applicable. If an
+  extension is ever proposed, those rows reopen as mandatory.
+- **Backup shares (A006).** The backup-share flow stays as it is.
+  Shares are a same-vault recovery aid; the recovery phrase
+  remains the restore path for a new device, and the guide states
+  that scope plainly wherever shares are described.
+- **Repository description (A137).** Update the GitHub description
+  and topics: describe Bawa as the wallet builder guide with
+  functional example wallets, drop the `ai-wallet-builder` and
+  `ai-agents` topics, and add `reference-implementation`.
+- **Payment identity channel (A004).** The guide instructs a
+  merchant to publish the payment-link signing identity (kid)
+  through a channel the merchant controls, so a payer's first-seen
+  pin can be checked against a published value; the forget-key
+  recovery stays in the payer flow.
+- **Unsigned-link expiry — conflict flagged (A004).** An owner
+  decision sets a 30-minute maximum for unsigned legacy links,
+  with expiry counted back from creation. That conflicts with the
+  standing rule that payment pages do not expire (2026-12-13).
+  The conflict is flagged here rather than silently resolved:
+  signed links keep the never-expire rule in the guide, and the
+  unsigned-link expiry lands only once the two decisions are
+  reconciled in one recorded rule.
+- **Captcha licensing (A092, A094).** A licence tag or package
+  field alone is not sufficient for the captcha folder. The
+  proper route is per-file licence and modification notices for
+  the edited GPL/AGPL files, the licence texts shipped with the
+  folder, and a recorded disposition; the folder stays in the
+  tree until that route completes.

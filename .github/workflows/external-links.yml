@@ -1,0 +1,29 @@
+# External documentation links (A116). Internal links gate every
+# push/PR in ci.yml; external URLs need the network, so they run
+# weekly and on demand. A red run names the dead URLs; it does not
+# block merges.
+name: External links (weekly)
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 5 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  external-links:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # checkout@v7.0.1
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # setup-node@v7.2.0
+        with:
+          node-version: '22.23.4'
+
+      - name: Check external documentation links
+        run: node scripts/check-external-links.mjs

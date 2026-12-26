@@ -62,6 +62,13 @@ updates:
     ignore:
       - dependency-name: "@trustwallet/wallet-core"
         update-types: ["version-update:semver-major"]
+      # Signing-path swap SDKs (B42): minor/major bumps are a
+      # qualification event with a calldata diff review, not a
+      # routine Dependabot PR; patch bumps still arrive.
+      - dependency-name: "@velora-dex/sdk"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "@ston-fi/omniston-sdk"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
 
   - package-ecosystem: npm
     directory: /

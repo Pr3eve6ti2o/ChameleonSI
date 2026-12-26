@@ -1,19 +1,20 @@
-# Security audit scans — MANUAL ONLY (workflow_dispatch).
-# Added by T38 (W4 research). Runs the pinned toolchain from
-# docs/SECURITY-AUDIT-TOOLCHAIN.md. Never runs on push/PR, so it
+# Security audit scans — weekly schedule plus manual dispatch
+# (A086/B42, 2026-12-26). Runs the pinned toolchain from
+# docs/SECURITY-AUDIT-TOOLCHAIN.md. It never runs on push/PR, so it
 # cannot block CI; scan steps are continue-on-error so every scan
 # runs, and the final gate step fails the run if any scan failed,
-# was cancelled or was skipped (B13, 2026-12-24). Making it
-# scheduled/blocking stays an owner decision after a first manual
-# run's findings are triaged.
+# was cancelled or was skipped (B13, 2026-12-24). Making it a
+# blocking per-PR check stays an owner decision.
 # Action versions: checkout/setup-node/setup-python match the repo's
 # own ci.yml, pinned to full commit SHAs per repo policy; setup-go v7
 # (d8cbb8045d7f43706b9177cceb36c1f91a6644d5) + Go 1.27.3 per the
 # OSV-Scanner v2.7.1 changelog.
-name: Security audit (manual)
+name: Security audit (weekly)
 
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '41 5 * * 4'
 
 permissions:
   contents: read
@@ -129,7 +130,7 @@ jobs:
       - name: mobsfscan (Android)
         id: mobsfscan
         continue-on-error: true
-        run: mobsfscan --type android --no-fail apps/android/app/src/main
+        run: mobsfscan --type android --no-fail apps/android/app/src/main --json -o mobsfscan.json && test -s mobsfscan.json
 
       - name: Setup Go (for OSV-Scanner)
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # setup-go@v7.1.0

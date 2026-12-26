@@ -207,10 +207,14 @@ file is not a pass — CI is the pass evidence.
 | Address vectors | `lane-c-vectors.test.ts` (95 chains, indices 0/1/2/5), `bip39-vectors.test.ts`, `test/differential_test.py` (bip_utils oracle) | Present |
 | Vault tamper / downgrade | Vault test files beside `apps/web/src/wallet/vault*.ts` | Present; owned by the vault lane |
 | Entropy fail-closed | `signing-kat.test.ts` entropy block + constant-bytes refusal in `core.ts` `createWallet` | Landed 2026-12-26 |
-| Canary secrets | `tests/build-wallet-canary.test.mjs`, `scripts/secret-scan.mjs` in CI | Present |
+| Canary secrets | `tests/build-wallet-canary.test.mjs`, `scripts/secret-scan.mjs` in CI, `scripts/secret-scan-history.mjs` weekly with a planted-canary root test | Present; history scan added 2026-12-26 |
 | Dependency canary | `scripts/check-pinned-dependencies.js`, `scripts/check-lockfiles.mjs`, npm audit steps in CI (web, root, captcha) | Present; captcha/root audit added 2026-12-26 |
 | Lying RPC provider | `apps/web/src/wallet/rpc-quorum.test.ts` (2-of-3 quorum, disagreement fails closed) | Landed 2026-12-26 |
-| Wycheproof / fuzz / property | `apps/web/src/wallet/signing-wycheproof.test.ts` — Wycheproof-style invalid secp256k1/Ed25519 cases (malleation, out-of-range, small-order, bit flips) + seeded property loops (200+200 sign/verify, BIP-39 mutation) with expected-count assertions | Landed 2026-12-26 wave 2; coverage-guided fuzzing remains a toolchain choice |
-| Android MASTG / MobSF | MobSF pinned in `docs/SECURITY-AUDIT-TOOLCHAIN.md`; not run in CI | Open |
+| Wycheproof / fuzz / property | `apps/web/src/wallet/signing-wycheproof.test.ts` — Wycheproof-style invalid secp256k1/Ed25519 cases (malleation, out-of-range, small-order, bit flips) + seeded property loops (200+200 sign/verify, BIP-39 mutation) with expected-count assertions | Landed 2026-12-26 wave 2; coverage-guided fuzzing remains a toolchain choice; seeded property loops and expected-count fixture assertions (`tests/fixture-counts.test.mjs`) | Landed 2026-12-26 |
+| Android MASTG / MobSF | MobSFScan 1.2.0 in the weekly security-audit workflow; MASVS mapping in the Android docs | Partial; dynamic analysis stays a release step |
 
-The CI workflow is `.github/workflows/ci.yml`.
+The CI workflow is `.github/workflows/ci.yml`. Weekly scheduled
+workflows carry the network and history checks: endpoint probe,
+external links, full-history secret scan and the security-audit
+toolchain. Each asserts it inspected more than zero inputs, and a
+planted canary makes the secret gates fail.

@@ -184,3 +184,18 @@ rows marked "your build" are decisions and checks for a new build.
   `signing-wycheproof.test.ts` pins invalid-signature rejection
   and seeded property loops with expected-count assertions; see
   the required test matrix in `docs/TESTING.md`.
+- **Recurring checks (A053, A060, A065, A086, A116).** Builder
+  check: keep the weekly schedules — registry endpoint and CORS
+  probe, external documentation links, full-history secret scan,
+  and the pinned security-audit toolchain (npm audit and
+  signatures, SBOM with lockfile hashes, OSV, Semgrep, MobSFScan).
+  Each check asserts a non-zero input count; a scheduled red run
+  is a dated observation to triage, and the same scripts run by
+  hand before a publish.
+- **Hash-locked Python (A087).** CI installs Python dependencies
+  with `pip install --require-hashes -r requirements.lock`; keep
+  the lockfile regenerated with the pins whenever
+  `requirements.txt` changes.
+- **Signing-path SDK updates (B42).** The Velora and STON.fi SDK
+  pins move only through a qualification step with a calldata
+  diff review; Dependabot proposes patch bumps only for them.
