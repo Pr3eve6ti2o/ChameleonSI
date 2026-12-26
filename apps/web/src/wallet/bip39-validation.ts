@@ -159,8 +159,18 @@ export function splitMnemonicAndPassphrase(input: string): SplitMnemonic {
     );
   }
 
+  // B11: a non-exact count with no valid BIP-39 prefix is exactly
+  // where a Monero (25) or Electrum/Monero-legacy (13) phrase lands.
+  // Name those candidates instead of a bare failure, and say plainly
+  // that Bawa cannot restore them as those schemes.
+  const detection = detectImportSchemes(input);
+  const hint = detection.candidates.length > 0
+    ? ' This could be: ' + detection.candidates.join(', ') +
+      '. Bawa restores BIP-39 phrases only, so it cannot restore ' +
+      'another scheme as that scheme.'
+    : '';
   throw new Error(
-    'That is not a valid recovery phrase. Check every word and try again.',
+    'That is not a valid recovery phrase. Check every word and try again.' + hint,
   );
 }
 
@@ -174,13 +184,28 @@ export interface ImportSchemeDetection {
   wordCount: number;
   bip39Valid: boolean;
   candidates: string[];
+  /**
+   * True when a BIP-39 reading actually exists AND another scheme
+   * could own the same words, so restoring without asking would
+   * silently choose BIP-39 (a valid-checksum 12-word Electrum seed,
+   * a 24-word TON phrase that also passes the BIP-39 checksum, a
+   * 25-word Monero phrase whose first 24 words validate, …). The
+   * import screen must get an explicit BIP-39 confirmation then.
+   * False when no BIP-39 reading exists: those pastes are refused
+   * with the candidates named, never confirmed into a guess.
+   */
+  ambiguous: boolean;
 }
 
+const WORDLIST_SET = new Set(wordlist);
+
 export function detectImportSchemes(input: string): ImportSchemeDetection {
-  const words = input.trim().split(/\s+/u).filter((w) => w.length > 0)
+  // Normalise first so ideographic-space / fullwidth pastes detect
+  // the same as the plain form the splitter accepts.
+  const words = normalizeMnemonic(input).trim().split(/\s+/u)
+    .filter((w) => w.length > 0)
     .map((w) => w.toLowerCase());
-  const wordSet = new Set(wordlist);
-  const allInList = words.length > 0 && words.every((w) => wordSet.has(w));
+  const allInList = words.length > 0 && words.every((w) => WORDLIST_SET.has(w));
   const bip39Valid =
     (MNEMONIC_WORD_COUNTS as readonly number[]).includes(words.length) &&
     validateBip39Mnemonic(words.join(' '));
@@ -196,15 +221,33 @@ export function detectImportSchemes(input: string): ImportSchemeDetection {
   if (words.length === 13) {
     candidates.push('Electrum (13 words)', 'Monero legacy (13 words)');
   }
-  if (allInList && words.length === 12 && !bip39Valid) {
-    candidates.push('Electrum (12 words)');
+  // B11 residual: a 12-word phrase is ambiguous even when its BIP-39
+  // checksum passes — Electrum seeds use the same wordlist and a
+  // share of them pass the 4-bit checksum, and old Cardano (Byron)
+  // phrases are 12 words. Listing these only on checksum failure
+  // silently restored the wrong wallet for the passing share.
+  if (allInList && words.length === 12) {
+    candidates.push('Electrum (12 words)', 'Cardano (12 words)');
   }
   if (!bip39Valid && allInList &&
       (MNEMONIC_WORD_COUNTS as readonly number[]).includes(words.length) &&
       candidates.length === 0) {
     candidates.push('A non-BIP-39 scheme using the same wordlist');
   }
-  return { wordCount: words.length, bip39Valid, candidates };
+  // A BIP-39 reading exists for an exact-count valid phrase, or for
+  // a longer paste with exactly the split the importer would take:
+  // a valid 12/15/18/21/24-word prefix plus extra words (the 13- and
+  // 25-word shapes). Only then can confirmation unblock anything.
+  const bip39Reading =
+    bip39Valid ||
+    ((words.length === 13 || words.length === 25) &&
+      MNEMONIC_WORD_COUNTS.some(
+        (count) =>
+          words.length > count &&
+          validateBip39Mnemonic(words.slice(0, count).join(' ')),
+      ));
+  const ambiguous = bip39Reading && candidates.length > 1;
+  return { wordCount: words.length, bip39Valid, candidates, ambiguous };
 }
 
 /**

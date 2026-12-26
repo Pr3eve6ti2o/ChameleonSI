@@ -757,6 +757,44 @@ describe.sequential('ImportWalletScreen recovery phrase (Phase 1.3)', () => {
     }
   });
 
+  it('B11: valid 12-word phrase needs scheme confirmation before restoring', async () => {
+    const { div, cleanup } = await mountImportScreen();
+    try {
+      await openPhraseMode(div);
+      const input = div.querySelector<HTMLInputElement>('#recovery-phrase');
+      expect(input).not.toBeNull();
+      await act(async () => {
+        setInputValue(input!, VALID_MNEMONIC);
+      });
+      // Electrum/Cardano share the 12-word count and wordlist, so
+      // the candidates and the confirmation must show even though
+      // the BIP-39 checksum passes.
+      expect(div.textContent).toContain('Electrum (12 words)');
+      expect(div.textContent).toContain('cannot restore a TON');
+      const confirm = div.querySelector<HTMLInputElement>(
+        '#import-bip39-confirmation',
+      );
+      expect(confirm).not.toBeNull();
+      expect(confirm!.checked).toBe(false);
+      await clickButton(div, 'Restore wallet');
+      await waitFor(div, () =>
+        (div.textContent ?? '').includes('could belong to more than one scheme'),
+      );
+      // Blocked, not silently restored; phrase still there to confirm.
+      expect(div.querySelector('#recovery-phrase')).not.toBeNull();
+      expect(div.textContent).not.toContain('Check addresses');
+      await act(async () => {
+        confirm!.click();
+      });
+      await clickButton(div, 'Restore wallet');
+      await waitFor(div, () =>
+        (div.textContent ?? '').includes('Check addresses'),
+      );
+    } finally {
+      await cleanup();
+    }
+  }, 30_000);
+
   it('restores a valid phrase and shows Ethereum-first addresses', async () => {
     const { div, cleanup } = await mountImportScreen();
     try {
@@ -878,7 +916,7 @@ describe.sequential('ImportWalletScreen recovery phrase (Phase 1.3)', () => {
     }
   }, 30_000);
 
-  it('counts 25 words as ready to restore and names the 25-word form (1B-F21)', async () => {
+  it('counts 25 words and names the Monero ambiguity, never settled (1B-F21/B11)', async () => {
     const { div, cleanup } = await mountImportScreen();
     try {
       await openPhraseMode(div);
@@ -888,7 +926,10 @@ describe.sequential('ImportWalletScreen recovery phrase (Phase 1.3)', () => {
         // TEST_MNEMONIC is 24 words; the extra word makes 25.
         setInputValue(input!, `${TEST_MNEMONIC} TREZOR`);
       });
-      expect(div.textContent).toContain('25 words — 24 plus passphrase');
+      expect(div.textContent).toContain(
+        '25 words — Monero, or 24 plus passphrase. Confirm the scheme below.',
+      );
+      expect(div.textContent).toContain('Monero (25 words)');
       await act(async () => {
         setInputValue(input!, 'abandon '.repeat(12).trim() + ' extra');
       });
