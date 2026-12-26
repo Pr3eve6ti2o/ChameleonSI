@@ -820,6 +820,9 @@ async function signEvmUnsignedTx(
       String(unsigned.to ?? ''),
       String(unsigned.value ?? 0n),
       String(unsigned.nonce ?? ''),
+      undefined,
+      // B27 wave 3: bind the intent to this exact digest.
+      bytesToHex(digest).slice(2),
     );
     return signer.signDigest(digest, intent);
   });

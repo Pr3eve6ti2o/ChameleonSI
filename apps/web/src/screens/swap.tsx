@@ -1943,6 +1943,9 @@ export function SwapScreen() {
             // source moves no jettons, so its bound is zero.
             maxJettonAmountBaseUnits:
               fromToken.kind === 'token' ? stonfiQuotedFromAmount : '0',
+            // A033 wave 3: excess-gas refunds return to the
+            // sender, never a provider-chosen account.
+            expectedResponseDestination: fromAddress,
           },
         ),
       );
@@ -3076,13 +3079,22 @@ export function SwapScreen() {
     const delegationWarning = await (async (): Promise<
       string | undefined
     > => {
-      const checks: Array<[string, string]> = [['Your account', fromAddress]];
-      if (/^0x[0-9a-fA-F]{40}$/.test(recipient.trim())) {
-        checks.push(['The recipient', recipient.trim()]);
+      // B18 wave 3: the recipient is checked on the
+      // DESTINATION chain — its code there is what would
+      // receive the swap output; checking it on the source
+      // chain reads an unrelated account.
+      const checks: Array<[string, string, ChainId]> = [
+        ['Your account', fromAddress, fromChain],
+      ];
+      if (
+        /^0x[0-9a-fA-F]{40}$/.test(recipient.trim()) &&
+        chainConfig(toChain).evmChainId !== null
+      ) {
+        checks.push(['The recipient', recipient.trim(), toChain]);
       }
       const warnings: string[] = [];
-      for (const [label, address] of checks) {
-        const result = await checkEip7702Delegation(fromChain, address);
+      for (const [label, address, checkChain] of checks) {
+        const result = await checkEip7702Delegation(checkChain, address);
         if (result.status === 'delegated') {
           warnings.push(
             `${label} delegates to contract code at ${result.delegate} (EIP-7702). Signatures for it carry delegate-code risk.`,
@@ -3798,6 +3810,8 @@ export function SwapScreen() {
     setStonfiBroadcastState({ status: 'broadcasting' });
     const result = await broadcastStonfiOrderTon(
       stonfiSignState.signedBocBase64,
+      // A033 wave 3: broadcast only the exact signed order.
+      { expectedMessageHash: stonfiSignState.messageHash },
     );
     if (result.status === 'submitted') {
       setStonfiBroadcastState({

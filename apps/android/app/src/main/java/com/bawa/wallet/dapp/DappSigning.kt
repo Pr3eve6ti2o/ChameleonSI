@@ -58,7 +58,17 @@ object DappSigning {
         val printable = text.all { ch ->
             !ch.isISOControl() || ch == '\n' || ch == '\r' || ch == '\t'
         }
-        return if (printable) text else null
+        // B19 wave 3: bidi controls / zero-width characters
+        // can make the rendered message read differently
+        // from the bytes signed (Trojan-source shape); such
+        // a message is shown as hex with a warning, never
+        // as trusted readable text.
+        val spoofing = text.any { ch ->
+            ch in '\u202A'..'\u202E' || ch in '\u2066'..'\u2069' ||
+                ch == '\u200B' || ch == '\u200E' || ch == '\u200F' ||
+                ch == '\uFEFF'
+        }
+        return if (printable && !spoofing) text else null
     }
 }
 
@@ -199,7 +209,10 @@ object DappRiskPolicy {
             (typed.domain["verifyingContract"] as? JsonPrimitive)
                 ?.contentOrNull
         if (typed.primaryType == "PermitSingle" ||
-            typed.primaryType == "PermitBatch"
+            typed.primaryType == "PermitBatch" ||
+            typed.primaryType == "PermitTransferFrom" ||
+            typed.primaryType == "PermitBatchTransferFrom" ||
+            typed.primaryType == "PermitWitnessTransferFrom"
         ) {
             if (!verifyingContract.equals(PERMIT2_CANONICAL, ignoreCase = true)) {
                 risks += DappRisk(
@@ -241,7 +254,12 @@ object DappRiskPolicy {
             "Permit" -> {
                 val spender = text(message, "spender") ?: "the spender"
                 val value = amount(message, "value")
-                if (value == UINT256_MAX) {
+                // B19 wave 3: a near-max value is unlimited
+                // in effect; the exact-max check alone let
+                // UINT256_MAX-1 render as a bounded permit.
+                if (value != null &&
+                    value > BigInteger.ONE.shiftLeft(255)
+                ) {
                     risks += DappRisk(
                         "Unlimited token permit",
                         "Signing lets ${short(spender)} spend ALL of this token " +
@@ -284,6 +302,22 @@ object DappRiskPolicy {
                         (if (unlimited) "ALL of the listed token(s) " else "the listed token amount(s) ") +
                         "from your account through Permit2, with no further " +
                         "transaction from you.",
+                    requiresAck = true,
+                )
+            }
+            "PermitTransferFrom", "PermitBatchTransferFrom",
+            "PermitWitnessTransferFrom" -> {
+                // B19 wave 3: Permit2 signature-transfer
+                // grants move the permitted token(s) on this
+                // signature alone; they previously fell to
+                // the generic no-ack caution.
+                val spender = text(message, "spender") ?: "the spender"
+                risks += DappRisk(
+                    "Permit2 transfer grant",
+                    "Signing lets ${short(spender)} transfer the " +
+                        "permitted token(s) from your account " +
+                        "through Permit2. No further transaction " +
+                        "from you is needed.",
                     requiresAck = true,
                 )
             }
@@ -438,7 +472,14 @@ object SiwePolicy {
         if (!parsed.address.equals(account, ignoreCase = true)) {
             return "This sign-in message names a different account. It was blocked."
         }
-        if (parsed.chainId != null && parsed.chainId != chainId) {
+        // B19 wave 3: EIP-4361 messages name their chain;
+        // a SIWE-shaped message without one is not bound to
+        // this network and is blocked, not waved through.
+        if (parsed.chainId == null) {
+            return "This sign-in message does not name a network. " +
+                "It was blocked."
+        }
+        if (parsed.chainId != chainId) {
             return "This sign-in message names a different network. It was blocked."
         }
         val expiry = parsed.expirationTime?.let { parseIsoEpoch(it) }

@@ -85,6 +85,28 @@ describe('isBoundSwapCalldata', () => {
     }
   });
 
+  it('A031 wave 3: refuses allowance/authorisation/Permit2-grant selectors, nested too', () => {
+    for (const selector of [
+      'a457c2d7', // decreaseAllowance
+      'e3ee160e', // transferWithAuthorization
+      'ef55bec6', // receiveWithAuthorization
+      '2b67b570', // Permit2 permit (single)
+      '2a2d80d1', // Permit2 permit (batch)
+      '30f28b7a', // Permit2 permitTransferFrom
+      'edd9444b', // Permit2 permitTransferFrom (batch)
+      '137c29fe', // Permit2 permitWitnessTransferFrom
+    ]) {
+      const data = `0x736eac0b${word(RECIPIENT)}${word(BigInt(FROM_AMOUNT))}${selector}${word(RECIPIENT)}`;
+      expect(
+        isBoundSwapCalldata(data, {
+          fromAmountBaseUnits: FROM_AMOUNT,
+          recipient: RECIPIENT,
+        }),
+        selector,
+      ).toBe(false);
+    }
+  });
+
   it('refuses empty and selector-only payloads', () => {
     expect(isBoundSwapCalldata('0x')).toBe(false);
     expect(isBoundSwapCalldata('0xdeadbeef')).toBe(false);

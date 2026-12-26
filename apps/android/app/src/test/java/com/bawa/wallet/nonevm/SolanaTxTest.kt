@@ -472,5 +472,90 @@ class SolanaTxTest {
         } catch (e: IllegalArgumentException) {
             // expected
         }
+
+        // AR01 wave 3: plain Transfer (no mint named) refuses
+        // when the reviewed quote names its input mint.
+        val plainTransfer = SolanaInstruction(
+            SolanaPrograms.TOKEN,
+            listOf(
+                meta(stranger), meta(stranger),
+                meta(owner, signer = true),
+            ),
+            byteArrayOf(3) + LeWriter.u64(10),
+        )
+        try {
+            ExternalTransactionSigner.assertSafeToSign(
+                externalTx(owner, listOf(plainTransfer)),
+                owner, big, big,
+                expectedInputMint = inputMint,
+            )
+            fail("expected refusal for mint-unbound plain transfer")
+        } catch (e: IllegalArgumentException) {
+            // expected
+        }
+
+        // AR01 wave 3: ATA RecoverNested (2) and a third
+        // create refuse.
+        val ataRecover = SolanaInstruction(
+            SolanaPrograms.ASSOCIATED_TOKEN,
+            listOf(
+                meta(owner, signer = true), meta(stranger),
+                meta(owner), meta(stranger),
+            ),
+            byteArrayOf(2),
+        )
+        try {
+            ExternalTransactionSigner.assertSafeToSign(
+                externalTx(owner, listOf(ataRecover, transfer)),
+                owner, big, big,
+            )
+            fail("expected refusal for ATA recover-nested")
+        } catch (e: IllegalArgumentException) {
+            // expected
+        }
+        try {
+            ExternalTransactionSigner.assertSafeToSign(
+                externalTx(
+                    owner,
+                    listOf(ataForOwner, ataForOwner, ataForOwner, transfer),
+                ),
+                owner, big, big,
+            )
+            fail("expected refusal for third ATA creation")
+        } catch (e: IllegalArgumentException) {
+            // expected
+        }
+
+        // AR01 wave 3: compute-budget heap-frame request
+        // refuses, and the no-limit fee bound uses the
+        // per-instruction runtime default.
+        val heapIx = SolanaInstruction(
+            computeBudget,
+            emptyList(),
+            byteArrayOf(1) + LeWriter.u32(65_536),
+        )
+        try {
+            ExternalTransactionSigner.assertSafeToSign(
+                externalTx(owner, listOf(heapIx, transfer)),
+                owner, big, big,
+            )
+            fail("expected refusal for heap-frame request")
+        } catch (e: IllegalArgumentException) {
+            // expected
+        }
+        val priceOnlyIx = SolanaInstruction(
+            computeBudget,
+            emptyList(),
+            byteArrayOf(3) + LeWriter.u64(2_000_000),
+        )
+        try {
+            ExternalTransactionSigner.assertSafeToSign(
+                externalTx(owner, listOf(priceOnlyIx, transfer, transfer)),
+                owner, big, big,
+            )
+            fail("expected refusal for default-limit prioritisation fee")
+        } catch (e: IllegalArgumentException) {
+            // expected
+        }
     }
 }

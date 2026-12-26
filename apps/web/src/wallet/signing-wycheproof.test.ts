@@ -12,10 +12,10 @@
  * failure reproduces byte for byte.
  */
 import { describe, expect, it } from 'vitest';
-import { ed25519 } from '@noble/curves/ed25519';
-import { secp256k1 } from '@noble/curves/secp256k1';
-import { sha256 } from '@noble/hashes/sha256';
-import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils';
+import { ed25519 } from '@noble/curves/ed25519.js';
+import { secp256k1 } from '@noble/curves/secp256k1.js';
+import { sha256 } from '@noble/hashes/sha2.js';
+import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils.js';
 import { validateMnemonic } from '@scure/bip39';
 import { wordlist } from '@scure/bip39/wordlists/english.js';
 
@@ -56,8 +56,8 @@ describe('secp256k1 invalid signatures (B81 Wycheproof-style)', () => {
   privateKey[31] = 1;
   const publicKey = secp256k1.getPublicKey(privateKey, true);
   const messageHash = sha256(utf8ToBytes('bawa wycheproof-style case'));
-  const signature = secp256k1.sign(messageHash, privateKey);
-  const compact = signature.toCompactRawBytes();
+  // Noble 2.x: sign returns the compact signature bytes.
+  const compact = secp256k1.sign(messageHash, privateKey);
 
   it('the untampered signature verifies (control)', () => {
     expect(secp256k1.verify(compact, messageHash, publicKey)).toBe(true);
@@ -91,7 +91,10 @@ describe('secp256k1 invalid signatures (B81 Wycheproof-style)', () => {
 
   it('rejects the high-s malleation of a valid signature', () => {
     const malleated = Uint8Array.from(compact);
-    malleated.set(bigintToBytes32(SECP_N - signature.s), 32);
+    malleated.set(
+      bigintToBytes32(SECP_N - BigInt(`0x${bytesToHex(compact.slice(32))}`)),
+      32,
+    );
     let verified = false;
     try {
       verified = secp256k1.verify(malleated, messageHash, publicKey);
@@ -198,7 +201,7 @@ describe('seeded property loops (B78/H06)', () => {
       if (privateKey.every((b) => b === 0)) privateKey[31] = 1;
       const hash = sha256(randomBytes(next, 48));
       const pub = secp256k1.getPublicKey(privateKey, true);
-      const sig = secp256k1.sign(hash, privateKey).toCompactRawBytes();
+      const sig = secp256k1.sign(hash, privateKey);
       if (secp256k1.verify(sig, hash, pub)) roundTrips += 1;
       const tampered = Uint8Array.from(hash);
       tampered[0] = (tampered[0] ?? 0) ^ 0x40;

@@ -475,7 +475,9 @@ object ExternalTransactionSigner {
         var tokenOut = java.math.BigInteger.ZERO
         var computeUnitLimit: Long? = null
         var computeUnitPrice: java.math.BigInteger? = null
-        for (ix in decodeInstructions(transaction)) {
+        var ataCreates = 0
+        val instructions = decodeInstructions(transaction)
+        for (ix in instructions) {
             when {
                 ix.programId.contentEquals(SolanaPrograms.SYSTEM) -> {
                     // Only Transfer (2) is swap-shaped. Assign,
@@ -496,6 +498,19 @@ object ExternalTransactionSigner {
                     require(ix.data.isNotEmpty()) { "token instruction has no discriminator" }
                     when (ix.data[0].toInt() and 0xff) {
                         3, 12 -> { // Transfer / TransferChecked
+                            // AR01 wave 3: a plain Transfer
+                            // names no mint, so when the
+                            // reviewed quote names its input
+                            // mint this shape cannot be bound
+                            // to it — a different token could
+                            // leave up to the raw bound. The
+                            // checked form is required then.
+                            require(
+                                ix.data[0].toInt() != 3 ||
+                                    expectedInputMint == null,
+                            ) {
+                                "external transaction moves a token without naming its mint"
+                            }
                             val authorityIndex = if (ix.data[0].toInt() == 3) 2 else 3
                             if (ix.data[0].toInt() == 12 &&
                                 expectedInputMint != null
@@ -548,6 +563,25 @@ object ExternalTransactionSigner {
                     // rent for) a stranger's token account
                     // from our fee payer refuses; our own
                     // output account is the swap shape.
+                    // AR01 wave 3: only Create (0 / empty
+                    // data) and CreateIdempotent (1) are
+                    // swap-shaped — RecoverNested (2) has a
+                    // different account layout this owner
+                    // check would misread — and at most two
+                    // creates (input + output accounts), so
+                    // rent cannot be drained account by
+                    // account.
+                    require(
+                        ix.data.isEmpty() ||
+                            (ix.data.size == 1 &&
+                                (ix.data[0].toInt() and 0xff) in 0..1),
+                    ) {
+                        "external transaction carries a refused associated-token instruction"
+                    }
+                    ataCreates++
+                    require(ataCreates <= 2) {
+                        "external transaction creates too many token accounts"
+                    }
                     require(
                         ix.accountIndexes.size >= 3 &&
                             accountIsOwner(ix.accountIndexes[2]),
@@ -574,7 +608,15 @@ object ExternalTransactionSigner {
                             }
                             computeUnitPrice = u64Le(ix.data, 1)
                         }
-                        else -> Unit
+                        // AR01 wave 3: heap-frame and
+                        // loaded-accounts-size requests
+                        // change the fee/resource shape
+                        // outside the prioritisation cap
+                        // this guard computes; a swap
+                        // needs neither.
+                        else -> throw IllegalArgumentException(
+                            "external transaction carries a refused compute-budget instruction",
+                        )
                     }
                 }
                 else -> Unit // DEX/venue program: simulation-bound
@@ -588,7 +630,12 @@ object ExternalTransactionSigner {
         }
         val price = computeUnitPrice
         if (price != null) {
-            val limit = computeUnitLimit ?: 200_000L
+            // AR01 wave 3: with no explicit limit the
+            // runtime default is 200,000 units PER
+            // instruction (1.4M cap), not 200,000 total —
+            // the fee bound must use that default.
+            val limit = computeUnitLimit
+                ?: minOf(1_400_000L, 200_000L * instructions.size)
             val feeLamports = price
                 .multiply(java.math.BigInteger.valueOf(limit))
                 .divide(java.math.BigInteger.valueOf(1_000_000L))

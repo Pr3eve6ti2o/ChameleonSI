@@ -195,8 +195,14 @@ export function deriveFeeTiers(
         );
   return FEE_TIER_ORDER.map((id) => {
     const def = TIER_DEFS[id];
-    const tierMaxFee =
+    // A037 wave 3: the ceiling binds the SIGNED tier fee,
+    // not only the RPC base — Standard/Fast amplification
+    // (x1.5/x2) of a base just under the ceiling must not
+    // sign above it. Clamp, never amplify past 1,000 gwei.
+    const amplified =
       (maxFee * def.maxFeeNumerator) / def.maxFeeDenominator;
+    const tierMaxFee =
+      amplified > MAX_FEE_PER_GAS_WEI ? MAX_FEE_PER_GAS_WEI : amplified;
     // A priority fee above the tier max fee can never be
     // paid as quoted; clamp it to the max fee.
     const rawPriority = priority / def.priorityDivisor;

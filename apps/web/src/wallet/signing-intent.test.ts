@@ -188,3 +188,31 @@ describe('B27 message domain separation', () => {
     expect(hex(hashPartialSignerMessage('btc', message))).toBe(hex(btc));
   });
 });
+
+describe('B27 wave 3 digest-bound intent', () => {
+  it('signs only the digest the intent names', async () => {
+    const { assertPartialSignerIntent } = await import('./signing-intent');
+    const digest = new Uint8Array(32).fill(0x42);
+    const intent = createTransactionIntent(
+      'eth',
+      CONTRACT,
+      '1000000',
+      '7',
+      undefined,
+      '42'.repeat(32),
+    );
+    expect(() =>
+      assertPartialSignerIntent('eth', intent, digest),
+    ).not.toThrow();
+    const substituted = new Uint8Array(32).fill(0x43);
+    expect(() =>
+      assertPartialSignerIntent('eth', intent, substituted),
+    ).toThrow(/does not match the reviewed intent/);
+    expect(() => assertPartialSignerIntent('eth', intent)).toThrow(
+      /does not match the reviewed intent/,
+    );
+    expect(() =>
+      createTransactionIntent('eth', CONTRACT, '1', '7', undefined, 'xyz'),
+    ).toThrow(/digestHex/);
+  });
+});
