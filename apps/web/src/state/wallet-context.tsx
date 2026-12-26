@@ -87,6 +87,19 @@ import {
   type DiscoveredReceiveState,
   type ReceiveScanResult,
 } from '../wallet/receive-discovery';
+// A002 deep fix: durable issued-address registry — the record that
+// survives a vault reset on this device (see the module header for
+// what it can and cannot close without a server).
+import {
+  clearCorruptIssuedAddressRegistry,
+  issuedAddressEntry,
+  issuedWalletGroupHash,
+  readIssuedAddressRegistry,
+  recordIssuedAddresses,
+  registryFloor,
+  registryHasAddress,
+  type IssuedAddressEntry,
+} from '../wallet/issued-address-registry';
 
 export type { BalanceState } from '../wallet/balance-state';
 
@@ -1185,9 +1198,12 @@ export function readReceiveIndices(): ReceiveIndices {
 // A002: the counter below is per-device and the on-chain probe
 // cannot see an issued-but-unpaid address, so another device or
 // browser can reissue it. The screens state that residual with
-// FRESH_ADDRESS_DEVICE_WARNING (wallet/fresh-address-warning.ts);
-// the merge/monotonic/serialised issuance below is what this
-// device can enforce on its own.
+// FRESH_ADDRESS_DEVICE_WARNING (wallet/fresh-address-warning.ts).
+// What this device can enforce on its own: the merge/monotonic/
+// serialised issuance below, plus the durable issued-address
+// registry (wallet/issued-address-registry.ts), which survives a
+// vault reset here and makes issuance skip — and allocate past —
+// every address this device already handed out, paid or not.
 export { FRESH_ADDRESS_DEVICE_WARNING } from '../wallet/fresh-address-warning';
 
 /** Per-chain maximum of several counter maps (sparse: 0 is omitted).
@@ -1292,6 +1308,167 @@ export function resetReceiveIndices(): void {
   } catch {
     // Best-effort; the in-memory indices are reset by the caller.
   }
+}
+
+/** A002: is the stored counter present but unreadable? Missing
+ * storage is a fresh device (the warning covers it); present-but-
+ * damaged storage must not read as "nothing was ever issued" —
+ * readReceiveIndices returns {} for both, so issuance checks this
+ * first and fails closed on damage instead of reissuing from
+ * index 1. Recovery is the explicit vault reset, which clears the
+ * counter while the issued-address registry keeps its memory. */
+export function receiveIndicesStorageCorrupt(): boolean {
+  try {
+    if (typeof window === 'undefined') return false;
+    const raw = window.localStorage.getItem(RECEIVE_INDEX_KEY);
+    if (raw === null) return false;
+    if (raw.length > 65_536) return true;
+    const parsed: unknown = JSON.parse(raw);
+    if (!isRecord(parsed) || parsed.version !== 1) return true;
+    for (const chain of ALL_CHAIN_IDS) {
+      const value: unknown = parsed[chain];
+      if (
+        value !== undefined &&
+        (typeof value !== 'number' ||
+          !Number.isSafeInteger(value) ||
+          value < 0 ||
+          value > 100_000)
+      ) {
+        return true;
+      }
+    }
+    return false;
+  } catch {
+    return true;
+  }
+}
+
+// A002: bound on registry skips in one issuance call. The registry
+// floor normally jumps straight past this wallet's issued indices,
+// so candidate-by-candidate skips only happen when the group hash
+// is unavailable (main address unknown, profile changed). Each skip
+// derives a candidate; the counter stays advanced when the bound
+// trips, so a retry continues past them instead of starting over.
+const ISSUED_REGISTRY_SKIP_LIMIT = 100;
+
+type IssuedRegistryState = Pick<
+  WalletState,
+  | 'vaultAddresses'
+  | 'discoveredReceiveAddresses'
+  | 'receiveAddresses'
+  | 'receiveIndices'
+>;
+
+/** Registry entries for addresses this device already knows it
+ * issued: the discovered record (rotated, payment and scanned
+ * addresses) plus the currently shown receive address. Seeding
+ * these at issuance and before a vault reset brings pre-registry
+ * issuances under the registry's protection. The current receive
+ * address is only seeded in mainnet mode — in devnet it is a test
+ * address that must not burn its mainnet twin. */
+function issuedRegistrySeedEntries(
+  state: IssuedRegistryState,
+  includeCurrentReceive: boolean,
+): IssuedAddressEntry[] {
+  const entries: IssuedAddressEntry[] = [];
+  for (const chain of ALL_CHAIN_IDS) {
+    const mainAddress = state.vaultAddresses[chain]?.[0];
+    for (const discovered of state.discoveredReceiveAddresses[chain] ?? []) {
+      const entry = issuedAddressEntry(
+        chain,
+        discovered.index,
+        discovered.address,
+        mainAddress,
+      );
+      if (entry !== null) entries.push(entry);
+    }
+    if (includeCurrentReceive) {
+      const index = state.receiveIndices[chain] ?? 0;
+      const address = state.receiveAddresses[chain];
+      if (index >= 1 && address !== null && address !== undefined) {
+        const entry = issuedAddressEntry(chain, index, address, mainAddress);
+        if (entry !== null) entries.push(entry);
+      }
+    }
+  }
+  return entries;
+}
+
+function seedIssuedRegistry(
+  state: IssuedRegistryState,
+  includeCurrentReceive: boolean,
+): boolean {
+  return recordIssuedAddresses(
+    issuedRegistrySeedEntries(state, includeCurrentReceive),
+  );
+}
+
+/** A002 issuance gate (mainnet): fail closed on a damaged counter
+ * or registry, seed the registry from the known issued addresses,
+ * and return its entries for membership checks and floors. Throws
+ * before any index is allocated, so a failure here issues and
+ * burns nothing. */
+function prepareIssuedRegistry(
+  state: IssuedRegistryState,
+): IssuedAddressEntry[] {
+  if (receiveIndicesStorageCorrupt()) {
+    throw new Error(
+      'The fresh-address counter on this device is damaged, so no ' +
+        'new address was issued. Issuing could reuse an address an ' +
+        'unpaid payment link already uses. Remove and re-add this ' +
+        'wallet on this device to reset the counter — this device ' +
+        'still remembers the addresses it issued.',
+    );
+  }
+  if (readIssuedAddressRegistry().status === 'corrupt') {
+    throw new Error(
+      'The issued-address record on this device is damaged, so no ' +
+        'new address was issued. Issuing could reuse an address an ' +
+        'unpaid payment link already uses. Remove and re-add this ' +
+        'wallet on this device to reset it.',
+    );
+  }
+  if (!seedIssuedRegistry(state, true)) {
+    throw new Error(
+      'Could not save the issued-address record on this device, so ' +
+        'no new address was issued. Retry.',
+    );
+  }
+  const read = readIssuedAddressRegistry();
+  if (read.status === 'corrupt') {
+    throw new Error(
+      'The issued-address record on this device is damaged, so no ' +
+        'new address was issued. Remove and re-add this wallet on ' +
+        'this device to reset it.',
+    );
+  }
+  return read.entries;
+}
+
+/** Highest index this device issued for the current wallet on a
+ * chain (the whole EVM group for an EVM chain, matching its shared
+ * index). Allocation merges this floor with the counter, so a
+ * reset or lost counter cannot walk back through issued indices. */
+function registryFloorForChain(
+  entries: readonly IssuedAddressEntry[],
+  state: IssuedRegistryState,
+  chain: ChainId,
+): number {
+  const chains: readonly ChainId[] = isEvmTxChain(chain)
+    ? EVM_TX_CHAINS
+    : [chain];
+  let floor = 0;
+  for (const groupChain of chains) {
+    floor = Math.max(
+      floor,
+      registryFloor(
+        entries,
+        issuedWalletGroupHash(state.vaultAddresses[groupChain]?.[0]),
+        chains,
+      ),
+    );
+  }
+  return floor;
 }
 
 // --- Lane G: last-good balances cache (see BALANCE_CACHE_KEY) ---
@@ -4682,13 +4859,25 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     chain: ChainId,
     options?: { requireVerifiableProbe?: boolean },
   ) => {
-    // A002: allocate from the stored counter merged with this
-    // tab's state, never from state alone — another tab may have
-    // issued (and left unpaid) the next index since this tab
-    // loaded, and state alone would reissue it.
+    // A002: fail closed on damaged counter/registry storage, seed
+    // the issued-address registry, and allocate from the stored
+    // counter merged with this tab's state and the registry floor
+    // for this wallet — never from state alone. Another tab may
+    // have issued (and left unpaid) the next index since this tab
+    // loaded, and a vault reset may have zeroed the counter while
+    // this device's registry still remembers every issuance.
+    // Devnet skips the registry: test addresses are expected to
+    // repeat and must not burn their mainnet twins.
+    const registryEntries = devnetEnabledRef.current
+      ? []
+      : prepareIssuedRegistry(current.current);
+    const registryFloorIndex = devnetEnabledRef.current
+      ? 0
+      : registryFloorForChain(registryEntries, current.current, chain);
     const previousIndices = mergeReceiveIndices(
       current.current.receiveIndices,
       readReceiveIndices(),
+      registryFloorIndex > 0 ? { [chain]: registryFloorIndex } : {},
     );
     const indices = { ...previousIndices };
     const advance = (first: boolean) => {
@@ -4733,13 +4922,28 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     // version probed only the batched payment path and failed
     // open on adapter errors). Used indices are skipped; a probe
     // error fails closed with the index rolled back, so the
-    // unchecked address is never issued. 'unverifiable' (no
-    // history capability for this chain) issues for plain
+    // unchecked address is never issued as a link. 'unverifiable'
+    // (no history capability for this chain) issues for plain
     // rotation — most chains have no history read and rotation
     // must not break permanently; the balance read still ran.
     // Payment issuance passes requireVerifiableProbe and fails
     // closed there too. Devnet skips the probe.
+    //
+    // A002: a plain rotation candidate is published to state and
+    // shown on the Receive screen before the probe answers, so it
+    // is recorded in the issued-address registry BEFORE probing: a
+    // rollback after a failed probe then cannot reissue an address
+    // someone may already have copied, at the cost of one burned
+    // index per failed rotation probe. Payment issuance
+    // (requireVerifiableProbe) records after the probe passes but
+    // before the address is returned for a link — recording first
+    // would burn an index on every attempt for a chain whose probe
+    // is deterministically unverifiable. A registry hit (this
+    // device issued the candidate before, paid or not) skips
+    // without probing either way.
     const skippedUsed: Array<{ index: number; address: string }> = [];
+    let registrySkips = 0;
+    let candidateRecorded = false;
     let address: string | null | undefined;
     for (let attempt = 0; ; attempt += 1) {
       advance(attempt === 0);
@@ -4751,6 +4955,41 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       address = current.current.receiveAddresses[chain];
       if (address === null || address === undefined || address === '') break;
       if (devnetEnabledRef.current) break;
+      if (registryHasAddress(registryEntries, address)) {
+        skippedUsed.push({ index: indices[chain] as number, address });
+        registrySkips += 1;
+        if (registrySkips > ISSUED_REGISTRY_SKIP_LIMIT) {
+          // No rollback: the counter stays past the skipped
+          // indices, so a retry continues from here.
+          throw new Error(
+            'This device already issued many addresses for this ' +
+              'wallet, so no new address was issued yet. Retry to ' +
+              'continue past them — none was reused.',
+          );
+        }
+        continue;
+      }
+      if (!options?.requireVerifiableProbe) {
+        const candidateEntry = issuedAddressEntry(
+          chain,
+          indices[chain] as number,
+          address,
+          current.current.vaultAddresses[chain]?.[0],
+        );
+        if (
+          candidateEntry === null ||
+          !recordIssuedAddresses([candidateEntry])
+        ) {
+          // No rollback: the candidate was already shown, so its
+          // index stays burned in the counter even though the
+          // registry could not record it.
+          throw new Error(
+            'Could not save the new address on this device, so it ' +
+              'was not issued. Retry.',
+          );
+        }
+        candidateRecorded = true;
+      }
       const { resolveAdapter } = await loadAdapters();
       const probe = await probeCandidate(resolveAdapter(chain), address);
       if (probe === 'used') {
@@ -4778,6 +5017,32 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       break;
     }
     const index = indices[chain] as number;
+    if (
+      address !== null &&
+      address !== undefined &&
+      address !== '' &&
+      !devnetEnabledRef.current &&
+      !candidateRecorded
+    ) {
+      // Payment issuance: record before the address can reach a
+      // link. Failure fails closed with the index burned in the
+      // counter (no rollback), never an unrecorded issuance.
+      const candidateEntry = issuedAddressEntry(
+        chain,
+        index,
+        address,
+        current.current.vaultAddresses[chain]?.[0],
+      );
+      if (
+        candidateEntry === null ||
+        !recordIssuedAddresses([candidateEntry])
+      ) {
+        throw new Error(
+          'Could not save the new address on this device, so it ' +
+            'was not issued. Retry.',
+        );
+      }
+    }
     if (address !== null && address !== undefined && address !== '') {
       const selection = current.current.vaultAccount;
       let discovered: DiscoveredReceiveState = {};
@@ -4846,12 +5111,42 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     chains: ChainId[],
   ): Promise<Partial<Record<ChainId, string | null>>> => {
     const unique = [...new Set(chains)];
-    // A002: as in nextReceiveAddressInternal — allocate from the
-    // stored counter merged with state, so a stale tab cannot
-    // reissue an index another tab left unpaid.
+    // A002: as in nextReceiveAddressInternal — fail closed on
+    // damaged counter/registry storage, seed the issued-address
+    // registry, and allocate from the stored counter merged with
+    // state and each chain's registry floor, so a stale tab or a
+    // vault reset cannot reissue an index this device left unpaid.
+    const registryEntries = devnetEnabledRef.current
+      ? []
+      : prepareIssuedRegistry(current.current);
+    const registryFloorIndices: ReceiveIndices = {};
+    if (!devnetEnabledRef.current) {
+      for (const chain of unique) {
+        const floor = registryFloorForChain(
+          registryEntries,
+          current.current,
+          chain,
+        );
+        if (floor <= 0) continue;
+        if (isEvmTxChain(chain)) {
+          for (const evmChain of EVM_TX_CHAINS) {
+            registryFloorIndices[evmChain] = Math.max(
+              registryFloorIndices[evmChain] ?? 0,
+              floor,
+            );
+          }
+        } else {
+          registryFloorIndices[chain] = Math.max(
+            registryFloorIndices[chain] ?? 0,
+            floor,
+          );
+        }
+      }
+    }
     const previousIndices = mergeReceiveIndices(
       current.current.receiveIndices,
       readReceiveIndices(),
+      registryFloorIndices,
     );
     const indices = { ...previousIndices };
     if (unique.some((chain) => isEvmTxChain(chain))) {
@@ -4887,6 +5182,14 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     // instead of issuing a possibly-used payment address — the
     // first version failed open here. Devnet skips the probe
     // (test addresses are expected to repeat).
+    //
+    // A002: candidates this device already issued (registry hit,
+    // paid or not) skip without probing. New candidates are
+    // recorded in the registry after the probe passes and before
+    // any address is returned for a link — recording before the
+    // probe would burn an index on every chain on every attempt
+    // whenever one chain's probe is deterministically
+    // unverifiable, which is exactly the all-mode failure shape.
     const skippedUsed: Array<{
       chain: ChainId;
       index: number;
@@ -4894,6 +5197,27 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     }> = [];
     const out: Partial<Record<ChainId, string | null>> = {};
     let anyAddress = false;
+    let registrySkips = 0;
+    const advanceChains = (chainsToAdvance: ChainId[]) => {
+      if (chainsToAdvance.some((chain) => isEvmTxChain(chain))) {
+        let groupNext = 0;
+        for (const evmChain of EVM_TX_CHAINS) {
+          groupNext = Math.max(
+            groupNext,
+            nextReceiveIndex(evmChain, indices, indices[evmChain] ?? 0),
+          );
+        }
+        for (const evmChain of EVM_TX_CHAINS) indices[evmChain] = groupNext;
+      }
+      for (const chain of chainsToAdvance) {
+        if (isEvmTxChain(chain)) continue;
+        indices[chain] = nextReceiveIndex(
+          chain,
+          indices,
+          indices[chain] ?? 0,
+        );
+      }
+    };
     for (let attempt = 0; ; attempt += 1) {
       if (!writeReceiveIndices(indices)) {
         throw new Error('Could not save the new address on this device. Retry.');
@@ -4911,6 +5235,35 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         if (fresh !== null) anyAddress = true;
       }
       if (!anyAddress || devnetEnabledRef.current) break;
+      const registeredChains = unique.filter((chain) => {
+        const address = out[chain];
+        return (
+          address !== null &&
+          address !== undefined &&
+          registryHasAddress(registryEntries, address)
+        );
+      });
+      if (registeredChains.length > 0) {
+        for (const chain of registeredChains) {
+          skippedUsed.push({
+            chain,
+            index: indices[chain] as number,
+            address: out[chain] as string,
+          });
+        }
+        registrySkips += registeredChains.length;
+        if (registrySkips > ISSUED_REGISTRY_SKIP_LIMIT) {
+          // No rollback: the counter stays past the skipped
+          // indices, so a retry continues from here.
+          throw new Error(
+            'This device already issued many addresses for this ' +
+              'wallet, so no new payment address was issued yet. ' +
+              'Retry to continue past them — none was reused.',
+          );
+        }
+        advanceChains(registeredChains);
+        continue;
+      }
       const { resolveAdapter } = await loadAdapters();
       const usedChains: ChainId[] = [];
       let probeFailure: 'unknown' | 'unverifiable' | null = null;
@@ -4966,22 +5319,30 @@ export function WalletProvider({ children }: { children: ReactNode }) {
           });
         }
       }
-      if (usedChains.some((chain) => isEvmTxChain(chain))) {
-        let groupNext = 0;
-        for (const evmChain of EVM_TX_CHAINS) {
-          groupNext = Math.max(
-            groupNext,
-            nextReceiveIndex(evmChain, indices, indices[evmChain] ?? 0),
-          );
-        }
-        for (const evmChain of EVM_TX_CHAINS) indices[evmChain] = groupNext;
-      }
-      for (const chain of usedChains) {
-        if (isEvmTxChain(chain)) continue;
-        indices[chain] = nextReceiveIndex(
+      advanceChains(usedChains);
+    }
+    if (anyAddress && !devnetEnabledRef.current) {
+      // A002: record every candidate before any address reaches a
+      // link. Failure fails closed with the indices burned in the
+      // counter (no rollback), never an unrecorded issuance.
+      const candidateEntries: IssuedAddressEntry[] = [];
+      let candidateEntryMissing = false;
+      for (const chain of unique) {
+        const address = out[chain];
+        if (address === null || address === undefined) continue;
+        const entry = issuedAddressEntry(
           chain,
-          indices,
-          indices[chain] ?? 0,
+          indices[chain] as number,
+          address,
+          current.current.vaultAddresses[chain]?.[0],
+        );
+        if (entry === null) candidateEntryMissing = true;
+        else candidateEntries.push(entry);
+      }
+      if (candidateEntryMissing || !recordIssuedAddresses(candidateEntries)) {
+        throw new Error(
+          'Could not save the new payment address on this device, ' +
+            'so it was not issued. Retry.',
         );
       }
     }
@@ -5146,6 +5507,18 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   // receive addresses belong to the same phrase, so they go with the
   // rotation — including the persisted record.
   const resetReceiveRotation = useCallback(() => {
+    // A002: seed the issued-address registry from the discovered
+    // record BEFORE clearing it, so addresses issued before the
+    // registry existed stay remembered across this reset — then
+    // clear only a corrupt registry (a valid one must survive:
+    // deleting and re-adding the same phrase is exactly the reuse
+    // path). Seeding is best-effort here: an explicit vault
+    // delete/create must not be blocked by a registry write, and
+    // issuance still fails closed if the record cannot be saved.
+    // In devnet the current receive address is a test address and
+    // is not seeded; the discovered record is mainnet-only.
+    seedIssuedRegistry(current.current, !devnetEnabledRef.current);
+    clearCorruptIssuedAddressRegistry();
     resetReceiveIndices();
     clearDiscoveredReceive();
     update(previous => ({
