@@ -56,11 +56,12 @@ describe('secp256k1 invalid signatures (B81 Wycheproof-style)', () => {
   privateKey[31] = 1;
   const publicKey = secp256k1.getPublicKey(privateKey, true);
   const messageHash = sha256(utf8ToBytes('bawa wycheproof-style case'));
-  // Noble 2.x: sign returns the compact signature bytes.
-  const compact = secp256k1.sign(messageHash, privateKey);
+  const compact = secp256k1.sign(messageHash, privateKey, {
+    prehash: false,
+  });
 
   it('the untampered signature verifies (control)', () => {
-    expect(secp256k1.verify(compact, messageHash, publicKey)).toBe(true);
+    expect(secp256k1.verify(compact, messageHash, publicKey, { prehash: false })).toBe(true);
   });
 
   it('rejects zero r, zero s and out-of-range r/s', () => {
@@ -81,7 +82,7 @@ describe('secp256k1 invalid signatures (B81 Wycheproof-style)', () => {
     for (const candidate of cases) {
       let verified = false;
       try {
-        verified = secp256k1.verify(candidate, messageHash, publicKey);
+        verified = secp256k1.verify(candidate, messageHash, publicKey, { prehash: false });
       } catch {
         verified = false;
       }
@@ -91,13 +92,13 @@ describe('secp256k1 invalid signatures (B81 Wycheproof-style)', () => {
 
   it('rejects the high-s malleation of a valid signature', () => {
     const malleated = Uint8Array.from(compact);
-    malleated.set(
-      bigintToBytes32(SECP_N - BigInt(`0x${bytesToHex(compact.slice(32))}`)),
-      32,
+    const sValue = BigInt(
+      `0x${bytesToHex(compact.slice(32, 64))}`,
     );
+    malleated.set(bigintToBytes32(SECP_N - sValue), 32);
     let verified = false;
     try {
-      verified = secp256k1.verify(malleated, messageHash, publicKey);
+      verified = secp256k1.verify(malleated, messageHash, publicKey, { prehash: false });
     } catch {
       verified = false;
     }
@@ -111,7 +112,7 @@ describe('secp256k1 invalid signatures (B81 Wycheproof-style)', () => {
       flipped[byte] = (flipped[byte] ?? 0) ^ 0x01;
       let verified = false;
       try {
-        verified = secp256k1.verify(flipped, messageHash, publicKey);
+        verified = secp256k1.verify(flipped, messageHash, publicKey, { prehash: false });
       } catch {
         verified = false;
       }
@@ -120,7 +121,7 @@ describe('secp256k1 invalid signatures (B81 Wycheproof-style)', () => {
     }
     const flippedMessage = Uint8Array.from(messageHash);
     flippedMessage[0] = (flippedMessage[0] ?? 0) ^ 0x01;
-    expect(secp256k1.verify(compact, flippedMessage, publicKey)).toBe(false);
+    expect(secp256k1.verify(compact, flippedMessage, publicKey, { prehash: false })).toBe(false);
     expect(checked).toBe(64);
   });
 });
@@ -201,11 +202,11 @@ describe('seeded property loops (B78/H06)', () => {
       if (privateKey.every((b) => b === 0)) privateKey[31] = 1;
       const hash = sha256(randomBytes(next, 48));
       const pub = secp256k1.getPublicKey(privateKey, true);
-      const sig = secp256k1.sign(hash, privateKey);
-      if (secp256k1.verify(sig, hash, pub)) roundTrips += 1;
+      const sig = secp256k1.sign(hash, privateKey, { prehash: false });
+      if (secp256k1.verify(sig, hash, pub, { prehash: false })) roundTrips += 1;
       const tampered = Uint8Array.from(hash);
       tampered[0] = (tampered[0] ?? 0) ^ 0x40;
-      if (!secp256k1.verify(sig, tampered, pub)) tamperRejected += 1;
+      if (!secp256k1.verify(sig, tampered, pub, { prehash: false })) tamperRejected += 1;
     }
     expect(roundTrips).toBe(200);
     expect(tamperRejected).toBe(200);

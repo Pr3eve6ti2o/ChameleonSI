@@ -2697,6 +2697,49 @@ type TrxSignedTx =
   | SendFailure;
 
 /**
+ * B25 wave 3: the signed TRON envelope bounds every
+ * verify*SignedTx below asserts, beyond owner/recipient/
+ * amount. The signer sets timestamp = now and expiration
+ * = now + 600s; a signed payload whose expiration window
+ * is wider (or already inverted) is not the transaction
+ * that was reviewed, however well its contract matches —
+ * it stays broadcastable long after the review. The fee
+ * limit is the other unbounded leg: native TRX carries
+ * none, a TRC-20 trigger carries exactly the reviewed
+ * cap. Anything else fails verification. Never throws.
+ */
+function tronEnvelopeWithinReviewedBounds(
+  rawData: Record<string, unknown>,
+  expectedFeeLimitSun: bigint,
+): boolean {
+  const timestamp = rawData.timestamp;
+  const expiration = rawData.expiration;
+  if (
+    typeof timestamp !== 'number' ||
+    typeof expiration !== 'number' ||
+    !Number.isSafeInteger(timestamp) ||
+    !Number.isSafeInteger(expiration) ||
+    timestamp <= 0 ||
+    expiration <= timestamp ||
+    expiration - timestamp > 660_000
+  ) {
+    return false;
+  }
+  const feeLimit = rawData.fee_limit;
+  if (feeLimit === undefined || feeLimit === null) {
+    return expectedFeeLimitSun === 0n;
+  }
+  if (typeof feeLimit !== 'number' && typeof feeLimit !== 'string') {
+    return false;
+  }
+  try {
+    return BigInt(feeLimit) === expectedFeeLimitSun;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Post-sign verification for a native TRX transfer (1A-F32, mirrors
  * verifyEthSignedTx): the signed JSON is re-parsed and the contract
  * type, owner, recipient and amount are asserted against the signing
@@ -2724,6 +2767,9 @@ export function verifyTrxSignedTx(
     const contract: unknown = rawData.contract[0];
     if (!isRecord(contract) || contract.type !== 'TransferContract') {
       return { ok: false, reason: 'Signed TRX transaction contract does not match the signing intent.' };
+    }
+    if (!tronEnvelopeWithinReviewedBounds(rawData, 0n)) {
+      return { ok: false, reason: 'Signed TRX transaction expiration or fee limit does not match the signing intent.' };
     }
     const parameter: unknown = contract.parameter;
     if (!isRecord(parameter)) {
@@ -2767,7 +2813,15 @@ export function verifyTrxSignedTx(
  */
 export function verifyTrc20SignedTx(
   signedTxJson: string,
-  intent: { from: string; to: string; amountBaseUnits: string; tokenContract: string; txId: string },
+  intent: {
+    from: string;
+    to: string;
+    amountBaseUnits: string;
+    tokenContract: string;
+    txId: string;
+    /** Reviewed fee cap in sun; defaults to the signer's cap. */
+    feeLimitSun?: string;
+  },
 ): { ok: true } | { ok: false; reason: string } {
   try {
     if (signedTxJson.length > 1_000_000) {
@@ -2784,6 +2838,18 @@ export function verifyTrc20SignedTx(
     const contract: unknown = rawData.contract[0];
     if (!isRecord(contract) || contract.type !== 'TriggerSmartContract') {
       return { ok: false, reason: 'Signed TRC-20 transaction contract does not match the signing intent.' };
+    }
+    let expectedFeeLimit: bigint;
+    try {
+      expectedFeeLimit =
+        intent.feeLimitSun === undefined
+          ? TRC20_FEE_LIMIT_SUN
+          : BigInt(intent.feeLimitSun);
+    } catch {
+      return { ok: false, reason: 'Signed TRC-20 transaction failed post-sign verification.' };
+    }
+    if (!tronEnvelopeWithinReviewedBounds(rawData, expectedFeeLimit)) {
+      return { ok: false, reason: 'Signed TRC-20 transaction expiration or fee limit does not match the signing intent.' };
     }
     const parameter: unknown = contract.parameter;
     if (!isRecord(parameter)) {

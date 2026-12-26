@@ -38,8 +38,13 @@ removing it belongs with the blocking-scans decision.
   file and content access and mixed content are off.
 - Settle notifications carry the chain name only — no amount
   or address on the lock screen.
-- Open: no claim is made about clipboard hygiene for copied
-  addresses beyond the platform default.
+- Copied secrets go through ClipboardGuard: sensitive
+  copies carry the IS_SENSITIVE preview mask (API 33+)
+  and auto-clear after 30 seconds if the clipboard still
+  holds exactly what the app put there; public copies
+  (addresses, hashes, payment links) are labelled public
+  and are not auto-cleared, because they are on-chain
+  data the user pastes elsewhere.
 
 ## MASVS-CRYPTO
 
@@ -50,6 +55,11 @@ removing it belongs with the blocking-scans decision.
 - Decode-before-sign guards refuse malformed amounts, gas
   caps, expiries and inputs per family before any key is
   derived (B25; `NonEvmSigner.kt` and its guard tests).
+  UTXO inputs on every send-enabled family (BTC, LTC,
+  BCH, DOGE, DASH) are verified against their previous
+  transactions — txid, vout, value and owner — before
+  signing, because the legacy sighash does not commit
+  the input amount (B15/B25).
 - Randomness for new phrases comes from the platform CSPRNG
   through Wallet Core; no home-grown cipher or KDF is used.
 
@@ -84,7 +94,11 @@ removing it belongs with the blocking-scans decision.
   FileProvider is not exported and grants per-URI access.
 - Five permissions are declared (INTERNET, VIBRATE, CAMERA,
   POST_NOTIFICATIONS, DETECT_SCREEN_CAPTURE), each
-  allow-listed by `scripts/check-android-allowlist.mjs`.
+  allow-listed by `scripts/check-android-allowlist.mjs`,
+  which also allow-lists the exported components and
+  fails if the manifest hardening above (backup off,
+  cleartext off, extraction rules, network security
+  config, never debuggable) is weakened.
 - Release builds minify and shrink; lint runs with a
   baseline and abortOnError, and detekt runs in the build.
 
@@ -100,6 +114,10 @@ removing it belongs with the blocking-scans decision.
 
 ## MASVS-RESILIENCE
 
+- Play Integrity is deferred by recorded decision: it
+  is only meaningful with a backend to verify verdicts,
+  and it must never gate the owner out of their own
+  funds. No server is built for it.
 - No root, emulator or tamper detection is claimed. A
   self-custodial wallet that refuses to run on a modified
   device locks the owner out of their own keys; resilience

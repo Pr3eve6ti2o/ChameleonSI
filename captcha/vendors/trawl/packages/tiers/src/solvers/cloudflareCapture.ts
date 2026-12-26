@@ -1,3 +1,8 @@
+// Modified from upstream trawl (AGPL-3.0, see
+// captcha/licenses/AGPL-3.0-TRAWL.txt): the DA-158
+// security removal deleted the token-injection
+// `deliver` method, so this file is not verbatim
+// upstream. Everything else is the upstream file.
 import type { Page } from "patchright"
 
 export interface CloudflareRender {

@@ -3960,6 +3960,42 @@ describe('TRX post-sign verification (1A-F32)', () => {
       ok: false,
       reason: 'Signed TRX transaction id does not match its contents.',
     });
+    // B25 wave 3: a widened expiration window is not the
+    // reviewed transaction, even with the contract intact.
+    const tamperedExpiry = JSON.parse(signed.signedTxJson) as {
+      raw_data: { timestamp: number; expiration: number };
+    };
+    tamperedExpiry.raw_data.expiration =
+      tamperedExpiry.raw_data.timestamp + 86_400_000;
+    expect(
+      verifyTrxSignedTx(JSON.stringify(tamperedExpiry), {
+        from,
+        to: DEST,
+        amountBaseUnits: '1000000',
+        txId: signed.txId,
+      }),
+    ).toEqual({
+      ok: false,
+      reason:
+        'Signed TRX transaction expiration or fee limit does not match the signing intent.',
+    });
+    // A native transfer carrying a fee limit was not reviewed.
+    const tamperedFeeLimit = JSON.parse(signed.signedTxJson) as {
+      raw_data: { fee_limit?: number };
+    };
+    tamperedFeeLimit.raw_data.fee_limit = 1_000_000_000;
+    expect(
+      verifyTrxSignedTx(JSON.stringify(tamperedFeeLimit), {
+        from,
+        to: DEST,
+        amountBaseUnits: '1000000',
+        txId: signed.txId,
+      }),
+    ).toEqual({
+      ok: false,
+      reason:
+        'Signed TRX transaction expiration or fee limit does not match the signing intent.',
+    });
     // Malformed JSON fails closed.
     expect(
       verifyTrxSignedTx('not json', {
@@ -4032,6 +4068,32 @@ describe('TRX post-sign verification (1A-F32)', () => {
       ok: false,
       reason: 'Signed TRC-20 transaction token contract does not match the signing intent.',
     });
+    // B25 wave 3: an inflated fee_limit is refused — the
+    // reviewed cap is part of the intent, not signer-chosen.
+    const tamperedFeeLimit = JSON.parse(signed.signedTxJson) as {
+      raw_data: { fee_limit: number };
+    };
+    tamperedFeeLimit.raw_data.fee_limit = 10_000_000_000;
+    expect(
+      verifyTrc20SignedTx(JSON.stringify(tamperedFeeLimit), intent),
+    ).toEqual({
+      ok: false,
+      reason:
+        'Signed TRC-20 transaction expiration or fee limit does not match the signing intent.',
+    });
+    // And a widened expiration window is refused.
+    const tamperedExpiry = JSON.parse(signed.signedTxJson) as {
+      raw_data: { timestamp: number; expiration: number };
+    };
+    tamperedExpiry.raw_data.expiration =
+      tamperedExpiry.raw_data.timestamp + 86_400_000;
+    expect(verifyTrc20SignedTx(JSON.stringify(tamperedExpiry), intent)).toEqual(
+      {
+        ok: false,
+        reason:
+          'Signed TRC-20 transaction expiration or fee limit does not match the signing intent.',
+      },
+    );
   });
 });
 
@@ -5855,6 +5917,7 @@ describe('post-sign verification for the TRX signers (1A-F32)', () => {
       raw_data: {
         contract: [{ type: 'TransferContract', parameter: { value } }],
         timestamp: 1700000000000,
+        expiration: 1700000600000,
       },
       signature: ['00'.repeat(65)],
       ...extra,
@@ -5871,6 +5934,8 @@ describe('post-sign verification for the TRX signers (1A-F32)', () => {
       raw_data: {
         contract: [{ type: 'TriggerSmartContract', parameter: { value } }],
         timestamp: 1700000000000,
+        expiration: 1700000600000,
+        fee_limit: 100000000,
       },
       signature: ['00'.repeat(65)],
       ...extra,

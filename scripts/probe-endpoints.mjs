@@ -63,7 +63,7 @@ async function probeOne(target, timeoutMs) {
   const signal = AbortSignal.timeout(timeoutMs);
   let allowOrigin = null;
   let status = 0;
-  let bodyClass = 'unreachable';
+  let bodyClass;
   try {
     const preflight = await fetch(target.url, {
       method: 'OPTIONS',
