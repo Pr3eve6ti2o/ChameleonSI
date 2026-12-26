@@ -1369,7 +1369,18 @@ Android and make restore behaviour easy to check:
   and keep its spaces exactly as typed. Normalise the passphrase to
   NFKD before derivation on every platform, show a short note when
   normalising changes the entered form, and check the preview
-  address together with the user.
+  address together with the user. WalletCore takes the passphrase
+  byte-exact as given and does not apply NFKD itself, so normalise
+  before storage as well as derivation, on web and Android alike:
+  the stored form is the derivation input. A wallet stored before
+  normalisation was wired in can hold a composed-form passphrase
+  whose addresses differ from the NFKD form the other platform
+  derives. Detect that stored form at unlock and warn, keep
+  deriving the stored bytes so known addresses do not move, and
+  rewrite the stored passphrase to NFKD only with the user's
+  explicit consent after they have checked or moved funds on the
+  current addresses — migrating changes every derived address,
+  and funds do not move by themselves.
 - **Scheme candidates at import.** Word counts overlap between
   schemes (for example 24-word BIP-39, TON native and Cardano, and
   25-word Monero). List the candidates a paste could belong to and

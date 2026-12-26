@@ -1325,6 +1325,64 @@ private fun SecuritySettingsContent(
         },
     )
     }
+    // A005 residual: legacy stored extra word — detect and
+    // warn here, migrate only on the explicit second tap.
+    // Keeping the current form is the default: leaving this
+    // section, or tapping Keep, changes nothing, and the
+    // warning returns next unlock until the user decides.
+    val passphraseNeedsNfkdMigration by
+        vm.passphraseNeedsNfkdMigration.collectAsState()
+    if (passphraseNeedsNfkdMigration) {
+        var migrateReview by remember { mutableStateOf(false) }
+        Spacer(Modifier.height(Spacing.xl))
+        HouseSectionLabel("Extra word form")
+        Spacer(Modifier.height(Spacing.sm))
+        HouseGroupCard(
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                horizontal = Spacing.lg, vertical = Spacing.sm,
+            ),
+        ) {
+            Text(
+                com.bawa.wallet.ui.PassphrasePolicy.LEGACY_STORED_LINE,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.testTag("passphrase-legacy-warning"),
+            )
+            if (!migrateReview) {
+                HousePrimaryButton(
+                    label = com.bawa.wallet.ui.PassphrasePolicy
+                        .MIGRATE_REVIEW_LABEL,
+                    onClick = { migrateReview = true },
+                )
+            } else {
+                Text(
+                    com.bawa.wallet.ui.PassphrasePolicy
+                        .MIGRATE_CONSENT_LINE,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.testTag("passphrase-migrate-consent"),
+                )
+                HousePrimaryButton(
+                    label = com.bawa.wallet.ui.PassphrasePolicy
+                        .MIGRATE_CONFIRM_LABEL,
+                    onClick = {
+                        if (vm.migratePassphraseToNfkd(consent = true)) {
+                            migrateReview = false
+                            onMessage(
+                                "Extra word switched to the standard form. " +
+                                    "Check your new addresses.",
+                            )
+                        }
+                    },
+                )
+                HouseTextButton(
+                    label = com.bawa.wallet.ui.PassphrasePolicy
+                        .MIGRATE_KEEP_LABEL,
+                    onClick = { migrateReview = false },
+                )
+            }
+        }
+    }
     Spacer(Modifier.height(Spacing.xl))
 
     HouseSectionLabel(stringResource(R.string.settings_recovery_phrase))

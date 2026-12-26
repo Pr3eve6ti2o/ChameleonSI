@@ -80,4 +80,56 @@ object PassphrasePolicy {
         "This extra word is used in its standard (NFKD) form, the " +
             "same form the web wallet uses, so both open the same " +
             "wallet. Check the address on the next screen is yours."
+
+    /**
+     * A005 residual: a wallet stored before normalisation was
+     * wired in can hold the extra word byte-exact as typed
+     * (composed form). WalletCore derives from the stored
+     * bytes as given — it does not apply NFKD itself — so
+     * that wallet keeps its original addresses here, while
+     * the web wallet and standard restores derive the NFKD
+     * form and show different addresses. Detection only:
+     * nothing rewrites the stored word on its own, because
+     * rewriting changes every address the wallet shows.
+     */
+    fun isLegacyStoredForm(stored: String): Boolean =
+        needsNfkdWarning(stored)
+
+    /**
+     * The standard form to store when the user explicitly
+     * consents to migrate, or null when there is nothing to
+     * migrate (empty or already standard). Pure: the caller
+     * owns the consent gate and the vault rewrite.
+     */
+    fun migratedForm(stored: String): String? =
+        if (isLegacyStoredForm(stored)) normalizeNfkd(stored) else null
+
+    /** Detect-and-warn line for a legacy stored extra word. */
+    const val LEGACY_STORED_LINE: String =
+        "This wallet's extra word was stored in an older form. " +
+            "This app keeps opening the same addresses it always " +
+            "has, but the web wallet and standard restores use " +
+            "the standard (NFKD) form and would show different " +
+            "addresses for the same words. Nothing has been " +
+            "changed. Do not send funds to addresses from the " +
+            "other form until you have checked which set holds " +
+            "your funds."
+
+    /** Consent step: what switching does, before it happens. */
+    const val MIGRATE_CONSENT_LINE: String =
+        "Switching stores the extra word in its standard (NFKD) " +
+            "form. Every address in this wallet will change to " +
+            "the set the web wallet shows. Funds on the current " +
+            "addresses do not move by themselves — move or " +
+            "record them first, and only switch when you are " +
+            "sure. This cannot be undone from here."
+
+    const val MIGRATE_REVIEW_LABEL: String =
+        "Review switching to the standard form"
+
+    const val MIGRATE_CONFIRM_LABEL: String =
+        "I understand — switch to the standard form"
+
+    const val MIGRATE_KEEP_LABEL: String =
+        "Keep my current addresses"
 }
