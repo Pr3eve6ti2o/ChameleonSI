@@ -5,10 +5,12 @@
 // price feeds — floored, so the payer never overpays on rounding),
 // then the QR + token address for that token/chain, and the same
 // watch → detected → confirmed → purchase-finished flow as the
-// legacy page. The converted amount follows the live rate (the
-// rate is disclosed beside the priced total (AP02: live public
-// feed, rounded down, locks at detection); locking it at pick
-// time is an owner decision, not current behaviour. "Change token" starts
+// legacy page. The converted amount follows the live rate and is
+// NOT locked until a payment is detected (AP02: the quiet line
+// beside the priced total names the actual feed source(s), says
+// rounded down, can change until detection, and that quotes older
+// than MAX_QUOTE_AGE_MS are not used); locking it at pick time is
+// an owner decision, not current behaviour. "Change token" starts
 // over with a fresh watch for the new option.
 //
 // The watcher duplicates the legacy page's check logic,
@@ -37,9 +39,11 @@ import {
   formatNativeAmount,
 } from '../wallet/chain-amount-format';
 import {
+  MAX_QUOTE_AGE_MS,
   isFreshQuote,
   usePrices,
   type PriceEntry,
+  type PriceQuote,
 } from '../wallet/prices';
 import { useTokenPrices } from '../wallet/token-prices';
 import { tokenKey, tokenKeyOf, type TokenRecord } from '../wallet/tokens';
@@ -309,7 +313,9 @@ export function MultiPayerPage({
     if (tokenPricesState.status === 'idle') refreshTokenPrices();
   }, [tokenPricesState.status, refreshTokenPrices]);
 
-  function usdPriceOf(option: PaymentPageMultiResolvedOption): string | null {
+  function quoteOf(
+    option: PaymentPageMultiResolvedOption,
+  ): PriceQuote | null {
     let entry: PriceEntry | undefined;
     if (option.tokenContract === undefined) {
       entry = pricesState.entries[option.chain];
@@ -322,7 +328,10 @@ export function MultiPayerPage({
     }
     if (entry === undefined || entry.status !== 'fresh') return null;
     if (!isFreshQuote(entry.quote, Date.now())) return null;
-    return entry.quote.usdPrice;
+    return entry.quote;
+  }
+  function usdPriceOf(option: PaymentPageMultiResolvedOption): string | null {
+    return quoteOf(option)?.usdPrice ?? null;
   }
   const priceUsd =
     pricingOption === null ? null : usdPriceOf(pricingOption);
@@ -1516,6 +1525,24 @@ export function MultiPayerPage({
   // quiet subline. No second hero above the QR, no rate line.
   const convertedPayable =
     selected !== null && !selected.isPricingOption && owedHumanAmount !== null;
+  // AP02: name the actual feed(s) behind both conversion legs
+  // (pricing token + selected token), deduplicated. A stale or
+  // missing quote falls back to the generic wording rather than
+  // inventing a source; the amount itself is unavailable then
+  // unless an incoming payment already froze it (A9).
+  const conversionSources = [
+    ...new Set(
+      [pricingOption, selected]
+        .map((option) => (option === null ? null : quoteOf(option)?.source))
+        .filter((source): source is NonNullable<typeof source> =>
+          Boolean(source),
+        ),
+    ),
+  ];
+  const conversionRateText =
+    conversionSources.length === 0
+      ? 'live public price feed rates'
+      : `live ${conversionSources.join(' and ')} rate${conversionSources.length > 1 ? 's' : ''}`;
   const heroAmountText =
     selected !== null && !selected.isPricingOption && owedHumanAmount !== null
       ? groupExactAmountText(`${owedHumanAmount} ${selected.tokenSymbol}`)
@@ -1606,10 +1633,12 @@ export function MultiPayerPage({
                       </h1>
                       {convertedPayable && (
                         <p className="mt-1 text-sm text-muted-foreground [font-variant-numeric:tabular-nums]">
-                          Priced total {priceHumanText}. Converted at the
-                          live public price feed rate when you opened
-                          this page, rounded down; the amount locks
-                          once your payment is detected.
+                          Priced total {priceHumanText}. Converted at{' '}
+                          {conversionRateText}, rounded down. Not locked
+                          — it can change until your payment is detected,
+                          so check the amount before sending. Quotes over{' '}
+                          {MAX_QUOTE_AGE_MS / 60_000} minutes old are not
+                          used.
                         </p>
                       )}
                     </>
