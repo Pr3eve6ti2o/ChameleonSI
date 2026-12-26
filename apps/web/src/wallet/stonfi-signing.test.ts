@@ -343,24 +343,20 @@ describe('signStonfiOrderTonOffline (live-shape order)', () => {
       TEST_MNEMONIC,
       '',
       { messages: [LIVE_ORDER_MESSAGE] },
-      0,
+      3,
       { validUntil, account: 1 },
     );
     expect(signed.ok).toBe(true);
     if (!signed.ok) throw new Error('unreachable');
     expect(signed.from).not.toBe(TEST_TON_ADDRESS);
-    // Seqno 0 is the wallet-deploy transaction: Wallet Core signs
-    // valid_until = UINT32_MAX, and the function reports that
-    // effective expiry rather than the requested one.
-    expect(signed.validUntil).toBe(4294967295);
+    expect(signed.validUntil).toBe(validUntil);
     await verifySignedOrder(signed, {
-      seqno: 0,
+      seqno: 3,
       validUntil,
       messageCount: 1,
       payloadHexes: [LIVE_ORDER_MESSAGE.payload],
       stateInitHexes: [],
       account: 1,
-      readBackValidUntil: 4294967295,
     });
   });
 
@@ -625,6 +621,32 @@ describe('broadcastStonfiOrderTon', () => {
     expect(result.status).toBe('error');
   });
 
+  it('A033 wave 3: broadcast is bound to the signed message hash', async () => {
+    const cell = beginCell().storeUint(0x12345678, 32).endCell();
+    const boc = cell.toBoc().toString('base64');
+    const hash = `0x${cell.hash().toString('hex')}`;
+    let called = false;
+    const spy = (async () => {
+      called = true;
+      return new Response(
+        JSON.stringify({ ok: true, result: { hash } }),
+        { status: 200, headers: { 'content-type': 'application/json' } },
+      );
+    }) as unknown as typeof fetch;
+    const wrong = await broadcastStonfiOrderTon(boc, {
+      fetchFn: spy,
+      expectedMessageHash: HASH,
+    });
+    expect(wrong.status).toBe('error');
+    expect(called).toBe(false);
+    const right = await broadcastStonfiOrderTon(boc, {
+      fetchFn: spy,
+      expectedMessageHash: hash,
+    });
+    expect(right.status).toBe('submitted');
+    expect(called).toBe(true);
+  });
+
   it('refuses a non-base64 BoC without calling the network', async () => {
     let called = false;
     const spy = (async () => {
@@ -686,6 +708,42 @@ describe('A033 decode-before-sign', () => {
       { maxJettonAmountBaseUnits: '1500000' },
     );
     expect(result.ok).toBe(false);
+  });
+
+  it('A033 wave 3: refuses seqno 0 (never-expiring deploy signature)', async () => {
+    const result = await signStonfiOrderTonOffline(
+      TEST_MNEMONIC,
+      '',
+      { messages: [LIVE_ORDER_MESSAGE] },
+      0,
+      {},
+    );
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.reason).toContain('not deployed');
+  });
+
+  it('A033 wave 3: binds the jetton refund destination when named', async () => {
+    const decoded = decodeStonfiOrderPayload(LIVE_ORDER_MESSAGE.payload);
+    const response = decoded?.jettonResponseDestination;
+    expect(response).toBeTruthy();
+    // The captured order refunds the test account itself
+    // (bounceable form of TEST_TON_ADDRESS).
+    const refused = await signStonfiOrderTonOffline(
+      TEST_MNEMONIC,
+      '',
+      { messages: [LIVE_ORDER_MESSAGE] },
+      7,
+      { expectedResponseDestination: LIVE_ORDER_MESSAGE.targetAddress },
+    );
+    expect(refused.ok).toBe(false);
+    const accepted = await signStonfiOrderTonOffline(
+      TEST_MNEMONIC,
+      '',
+      { messages: [LIVE_ORDER_MESSAGE] },
+      7,
+      { expectedResponseDestination: response },
+    );
+    expect(accepted.ok).toBe(true);
   });
 
   it('caps validUntil at one hour in the library', async () => {

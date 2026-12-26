@@ -65,6 +65,21 @@ const FORBIDDEN_SELECTORS: ReadonlySet<string> = new Set([
   '2eb2a2d6', // safeBatchTransferFrom(address,address,uint256[],uint256[],bytes)
   'ac9650d8', // multicall(bytes[])
   '5ae401dc', // multicall(uint256,bytes[])
+  // A031 wave 3: allowance-shaping and signed-authorisation
+  // selectors are the same drain class — decreaseAllowance
+  // re-shapes a standing allowance, EIP-3009 authorisations
+  // move tokens on a signature, and Permit2 permit /
+  // permitTransferFrom grants move tokens through Permit2.
+  // None is a swap facet call, at any nesting level.
+  // (Selectors computed with viem toFunctionSelector.)
+  'a457c2d7', // decreaseAllowance(address,uint256)
+  'e3ee160e', // transferWithAuthorization(address,address,uint256,uint256,uint256,bytes32,uint8,bytes32,bytes32)
+  'ef55bec6', // receiveWithAuthorization(address,address,uint256,uint256,uint256,bytes32,uint8,bytes32,bytes32)
+  '2b67b570', // Permit2 permit(address,((address,uint160,uint48,uint48),address,uint256),bytes)
+  '2a2d80d1', // Permit2 permit(address,((address,uint160,uint48,uint48)[],address,uint256),bytes)
+  '30f28b7a', // Permit2 permitTransferFrom(((address,uint256),uint256,uint256),(address,uint256),address,bytes)
+  'edd9444b', // Permit2 permitTransferFrom(((address,uint256)[],uint256,uint256),(address,uint256)[],address,bytes)
+  '137c29fe', // Permit2 permitWitnessTransferFrom(((address,uint256),uint256,uint256),(address,uint256),address,bytes32,string,bytes)
 ]);
 
 export interface SwapCalldataExpectation {

@@ -350,5 +350,70 @@ class Eip712Test {
             SiwePolicy.blockReason(expired, "app.example.com", address, 8453, 2_000_000_000) != null,
         )
         assertEquals(null, SiwePolicy.parse("just a message"))
+        // B19 wave 3: no Chain ID line blocks.
+        val noChain = SiwePolicy.parse(
+            good.replace("Chain ID: 8453\n", ""),
+        )!!
+        assertTrue(
+            SiwePolicy.blockReason(noChain, "app.example.com", address, 8453, 0) != null,
+        )
+    }
+
+    @Test
+    fun b19Wave3PermitTransferAndSpoofing() {
+        // Bidi-control text is not trusted readable text.
+        assertEquals(
+            null,
+            DappSigning.readableMessage(
+                "pay \u202Eevil".toByteArray(Charsets.UTF_8),
+            ),
+        )
+        // Permit2 PermitTransferFrom is an ack-required
+        // transfer grant, canonical-contract checked.
+        val json = """
+        {
+          "types": {
+            "EIP712Domain": [
+              {"name":"name","type":"string"},
+              {"name":"chainId","type":"uint256"},
+              {"name":"verifyingContract","type":"address"}
+            ],
+            "PermitTransferFrom": [
+              {"name":"permitted","type":"TokenPermissions"},
+              {"name":"spender","type":"address"},
+              {"name":"nonce","type":"uint256"},
+              {"name":"deadline","type":"uint256"}
+            ],
+            "TokenPermissions": [
+              {"name":"token","type":"address"},
+              {"name":"amount","type":"uint256"}
+            ]
+          },
+          "primaryType": "PermitTransferFrom",
+          "domain": {"name":"Permit2","chainId":1,
+            "verifyingContract":"0x3333333333333333333333333333333333333333"},
+          "message": {
+            "permitted": {
+              "token":"0x1111111111111111111111111111111111111111",
+              "amount":"100"
+            },
+            "spender":"0x2222222222222222222222222222222222222222",
+            "nonce":0,"deadline":9999999999
+          }
+        }
+        """.trimIndent()
+        val typed = Eip712.parse(
+            Json.parseToJsonElement(json).jsonObject,
+        )
+        val risks = DappRiskPolicy.typedDataRisks(typed, 1)
+        assertTrue(
+            risks.any {
+                it.title.contains("Permit2 transfer grant") &&
+                    it.requiresAck
+            },
+        )
+        assertTrue(
+            risks.any { it.title.contains("canonical Permit2") },
+        )
     }
 }

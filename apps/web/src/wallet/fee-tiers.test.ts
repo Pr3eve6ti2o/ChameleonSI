@@ -353,6 +353,25 @@ describe('A037 fee ceilings', () => {
     }
   });
 
+  it('clamps amplified tiers at the ceiling (wave 3)', () => {
+    // Base 900 gwei is under the ceiling; Standard x1.5 and
+    // Fast x2 would sign 1350/1800 gwei without the clamp.
+    const tiers = deriveFeeTiers(
+      {
+        maxFeePerGasWei: '900000000000',
+        maxPriorityFeePerGasWei: '1000000000',
+      },
+      21000n,
+    );
+    for (const tier of tiers) {
+      expect(BigInt(tier.maxFeePerGasWei)).toBeLessThanOrEqual(
+        1_000_000_000_000n,
+      );
+    }
+    expect(tiers[0]?.maxFeePerGasWei).toBe('900000000000');
+    expect(tiers[2]?.maxFeePerGasWei).toBe('1000000000000');
+  });
+
   it('refuses UTXO rates above 2000 sat/vB', () => {
     expect(() =>
       deriveUtxoFeeTiers({

@@ -340,6 +340,13 @@ export async function signStonfiOrderTonOffline(
      * sum, so four messages cannot move four times it.
      */
     maxJettonAmountBaseUnits: string;
+    /**
+     * A033 wave 3: where TEP-74 excess-gas refunds must go
+     * (the sender). When named, a decoded jetton payload
+     * whose response destination is a different account
+     * refuses — the refund leg is not provider-chosen.
+     */
+    expectedResponseDestination?: string;
   },
 ): Promise<StonfiTonSignedOrder> {
   // P2.4: the order's message target is provider-chosen and
@@ -468,6 +475,19 @@ export async function signStonfiOrderTonOffline(
     if (decoded.jettonAmountBaseUnits !== undefined) {
       totalJettonAmount += BigInt(decoded.jettonAmountBaseUnits);
     }
+    if (
+      options.expectedResponseDestination !== undefined &&
+      decoded.jettonResponseDestination !== undefined &&
+      tonAccountIdentity(decoded.jettonResponseDestination) !==
+        tonAccountIdentity(options.expectedResponseDestination)
+    ) {
+      return {
+        ok: false,
+        code: 'invalid-input',
+        reason:
+          'Invalid STON.fi order: the jetton refund destination is not the sender.',
+      };
+    }
   }
   if (totalJettonAmount > BigInt(options.maxJettonAmountBaseUnits)) {
     return {
@@ -581,12 +601,6 @@ export async function signStonfiOrderTonOffline(
       reason: 'Transaction does not match the approved intent.',
     };
   }
-  // Wallet Core signs the first transaction (seqno 0 — the wallet
-  // deploy) with valid_until = UINT32_MAX, ignoring the requested
-  // expiry: observed first-hand in stonfi-signing.test.ts (the
-  // seqno-0 case reads back 4294967295 while seqno 3 and 7 round-trip
-  // exactly). The returned validUntil is the effective one, so the
-  // caller is never told a tighter expiry than the signed cell has.
 
   let from: string;
   try {
@@ -617,6 +631,20 @@ export async function signStonfiOrderTonOffline(
       code: 'intent-mismatch',
       reason:
         'The signing account does not match the reviewed TON address.',
+    };
+  }
+
+  // A033 wave 3: seqno 0 is the wallet-deploy transaction,
+  // which Wallet Core signs with valid_until = UINT32_MAX —
+  // a never-expiring order signature. Refuse it: the wallet
+  // must be deployed (any plain transfer) before an order
+  // can be signed with a bounded expiry.
+  if (seqno === 0) {
+    return {
+      ok: false,
+      code: 'invalid-input',
+      reason:
+        'This TON wallet is not deployed yet, so the order cannot be signed with a bounded expiry. Send a small TON transfer first, then retry the swap.',
     };
   }
 
@@ -683,9 +711,7 @@ export async function signStonfiOrderTonOffline(
           messageHash: bytesToHex(output.hash),
           from,
           messageCount: messages.length,
-          // Effective expiry: UINT32_MAX for the seqno-0 deploy
-          // transaction (see above), the requested value otherwise.
-          validUntil: seqno === 0 ? 4294967295 : validUntil,
+          validUntil,
         };
       } finally {
         encoded.fill(0);
@@ -741,6 +767,13 @@ export type StonfiTonBroadcastResult =
 interface StonfiTonBroadcastDeps {
   /** Fetch override (tests); otherwise the global fetch. */
   fetchFn?: typeof fetch;
+  /**
+   * A033 wave 3: the message hash returned at signing.
+   * When named, the BoC root cell hash must equal it —
+   * broadcast is bound to the exact signed order, not any
+   * BoC a caller hands in.
+   */
+  expectedMessageHash?: string;
 }
 
 export async function broadcastStonfiOrderTon(
@@ -788,6 +821,24 @@ export async function broadcastStonfiOrderTon(
       status: 'error',
       reason: 'The signed order is not a valid BoC, so it cannot be broadcast.',
     };
+  }
+  if (deps.expectedMessageHash !== undefined) {
+    let rootHash: string | null = null;
+    try {
+      rootHash = `0x${Cell.fromBase64(signedBocBase64).hash().toString('hex')}`;
+    } catch {
+      rootHash = null;
+    }
+    if (
+      rootHash === null ||
+      rootHash.toLowerCase() !== deps.expectedMessageHash.toLowerCase()
+    ) {
+      return {
+        status: 'error',
+        reason:
+          'The signed order does not match the reviewed message hash, so it was not broadcast.',
+      };
+    }
   }
   const fetchFn = deps.fetchFn ?? (typeof fetch === 'function' ? fetch : () => { throw new Error('fetch is not available in this runtime.'); });
   let response: Response;

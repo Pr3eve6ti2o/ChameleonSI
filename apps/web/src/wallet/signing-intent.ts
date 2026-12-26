@@ -60,6 +60,14 @@ export type SigningIntent =
        * to the recipient the user reviewed, not just the contract.
        */
       readonly recipient?: string;
+      /**
+       * B27 wave 3: hex of the exact 32-byte digest this
+       * intent authorises, when the digest is known at
+       * intent creation (the EVM signing tail). A signer
+       * refuses a digest that differs, so a reviewed intent
+       * cannot be paired with a substituted digest.
+       */
+      readonly digestHex?: string;
     }
   | {
       readonly kind: 'message';
@@ -74,6 +82,7 @@ export function createTransactionIntent(
   amountBaseUnits: string,
   sequence: string,
   recipient?: string,
+  digestHex?: string,
 ): SigningIntent {
   if (typeof to !== 'string' || to.trim().length === 0) {
     throw new Error('Invalid signing intent field "to": expected a non-empty string.');
@@ -106,6 +115,15 @@ export function createTransactionIntent(
     );
   }
 
+  if (
+    digestHex !== undefined &&
+    (typeof digestHex !== 'string' || !/^[0-9a-fA-F]{64}$/.test(digestHex))
+  ) {
+    throw new Error(
+      'Invalid signing intent field "digestHex": expected 64 hex characters.',
+    );
+  }
+
   return Object.freeze({
     kind: 'transaction' as const,
     chain,
@@ -113,6 +131,9 @@ export function createTransactionIntent(
     amountBaseUnits,
     sequence,
     ...(recipient === undefined ? {} : { recipient }),
+    ...(digestHex === undefined
+      ? {}
+      : { digestHex: digestHex.toLowerCase() }),
   });
 }
 
@@ -198,6 +219,7 @@ export function assertPartialSignerDigest(digest: Uint8Array): void {
 export function assertPartialSignerIntent(
   chain: ChainId,
   intent: SigningIntent,
+  digest?: Uint8Array,
 ): void {
   if (!intent || intent.kind !== 'transaction') {
     throw new Error(
@@ -206,6 +228,24 @@ export function assertPartialSignerIntent(
   }
   if (intent.chain !== chain) {
     throw new Error('signDigest intent chain does not match the signer.');
+  }
+  // B27 wave 3: a digest-bound intent signs only that
+  // digest. The production EVM tail always binds it; an
+  // intent without a digest remains usable only where the
+  // digest is computed inside the wallet from the reviewed
+  // transaction (never caller-supplied bytes).
+  if (intent.digestHex !== undefined) {
+    const actual =
+      digest === undefined
+        ? null
+        : [...digest]
+            .map((byte) => byte.toString(16).padStart(2, '0'))
+            .join('');
+    if (actual !== intent.digestHex) {
+      throw new Error(
+        'signDigest digest does not match the reviewed intent.',
+      );
+    }
   }
 }
 

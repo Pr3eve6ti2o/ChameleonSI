@@ -1142,7 +1142,7 @@ export async function createPartialSigner(
     // B27 wave 2: no reviewed transaction intent for this
     // chain, no signature — checked before revocation so a
     // bare-digest attempt never reaches key material.
-    assertPartialSignerIntent(chain, intent);
+    assertPartialSignerIntent(chain, intent, digest);
     return signDigestInternal(digest);
   }
 
