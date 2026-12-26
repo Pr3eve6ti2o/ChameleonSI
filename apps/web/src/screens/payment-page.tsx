@@ -61,6 +61,7 @@ import {
   PAYMENT_POLL_EXTENDED_BUDGET_MS,
   buildPaymentInvoice,
   derivePaymentStatus,
+  effectivePaymentLinkExpiresAtMs,
   explorerAddressUrl,
   formatLastChecked,
   formatHumanPaymentAmount,
@@ -175,6 +176,85 @@ export function PaymentPageScreen() {
     [searchParams],
   );
   const signedKeyId = signature.state === 'signed' ? signature.keyId : null;
+  // Owner decision (2026-12-27): unsigned links expire 30 minutes
+  // after iat (missing iat expires at open), and going back to an
+  // unsigned link expires it at once. Signed links are unchanged.
+  // The cap is applied as an effective expiresAtMs so the existing
+  // expired state and post-expiry reconciliation do the rest —
+  // a payment that already landed still reads paid, never unpaid.
+  const [openedAtMs] = useState(() => Date.now());
+  const linkKey = searchParams.toString();
+  const [backExpiry, setBackExpiry] = useState<{
+    link: string;
+    atMs: number;
+  } | null>(null);
+  const unsigned = signature.state === 'unsigned';
+  const popAtRef = useRef(0);
+  // Back to a DIFFERENT payment link: the popstate fires under the
+  // old link, then the router swaps the search params. Carry the
+  // expiry onto the destination link.
+  useEffect(() => {
+    if (
+      unsigned &&
+      popAtRef.current !== 0 &&
+      Date.now() - popAtRef.current < 2_000 &&
+      backExpiry?.link !== linkKey
+    ) {
+      setBackExpiry({ link: linkKey, atMs: popAtRef.current });
+    }
+  }, [linkKey]);
+  useEffect(() => {
+    if (!unsigned) return undefined;
+    const expire = () => {
+      popAtRef.current = Date.now();
+      setBackExpiry((prev) =>
+        prev !== null && prev.link === linkKey
+          ? prev
+          : { link: linkKey, atMs: Date.now() },
+      );
+    };
+    // Full-page back/forward arrival (bfcache misses included).
+    try {
+      const nav = performance.getEntriesByType('navigation')[0] as
+        | PerformanceNavigationTiming
+        | undefined;
+      // Only when the document itself loaded as the pay page: the
+      // navigation type sticks to the document, so in-app arrival
+      // at /pay after a back/forward load elsewhere is not a back.
+      if (nav?.type === 'back_forward' && nav.name.includes('/pay')) expire();
+    } catch {
+      // Navigation timing unavailable: pageshow/popstate still cover.
+    }
+    // bfcache restore is a back/forward return without a reload.
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) expire();
+    };
+    window.addEventListener('pageshow', onPageShow);
+    window.addEventListener('popstate', expire);
+    return () => {
+      window.removeEventListener('pageshow', onPageShow);
+      window.removeEventListener('popstate', expire);
+    };
+  }, [unsigned, linkKey]);
+  const backAtMs =
+    backExpiry !== null && backExpiry.link === linkKey
+      ? backExpiry.atMs
+      : null;
+  const effectiveExpiresAtMs = parsed.ok
+    ? (() => {
+        const capped = effectivePaymentLinkExpiresAtMs({
+          signed: signature.state === 'signed',
+          createdAtMs: parsed.params.createdAtMs,
+          expiresAtMs: parsed.params.expiresAtMs,
+          openedAtMs,
+        });
+        return backAtMs !== null && unsigned
+          ? capped === null
+            ? backAtMs
+            : Math.min(capped, backAtMs)
+          : capped;
+      })()
+    : null;
   // Lane B identity pin: a merchant this device has seen signed
   // before cannot reappear unsigned (strip-downgrade) or under a
   // different key (identity change) — both hard-stop below like an
@@ -322,11 +402,10 @@ export function PaymentPageScreen() {
   // link to another must start a fresh watcher. Without the key
   // the previous link's incoming transfers, verdicts and selected
   // token carried over and could read as this link's payment.
-  const linkKey = searchParams.toString();
   if (parsed.kind === 'multi') {
-    return <MultiPayerPage key={linkKey} params={parsed.params} sandbox={sandbox} signedKeyId={signedKeyId} />;
+    return <MultiPayerPage key={linkKey} params={{ ...parsed.params, expiresAtMs: effectiveExpiresAtMs }} sandbox={sandbox} signedKeyId={signedKeyId} />;
   }
-  return <PayerPage key={linkKey} params={parsed.params} sandbox={sandbox} signedKeyId={signedKeyId} />;
+  return <PayerPage key={linkKey} params={{ ...parsed.params, expiresAtMs: effectiveExpiresAtMs }} sandbox={sandbox} signedKeyId={signedKeyId} />;
 }
 
 function PayerPage({
@@ -347,6 +426,12 @@ function PayerPage({
   // Ticking clock for status/expiry; no price feed is read on
   // this page (D4: no live-rate fiat estimate in the invoice).
   const [nowMs, setNowMs] = useState(() => Date.now());
+  // Back-expiry changes expiresAtMs under a mounted page: refresh
+  // the clock at once so the expired state lands immediately, not
+  // on the next 1 s tick with the QR still up.
+  useEffect(() => {
+    setNowMs(Date.now());
+  }, [params.expiresAtMs]);
 
   // --- Status watcher ---
   const [incoming, setIncoming] = useState<PaymentIncomingTx[]>([]);

@@ -47,6 +47,8 @@ import {
   paymentDecimals,
   paymentExpectedBaseUnits,
   paymentPageExpiryState,
+  effectivePaymentLinkExpiresAtMs,
+  UNSIGNED_PAYMENT_LINK_MAX_AGE_MS,
   paymentSymbol,
   PAYMENT_FIRST_CHECK_DEADLINE_MS,
   PAYMENT_POLL_BUDGET_MS,
@@ -3605,5 +3607,26 @@ describe('audit should-do payment trust (A001/A003)', () => {
     expect(result.status).toBe('completed');
     expect(result.paidLate).toBe(true);
     expect(result.autoRedirectAllowed).toBe(false);
+  });
+});
+
+describe('unsigned link expiry (owner 2026-12-27)', () => {
+  const opened = Math.floor(Date.now() / 1000) * 1000;
+  it('signed links are unchanged', () => {
+    expect(effectivePaymentLinkExpiresAtMs({ signed: true, createdAtMs: opened - 999_999_999, expiresAtMs: null, openedAtMs: opened })).toBeNull();
+    expect(effectivePaymentLinkExpiresAtMs({ signed: true, createdAtMs: null, expiresAtMs: opened + 5_000, openedAtMs: opened })).toBe(opened + 5_000);
+  });
+  it('unsigned expires 30 minutes after iat', () => {
+    expect(effectivePaymentLinkExpiresAtMs({ signed: false, createdAtMs: opened - 60_000, expiresAtMs: null, openedAtMs: opened })).toBe(opened - 60_000 + UNSIGNED_PAYMENT_LINK_MAX_AGE_MS);
+  });
+  it('an earlier encoded exp still wins', () => {
+    expect(effectivePaymentLinkExpiresAtMs({ signed: false, createdAtMs: opened, expiresAtMs: opened + 60_000, openedAtMs: opened })).toBe(opened + 60_000);
+  });
+  it('missing or invalid iat fails safe: expires at open', () => {
+    expect(effectivePaymentLinkExpiresAtMs({ signed: false, createdAtMs: null, expiresAtMs: null, openedAtMs: opened })).toBe(opened);
+    expect(effectivePaymentLinkExpiresAtMs({ signed: false, createdAtMs: 0, expiresAtMs: opened + 999_999, openedAtMs: opened })).toBe(opened);
+  });
+  it('a future iat is clamped to the open time', () => {
+    expect(effectivePaymentLinkExpiresAtMs({ signed: false, createdAtMs: opened + 3_600_000, expiresAtMs: null, openedAtMs: opened })).toBe(opened + UNSIGNED_PAYMENT_LINK_MAX_AGE_MS);
   });
 });
