@@ -56,6 +56,7 @@ import {
   fitsQrPayload,
 } from './qr-frame';
 import { useWallet } from '../state/wallet-context';
+import { FRESH_ADDRESS_DEVICE_WARNING } from '../wallet/fresh-address-warning';
 import { chainConfig, type ChainId } from '../wallet/chains';
 import { filterAllowedChains } from '../wallet/template';
 import {
@@ -1846,6 +1847,16 @@ Devnet: native coins + your Sepolia tokens only.
             </Alert>
           )}
 
+          {/* A002: the unpaid-reissue warning sits before the
+              Create action in reading order, not after it. The
+              counter is per-device and an unpaid address looks
+              unused on-chain, so another device or browser with
+              the same phrase can reissue it; only a shared
+              counter would close that, and there is none. */}
+          <p className="text-sm leading-5 text-muted-foreground">
+            {FRESH_ADDRESS_DEVICE_WARNING}
+          </p>
+
           {/* Fix loop 2: the action row sticks above the mobile
               bottom nav (69px, app.tsx) and at the viewport bottom
               on desktop, so Create is always visible in an 800px
@@ -1879,17 +1890,6 @@ Devnet: native coins + your Sepolia tokens only.
             </Button>
           </div>
 
-          {/* A002: fresh-address counters live on this device. A
-              second device (or a reset) can issue an address an
-              earlier unpaid link already carries; the creation
-              time in each link keeps an old payment from
-              completing a new invoice, and creating links from
-              one device keeps addresses unique. */}
-          <p className="text-sm leading-5 text-muted-foreground">
-            Each link gets a fresh address from this device. Create
-            payment links from one device so addresses stay unique
-            across your links.
-          </p>
           {/* Iter38 declutter: demo moved below the create actions —
               it sat above Allowed tokens, before the actual task. */}
           <details className="pay-card-soft px-3 py-1">
