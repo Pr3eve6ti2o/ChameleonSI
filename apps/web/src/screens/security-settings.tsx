@@ -137,12 +137,12 @@ function DeviceStorageSection() {
       <div className="space-y-3 py-2">
         <p role="status" className="text-sm leading-5 text-muted-foreground">
           {status === null
-            ? "Checking whether this browser protects Bawa storage…"
+            ? "Loading…"
             : status === "protected"
-              ? "Protected. This browser will not clear Bawa storage to free space. Your recovery phrase is still the only restore if this device is lost."
+              ? "Protected."
               : status === "not-protected"
-                ? "Not protected. This browser may clear Bawa storage to free space, and only your recovery phrase can restore the wallet. Installing Bawa usually helps."
-                : "This browser does not report whether Bawa storage is protected. Keep your recovery phrase written down; it is the restore if storage is cleared."}
+                ? "Not protected — recovery phrase is the only restore."
+                : "Keep your recovery phrase written down."}
         </p>
         {status === "not-protected" && (
           <Button type="button" variant="secondary" flat onClick={() => void protect()}>
@@ -151,8 +151,7 @@ function DeviceStorageSection() {
         )}
         {asked && status === "not-protected" && (
           <p className="text-sm leading-5 text-muted-foreground">
-            The browser did not grant protection. Installing Bawa
-            usually helps; your recovery phrase remains the restore.
+Not granted. Installing Bawa usually helps.
           </p>
         )}
       </div>
@@ -342,7 +341,8 @@ export function SecuritySettingsScreen() {
 
   return (
     <section aria-label="Security and backup" className="bawa-polish-screen space-y-4">
-      <PageHeader title="Security & backup" />
+      <PageHeader title="Settings" />
+      <nav aria-label="Settings sections" className="flex gap-2 overflow-x-auto pb-1"><span className="rounded-full bg-sun px-4 py-2 text-sm font-semibold">Security</span><a className="rounded-full bg-paper px-4 py-2 text-sm font-medium" href="#settings-backup">Backup</a><a className="rounded-full bg-paper px-4 py-2 text-sm font-medium" href="#settings-general">General</a></nav>
 
       {!hasVault && (
         <SettingsSection title="Locking">
@@ -464,10 +464,10 @@ export function SecuritySettingsScreen() {
       )}
 
       {hasVault && (
-        <SettingsSection title="Backup">
+        <div id="settings-backup"><SettingsSection title="Backup">
           <LinkRow to="/mnemonic-backup" title="Recovery phrase" />
           <LinkRow to="/backup-shares" title="Backup shares" />
-        </SettingsSection>
+        </SettingsSection></div>
       )}
 
       {hasVault && <DeviceStorageSection />}
@@ -488,9 +488,7 @@ export function SecuritySettingsScreen() {
                   Delete wallet
                 </p>
                 <p className="text-sm leading-5 text-muted-foreground">
-                  Removes wallet from this device, including imported
-                  keys, saved payment pages and the address book. The
-                  phrase restores the phrase wallet only.
+Removes wallet, keys, payment pages, address book. Phrase restores phrase wallet only.
                   {vaultState === 'locked'
                     ? ' Works while locked — you need the recovery phrase to restore it.'
                     : ''}
@@ -581,9 +579,9 @@ export function SecuritySettingsScreen() {
         </div>
       )}
 
-      <SettingsSection title="Preferences">
+      <div id="settings-general"><SettingsSection title="General">
         <LinkRow to="/networks" title="Networks" />
-      </SettingsSection>
+      </SettingsSection></div>
 
       <p className="text-sm leading-5 text-muted-foreground">
         Web wallet version {APP_VERSION}

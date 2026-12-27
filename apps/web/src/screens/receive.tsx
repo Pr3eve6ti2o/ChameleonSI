@@ -835,12 +835,7 @@ export function ReceiveScreen() {
             </p>
           )}
 
-          <details className="rounded-flat-sm border border-border bg-paper px-4">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-base font-semibold text-ink [&::-webkit-details-marker]:hidden">
-              <span>Advanced</span>
-              <span aria-hidden="true" className="print:hidden">{'\u25be'}</span>
-            </summary>
-            <div className="space-y-3 pb-4">
+          <div className="w-full space-y-3 rounded-flat-sm border border-border bg-paper p-4">
               <div className="space-y-1">
                 <Label htmlFor="receive-amount" className="text-base font-medium">
                   Amount ({assetSymbol})
@@ -956,8 +951,7 @@ export function ReceiveScreen() {
                   )}
                 </div>
               )}
-            </div>
-          </details>
+          </div>
         </>
       ) : isLockedVault ? (
         <EmptyState

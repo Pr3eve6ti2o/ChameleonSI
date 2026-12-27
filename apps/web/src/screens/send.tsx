@@ -3177,9 +3177,6 @@ export function SendScreen() {
                 style={{ width: `${((activeIndex + 1) / steps.length) * 100}%` }}
               />
             </div>
-            <p className="text-sm font-medium text-panel-text-muted">
-              {`${activeIndex + 1}/6 · ${steps[activeIndex]}`}
-            </p>
           </div>
         );
       })()}
@@ -3365,7 +3362,7 @@ export function SendScreen() {
               tabIndex={-1}
               className="space-y-1 rounded-flat-lg border border-ink bg-paper p-3 outline-none"
             >
-              <p className="font-semibold">Check before you review</p>
+              
               <ul className="list-inside list-disc space-y-1 text-base">
                 {recipientError !== null && (
                   <li>
@@ -3417,7 +3414,7 @@ export function SendScreen() {
               the thing the user needs. */}
           <details
             className="rounded-flat-sm border border-ink bg-paper p-3 text-base"
-            open={failedBalance !== null ? true : undefined}
+            
           >
             <summary className="min-h-11 cursor-pointer py-1 text-base font-medium text-ink">
               From · {shortAddress(from)} · {balanceText}
@@ -3462,8 +3459,8 @@ export function SendScreen() {
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-panel-border pt-2">
                 <p className="text-sm text-muted-foreground">
                   {failedBalance.reason
-                    ? `Balance unavailable. ${humanReasonMessage(failedBalance.reason, 'balance')}`
-                    : 'Balance unavailable.'}
+                    ? humanReasonMessage(failedBalance.reason, 'balance')
+                    : 'Loading…'}
                 </p>
                 {balanceRetryable && (
                   <Button
@@ -3506,7 +3503,7 @@ export function SendScreen() {
           )}
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-3">
-              <Label htmlFor="send-recipient">Recipient</Label>
+              <Label htmlFor="send-recipient">To</Label>
               {/* Deep Audit 5 (F2): the Manage link lives on the label
                   row now — its own 44 px row below the field cost a
                   full row, and the row already has the label's height
@@ -3556,7 +3553,7 @@ export function SendScreen() {
                   // DECISIONS section 88: short enough to fit the
                   // 172px input at 390px width, .eth hint included.
                   // The chain name is already on screen.
-                  isEvmTxChain(chain) ? 'Address or .eth name' : 'Enter address'
+                  'Enter recipient address'
                 }
                 autoComplete="off"
                 spellCheck={false}
@@ -3646,8 +3643,7 @@ export function SendScreen() {
             {recognition.state === 'new' &&
               looksLikeAddress(effectiveRecipient, family) && (
                 <p role="note" className="text-base text-ink">
-                  New address — not in your address book or history.
-                  Check it in full.
+New address — check it in full.
                 </p>
               )}
             {/* Survey Lane 2 (Kenning): the lookalike warning. The full
@@ -4030,7 +4026,7 @@ export function SendScreen() {
               EVM networks and Bitcoin only). */}
           <details className="text-sm text-muted-foreground">
             <summary className="min-h-11 cursor-pointer py-3.5 font-medium text-ink">
-              About this fee
+              Fee
             </summary>
             <p className="leading-relaxed">
               {feeTiers !== null || utxoFeeTiers !== null

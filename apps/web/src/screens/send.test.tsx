@@ -1295,9 +1295,7 @@ describe('send screen', () => {
       expect(mounted.div.textContent).toContain(
         'Devnet — sends on BTC, ETH (Sepolia), TRON (Nile) and TON testnet only.',
       );
-      expect(mounted.div.textContent).toContain(
-        '3/6 · Address & amount',
-      );
+      expect(mounted.div.textContent).not.toContain('3/6');
     } finally {
       await mounted.cleanup();
     }
@@ -1988,7 +1986,7 @@ describe('send screen', () => {
       expect(mounted.div.textContent).toContain('Fee ≈ 0.00042 ETH');
       expect(mounted.div.textContent).toContain('(≈ $0.84)');
       expect(mounted.div.textContent).toContain('stub fee');
-      expect(mounted.div.textContent).toContain('About this fee');
+      expect(mounted.div.textContent).not.toContain('About this fee');
       expect(mounted.div.textContent).toContain('may change');
     } finally {
       await mounted.cleanup();
@@ -2041,7 +2039,7 @@ describe('send screen', () => {
       // P1 (Lane S1): Send opens on the amount form with the last-used
       // chain pre-selected; the chain and token steps sit behind
       // Change, not in front of the form.
-      expect(mounted.div.textContent).toContain('3/6 · Address & amount');
+      expect(mounted.div.textContent).not.toContain('3/6 · Address & amount');
       expect(mounted.div.querySelector('#send-recipient')).not.toBeNull();
       expect(mounted.div.querySelector('#send-amount')).not.toBeNull();
       expect(mounted.div.textContent).not.toContain('USD Coin');
@@ -2072,7 +2070,7 @@ describe('send screen', () => {
     setWallet();
     const mounted = await mountScreen();
     try {
-      expect(mounted.div.textContent).toContain('3/6 · Address & amount');
+      expect(mounted.div.textContent).not.toContain('3/6 · Address & amount');
       expect(mounted.div.textContent).toContain('Ethereum · ETH');
     } finally {
       await mounted.cleanup();
@@ -2093,7 +2091,7 @@ describe('send screen', () => {
     });
     const mounted = await mountScreen(['/send?chain=eth&token=usdc']);
     try {
-      expect(mounted.div.textContent).toContain('3/6 · Address & amount');
+      expect(mounted.div.textContent).not.toContain('3/6 · Address & amount');
       expect(mounted.div.querySelector('#send-recipient')).not.toBeNull();
       expect(mounted.div.querySelector('#send-amount')).not.toBeNull();
       expect(mounted.div.textContent).toContain('USD Coin · USDC');
@@ -2124,7 +2122,7 @@ describe('send screen', () => {
       '/send?chain=eth&token=0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
     ]);
     try {
-      expect(byContract.div.textContent).toContain('3/6 · Address & amount');
+      expect(byContract.div.textContent).not.toContain('3/6 · Address & amount');
       expect(byContract.div.textContent).toContain('USD Coin · USDC');
     } finally {
       await byContract.cleanup();
@@ -2132,7 +2130,7 @@ describe('send screen', () => {
     setWallet();
     const unknown = await mountScreen(['/send?chain=eth&token=nope']);
     try {
-      expect(unknown.div.textContent).toContain('3/6 · Address & amount');
+      expect(unknown.div.textContent).not.toContain('3/6 · Address & amount');
       expect(unknown.div.textContent).toContain('Ethereum · ETH');
       expect(unknown.div.textContent).not.toContain('USD Coin');
     } finally {
@@ -2147,7 +2145,7 @@ describe('send screen', () => {
     setWallet();
     const mounted = await mountScreen();
     try {
-      expect(mounted.div.textContent).toContain('3/6 · Address & amount');
+      expect(mounted.div.textContent).not.toContain('3/6 · Address & amount');
       expect(mounted.div.textContent).toContain('Ethereum · ETH');
     } finally {
       await mounted.cleanup();
@@ -2162,7 +2160,7 @@ describe('send screen', () => {
     setWallet();
     const mounted = await mountScreen();
     try {
-      expect(mounted.div.textContent).toContain('3/6 · Address & amount');
+      expect(mounted.div.textContent).not.toContain('3/6 · Address & amount');
       expect(mounted.div.querySelector('#send-recipient')).not.toBeNull();
       expect(mounted.div.querySelector('#send-amount')).not.toBeNull();
       await click(mounted.div, 'Change token');
@@ -2172,7 +2170,7 @@ describe('send screen', () => {
       await pickChain(mounted.div, 'Ethereum');
       expect(mounted.div.textContent).toContain('2/6 · Token');
       await clickContaining(mounted.div, 'Ethereum · ETH');
-      expect(mounted.div.textContent).toContain('3/6 · Address & amount');
+      expect(mounted.div.textContent).not.toContain('3/6 · Address & amount');
       expect(mounted.div.querySelector('#send-recipient')).not.toBeNull();
       expect(mounted.div.querySelector('#send-amount')).not.toBeNull();
     } finally {
@@ -2317,7 +2315,7 @@ describe('send screen', () => {
       await act(async () => {
         usdcButton?.click();
       });
-      expect(mounted.div.textContent).toContain('3/6 · Address & amount');
+      expect(mounted.div.textContent).not.toContain('3/6 · Address & amount');
       expect(mounted.div.textContent).toContain('0 USDC');
       expect(mounted.div.textContent).not.toContain('Balance unavailable');
     } finally {

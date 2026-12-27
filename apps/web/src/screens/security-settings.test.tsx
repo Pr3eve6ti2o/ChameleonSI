@@ -261,7 +261,7 @@ describe('security settings screen', () => {
       expect(text.indexOf('Change password')).toBeLessThan(
         text.indexOf('Auto-lock'),
       );
-      expect(text.indexOf('Auto-lock')).toBeLessThan(text.indexOf('Backup'));
+      expect(text.indexOf('Auto-lock')).toBeLessThan(text.lastIndexOf('Backup'));
       expect(
         mounted.div.querySelector(
           '[role="switch"][aria-label="Auto-lock"]',
@@ -423,7 +423,7 @@ describe('security settings screen', () => {
     }
   });
 
-  it('groups sections with h2 headings; Networks sits under Preferences', async () => {
+  it('groups sections with h2 headings; Networks sits under General', async () => {
     // P1 (S3-B, item 9 — F34): the two-column card grid is gone. One
     // single-column list; Backup, Backup shares and Networks are
     // one-line link rows; the Connected-wallets and Connections
@@ -448,7 +448,7 @@ describe('security settings screen', () => {
       expect(headings).toContain('Backup');
       expect(headings).toContain('API key');
       expect(headings).toContain('Danger zone');
-      expect(headings).toContain('Preferences');
+      expect(headings).toContain('General');
       // No invalid list nesting: no ul at all on this screen.
       expect(mounted.div.querySelector('ul')).toBeNull();
       const backupLink = mounted.div.querySelector(
