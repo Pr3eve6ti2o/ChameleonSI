@@ -403,6 +403,7 @@ export const PINNED_ICON_HOSTS: ReadonlySet<string> = new Set([
   'tokens.1inch.io',
   'tokens.pancakeswap.finance',
   'cache.tonapi.io',
+  'cache.tonkeeper.com',
   'ipfs.io',
   'arweave.net',
 ]);

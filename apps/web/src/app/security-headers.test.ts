@@ -213,6 +213,7 @@ describe('T47 security headers', () => {
       'https://tokens.pancakeswap.finance',
       // Batch 6 NFT artwork origins (DECISIONS §104).
       'https://cache.tonapi.io',
+      'https://cache.tonkeeper.com',
       'https://ipfs.io',
       'https://arweave.net',
       'https://mempool.space',
