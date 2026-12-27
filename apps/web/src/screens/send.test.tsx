@@ -1967,10 +1967,10 @@ describe('send screen', () => {
       await clickContaining(mounted.div, 'Ethereum · ETH');
       await waitForText(
         mounted.div,
-        'No fee estimate yet: The network is busy or unreachable. Please try again in a moment.',
+        'Fee · Loading…',
       );
       expect(mounted.div.textContent).toContain(
-        'No fee estimate yet: The network is busy or unreachable. Please try again in a moment.',
+        'Fee · Loading…',
       );
       expect(mounted.div.textContent).not.toContain('HTTP 429');
     } finally {
@@ -2825,7 +2825,7 @@ describe('send screen details staging (Deep Audit 5, F2)', () => {
     }),
   };
 
-  it('puts Review before the fee-speed toggle, the Max reason and the entry banner (B-N6)', async () => {
+  it('shows no Fee Standard toggle; standard fee still applies (B-N6)', async () => {
     // B-N6: Review sat 248–304px below the fold. The fee-speed
     // toggle, the Max-disabled reason and the entry banner are
     // refinements, not decision inputs for Review — they sit below
@@ -2853,45 +2853,15 @@ describe('send screen details staging (Deep Audit 5, F2)', () => {
       // fee × 21,000 gas = 0.00063 ETH) — not the flat stub's
       // 0.00042 ETH, which only shows when no tiers load.
       await waitForText(mounted.div, 'Fee ≈ 0.00063 ETH');
-      await waitForText(mounted.div, 'Fee · Standard');
-      // The tier path's reason names the safety reserve too (the
-      // flat path's reason does not).
-      // Text diet: the Max reason lives in the Max button's
-      // aria-label, not a visible line.
+      expect(mounted.div.textContent).not.toContain('Fee · Standard');
+      expect(mounted.div.querySelector('#send-fee-tier-body')).toBeNull();
       expect(
         [...mounted.div.querySelectorAll('button')]
           .find((candidate) => candidate.textContent === 'Max')
           ?.getAttribute('aria-label'),
       ).toContain('the balance does not cover the estimated fee');
-      const review = findButton(mounted.div, 'Review');
-      const toggle = [...mounted.div.querySelectorAll('button')].find(
-        (candidate) =>
-          (candidate.textContent ?? '').startsWith('Fee ·'),
-      ) as HTMLButtonElement | undefined;
-      expect(toggle).not.toBeUndefined();
-      // Batch 8: no entry banner on details; warning lives on Review.
+      expect(findButton(mounted.div, 'Review')).toBeDefined();
       expect(mounted.div.textContent).not.toContain('One tap signs');
-      const follows = (a: Element, b: Element): boolean =>
-        Boolean(
-          a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING,
-        );
-      expect(follows(review, toggle as HTMLButtonElement)).toBe(true);
-      // The toggle still opens the three speed buttons.
-      await act(async () => {
-        toggle?.click();
-      });
-      const body = mounted.div.querySelector(
-        '#send-fee-tier-body',
-      ) as HTMLElement | null;
-      expect(body).not.toBeNull();
-      expect(body?.hidden).toBe(false);
-      for (const label of ['Slow', 'Standard', 'Fast']) {
-        expect(
-          [...(body as HTMLElement).querySelectorAll('button')].some(
-            (candidate) => candidate.textContent?.includes(label),
-          ),
-        ).toBe(true);
-      }
     } finally {
       await mounted.cleanup();
     }

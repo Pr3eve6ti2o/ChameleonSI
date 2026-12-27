@@ -519,23 +519,6 @@ export function SendScreen() {
   const [showScanner, setShowScanner] = useState(
     () => searchParams.get('scan') === '1',
   );
-  // Deep Audit 5 (F2): whether the fee-speed choice is open. Closed
-  // by default — the toggle names the current tier, so the closed
-  // state still says what the fee line uses. The Swap slippage
-  // toggle (DA4 F2) is the same pattern: a control the quote needs,
-  // not a paragraph the form needs open. One state for both tier
-  // blocks (EVM and Bitcoin) — only one chain's block renders.
-  const [feeTiersOpen, setFeeTiersOpen] = useState(false);
-  // Launch-loop-again iter9: Escape closes the fee disclosure,
-  // like every picker and sheet.
-  useEffect(() => {
-    if (!feeTiersOpen) return undefined;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setFeeTiersOpen(false);
-    };
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [feeTiersOpen]);
   const [amount, setAmount] = useState(
     sendDraftCleared ? '' : initialSendDraft.amount,
   );
@@ -698,7 +681,7 @@ export function SendScreen() {
   // the fee effect depends on this array's identity, and a fresh
   // array every render would re-run it in a loop.
   const [feeTierBase, setFeeTierBase] = useState<FeeTierBase | null>(null);
-  const [feeTierId, setFeeTierId] = useState<FeeTierId>('standard');
+  const [feeTierId] = useState<FeeTierId>('standard');
   const feeTiers = useMemo<FeeTier[] | null>(
     () =>
       feeTierBase === null || !isEvmTxChain(chain)
@@ -2589,7 +2572,7 @@ export function SendScreen() {
       setFeeEstimate({
         ok: true,
         feeBaseUnits: selectedFeeTier.feeBaseUnits,
-        note: `${selectedFeeTier.label} tier at ${formatGwei(selectedFeeTier.maxFeePerGasWei)} Gwei max fee; it may change before signing.`,
+        note: `${formatGwei(selectedFeeTier.maxFeePerGasWei)} Gwei max fee; it may change before signing.`,
         unit: 'wei',
       });
       return;
@@ -2602,7 +2585,7 @@ export function SendScreen() {
       setFeeEstimate({
         ok: true,
         feeBaseUnits: selectedUtxoFeeTier.satPerVByte,
-        note: `${selectedUtxoFeeTier.label} tier at ${selectedUtxoFeeTier.satPerVByte} sat/vB; the final fee depends on the transaction size, and it may change before signing.`,
+        note: `${selectedUtxoFeeTier.satPerVByte} sat/vB; the final fee depends on the transaction size, and it may change before signing.`,
         unit: 'sat/vB',
       });
       return;
@@ -3827,7 +3810,7 @@ New address — check it in full.
             )}
             {feeEstimate && !feeEstimate.ok && (
               <p className="text-sm text-muted-foreground">
-                {`No fee estimate yet: ${feeEstimate.reason}`}
+                Fee · Loading…
               </p>
             )}
           </div>
@@ -3851,112 +3834,6 @@ New address — check it in full.
               it is orientation, not a decision input, so it sits
               below the action with the other below-fold notes. The
               devnet variant stays in the header (see above). */}
-          {/* Deep Audit 5 (F2): the fee-speed toggle and the
-              Max-disabled reason sit below the action row now. Both
-              are refinements, not decision inputs for Review: the
-              speed has a safe default (Standard) and the fee line
-              above the fold still shows the fee that will sign, and
-              the Max button itself carries the reason in its title.
-              Keeping them in the flow cost 100px+ on tier chains and
-              put Review below the fold in every filled state. The
-              blocks themselves are unchanged — only their position
-              moved. */}
-          {/* P2-A, M2: fee tiers — Slow / Standard / Fast, each with
-              its time estimate and cost in Gwei, from the live fee
-              data. The selected tier is the fee the line above
-              shows, the fee the review shows, and the fee that
-              signs. Hidden when the chain has no tier data: the
-              flat fee above stands instead. */}
-          {feeTiers !== null && selectedFeeTier !== null && feeEstimate?.ok && (
-            <div>
-              {/* Deep Audit 5 (F2): the speed choice is a toggle
-                  naming the current tier — the Swap slippage toggle
-                  (DA4 F2) is the same pattern. The three buttons
-                  stay mounted inside, so the choice keeps working
-                  exactly as before. */}
-              <button
-                type="button"
-                aria-expanded={feeTiersOpen}
-                aria-controls="send-fee-tier-body"
-                onClick={() => setFeeTiersOpen(!feeTiersOpen)}
-                className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-flat-sm py-2 text-left text-base font-semibold text-ink"
-              >
-                <span>Fee · {selectedFeeTier.label}</span>
-                <span aria-hidden="true">{feeTiersOpen ? '▾' : '▸'}</span>
-              </button>
-              <div
-                id="send-fee-tier-body"
-                hidden={!feeTiersOpen}
-                className="space-y-2 pt-2"
-              >
-              <div role="group" aria-label="Fee speed" className="flex gap-2">
-                {feeTiers.map((tier) => {
-                  const active = tier.id === selectedFeeTier.id;
-                  return (
-                    <button
-                      key={tier.id}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => setFeeTierId(tier.id)}
-                      className={`bawa-polish-pill flex min-h-11 flex-1 flex-col items-center justify-center rounded-full border p-1.5 text-sm text-ink ${active ? 'bg-sun' : 'bg-paper hover:bg-sun/60'}`}
-                    >
-                      <span className="font-semibold">{tier.label}</span>
-                      <span>{tier.estimatedLabel}</span>
-                      <span>{formatGwei(tier.maxFeePerGasWei)} Gwei</span>
-                    </button>
-                  );
-                })}
-              </div>
-              </div>
-            </div>
-          )}
-          {/* L-35: the same speed choice for Bitcoin — the mempool's
-              own fast / standard / slow sat/vB rates, not invented
-              multipliers. The selected tier's rate is the fee the
-              line above shows, the fee the review shows, and the
-              fee that signs. Hidden when the chain has no tier
-              data: the flat fee above stands instead. */}
-          {utxoFeeTiers !== null && selectedUtxoFeeTier !== null && feeEstimate?.ok && (
-            <div>
-              {/* Deep Audit 5 (F2): same toggle as the EVM speed
-                  choice above — one shared open state, only one
-                  chain's block renders. */}
-              <button
-                type="button"
-                aria-expanded={feeTiersOpen}
-                aria-controls="send-utxo-fee-tier-body"
-                onClick={() => setFeeTiersOpen(!feeTiersOpen)}
-                className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-flat-sm py-2 text-left text-base font-semibold text-ink"
-              >
-                <span>Fee · {selectedUtxoFeeTier.label}</span>
-                <span aria-hidden="true">{feeTiersOpen ? '▾' : '▸'}</span>
-              </button>
-              <div
-                id="send-utxo-fee-tier-body"
-                hidden={!feeTiersOpen}
-                className="space-y-2 pt-2"
-              >
-              <div role="group" aria-label="Fee speed" className="flex gap-2">
-                {utxoFeeTiers.map((tier) => {
-                  const active = tier.id === selectedUtxoFeeTier.id;
-                  return (
-                    <button
-                      key={tier.id}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => setFeeTierId(tier.id)}
-                      className={`bawa-polish-pill flex min-h-11 flex-1 flex-col items-center justify-center rounded-full border p-1.5 text-sm text-ink ${active ? 'bg-sun' : 'bg-paper hover:bg-sun/60'}`}
-                    >
-                      <span className="font-semibold">{tier.label}</span>
-                      <span>{tier.estimatedLabel}</span>
-                      <span>{tier.satPerVByte} sat/vB</span>
-                    </button>
-                  );
-                })}
-              </div>
-              </div>
-            </div>
-          )}
           {/* Redesign Lane 3 ordered this reason above the action
               row; Deep Audit 5 (F2) moves it below — a disabled Max
               explains itself in the Max button's title, and the line
@@ -3968,8 +3845,7 @@ New address — check it in full.
               the step cannot fit Review above the fold with it in the
               flow. The disclosure itself is unchanged (Lane 6: what
               the fee does NOT offer — fee-token payment is not
-              supported on any network; the speed choice is live on
-              EVM networks and Bitcoin only). */}
+              supported on any network). */}
           <details className="text-sm text-muted-foreground">
             <summary className="min-h-11 cursor-pointer py-3.5 font-medium text-ink">
               Fee
