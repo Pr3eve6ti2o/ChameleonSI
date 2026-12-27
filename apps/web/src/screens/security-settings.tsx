@@ -73,7 +73,7 @@ function DisclosureRow({
         aria-controls={controlsId}
         disabled={disabled}
         onClick={onToggle}
-        className="flex min-h-11 w-full items-center justify-between gap-4 py-2 text-left"
+        className="bawa-polish-row flex min-h-11 w-full items-center justify-between gap-4 rounded-flat px-2 py-2 text-left hover:bg-sun/30"
       >
         <span className="min-w-0 space-y-0.5">
           <span className="flex flex-wrap items-center gap-2">
@@ -102,7 +102,7 @@ function DisclosureRow({
 
 function LinkRow({ to, title }: { to: string; title: string }) {
   return (
-    <Link to={to} className="flex min-h-11 items-center gap-2 py-3">
+    <Link to={to} className="bawa-polish-row flex min-h-11 items-center gap-2 rounded-flat px-2 py-3 hover:bg-sun/30">
       <span className="text-base font-medium leading-6 text-ink">{title}</span>
       <span aria-hidden="true" className="ml-auto text-xl font-semibold leading-none text-ink">
         ›
@@ -341,7 +341,7 @@ export function SecuritySettingsScreen() {
   }
 
   return (
-    <section aria-label="Security and backup" className="space-y-4">
+    <section aria-label="Security and backup" className="bawa-polish-screen space-y-4">
       <PageHeader title="Security & backup" />
 
       {!hasVault && (

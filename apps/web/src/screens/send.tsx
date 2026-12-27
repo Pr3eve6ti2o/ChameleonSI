@@ -3072,7 +3072,7 @@ export function SendScreen() {
     // current step in one column at every width - no sticky left rail.
     // Wrappers use space-y-3 to match this screen's mobile spacing
     // (not the tag's space-y-6).
-    <div className="mx-auto w-full max-w-[560px] space-y-3">
+    <div className="bawa-polish-screen mx-auto w-full max-w-[560px] space-y-3">
       <div className="space-y-3">
       <header className="space-y-2">
         <PageHeader title="Send" />
@@ -3956,7 +3956,7 @@ export function SendScreen() {
                       type="button"
                       aria-pressed={active}
                       onClick={() => setFeeTierId(tier.id)}
-                      className={`flex min-h-11 flex-1 flex-col items-center justify-center rounded-flat-sm border border-ink p-1.5 text-sm text-ink ${active ? 'bg-sun' : 'bg-paper hover:bg-sun'}`}
+                      className={`bawa-polish-pill flex min-h-11 flex-1 flex-col items-center justify-center rounded-full border p-1.5 text-sm text-ink ${active ? 'bg-sun' : 'bg-paper hover:bg-sun/60'}`}
                     >
                       <span className="font-semibold">{tier.label}</span>
                       <span>{tier.estimatedLabel}</span>
@@ -4003,7 +4003,7 @@ export function SendScreen() {
                       type="button"
                       aria-pressed={active}
                       onClick={() => setFeeTierId(tier.id)}
-                      className={`flex min-h-11 flex-1 flex-col items-center justify-center rounded-flat-sm border border-ink p-1.5 text-sm text-ink ${active ? 'bg-sun' : 'bg-paper hover:bg-sun'}`}
+                      className={`bawa-polish-pill flex min-h-11 flex-1 flex-col items-center justify-center rounded-full border p-1.5 text-sm text-ink ${active ? 'bg-sun' : 'bg-paper hover:bg-sun/60'}`}
                     >
                       <span className="font-semibold">{tier.label}</span>
                       <span>{tier.estimatedLabel}</span>

@@ -4370,7 +4370,7 @@ export function SwapScreen() {
       )}
 
       <div className="space-y-0">
-        <section aria-labelledby="swap-from-heading" className="space-y-1 rounded-flat-lg border border-ink bg-paper p-3">
+        <section aria-labelledby="swap-from-heading" className="bawa-polish-panel space-y-1 rounded-flat-lg border bg-paper p-4">
         <div className="flex items-baseline justify-between gap-3">
           <h2 id="swap-from-heading" className="text-sm font-semibold">From</h2>
           <p className="min-w-0 truncate text-sm text-muted-foreground">
@@ -4430,12 +4430,12 @@ export function SwapScreen() {
       </section>
 
       <div className="relative z-10 -my-3 flex justify-center">
-        <button type="button" aria-label="Switch direction" onClick={handleFlip} className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-ink bg-paper transition-transform active:scale-95">
+        <button type="button" aria-label="Switch direction" onClick={handleFlip} className="bawa-polish-pill inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border bg-sun text-ink transition-transform active:scale-95">
           <BawaIcon name="swap" className="size-6 text-ink" aria-hidden="true" />
         </button>
       </div>
 
-      <section aria-labelledby="swap-to-heading" className="space-y-1 rounded-flat-lg border border-ink bg-paper p-3 pt-4">
+      <section aria-labelledby="swap-to-heading" className="bawa-polish-panel space-y-1 rounded-flat-lg border bg-paper p-4 pt-5">
         <div className="flex items-baseline justify-between gap-3">
           <h2 id="swap-to-heading" className="text-sm font-semibold">To</h2>
           <span className="min-w-0 truncate font-mono text-sm text-muted-foreground">{recipient === '' ? '' : recipient.length > 14 ? `${recipient.slice(0, 8)}\u2026${recipient.slice(-6)}` : recipient}</span>
