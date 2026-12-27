@@ -217,6 +217,7 @@ describe('T47 security headers', () => {
       'https://ipfs.io',
       'https://dweb.link',
       'https://nftstorage.link',
+      'https://ipfs.filebase.io',
       'https://arweave.net',
       'https://mempool.space',
       'https://ethereum-rpc.publicnode.com',

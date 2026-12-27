@@ -27,6 +27,7 @@ export const ALLOWED_NFT_IMAGE_HOSTS: readonly string[] = [
   // the placeholder; nftImageFallbackUrls rewrites onto these.
   'dweb.link',
   'nftstorage.link',
+  'ipfs.filebase.io',
   'arweave.net',
   'raw.githubusercontent.com',
   'assets.coingecko.com',
@@ -41,6 +42,10 @@ const IPFS_GATEWAY = 'https://ipfs.io/ipfs/';
 const IPFS_FALLBACK_GATEWAYS: readonly string[] = [
   'https://dweb.link/ipfs/',
   'https://nftstorage.link/ipfs/',
+  // Live-verified 2026-12-27 from the deep-test egress, where
+  // ipfs.io and dweb.link both answered 403: this gateway served
+  // the same CID with 200.
+  'https://ipfs.filebase.io/ipfs/',
 ];
 
 /**
@@ -58,7 +63,10 @@ export function nftImageFallbackUrls(url: string | null): string[] {
   }
   const host = parsed.hostname.toLowerCase();
   const isIpfsGateway =
-    host === 'ipfs.io' || host === 'dweb.link' || host === 'nftstorage.link';
+    host === 'ipfs.io' ||
+    host === 'dweb.link' ||
+    host === 'nftstorage.link' ||
+    host === 'ipfs.filebase.io';
   if (!isIpfsGateway || !parsed.pathname.startsWith('/ipfs/')) return [];
   const rest = parsed.pathname.slice('/ipfs/'.length) + parsed.search;
   if (rest === '' || /[\s"'<>\\]/.test(rest)) return [];
