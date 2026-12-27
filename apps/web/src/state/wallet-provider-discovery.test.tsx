@@ -411,17 +411,21 @@ describe('W-03 receive discovery — provider aggregation and scan', () => {
       // never hand that address out again.
       expect(latest?.receiveIndices.eth ?? 0).toBe(before);
       expect(latest?.discoveredReceiveAddresses.eth ?? []).toEqual([]);
-      // Payment issuance fails closed the same way, allocating past
-      // the burned rotation candidate and rolling back to its floor
-      // (its own candidate is recorded only after a passing probe,
-      // so it is not burned).
+      // Deep-test 2026-12-27: payment issuance warns and continues
+      // instead of failing closed — one sick explorer must not make
+      // payment creation impossible. It allocates past the burned
+      // rotation candidate, issues, records the address, and sets
+      // the warning the create screen shows.
+      let fresh: Partial<Record<string, string | null>> | undefined;
       await act(async () => {
-        await expect(
-          latest?.createFreshReceiveAddresses(['eth']),
-        ).rejects.toThrow('Could not check');
+        fresh = await latest?.createFreshReceiveAddresses(['eth']);
       });
-      expect(latest?.receiveIndices.eth ?? 0).toBe(before + 1);
-      expect(latest?.discoveredReceiveAddresses.eth ?? []).toEqual([]);
+      expect(fresh?.eth).toBeTruthy();
+      expect(latest?.receiveIndices.eth ?? 0).toBe(before + 2);
+      expect(latest?.discoveredReceiveAddresses.eth ?? []).toHaveLength(1);
+      expect(latest?.receiveProbeWarning ?? '').toContain(
+        'Could not check whether the new payment address was already used',
+      );
     } finally {
       await mounted.cleanup();
     }

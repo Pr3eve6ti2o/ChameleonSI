@@ -2,7 +2,11 @@
 // (Batch 6). Fixtures are recorded shapes from the live probes of
 // 2026-12-12 (counts only in the lane report); no network in tests.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { safeNftImageUrl, ALLOWED_NFT_IMAGE_HOSTS } from './image-url';
+import {
+  safeNftImageUrl,
+  nftImageFallbackUrls,
+  ALLOWED_NFT_IMAGE_HOSTS,
+} from './image-url';
 import {
   DEFAULT_DISPLAY_WATCH,
   parseDisplayWatch,
@@ -164,12 +168,33 @@ describe('safeNftImageUrl', () => {
     expect(safeNftImageUrl(42)).toBeNull();
   });
 
+  it('falls back to other pinned IPFS gateways (deep-test 2026-12-27)', () => {
+    expect(
+      nftImageFallbackUrls('https://ipfs.io/ipfs/bafy123/1.png'),
+    ).toEqual([
+      'https://dweb.link/ipfs/bafy123/1.png',
+      'https://nftstorage.link/ipfs/bafy123/1.png',
+    ]);
+    // A fallback gateway URL still falls back to the other one.
+    expect(
+      nftImageFallbackUrls('https://dweb.link/ipfs/bafy123/1.png'),
+    ).toEqual(['https://nftstorage.link/ipfs/bafy123/1.png']);
+    // Non-IPFS art has no gateway fallback.
+    expect(
+      nftImageFallbackUrls('https://cache.tonapi.io/imgproxy/x.webp'),
+    ).toEqual([]);
+    expect(nftImageFallbackUrls(null)).toEqual([]);
+    expect(nftImageFallbackUrls('not a url')).toEqual([]);
+  });
+
   it('pins exactly the hosts the CSP allows for NFT art', () => {
     expect(ALLOWED_NFT_IMAGE_HOSTS).toContain('cache.tonapi.io');
     expect(ALLOWED_NFT_IMAGE_HOSTS).toContain('cache.tonkeeper.com');
     expect(ALLOWED_NFT_IMAGE_HOSTS).toContain('ipfs.io');
+    expect(ALLOWED_NFT_IMAGE_HOSTS).toContain('dweb.link');
+    expect(ALLOWED_NFT_IMAGE_HOSTS).toContain('nftstorage.link');
     expect(ALLOWED_NFT_IMAGE_HOSTS).toContain('arweave.net');
-    expect(ALLOWED_NFT_IMAGE_HOSTS).toHaveLength(9);
+    expect(ALLOWED_NFT_IMAGE_HOSTS).toHaveLength(11);
   });
 });
 

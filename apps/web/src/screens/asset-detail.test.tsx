@@ -2570,3 +2570,48 @@ describe('asset detail screen', () => {
     }
   });
 });
+
+describe('deep-test 2026-12-27 asset detail', () => {
+  it('while locked, Send is disabled with the unlock reason', async () => {
+    setWallet(
+      {
+        ...perChain({ status: 'unavailable', reason: 'no-adapter' }),
+        eth: { status: 'error', reason: 'no-address' },
+      },
+      perChain(emptyHistory),
+      {
+        vaultState: 'locked',
+        addresses: perChain([] as { index: number; address: string }[]),
+        xpubs: { eth: null, btc: null, trx: null, ton: null },
+      },
+    );
+    const mounted = await mountScreen('/assets/eth');
+    try {
+      const send = mounted.div.querySelector(
+        'button[aria-label="Send — unlock your wallet first"]',
+      ) as HTMLButtonElement | null;
+      expect(send).not.toBeNull();
+      expect(send?.disabled).toBe(true);
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('/assets/eth/eth resolves to the native detail, not Unknown token', async () => {
+    setWallet(
+      {
+        ...perChain({ status: 'unavailable', reason: 'no-adapter' }),
+        eth: { status: 'available', value: '1500000000000000000' },
+      },
+      perChain(emptyHistory),
+      { vaultState: 'unlocked' },
+    );
+    const mounted = await mountScreen('/assets/eth/eth');
+    try {
+      expect(mounted.div.textContent).not.toContain('Unknown token');
+      expect(mounted.div.textContent).toContain('Ethereum');
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+});

@@ -215,6 +215,8 @@ describe('T47 security headers', () => {
       'https://cache.tonapi.io',
       'https://cache.tonkeeper.com',
       'https://ipfs.io',
+      'https://dweb.link',
+      'https://nftstorage.link',
       'https://arweave.net',
       'https://mempool.space',
       'https://ethereum-rpc.publicnode.com',

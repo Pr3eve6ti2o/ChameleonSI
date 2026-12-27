@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { BawaIcon, type BawaIconName } from '../ui/components/icons';
 import { BawaLoading } from '../ui/components/loading';
 import { Button } from '../ui/components/button';
@@ -1272,6 +1272,20 @@ function NotFound() {
   );
 }
 
+// Deep-test 2026-12-27: the boundary resets when the route changes,
+// so one crashed screen (the Swap Buffer crash) no longer poisons
+// every later SPA navigation. resetKey, not key=: remounting the
+// boundary would remount WalletProvider and re-lock the vault on
+// every navigation.
+function RouteErrorBoundary({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation();
+  return (
+    <ErrorBoundary fallbackTitle="Unable to show your wallet" resetKey={pathname}>
+      {children}
+    </ErrorBoundary>
+  );
+}
+
 export function App() {
   // Subpath deployments (UI/UX round 2, deep-link fix): Vite `base`
   // controls asset paths, BrowserRouter `basename` controls routing
@@ -1285,7 +1299,7 @@ export function App() {
   const base = appBasePath();
   return (
     <BrowserRouter basename={base === '' ? undefined : base}>
-      <ErrorBoundary fallbackTitle="Unable to show your wallet">
+      <RouteErrorBoundary>
         <WalletProvider>
         <Routes>
           <Route path="/" element={<AppLayout />}>
@@ -1339,7 +1353,7 @@ export function App() {
           />
         </Routes>
       </WalletProvider>
-      </ErrorBoundary>
+      </RouteErrorBoundary>
     </BrowserRouter>
   );
 }

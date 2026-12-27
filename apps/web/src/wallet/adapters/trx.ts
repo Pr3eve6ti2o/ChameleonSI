@@ -49,6 +49,48 @@ const BASE_URL = 'https://api.trongrid.io';
 // PUBLIC_NODE_BASE_URL below), which is CORS-open.
 const TRONSCAN_BASE_URL = 'https://apilist.tronscanapi.com';
 const TRONSCAN_SOURCE = 'tronscan';
+// Deep-test 2026-12-27 (Lanes A/B): TronScan sends no CORS header,
+// so in the browser every fallback call fails deterministically —
+// and withRetry plus every balance/history refresh turned that
+// into 18-20 failed requests and console spam per session, with
+// TRON permanently "couldn't check". TronScan is now single-attempt
+// behind a circuit breaker: after a failure it is skipped for a
+// backoff window (60 s, doubling to a 30 min cap, reset on
+// success), so a CORS-blocked host costs one failed request per
+// window instead of a retry storm. Module-level, keyed by base
+// URL, so recreating the adapter does not reset the backoff.
+const tronScanBreaker = new Map<
+  string,
+  { failures: number; openUntilMs: number }
+>();
+const TRONSCAN_BACKOFF_BASE_MS = 60_000;
+const TRONSCAN_BACKOFF_MAX_MS = 30 * 60_000;
+
+function tronScanSuppressed(baseUrl: string): boolean {
+  const entry = tronScanBreaker.get(baseUrl);
+  return entry !== undefined && Date.now() < entry.openUntilMs;
+}
+
+function noteTronScanFailure(baseUrl: string): void {
+  const failures = (tronScanBreaker.get(baseUrl)?.failures ?? 0) + 1;
+  const backoff = Math.min(
+    TRONSCAN_BACKOFF_MAX_MS,
+    TRONSCAN_BACKOFF_BASE_MS * 2 ** (failures - 1),
+  );
+  tronScanBreaker.set(baseUrl, {
+    failures,
+    openUntilMs: Date.now() + backoff,
+  });
+}
+
+function noteTronScanSuccess(baseUrl: string): void {
+  tronScanBreaker.delete(baseUrl);
+}
+
+/** Test hook: clear the TronScan circuit breaker between cases. */
+export function resetTronScanBreakerForTests(): void {
+  tronScanBreaker.clear();
+}
 // PublicNode full-node fallback (2026-11-28, probed live): the
 // registry's second endpoint is a real TRON full node, and unlike
 // Trongrid's keyless tier it answers POST /wallet/getaccount without
@@ -276,23 +318,32 @@ export function createTronAdapter(
   const getTronScanBalance = async (
     address: string,
   ): Promise<AdapterResult<AdapterBalance>> => {
+    if (tronScanSuppressed(tronScanBaseUrl)) {
+      return {
+        status: 'error',
+        reason: 'TronScan is backing off after repeated failures',
+      };
+    }
     let raw: unknown;
     try {
-      raw = await readWithRetry(
-        transport,
+      // Single attempt: a CORS failure is deterministic, retrying
+      // it only spams the console (deep-test 2026-12-27).
+      raw = await transport.request(
         `${tronScanBaseUrl}/api/account?address=${address}`,
-        'trx.getBalance.tronscan',
       );
     } catch (error: unknown) {
+      noteTronScanFailure(tronScanBaseUrl);
       return toAdapterError(error);
     }
     const balance = parseTronScanBalance(raw, address);
     if (balance === null) {
+      noteTronScanFailure(tronScanBaseUrl);
       return {
         status: 'error',
         reason: 'Invalid response: expected a TronScan balance',
       };
     }
+    noteTronScanSuccess(tronScanBaseUrl);
     return {
       status: 'ok',
       data: {
@@ -376,23 +427,31 @@ export function createTronAdapter(
     address: string,
     limit: number,
   ): Promise<AdapterResult<AdapterTx[]>> => {
+    if (tronScanSuppressed(tronScanBaseUrl)) {
+      return {
+        status: 'error',
+        reason: 'TronScan is backing off after repeated failures',
+      };
+    }
     let raw: unknown;
     try {
-      raw = await readWithRetry(
-        transport,
+      // Single attempt, circuit-breaker guarded (see balance above).
+      raw = await transport.request(
         `${tronScanBaseUrl}/api/transaction?sort=-timestamp&count=true&limit=${limit}&start=0&address=${address}`,
-        'trx.getHistory.tronscan',
       );
     } catch (error: unknown) {
+      noteTronScanFailure(tronScanBaseUrl);
       return toAdapterError(error);
     }
     const txs = parseTronScanTxs(raw, address);
     if (txs === null) {
+      noteTronScanFailure(tronScanBaseUrl);
       return {
         status: 'error',
         reason: 'Invalid response: expected a TronScan transaction list',
       };
     }
+    noteTronScanSuccess(tronScanBaseUrl);
     return {
       status: 'ok',
       data: txs.slice(0, limit),

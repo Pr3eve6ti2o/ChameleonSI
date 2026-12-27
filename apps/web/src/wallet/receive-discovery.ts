@@ -431,16 +431,17 @@ export interface CandidateProbeAdapter {
  *   - 'used': definitive evidence — non-zero balance or any
  *     history row. Skip this index.
  *   - 'unused': both reads answered and both are empty. Issue.
- *   - 'unknown': a read errored/threw or answered malformed, so
- *     reuse can neither be proved nor excluded. Callers must
- *     fail closed (retry), never issue on this.
+ *   - 'unknown': a read errored/threw/timed out or answered
+ *     malformed, so reuse can neither be proved nor excluded.
+ *     Plain Receive rotation fails closed on this; payment
+ *     issuance warns and continues (deep-test 2026-12-27).
  *   - 'unverifiable': no adapter, or a read reports the
  *     capability itself unavailable for this chain (the codebase
  *     semantics of 'unavailable': not configured, vs 'error':
- *     transient). Payment issuance fails closed on this too;
- *     plain Receive rotation may issue with the residual named
- *     at the call site, because most chains have no history
- *     capability and rotation must not break permanently.
+ *     transient). Plain Receive rotation may issue with the
+ *     residual named at the call site, because most chains have
+ *     no history capability and rotation must not break
+ *     permanently; payment issuance warns and continues.
  */
 export type CandidateProbeResult =
   | 'used'
@@ -448,14 +449,42 @@ export type CandidateProbeResult =
   | 'unknown'
   | 'unverifiable';
 
+/** Per-read probe budget. Deep-test 2026-12-27: a hung explorer
+ * held payment creation for 15-30 s before failing it; a probe
+ * read that does not answer inside this budget is 'unknown' and
+ * the caller skips that chain with a warning instead. */
+export const CANDIDATE_PROBE_TIMEOUT_MS = 6_000;
+
+function withProbeTimeout<T>(read: Promise<T>, timeoutMs: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      reject(new Error('candidate probe timed out'));
+    }, timeoutMs);
+    read.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (cause: unknown) => {
+        clearTimeout(timer);
+        reject(cause instanceof Error ? cause : new Error('probe failed'));
+      },
+    );
+  });
+}
+
 export async function probeCandidateAddress(
   adapter: CandidateProbeAdapter | null | undefined,
   address: string,
+  timeoutMs: number = CANDIDATE_PROBE_TIMEOUT_MS,
 ): Promise<CandidateProbeResult> {
   if (!adapter || address === '') return 'unverifiable';
   let balanceState: 'zero' | 'unknown' | 'unverifiable' = 'unknown';
   try {
-    const balance = await adapter.getBalance(address);
+    const balance = await withProbeTimeout(
+      adapter.getBalance(address),
+      timeoutMs,
+    );
     if (balance.status === 'ok') {
       if (
         balance.data !== undefined &&
@@ -472,9 +501,9 @@ export async function probeCandidateAddress(
   }
   let historyState: 'empty' | 'unknown' | 'unverifiable' = 'unknown';
   try {
-    const history = await adapter.getHistory(
-      address,
-      RECEIVE_DISCOVERY_HISTORY_PROBE_LIMIT,
+    const history = await withProbeTimeout(
+      adapter.getHistory(address, RECEIVE_DISCOVERY_HISTORY_PROBE_LIMIT),
+      timeoutMs,
     );
     if (history.status === 'ok' && history.data !== undefined) {
       if (history.data.length > 0) return 'used';

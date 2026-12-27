@@ -22,6 +22,11 @@ export const ALLOWED_NFT_IMAGE_HOSTS: readonly string[] = [
   'cache.tonapi.io',
   'cache.tonkeeper.com',
   'ipfs.io',
+  // Deep-test 2026-12-27: fallback IPFS gateways. ipfs.io alone
+  // failing (403/CORP from some networks) left every NFT tile on
+  // the placeholder; nftImageFallbackUrls rewrites onto these.
+  'dweb.link',
+  'nftstorage.link',
   'arweave.net',
   'raw.githubusercontent.com',
   'assets.coingecko.com',
@@ -31,6 +36,36 @@ export const ALLOWED_NFT_IMAGE_HOSTS: readonly string[] = [
 ];
 
 const IPFS_GATEWAY = 'https://ipfs.io/ipfs/';
+// Ordered fallback gateways for an ipfs.io URL that fails to load.
+// Every host here is in ALLOWED_NFT_IMAGE_HOSTS and the CSP img-src.
+const IPFS_FALLBACK_GATEWAYS: readonly string[] = [
+  'https://dweb.link/ipfs/',
+  'https://nftstorage.link/ipfs/',
+];
+
+/**
+ * Fallback URLs for a renderable NFT image, in try order. Only
+ * IPFS-gateway URLs get fallbacks (the same CID path on another
+ * pinned gateway); anything else returns []. Pure and total.
+ */
+export function nftImageFallbackUrls(url: string | null): string[] {
+  if (url === null) return [];
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return [];
+  }
+  const host = parsed.hostname.toLowerCase();
+  const isIpfsGateway =
+    host === 'ipfs.io' || host === 'dweb.link' || host === 'nftstorage.link';
+  if (!isIpfsGateway || !parsed.pathname.startsWith('/ipfs/')) return [];
+  const rest = parsed.pathname.slice('/ipfs/'.length) + parsed.search;
+  if (rest === '' || /[\s"'<>\\]/.test(rest)) return [];
+  return IPFS_FALLBACK_GATEWAYS.map((gateway) => gateway + rest).filter(
+    (candidate) => candidate !== url,
+  );
+}
 const ARWEAVE_GATEWAY = 'https://arweave.net/';
 const MAX_IMAGE_URL_LENGTH = 2048;
 
