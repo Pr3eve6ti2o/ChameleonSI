@@ -483,8 +483,8 @@ the current placement is already right — restyle it, don't move it.
  amount input large (balance + "Max" beside it) in a flat + hairline
  group with a coral ring on `focus-within` and a red border when
  invalid; fiat equivalent under the amount; fee line before the
- primary button. Fee-tier buttons (Slow/Standard/Fast, P2-A) and
- the ENS field stay functional — restyled flat, never removed.
+ primary button. The ENS field stays functional — restyled flat. No fee-speed
+ chooser is shown; the standard tier applies by default.
  Warning banners are flat + hairline; errors are red text
  (`text-error`, `role="alert"`), never a squiggle underline.
 - Review step: recipient, amount (tabular Inter, never Baloo 2),

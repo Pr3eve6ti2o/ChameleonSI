@@ -510,9 +510,8 @@ pre-restructure guide and re-checked against current code:
   call it yet; it is the free source for comparing cross-chain
   routes on the Swap screen (follow-up), and there is nothing to buy.
 - **Gas fee tiers already match the gas-fee-optimizer shape.** The
-  Send screen has a Slow / Standard / Fast chooser
-  (`apps/web/src/screens/send.tsx:702` `feeTierId`, chooser at
-  `:3911`), the same percentile shape as the gas-fee-optimizer
+  Send screen uses the standard fee tier by default with no
+  fee-speed chooser shown, the same percentile shape as the gas-fee-optimizer
   plugin (Slow 10th / Standard 50th / Fast 75th percentile) with the
   same EIP-1559 maths — Max Fee = Base Fee + Priority Fee — so the
   plugin validates the existing design; it does not fill a gap, and
