@@ -1020,8 +1020,10 @@ export function AssetDetailScreen() {
         <div className="flex items-center gap-3">
           {/* Lane G: the real chain/token mark — the hand-drawn blob
               with the ticker text inside rendered as a crossed-out
-              logo. The tile stays (flat since P3-B, 1px hairline). */}
-          <span aria-hidden="true" className="inline-flex size-12 shrink-0 items-center justify-center rounded-flat-sm border border-ink bg-sun text-ink">
+              logo. No tile behind it (owner 2026-12-27: the yellow
+              frame around every detail icon goes; homepage rows
+              already show the bare logo). */}
+          <span aria-hidden="true" className="inline-flex size-12 shrink-0 items-center justify-center text-ink">
             {isToken && tokenRecord !== undefined ? (
               <TokenLogo
                 symbol={displaySymbol}
@@ -2416,7 +2418,7 @@ function GroupedAssetDetailScreen({ symbol }: { symbol: string }) {
       </Link>
 
       <div className="flex items-center gap-3">
-        <span aria-hidden="true" className="inline-flex size-12 shrink-0 items-center justify-center rounded-flat-sm border border-ink bg-sun text-ink">
+        <span aria-hidden="true" className="inline-flex size-12 shrink-0 items-center justify-center text-ink">
           <TokenLogo
             symbol={canonical}
             size={40}
