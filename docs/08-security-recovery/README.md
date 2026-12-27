@@ -1357,7 +1357,7 @@ Paying does not remove risk: a paid service can reduce dependence on a single de
 ## Vault and import patterns to build in
 
 These patterns keep a builder's wallet consistent across web and
-Android and make restore behaviour easy to check:
+Android and make restore behaviour checkable:
 
 - **Authenticated vault envelope.** Encrypt the phrase with
   AES-GCM and bind the envelope metadata (version, KDF name, hash,
