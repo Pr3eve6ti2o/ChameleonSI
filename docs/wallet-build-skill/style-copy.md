@@ -69,7 +69,7 @@ Older rules below that contradict this section are superseded; they stay as the 
 ## Copy rules
 
 - **Copy that states a fact must match the code.** When the code changes, the copy changes with it. Check the claim against the actual source before writing it. (chat 2026-11-12 source audit)
-- **Error copy states what happened and what to do next.** Never blame the user. A failed load says so honestly, for example "Could not load balance". A silent blank is not an error state. (chat 2026-11-19/20)
+- **Error copy states what happened and what to do next.** Never blame the user. Balance/price load failures show no negative text and no Retry button: the figure reads "Loading…" (or "—" when there is no source) while the app silently retries behind the scenes. Never a false $0.00. (owner 2026-12-28)
 - **Error-message colour is a finding, not an owner order.** Error messages should use text-destructive (#B42318, 6.46:1) so failure is visible as well as announced. This is a finding from the bug hunt. Do not present it as an owner order. (bughunt-6h lane-a REPORT)
 - **When sweeping versions, update current-version statements only.** Keep history exactly as it is. Record ambiguous items instead of guessing. (chat 2026-11-12 version sweep)
 - **Welcome screen wording.** Remove "create wallet" from Welcome. Fix any stray "soon". (MEMORY.md, Deep Audit 2 follow-up 2026-12-06)

@@ -1407,7 +1407,7 @@ describe('send screen', () => {
     }
   });
 
-  it('shows no own address or Balance unavailable for a failed balance', async () => {
+  it('shows no own address, no negative balance text and no Retry for a failed balance', async () => {
     // P0-6: a failed balance sat there as "Balance unavailable" with
     // no way back. The Retry refetches the balance; a chain with no
     // adapter gets none, since a refetch cannot succeed there.
@@ -1427,12 +1427,13 @@ describe('send screen', () => {
       await clickContaining(mounted.div, 'Ethereum · ETH');
       expect(mounted.div.textContent).not.toContain('Balance unavailable');
       expect(mounted.div.textContent).not.toContain(FROM);
-      expect(mounted.div.textContent).toContain('Could not load balance');
-      const retry = findButton(mounted.div, 'Retry');
-      await act(async () => {
-        retry.click();
-      });
-      expect(refreshBalances).toHaveBeenCalledTimes(1);
+      expect(mounted.div.textContent).not.toContain('Could not load balance');
+      // No balance line and no Retry: silent retry behind the scenes.
+      expect(
+        [...mounted.div.querySelectorAll('button')].find(
+          (candidate) => candidate.textContent === 'Retry',
+        ),
+      ).toBeUndefined();
     } finally {
       await mounted.cleanup();
     }
@@ -1453,7 +1454,7 @@ describe('send screen', () => {
       await clickContaining(mounted.div, 'Ethereum · ETH');
       expect(mounted.div.textContent).not.toContain('Balance unavailable');
       expect(mounted.div.textContent).not.toContain(FROM);
-      expect(mounted.div.textContent).toContain('Could not load balance');
+      expect(mounted.div.textContent).not.toContain('Could not load balance');
       expect(
         [...mounted.div.querySelectorAll('button')].find(
           (candidate) => candidate.textContent === 'Retry',
@@ -2270,7 +2271,7 @@ describe('send screen', () => {
     }
   });
 
-  it('keeps "Balance unavailable" for a token whose balance genuinely failed (Deep Audit 3, B-N3)', async () => {
+  it('shows Loading balance… for a token whose balance genuinely failed (owner 2026-12-28)', async () => {
     // A row that failed to load (error/unavailable) must still say so
     // — only the never-fetched "no entry" case becomes a zero.
     setWallet({
@@ -2294,7 +2295,8 @@ describe('send screen', () => {
         (li) => li.textContent ?? '',
       );
       const usdc = rows.find((text) => text.includes('USD Coin'));
-      expect(usdc).toContain('Could not load balance');
+      expect(usdc).not.toContain('Could not load balance');
+      expect(usdc).toContain('Loading balance…');
       expect(usdc).not.toContain('0 USDC');
     } finally {
       await mounted.cleanup();

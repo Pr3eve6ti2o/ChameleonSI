@@ -1881,7 +1881,7 @@ endpoint was verified reachable live before wiring (chain ID / block
 number / slot); the full set — chain name, testnet name, chain ID and
 RPC endpoint per chain — is the single source of truth in
 `wallet/devnet-endpoints.ts` (`DEVNET_CHAIN_CONFIGS`), not duplicated
-here. Balances are live on all 56. Every devnet RPC origin is also pinned in the browser Content Security Policy (`app/security-headers.ts`, `connect-src`) — a devnet chain added without a matching CSP entry is dead in the browser: its balance shows 'Could not load balance' even though the endpoint answers curl (caught live 2026-12-08). History is available on five —
+here. Balances are live on all 56. Every devnet RPC origin is also pinned in the browser Content Security Policy (`app/security-headers.ts`, `connect-src`) — a devnet chain added without a matching CSP entry is dead in the browser: its balance never loads even though the endpoint answers curl (caught live 2026-12-08). History is available on five —
 BTC, ETH (Sepolia), TRON (Nile), TON and SOL (devnet RPC); the 51
 EVM testnets report history unavailable (no testnet indexer verified
 — never mainnet history). Sending (broadcast) works on the four E1

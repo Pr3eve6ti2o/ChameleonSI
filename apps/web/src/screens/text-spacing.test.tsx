@@ -498,7 +498,7 @@ describe('text spacing', () => {
       '/assets',
     );
     try {
-      expect(mounted.div.textContent).toContain('TON Could not load balance');
+      expect(mounted.div.textContent).toContain('TON Loading…');
       expect(mounted.div.textContent).not.toContain('TONCould');
     } finally {
       await mounted.cleanup();

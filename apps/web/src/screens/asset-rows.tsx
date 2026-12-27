@@ -666,7 +666,7 @@ function getNativeRowModel(
       searchText,
       searchIds,
       symbol: config.symbol,
-      statusText: 'Could not load balance',
+      statusText: 'Loading…',
       price: priceCell(displayUnit),
       ...(change24h === undefined ? {} : { change24h }),
       link,
@@ -858,7 +858,7 @@ function getTokenRowModel(
       searchText: `${token.name} ${token.symbol} ${chainName} ${token.chain}`,
       searchIds: [token.contract],
       symbol: token.symbol,
-      statusText: 'Could not load balance',
+      statusText: 'Loading…',
       price: priceCell(displayUnit),
       ...(change24h === undefined ? {} : { change24h }),
       link,
@@ -1830,7 +1830,7 @@ function buildGroup(canonical: string, members: AssetRowModel[]): AssetRowModel 
       key: `group:${canonical}`,
       ...base,
       symbol: canonical,
-      statusText: 'Could not load balance',
+      statusText: 'Loading…',
       price:
         priceMember !== undefined && priceMember.kind !== 'loading'
           ? priceMember.price
@@ -2309,7 +2309,7 @@ export function AssetRows({
           try {
             result = await adapter.getBalance(address);
           } catch {
-            return { chain, state: { status: 'error', reason: 'Could not load balance.' } as BalanceState };
+            return { chain, state: { status: 'error', reason: 'fetch-failed' } as BalanceState };
           }
           if (result.status !== 'ok') {
             return { chain, state: { status: 'error', reason: result.reason } as BalanceState };

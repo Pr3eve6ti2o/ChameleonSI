@@ -946,14 +946,6 @@ describe('wallet management — watch-only balances (Lane B)', () => {
     } as unknown as ReturnType<typeof useWallet>);
   }
 
-  function findButton(div: HTMLElement, text: string): HTMLButtonElement {
-    const found = [...div.querySelectorAll('button')].find(
-      (candidate) => candidate.textContent === text,
-    );
-    if (!found) throw new Error(`no button with text ${text}`);
-    return found as HTMLButtonElement;
-  }
-
   // 1B-F24: jsdom does not toggle a native <details> on summary click,
   // so open it the way the browser would — set open and fire toggle.
   async function openBalances(div: HTMLElement): Promise<void> {
@@ -1040,7 +1032,7 @@ describe('wallet management — watch-only balances (Lane B)', () => {
     }
   });
 
-  it('shows an honest failure with a retry that refetches', async () => {
+  it('shows Loading balance… on failure and silently retries, no Retry button', async () => {
     const getBalance = vi.fn()
       .mockResolvedValueOnce({ status: 'error', reason: 'rate-limited' })
       .mockResolvedValue({
@@ -1048,15 +1040,23 @@ describe('wallet management — watch-only balances (Lane B)', () => {
         data: { valueBaseUnits: VITALIK_WEI },
       });
     setWatchOnlyEth(getBalance);
+    vi.useFakeTimers();
     const mounted = await mountScreen();
     try {
       await openBalances(mounted.div);
       await flush();
-      expect(mounted.div.textContent).toContain('Could not load balance');
+      expect(mounted.div.textContent).not.toContain('Could not load balance');
+      expect(mounted.div.textContent).toContain('Loading balance…');
       expect(getBalance).toHaveBeenCalledTimes(1);
+      expect(
+        [...mounted.div.querySelectorAll('button')].find(
+          (candidate) => candidate.textContent === 'Retry',
+        ),
+      ).toBeUndefined();
       await act(async () => {
-        findButton(mounted.div, 'Retry').click();
+        await vi.advanceTimersByTimeAsync(20_000);
       });
+      vi.useRealTimers();
       await flush();
       expect(getBalance).toHaveBeenCalledTimes(2);
       expect(mounted.div.textContent).toContain('5.799564 ETH');

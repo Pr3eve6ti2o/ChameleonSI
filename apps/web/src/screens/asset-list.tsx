@@ -1,151 +1,17 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { Button } from '../ui/components/button';
 import { Input } from '../ui/components/input';
-import { useWallet, type BalanceState } from '../state/wallet-context';
+import { useWallet } from '../state/wallet-context';
 import { Card } from '../ui/components/card';
 import { AssetRows } from './asset-rows';
 import { TokensNftsSwitch, type AssetTab } from './tokens-nfts-switch';
 import { NftPanel } from './nft-grid';
 import { useLivePrices } from './use-live-prices';
-import { chainConfig, type ChainId } from '../wallet/chains';
-import { DEFAULT_TOKENS, tokenKeyOf } from '../wallet/tokens';
 import { useLiveBalances } from './use-live-balances';
 import { useHideZero } from './use-hide-zero';
 import { useHideSmall } from './use-hide-small';
-import { EmptyState, StatusChip } from '../ui/components/patterns';
-
-/** A balance failure a refetch could fix: status 'error', or
-    'unavailable' for a reason that is not a permanent never-fetch
-    state (no adapter, no address, disabled chain, a devnet token
-    with no contract). A row still loading is not a failure, and a
-    permanent state never shows a retry — retrying those could only
-    fail again. */
-function isFailedBalance(balance: BalanceState | undefined): boolean {
-  if (balance === undefined) return false;
-  if (balance.status === 'error') return true;
-  if (balance.status !== 'unavailable') return false;
-  return (
-    balance.reason !== undefined &&
-    balance.reason !== 'no-adapter' &&
-    balance.reason !== 'no-address' &&
-    balance.reason !== 'disabled' &&
-    balance.reason !== 'devnet-no-tokens'
-  );
-}
-
-/**
- * Text/icon diet (Batch 1): balance failures are quiet. No banner
- * names the failed chains on Home/Assets; the 45 s background poll
- * retries behind the scenes, and the one visible signal is a quiet
- * Partial chip whose disclosure names the failed count and chains
- * with a single Retry, on demand only.
- */
-export function usePartialBalances(): {
-  count: number;
-  labels: string[];
-  refreshing: boolean;
-  retry: () => Promise<void>;
-} {
-  const { vaultState, refreshBalances, refreshTokenBalances, balances, tokenBalances, watchBalances, watchTokenBalances, addresses, customTokens } =
-    useWallet();
-  const [refreshing, setRefreshing] = useState(false);
-  async function retry(): Promise<void> {
-    if (refreshing) return;
-    setRefreshing(true);
-    try {
-      await refreshBalances({ force: true });
-      await refreshTokenBalances?.({ force: true });
-    } finally {
-      setRefreshing(false);
-    }
-  }
-  const hasWatchAddresses = Object.values(addresses ?? {}).some(
-    (list) => (list ?? []).length > 0,
-  );
-  const active =
-    vaultState === 'unlocked' ||
-    (vaultState === 'no-vault' && hasWatchAddresses);
-  const count = active
-    ? Object.values(balances ?? {}).filter(isFailedBalance).length +
-      Object.values(tokenBalances ?? {}).filter(isFailedBalance).length +
-      Object.values(watchBalances ?? {}).filter(isFailedBalance).length +
-      Object.values(watchTokenBalances ?? {}).filter(isFailedBalance).length
-    : 0;
-  const failedNativeLabels = [
-    ...Object.entries(balances ?? {}),
-    ...Object.entries(watchBalances ?? {}),
-  ]
-    .filter(([, balance]) => isFailedBalance(balance))
-    .map(([chain]) => chainConfig(chain as ChainId).displayName);
-  const knownTokens = [...DEFAULT_TOKENS, ...(customTokens ?? [])];
-  const failedTokenLabels = [
-    ...Object.entries(tokenBalances ?? {}),
-    ...Object.entries(watchTokenBalances ?? {}),
-  ]
-    .filter(([, balance]) => isFailedBalance(balance))
-    .map(([key]) => {
-      const record = knownTokens.find((token) => tokenKeyOf(token) === key);
-      if (record !== undefined) return record.symbol;
-      return chainConfig(key.split(':')[0] as ChainId).displayName;
-    });
-  const labels = [...new Set([...failedNativeLabels, ...failedTokenLabels])];
-  return { count, labels, refreshing, retry };
-}
-
-export function PartialBalancesDisclosure({
-  priceErrorCount = 0,
-  onRetryPrices,
-}: {
-  priceErrorCount?: number;
-  onRetryPrices?: () => void;
-}): ReactNode {
-  const { count, labels, refreshing, retry } = usePartialBalances();
-  const [open, setOpen] = useState(false);
-  if (count === 0 && priceErrorCount === 0) return null;
-  return (
-    <div>
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-label="Show details"
-        onClick={() => setOpen((current) => !current)}
-        onKeyDown={(event) => {
-          if (event.key === 'Escape') setOpen(false);
-        }}
-        className="inline-flex min-h-11 items-center rounded-full"
-      >
-        <StatusChip tone="neutral">Details</StatusChip>
-      </button>
-      {open ? (
-        <div className="mt-1 max-w-md space-y-2 rounded-flat-lg border border-border bg-paper p-3">
-          {count > 0 ? (
-            <p className="max-h-40 overflow-y-auto text-sm leading-5 text-ink">
-              {`${count} balance${count === 1 ? '' : 's'} couldn't be checked.${labels.length > 0 ? ` Affected: ${labels.slice(0, 12).join(', ')}${labels.length > 12 ? ` and ${labels.length - 12} more` : ''}.` : ''}`}
-            </p>
-          ) : null}
-          {priceErrorCount > 0 ? (
-            <p className="text-sm leading-5 text-ink">
-              {`Prices couldn't be loaded for ${priceErrorCount} asset${priceErrorCount === 1 ? '' : 's'}. Balances are still shown.`}
-            </p>
-          ) : null}
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            disabled={refreshing}
-            onClick={() => {
-              onRetryPrices?.();
-              void retry();
-            }}
-          >
-            {refreshing ? 'Loading…' : 'Retry'}
-          </Button>
-        </div>
-      ) : null}
-    </div>
-  );
-}
+import { EmptyState } from '../ui/components/patterns';
 
 /**
  * Full asset list — the same real-balance rows as the dashboard, with the
@@ -169,7 +35,7 @@ export function AssetListScreen() {
   // Lane 2: the filter bar's search — 22 grouped rows are not scannable by
   // scrolling alone. Client-side only, matches name, symbol or chain.
   const [query, setQuery] = useState('');
-  const { vaultState, addresses, balances, tokenBalances, watchBalances, watchTokenBalances } = useWallet();
+  const { vaultState, addresses } = useWallet();
   // While locked the search bar is read-only.
   const isLocked = vaultState === 'locked';
   // (3) A watch-only-only wallet has no vault, but it DOES have
@@ -184,25 +50,6 @@ export function AssetListScreen() {
   const showNoWalletState = vaultState === 'no-vault' && !hasWatchOnly;
   const { pricesState, pricesLoading, pricesSettled, refreshPrices, tokenPricesState, tokenPricesLoading, tokenPricesSettled, refreshTokenPrices } =
     useLivePrices();
-  // Diet: a price failure joins the Partial disclosure instead of a
-  // banner, but only when a holding could be misstated — an all-zero
-  // wallet's missing prices change no figure.
-  const priceErrorEntries =
-    Object.values(pricesState.entries).filter((entry) => entry?.status === 'error').length +
-    Object.values(tokenPricesState.entries).filter((entry) => entry?.status === 'error').length;
-  const anyNonZeroBalance = [
-    ...Object.values(balances ?? {}),
-    ...Object.values(tokenBalances ?? {}),
-    ...Object.values(watchBalances ?? {}),
-    ...Object.values(watchTokenBalances ?? {}),
-  ].some(
-    (balance) =>
-      balance.status === 'available' ||
-      balance.status === 'error' ||
-      balance.status === 'unavailable',
-  );
-  const priceErrorCount = anyNonZeroBalance ? priceErrorEntries : 0;
-
   // Deep Audit 5 (Lane F1, E-N7): the "Show all N chains" button sat
   // 6 px above the sticky nav when clean (745-769 @390) and under it
   // when balances failed (retry line + loading line push it ~80 px
@@ -215,12 +62,6 @@ export function AssetListScreen() {
     <div className="space-y-6 max-desktop:space-y-3">
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-bold leading-8 text-panel-text">Assets</h1>
-        {!showNoWalletState ? (
-          <PartialBalancesDisclosure
-            priceErrorCount={priceErrorCount}
-            onRetryPrices={() => { refreshPrices(); refreshTokenPrices(); }}
-          />
-        ) : null}
       </div>
 
       {/*
