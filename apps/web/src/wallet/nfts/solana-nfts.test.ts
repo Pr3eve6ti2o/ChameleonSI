@@ -168,7 +168,7 @@ describe('Solana DAS parsing onto NftItem', () => {
     expect(item?.tokenId).toBeNull();
     expect(item?.amount).toBe('1');
     expect(item?.name).toBe('Fixture Cat #1');
-    expect(item?.imageUrl).toBe('https://ipfs.io/ipfs/bafyfixturecat');
+    expect(item?.imageUrl).toBe('https://ipfs.filebase.io/ipfs/bafyfixturecat');
     expect(item?.traits).toEqual([{ key: 'Fur', value: 'Grey' }]);
     expect(item?.explorerUrl).toBe(
       `https://explorer.solana.com/address/${MINT}`,
