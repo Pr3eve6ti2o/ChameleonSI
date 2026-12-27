@@ -296,6 +296,8 @@ class I18nSliceTest {
                 .filterNot { it.contains("subtitle = \"\${entry.chain.name}") }
                 // Keypad digit/dot key labels: figures only.
                 .filterNot { it.contains("label = \".\"") }
+                // Withheld-total dash: figure only, no words.
+                .filterNot { it.contains("Text(\"—\"") }
                 .filterNot { it.contains("label = \"0\"") }
                 // Keypad animation debug labels, not user copy.
                 .filterNot { it.contains("label = \"keypad-") }
@@ -479,7 +481,7 @@ class I18nSliceTest {
             "Allowance: %1\$s",
             "Approvals for %1\$s",
             "No active approvals. %d spenders checked from this account\\'s approval history.",
-            "Custom networks are not part of the Activity feed. Holdings with no price source are listed without a value and counted as unpriced in the hero.",
+            "Custom networks are not part of the Activity feed. Holdings with no price source are listed without a value; some holdings have no price yet, so they are not in this total.",
             "it is a value change, not a profit figure.",
             "Fees are a relative band from recent blocks on the sampled network — context only, never a quote for a transfer.",
             "Hidden from portfolio",
