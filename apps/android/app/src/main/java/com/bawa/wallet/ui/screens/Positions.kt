@@ -586,7 +586,7 @@ fun PositionsContent(
             // FIX-ALL BH-511/217: one verdict decision —
             // failed legs (incl. Cosmos) outrank the
             // Ethereum-only empty state, never contradict it.
-            val verdict = when (
+            val verdict: String? = when (
                 PositionsPolicy.verdict(failedCount, snapshot.allEmpty)
             ) {
                 PositionsPolicy.Verdict.COULDNT_CHECK -> null
