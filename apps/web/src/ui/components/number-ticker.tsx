@@ -59,9 +59,10 @@ export function prefersReducedMotion(): boolean {
 }
 
 export function NumberTicker({ text }: { text: string }) {
-  // A trailing " (Partial)" stays outside the animated number.
-  const suffix = text.endsWith(' (Partial)') ? ' (Partial)' : '';
-  const numericPart = suffix === '' ? text : text.slice(0, -suffix.length);
+  // A legacy trailing " (Partial)" is dropped, never shown.
+  const numericPart = text.endsWith(' (Partial)')
+    ? text.slice(0, -' (Partial)'.length)
+    : text;
   const target = parseDollarAmount(numericPart);
   // DA-128(a): the first paint is the value itself. previousRef and
   // displayed both start at the target, so the mount effect below
@@ -138,15 +139,14 @@ export function NumberTicker({ text }: { text: string }) {
   }, [target]);
 
   if (target === null) {
-    return <>{text}</>;
+    return <>{numericPart}</>;
   }
   // Batch 10 a11y: assistive tech gets the settled figure, never an
   // intermediate animation frame.
   return (
-    <span role="img" aria-label={text}>
+    <span role="img" aria-label={numericPart}>
       <span aria-hidden="true">
         {formatDollarAmount(displayed)}
-        {suffix}
       </span>
     </span>
   );

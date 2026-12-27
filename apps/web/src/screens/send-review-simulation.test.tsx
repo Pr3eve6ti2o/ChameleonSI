@@ -136,14 +136,14 @@ describe('SendReview Simulation section (G-02)', () => {
       }),
     );
     expect(container?.textContent).toContain(
-      'Unavailable: The network did not answer the simulation check. You can still send — unchecked.',
+      'Could not simulate: The network did not answer the simulation check. You can still send — unchecked.',
     );
   });
 
   it('absent (non-EVM/non-Solana chain): neutral note, never a failure', () => {
     render(baseProps({}));
     expect(container?.textContent).toContain(
-      'Unavailable on this chain.',
+      'No simulation for this chain.',
     );
     // The standing one-tap box is the only alert; no simulation
     // alert is rendered for a chain with no leg.

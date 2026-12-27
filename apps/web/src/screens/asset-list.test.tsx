@@ -182,7 +182,7 @@ async function waitForText(mounted: { div: HTMLDivElement }, text: string): Prom
 // Diet: failure detail lives behind the Partial chip — open it.
 async function openPartial(mounted: { div: HTMLDivElement }): Promise<void> {
   const chip = mounted.div.querySelector(
-    'button[aria-label="Partial. Show details"]',
+    'button[aria-label="Show details"]',
   ) as HTMLButtonElement | null;
   expect(chip).not.toBeNull();
   await act(async () => {
@@ -230,7 +230,7 @@ describe('asset list screen', () => {
     const mounted = await mountScreen();
     try {
       await waitForText(mounted, '$62,683.00');
-      expect(mounted.div.textContent).toContain('Unavailable');
+      expect(mounted.div.textContent).toContain('Could not load balance');
       // The live market price per unit IS real public data, not a
       // balance value: each row shows it in the Price column (the
       // column header says Price, so no "per <symbol>" label —
@@ -400,7 +400,7 @@ describe('asset list screen', () => {
     const mounted = await mountScreen();
     try {
       await waitForText(mounted, '$62,683.00');
-      expect(mounted.div.textContent).toContain('Unavailable');
+      expect(mounted.div.textContent).toContain('Could not load balance');
       const retryButtons = [...mounted.div.querySelectorAll('button')].filter(
         (candidate) => candidate.textContent === 'Retry',
       );
@@ -450,7 +450,7 @@ describe('asset list screen', () => {
       await waitForText(mounted, '$62,683.00');
       // Diet: no 'N balances failed' banner on the surface.
       expect(mounted.div.textContent).not.toMatch(/\d+ balances failed/);
-      expect(mounted.div.textContent).toContain('Partial');
+      expect(mounted.div.textContent).toContain('Details');
       await openPartial(mounted);
       expect(mounted.div.textContent).toContain("3 balances couldn't be checked");
       expect(mounted.div.textContent).toContain('Ethereum');
@@ -758,7 +758,7 @@ describe('asset list screen', () => {
       expect(indexOf('TRON')).toBeGreaterThan(indexOf('Bitcoin'));
       expect(indexOf('Litecoin')).toBeGreaterThan(indexOf('TRON'));
       const ltc = rows[indexOf('Litecoin')];
-      expect(ltc?.textContent).toContain('Unavailable');
+      expect(ltc?.textContent).toContain('Could not load balance');
     } finally {
       await mounted.cleanup();
     }
@@ -1012,7 +1012,7 @@ describe('asset list screen', () => {
     } as unknown as ReturnType<typeof useWallet>);
     const mounted = await mountScreen();
     try {
-      await waitForText(mounted, 'Unavailable');
+      await waitForText(mounted, 'Could not load balance');
       const row = [...mounted.div.querySelectorAll('li')].find((li) =>
         li.textContent?.includes('USDC'),
       );
@@ -1049,7 +1049,7 @@ describe('asset list screen', () => {
     } as unknown as ReturnType<typeof useWallet>);
     const mounted = await mountScreen();
     try {
-      await waitForText(mounted, 'Unavailable');
+      await waitForText(mounted, 'Could not load balance');
       const links = [...mounted.div.querySelectorAll('ul.divide-y a[href^="/assets/"]')];
       expect(links).toHaveLength(11);
       // The failed row links to its detail page (which shows the same
@@ -1471,7 +1471,7 @@ describe('asset list screen', () => {
       // Batch 6: this mock wallet has no addresses, so the NFT tab
       // shows the labelled display section and says nothing was checked.
       expect(mounted.div.textContent).toContain('You do not hold these NFTs — shown from a watch address');
-      expect(mounted.div.textContent).toContain('No wallet — nothing checked.');
+      expect(mounted.div.textContent).toContain('No wallet yet.');
       expect(mounted.div.textContent).not.toContain('Bitcoin');
       const tokensTab = [...mounted.div.querySelectorAll('button')].find(
         (candidate) => candidate.textContent === 'Tokens',

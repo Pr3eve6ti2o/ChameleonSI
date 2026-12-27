@@ -320,7 +320,7 @@ describe('transaction history screen', () => {
     });
     const mounted = await mountScreen();
     try {
-      expect(mounted.div.textContent).toContain("Partial — couldn't check TRON.");
+      expect(mounted.div.textContent).toContain("Couldn't check TRON.");
       expect(mounted.div.textContent).toContain('Details');
       expect(mounted.div.textContent).toContain('Retry');
     } finally {
@@ -422,7 +422,7 @@ describe('transaction history screen', () => {
     const mounted = await mountScreen();
     try {
       expect(mounted.div.textContent).toContain('No transactions yet');
-      expect(mounted.div.textContent).toContain("couldn't check TRON");
+      expect(mounted.div.textContent).toContain("Couldn't check TRON");
       expect(mounted.div.textContent).not.toContain('history unavailable');
       expect(mounted.div.textContent).not.toContain('Retry');
     } finally {
@@ -553,7 +553,7 @@ describe('transaction history screen', () => {
     const mounted = await mountScreen();
     try {
       expect(mounted.div.textContent).toContain('No transactions yet');
-      expect(mounted.div.textContent).toContain("couldn't check Ethereum");
+      expect(mounted.div.textContent).toContain("Couldn't check Ethereum");
       expect(mounted.div.textContent).toContain('Devnet testnet history only.');
     } finally {
       await mounted.cleanup();
@@ -583,7 +583,7 @@ describe('transaction history screen', () => {
     });
     const mounted = await mountScreen();
     try {
-      expect(mounted.div.textContent).toContain("couldn't check Solana, Polygon");
+      expect(mounted.div.textContent).toContain("Couldn't check Solana, Polygon");
       expect(mounted.div.textContent).not.toContain('Devnet —');
     } finally {
       await mounted.cleanup();
@@ -603,7 +603,7 @@ describe('transaction history screen', () => {
     });
     const mounted = await mountScreen();
     try {
-      expect(mounted.div.textContent).toContain("Partial — couldn't check TRON.");
+      expect(mounted.div.textContent).toContain("Couldn't check TRON.");
       expect(mounted.div.textContent).toContain('Details');
       expect(mounted.div.textContent).toContain('Last known TRON activity from');
     } finally {

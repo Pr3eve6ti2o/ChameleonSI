@@ -31,7 +31,7 @@ The builder routes requests through `ai/` and selects from `registry/`. Build an
 ```mermaid
 flowchart TB
     accTitle: Bawa wallet-builder repository architecture
-    accDescr: ai/ classifies requests into twelve profiles. scripts/build-wallet.mjs selects only registry-defined stacks, then generates, verifies and reports. scripts/generate-project.mjs scaffolds generated/<profile-id>. apps/web alone consumes packages/contracts. Secrets never cross from offline generation or the web vault into watch-only or public network layers. Web broadcast is EVM-only behind the user's Send tap; Android has engine signing but no send flow and no broadcast.
+    accDescr: ai/ classifies requests into twelve profiles. scripts/build-wallet.mjs selects only registry-defined stacks, then generates, verifies and reports. scripts/generate-project.mjs scaffolds generated/<profile-id>. apps/web alone consumes packages/contracts. Secrets stay inside each wallet vault and offline generation; they never enter public network layers. Web broadcast is EVM-only behind the user's Send tap; Android is a full self-custodial wallet.
 
     ai["ai/<br/>Request routing and prompts<br/>Classifies requests into 1 of 12 profiles"]
     registry["registry/<br/>Machine-readable JSON: profiles.json (12 profiles),<br/>capabilities.json (v4, 95 chains), engines.json, ui.json<br/>Builder selects from these; never invents a stack"]
@@ -39,14 +39,14 @@ flowchart TB
     generate["scripts/generate-project.mjs<br/>Project scaffolding"]
     output["generated/&lt;profile-id&gt;<br/>Scaffolded project"]
     contracts["packages/contracts<br/>TypeScript contracts<br/>Consumed by apps/web only"]
-    android["apps/android<br/>Kotlin + Compose; watch-only UI starter<br/>Steps 3–6 done: data layer, AAR, live balances/prices/history<br/>Engine signing, no send flow; no broadcast"]
+    android["apps/android<br/>Kotlin + Compose; full Bawa Android wallet<br/>Create/import, vault, send, swap, history, prices, NFTs"]
     docs["docs/<br/>Guides 01–16 + mainnet docs + CREATE-THIS-SPEC"]
 
-    subgraph secretBoundary["tools/ + apps/web vault — TRUST BOUNDARY<br/>Mnemonic, seed and private keys never enter apps/android or public network layers"]
-        web["apps/web<br/>React 19 + Vite; 95 chains wired<br/>In-browser generation: Trust Wallet Core 4.11.1<br/>Vault: PBKDF2 + AES-GCM-256 in localStorage; optional auto-lock<br/>Offline signing (BTC/ETH/TRX/TON/SOL + 65 EVM); broadcast EVM-only<br/>broadcastSigned submits for EVM behind the Send tap (2026-11-29)"]
+    subgraph secretBoundary["tools/ + apps/web vault — TRUST BOUNDARY<br/>Mnemonic, seed and private keys never enter public network layers"]
+        web["apps/web<br/>React 19 + Vite; 95 chains wired<br/>In-browser generation: Trust Wallet Core (pinned version: ADR-0001)<br/>Vault: PBKDF2 + AES-GCM-256 in localStorage; optional auto-lock<br/>Offline signing (BTC/ETH/TRX/TON/SOL + 65 EVM); broadcast EVM-only<br/>broadcastSigned submits for EVM behind the Send tap (2026-11-29)"]
 
         subgraph offlineTools["tools/ — offline, TTY-gated"]
-            hd["tools/hdwallet-gen<br/>Node; wallet-core 4.11.1<br/>derive.js, generate.js, compare.js,<br/>extended-key.js, derive-ton.js"]
+            hd["tools/hdwallet-gen<br/>Node; wallet-core (ADR-0001 pin)<br/>derive.js, generate.js, compare.js,<br/>extended-key.js, derive-ton.js"]
             make["tools/make_wallet.py<br/>Python; bip-utils"]
             decrypt["tools/decrypt_seed.py<br/>Python; bip-utils"]
         end
@@ -59,9 +59,9 @@ flowchart TB
     contracts --> web
 ```
 
-The trust boundary is the point of the diagram: everything inside the `secretBoundary` subgraph holds secrets; `apps/android` and the public network layers never receive them. The web wallet's component diagram (screens, state, vault, core, adapters) is in `docs/13-wallet-app-architecture/README.md`; the build flow (request → classify → plan → generate) is in `ai/request-routing.md`; chain support is in `docs/12-chain-registry-and-assets/README.md`.
+The trust boundary is the point of the diagram: everything inside the `secretBoundary` subgraph holds secrets; public network layers never receive them. The Android wallet holds its own vault on-device. The web wallet's component diagram (screens, state, vault, core, adapters) is in `docs/13-wallet-app-architecture/README.md`; the build flow (request → classify → plan → generate) is in `ai/request-routing.md`; chain support is in `docs/12-chain-registry-and-assets/README.md`.
 
-Read the diagram in the order the arrows run: a request is classified by `ai/` into one of 12 profiles; `scripts/build-wallet.mjs` selects a stack from `registry/` (never an invented one), generates the project into `generated/<profile-id>`, verifies it and writes a JSON report. The two starters under `apps/` are the deployable outputs; the offline tools under `tools/` are where wallets are generated and recovered, behind a TTY gate, away from the network. The single arrow that matters most is the one that does not exist: no arrow carries a secret out of the boundary into `apps/android` or into any public network layer.
+Read the diagram in the order the arrows run: a request is classified by `ai/` into one of 12 profiles; `scripts/build-wallet.mjs` selects a stack from `registry/` (never an invented one), generates the project into `generated/<profile-id>`, verifies it and writes a JSON report. The two example wallets under `apps/` are the deployable outputs; the offline tools under `tools/` are where wallets are generated and recovered, behind a TTY gate, away from the network. The single arrow that matters most is the one that does not exist: no arrow carries a secret out of a wallet boundary into any public network layer.
 
 ## Code map
 
@@ -132,7 +132,7 @@ The Node 22 guard is inline in `build-wallet.mjs`, `build-platforms.mjs` and `qu
 
 `@bawa/contracts` is a TypeScript package consumed by `apps/web`.
 
-It has one consumer today, not two. It is not a contract layer shared by the web and Android starters.
+It has one consumer today, not two. It is not a contract layer shared by the web and Android example wallets.
 
 ### `docs/`
 
@@ -190,14 +190,14 @@ An invariant is a rule that holds across the whole tree and that no single chang
 - **Builder logs:** the builder never writes secrets to logs.
 - **Contract consumption:** `packages/contracts` serves `apps/web` only today. Android is not a second consumer.
 
-Each exclusion is deliberate, not an oversight. The Android starter has no vault design and no send flow because it is a watch-only UI starter; giving it one would be a new product decision, not a missing feature. The contracts package has one consumer because Android is Kotlin and cannot consume a TypeScript package; calling it shared would be a false claim about the architecture.
+Each exclusion is deliberate, not an oversight. The contracts package has one consumer because Android is Kotlin and cannot consume a TypeScript package; calling it shared would be a false claim about the architecture. Android state and limits live in `apps/android/README.md`.
 
 ## Where to change what
 
 | Change | Start here |
 | --- | --- |
-| Web starter | `apps/web` |
-| Android starter | `apps/android` |
+| Web example wallet | `apps/web` |
+| Android example wallet | `apps/android` |
 | TypeScript contracts used by web | `packages/contracts` and its consumer, `apps/web` |
 | Derivation or offline generation/recovery | `tools/hdwallet-gen`, `tools/make_wallet.py`, `tools/decrypt_seed.py` |
 | Launcher options or `--route` | `tools/bawa_cli.py` |

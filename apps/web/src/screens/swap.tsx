@@ -1504,7 +1504,7 @@ export function SwapScreen() {
   const fromBalanceText = fromBalanceLoading
     ? 'Loading balance…'
     : fromBalanceBaseUnits === null
-      ? 'unavailable'
+      ? 'could not load'
       : formatNativeWithSymbolCapped(
           fromBalanceBaseUnits,
           fromToken.decimals,
@@ -1534,7 +1534,7 @@ export function SwapScreen() {
       ? fromBalanceBaseUnits === null
         ? {
             enabled: false as const,
-            reason: 'Max is unavailable while the balance is loading.',
+            reason: 'Max cannot be used while the balance is loading.',
           }
         : {
             enabled: true as const,
@@ -1895,7 +1895,7 @@ export function SwapScreen() {
         reason:
           error instanceof Error
             ? humanReasonMessage(error.message, 'general')
-            : 'TON transaction number unavailable. Try again.',
+            : 'Could not load the TON transaction number. Try again.',
       });
       return;
     }
@@ -2942,7 +2942,7 @@ export function SwapScreen() {
         reason:
           error instanceof Error
             ? humanReasonMessage(error.message, 'general')
-            : 'Transaction nonce unavailable.',
+            : 'Could not load the transaction nonce.',
       };
     }
     if (exec.gasPriceBaseUnits !== null) {
@@ -2990,7 +2990,7 @@ export function SwapScreen() {
         reason:
           error instanceof Error
             ? humanReasonMessage(error.message, 'general')
-            : 'Gas price unavailable.',
+            : 'Could not load the gas price.',
       };
     }
   }
@@ -4239,7 +4239,7 @@ export function SwapScreen() {
       }
       if (bestProvider !== null) {
         return {
-          label: 'Swap unavailable',
+          label: 'No swap route yet',
           disabled: true,
           reason: null,
           action: idle,
@@ -4377,7 +4377,7 @@ export function SwapScreen() {
           <h2 id="swap-from-heading" className="text-sm font-semibold">From</h2>
           <p className="min-w-0 truncate text-sm text-muted-foreground">
             <span className="sr-only">{fromBalanceLoading ? 'Loading balance\u2026' : 'Balance: '}</span>
-            {fromBalanceFailed ? 'Balance: unavailable' : fromBalanceLoading ? '' : fromBalanceText}
+            {fromBalanceFailed ? 'Balance: could not load' : fromBalanceLoading ? '' : fromBalanceText}
             {fromBalanceFailed && (
               <>
                 {' '}
@@ -4663,7 +4663,7 @@ export function SwapScreen() {
                   ` (about ${formatRefuelUsd(refuelReadyMaxFeeUsd)})`}
                 {refuelExecuteState.gasEstimated
                   ? ''
-                  : ' — upper bound, gas estimate unavailable'}
+                  : ' — upper bound, no gas estimate yet'}
               </QuoteRow>
               <QuoteRow label="Max total">
                 {formatNativeWithSymbolCapped(

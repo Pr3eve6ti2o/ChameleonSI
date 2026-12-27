@@ -26,7 +26,7 @@ class R1RebuildTest {
     fun copyLintPassesCleanCopyAndBrands() {
         assertTrue(CopyLintPolicy.isClean("Network fee · Standard · about 0.000028 ETH est."))
         assertTrue(CopyLintPolicy.isClean("Connect with stETH"))
-        assertTrue(CopyLintPolicy.isClean("Approval check unfinished — tap to review"))
+        assertTrue(CopyLintPolicy.isClean("Approvals: review details"))
         assertTrue(CopyLintPolicy.isClean("No balance yet"))
         // Integration2: LI.FI brand dot is not glued copy.
         assertTrue(CopyLintPolicy.isClean("One LI.FI route. Delivery is tracked."))
@@ -141,7 +141,7 @@ class R1RebuildTest {
         assertTrue(unlimited[0].alert)
         assertEquals("2 unlimited approvals", unlimited[0].label)
         assertEquals(1, MoneyScreensPolicy.homeChips("Check incomplete", 0).size)
-        assertEquals(0, MoneyScreensPolicy.homeChips("Not checked", 0).size)
+        assertEquals(0, MoneyScreensPolicy.homeChips("—", 0).size)
     }
 
     @Test

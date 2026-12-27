@@ -215,7 +215,7 @@ describe('Solana DAS parsing onto NftItem', () => {
     });
   });
 
-  it('unpinned artwork hosts become a placeholder, never a fetch', () => {
+  it('https artwork hosts render, thumbnail as fallback (2026-12-27)', () => {
     const parsed = parseSolanaDasPage(
       page([
         asset({
@@ -229,7 +229,12 @@ describe('Solana DAS parsing onto NftItem', () => {
       OWNER,
       NOW,
     );
-    expect(parsed?.items[0]?.imageUrl).toBeNull();
+    expect(parsed?.items[0]?.imageUrl).toBe(
+      'https://artwork.example.invalid/cat.png',
+    );
+    expect(parsed?.items[0]?.imageFallbackUrl).toBe(
+      'https://cdn.example.invalid/cat.png',
+    );
   });
 
   it('sanitises untrusted metadata and flags claim-lure spam', () => {

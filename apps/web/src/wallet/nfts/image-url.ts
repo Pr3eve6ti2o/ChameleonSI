@@ -1,30 +1,26 @@
-// NFT image URL safety (Batch 6, DECISIONS §104). NFT artwork is the
-// first runtime untrusted-image surface in the wallet, and the CSP
-// img-src is fully pinned (no wildcard). So an image URL is rendered
-// only when it lands on a pinned origin:
-//
-// - provider thumbnails: cache.tonapi.io (TonAPI previews, probed
-//   live 2026-12-12: 24/24 preview hosts for a known holder);
-// - gateways: ipfs.io (Ankr returns https://ipfs.io/ipfs/… image
-//   URLs, probed live 2026-12-12) and arweave.net, which ipfs://
-//   and ar:// URLs are rewritten onto;
-// - the five token-icon origins already pinned for token logos.
-//
-// Everything else — arbitrary https hosts, http:, javascript:,
-// blob:, credentials-in-URL, non-default ports — becomes a
-// placeholder tile, never a fetch. SVG is rendered through <img>
-// only (script-inert in that context), never inline or as a
-// document. No tokenURI/metadata URL is ever fetched by the app.
+// NFT image URL safety (Batch 6, DECISIONS §104; artwork-host
+// opening 2026-12-27, owner order). NFT artwork lives on arbitrary
+// collection/CDN hosts, so pinning img-src to a handful of origins
+// left most real artwork on the placeholder tile. Artwork may now
+// load from any https host (CSP img-src 'self' data: https: in
+// app/security-headers.ts), with these guards kept:
+// - https only (http:, javascript:, blob:, data: never render);
+// - no credentials in the URL and no non-default port;
+// - no loopback/private/link-local or single-label intranet host,
+//   so metadata cannot point the wallet at a local service;
+// - ipfs:// and ar:// rewrite onto public gateways, and an IPFS
+//   gateway failure retries the same CID on the fallback gateways.
+// SVG is rendered through <img> only (script-inert in that
+// context), never inline or as a document, always with
+// referrerPolicy="no-referrer" at the render site. No
+// tokenURI/metadata URL is ever fetched by the app.
 
-/** Origins allowed to serve NFT artwork; every one is pinned in the
-    CSP img-src (app/security-headers.ts) and its test. */
-export const ALLOWED_NFT_IMAGE_HOSTS: readonly string[] = [
+/** Known provider-thumbnail and gateway hosts. Not an allowlist:
+    any public https artwork host renders (see header). */
+export const NFT_IMAGE_GATEWAY_HOSTS: readonly string[] = [
   'cache.tonapi.io',
   'cache.tonkeeper.com',
   'ipfs.io',
-  // Deep-test 2026-12-27: fallback IPFS gateways. ipfs.io alone
-  // failing (403/CORP from some networks) left every NFT tile on
-  // the placeholder; nftImageFallbackUrls rewrites onto these.
   'dweb.link',
   'nftstorage.link',
   'ipfs.filebase.io',
@@ -38,7 +34,6 @@ export const ALLOWED_NFT_IMAGE_HOSTS: readonly string[] = [
 
 const IPFS_GATEWAY = 'https://ipfs.io/ipfs/';
 // Ordered fallback gateways for an ipfs.io URL that fails to load.
-// Every host here is in ALLOWED_NFT_IMAGE_HOSTS and the CSP img-src.
 const IPFS_FALLBACK_GATEWAYS: readonly string[] = [
   'https://dweb.link/ipfs/',
   'https://nftstorage.link/ipfs/',
@@ -51,7 +46,7 @@ const IPFS_FALLBACK_GATEWAYS: readonly string[] = [
 /**
  * Fallback URLs for a renderable NFT image, in try order. Only
  * IPFS-gateway URLs get fallbacks (the same CID path on another
- * pinned gateway); anything else returns []. Pure and total.
+ * gateway); anything else returns []. Pure and total.
  */
 export function nftImageFallbackUrls(url: string | null): string[] {
   if (url === null) return [];
@@ -77,6 +72,51 @@ export function nftImageFallbackUrls(url: string | null): string[] {
 const ARWEAVE_GATEWAY = 'https://arweave.net/';
 const MAX_IMAGE_URL_LENGTH = 2048;
 
+/** Loopback, private, link-local and intranet hosts never render:
+    collection metadata must not aim the wallet at a local service. */
+function isPrivateArtworkHost(hostname: string): boolean {
+  const host = hostname.toLowerCase().replace(/^\[|\]$/g, '');
+  if (
+    host === 'localhost' ||
+    host.endsWith('.localhost') ||
+    host.endsWith('.local') ||
+    host.endsWith('.internal') ||
+    host.endsWith('.home') ||
+    host.endsWith('.lan')
+  ) {
+    return true;
+  }
+  // IPv6 literals: loopback, unspecified, link-local, unique-local.
+  if (host.includes(':')) {
+    return (
+      host === '::1' ||
+      host === '::' ||
+      host.startsWith('fe8') ||
+      host.startsWith('fe9') ||
+      host.startsWith('fea') ||
+      host.startsWith('feb') ||
+      host.startsWith('fc') ||
+      host.startsWith('fd')
+    );
+  }
+  const ipv4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host);
+  if (ipv4 !== null) {
+    const [a, b] = [Number(ipv4[1]), Number(ipv4[2])];
+    return (
+      a === 0 ||
+      a === 10 ||
+      a === 127 ||
+      (a === 169 && b === 254) ||
+      (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && b === 168) ||
+      (a === 100 && b >= 64 && b <= 127) ||
+      a >= 240
+    );
+  }
+  // A single-label host is an intranet name, never public artwork.
+  return !host.includes('.');
+}
+
 /**
  * Process an untrusted image URL into a renderable one, or null for
  * the placeholder tile. Pure and total: never throws.
@@ -86,20 +126,19 @@ export function safeNftImageUrl(raw: unknown): string | null {
   const value = raw.trim();
   if (value === '') return null;
 
-  // data: URLs are refused outright (2026-12-13): the bundled
-  // preview art that needed them is gone, and metadata-supplied
+  // data: URLs are refused outright (2026-12-13): metadata-supplied
   // data:image/svg+xml is a known stored-XSS vector class.
   if (/^data:/i.test(value)) return null;
 
   if (value.length > MAX_IMAGE_URL_LENGTH) return null;
 
-  // ipfs://CID/path and ipfs://ipfs/CID/path → pinned gateway.
+  // ipfs://CID/path and ipfs://ipfs/CID/path → public gateway.
   if (/^ipfs:\/\//i.test(value)) {
     const rest = value.slice('ipfs://'.length).replace(/^ipfs\//i, '');
     if (rest === '' || /[\s"'<>\\]/.test(rest)) return null;
     return IPFS_GATEWAY + rest;
   }
-  // ar://txid → pinned gateway.
+  // ar://txid → public gateway.
   if (/^ar:\/\//i.test(value)) {
     const rest = value.slice('ar://'.length);
     if (rest === '' || /[\s"'<>\\]/.test(rest)) return null;
@@ -115,8 +154,29 @@ export function safeNftImageUrl(raw: unknown): string | null {
   if (url.protocol !== 'https:') return null;
   if (url.username !== '' || url.password !== '') return null;
   if (url.port !== '' && url.port !== '443') return null;
-  if (!ALLOWED_NFT_IMAGE_HOSTS.includes(url.hostname.toLowerCase())) {
-    return null;
-  }
+  if (url.hostname === '' || isPrivateArtworkHost(url.hostname)) return null;
   return url.toString();
+}
+
+/**
+ * First renderable candidate as the artwork, the next distinct
+ * renderable candidate as its one fallback. Providers name the
+ * same art under thumbnail/preview/image fields; trying them in
+ * the caller's order (thumbnail first where one exists) is what
+ * gets real artwork on the tile instead of the placeholder.
+ */
+export function safeNftImagePair(candidates: readonly unknown[]): {
+  imageUrl: string | null;
+  imageFallbackUrl: string | null;
+} {
+  const safe: string[] = [];
+  for (const candidate of candidates) {
+    const url = safeNftImageUrl(candidate);
+    if (url !== null && !safe.includes(url)) safe.push(url);
+    if (safe.length === 2) break;
+  }
+  return {
+    imageUrl: safe[0] ?? null,
+    imageFallbackUrl: safe[1] ?? null,
+  };
 }

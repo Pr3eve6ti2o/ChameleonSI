@@ -292,112 +292,48 @@ fun nftPartialNotice(
     savedNames: List<String> = emptyList(),
     retryInMinutes: Int? = null,
 ): List<NftNoticePart>? {
-    val parts = mutableListOf<NftNoticePart>()
-    if (visibleCount == 0 && hiddenCount > 0) {
-        parts += NftNoticePart.Plural(
+    // Owner 2026-12-27: no Partial/Unavailable/Not checked
+    // visual. Settled gaps carry no open negative line;
+    // Details (nftCoverageDetails) names them, with Retry
+    // inside the sheet. Loading keeps Checking…; the
+    // hidden-spam explanation stays when the gallery is
+    // otherwise empty; saved holdings say they are updating.
+    if (visibleCount == 0 && hiddenCount > 0 && pending == 0) {
+        return listOf(NftNoticePart.Plural(
             R.plurals.collectibles_notice_hidden_spam, hiddenCount, listOf(hiddenCount),
-        )
-    }
-    when {
-        degradedNames.size == 1 ->
-            parts += NftNoticePart.Text(
-                R.string.collectibles_notice_degraded_named,
-                listOf(degradedNames.first()),
-            )
-        degradedNames.size > 1 ->
-            parts += NftNoticePart.Plural(
-                R.plurals.collectibles_notice_degraded_chains,
-                degradedNames.size,
-                listOf(degradedNames.size),
-            )
-    }
-    if (savedNames.isNotEmpty()) {
-        parts += if (savedNames.size == 1) {
-            NftNoticePart.Text(
-                R.string.collectibles_notice_saved_updating,
-                listOf(savedNames.first()),
-            )
-        } else {
-            NftNoticePart.Text(
-                R.string.collectibles_notice_saved_updating_more,
-            )
-        }
-    }
-    if (failed > 0 && includeFailed) {
-        parts += when {
-            failedNames.isEmpty() -> NftNoticePart.Text(
-                R.string.collectibles_notice_some_couldnt_load,
-            )
-            failedNames.size <= 3 -> NftNoticePart.Text(
-                R.string.collectibles_notice_couldnt_load_named,
-                listOf(failedNames.joinToString(", ")),
-            )
-            else -> NftNoticePart.Text(
-                R.string.collectibles_notice_couldnt_load_more,
-                listOf(
-                    failedNames.take(3).joinToString(", "),
-                    failedNames.size - 3,
-                ),
-            )
-        }
-    }
-    if (retryInMinutes != null && retryInMinutes > 0) {
-        parts += NftNoticePart.Text(
-            R.string.collectibles_notice_retry_in, listOf(retryInMinutes),
-        )
+        ))
     }
     if (pending > 0) {
-        parts += NftNoticePart.Plural(
-            R.plurals.collectibles_notice_still_checking, pending, listOf(pending),
-        )
+        return listOf(NftNoticePart.Text(R.string.common_checking))
     }
-    if (unavailable > 0) {
-        parts += if (unavailableNames.isEmpty()) {
-            NftNoticePart.Text(R.string.collectibles_notice_some_cant_be_checked)
-        } else {
-            // Name up to three, count the rest: specific
-            // without turning the quiet line into a roster.
-            val named = unavailableNames.take(3).joinToString(", ")
-            val rest = unavailableNames.size - 3
-            if (rest > 0) {
-                NftNoticePart.Text(
-                    R.string.collectibles_notice_cant_check_more, listOf(named, rest),
-                )
-            } else {
-                NftNoticePart.Text(
-                    R.string.collectibles_notice_cant_check_named, listOf(named),
-                )
-            }
-        }
+    if (savedNames.isNotEmpty()) {
+        return listOf(NftNoticePart.Text(
+            R.string.collectibles_notice_saved_updating_more,
+        ))
     }
     if (truncated) {
-        parts += NftNoticePart.Text(R.string.collectibles_notice_more_than_shown)
+        return listOf(NftNoticePart.Text(
+            R.string.collectibles_notice_more_than_shown,
+        ))
     }
-    if (parts.isEmpty()) return null
-    // REDO C7: open surface = one quiet line; chain names live in Details
-    // (nftCoverageDetails). Hidden-spam explanation stays when empty.
-    val hidden = parts.firstOrNull { it is NftNoticePart.Plural &&
-        it.res == R.plurals.collectibles_notice_hidden_spam }
-    // BH-216: hidden-spam explanation stands alone even
-    // when no-route chains also exist — it must not morph
-    // into a permanent "couldn't load" line.
-    if (visibleCount == 0 && hidden != null && failed == 0 && pending == 0) {
-        return listOf(hidden)
-    }
-    return listOf(NftNoticePart.Text(
-        if (pending > 0) R.string.common_checking
-        else R.string.collectibles_notice_some_couldnt_load))
+    return null
 }
 
-/** REDO C7 Details sheet content: chains named verbatim, off the open surface. */
+/** Details sheet content: Checked count + names, off the open surface. */
 fun nftCoverageDetails(
     failedNames: List<String>, unavailableNames: List<String>,
     degradedNames: List<String>, savedNames: List<String>,
+    checkedCount: Int = 0,
 ): List<String> = buildList {
-    if (failedNames.isNotEmpty()) add("Couldn't load: " + failedNames.joinToString(", "))
-    if (unavailableNames.isNotEmpty()) add("Can't check: " + unavailableNames.joinToString(", "))
+    if (checkedCount > 0) {
+        add("Checked $checkedCount " + if (checkedCount == 1) "chain" else "chains")
+    }
+    val notIncluded = (failedNames + unavailableNames).distinct()
+    if (notIncluded.isNotEmpty()) {
+        add("Not included: " + notIncluded.joinToString(", "))
+    }
     if (degradedNames.isNotEmpty()) add("Showing saved: " + degradedNames.joinToString(", "))
-    if (savedNames.isNotEmpty()) add("Updating: " + savedNames.joinToString(", "))
+    if (savedNames.isNotEmpty()) add("Loading: " + savedNames.joinToString(", "))
 }
 
 /**
@@ -1622,6 +1558,9 @@ private fun NftAllBody(
         unavailableNames = unavailable.map { it.first.name },
         degradedNames = degradedChains.map { it.name },
         savedNames = savedChains.map { it.first.name },
+        checkedCount = sections.count {
+            !it.second.loading && !it.second.unavailable && it.second.error == null
+        },
     )
     var showCoverage by remember { mutableStateOf(false) }
     val partialRow: @Composable (Boolean) -> Unit = { includeFailed ->
@@ -1675,6 +1614,16 @@ private fun NftAllBody(
                             line,
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                    if (retryChains.isNotEmpty()) {
+                        HouseSecondaryButton(
+                            label = stringResource(R.string.common_retry),
+                            testTag = "nft-coverage-retry",
+                            onClick = {
+                                showCoverage = false
+                                retryChains.forEach(onRetryChain)
+                            },
                         )
                     }
                 }

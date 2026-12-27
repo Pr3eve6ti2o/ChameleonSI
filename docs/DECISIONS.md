@@ -672,7 +672,7 @@ run `npx tsc --noEmit` and the full vitest suite in `apps/web`.
  in the devnet module only" test.
 10. In `CONSTRAINTS.md`: delete exception E1 and restore the D2 row
  to its pre-devnet text. In this file: mark this section REMOVED
- with the date. Verify `node scripts/generate-chains.mjs --check`,
+ with the date. Verify `node apps/web/scripts/generate-chains.mjs --check`,
  `scripts/check-wallet-cycles.mjs`, `npm run lint`, `npm audit`
  and the full gates still pass — the mainnet code paths must be
  byte-identical to before devnet was added.

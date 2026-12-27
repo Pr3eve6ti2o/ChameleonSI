@@ -230,12 +230,12 @@ class AnatomyBatchBTest {
         assertFalse(quiet.contains("failed"))
         assertTrue(
             HeroPolicy.freshnessText(at, true, 3, detailed = true)!!
-                .contains("Refresh failed"),
+                .startsWith("as of "),
         )
     }
 
     @Test fun approvalsNotCheckedEarnsNoHomeBannerSafetyStays() {
-        assertTrue(MoneyScreensPolicy.homeChips("Not checked", 0).isEmpty())
+        assertTrue(MoneyScreensPolicy.homeChips("—", 0).isEmpty())
         assertTrue(MoneyScreensPolicy.homeChips("Checking…", 0).isEmpty())
         assertEquals(
             1,

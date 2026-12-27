@@ -98,7 +98,6 @@
     <string name="approvals_rescan">Rescan</string>
     <string name="approvals_revoke">Revoke</string>
     <string name="approvals_revoking_waiting_for_confirmation">Revoking — waiting for confirmation.</string>
-    <string name="approvals_what_wasn_t_checked">What wasn\'t checked</string>
     <string name="collectibles_attributes">Attributes</string>
     <string name="collectibles_contract">Contract</string>
     <string name="collectibles_couldn_t_run_the_pre_transfer_check_try_again">Couldn\'t run the pre-transfer check. Try again.</string>
@@ -179,13 +178,12 @@
     <string name="portfolio_across_networks">Across networks</string>
     <string name="family_bridged">Bridged</string>
     <string name="family_wrapped">Wrapped</string>
-    <string name="family_couldnt_check">Couldn\'t check</string>
     <string name="family_total_incomplete_spoken">total incomplete</string>
     <string name="portfolio_allocation">Allocation</string>
-    <string name="portfolio_approvals_unavailable_the_check_could_not_be_completed">Approvals unavailable — the check could not be completed.</string>
+    <string name="portfolio_approvals_unavailable_the_check_could_not_be_completed">Details</string>
     <string name="portfolio_by_network">By network</string>
     <string name="portfolio_cached">Cached</string>
-    <string name="portfolio_chart_unavailable_for_this_token">Chart unavailable for this token.</string>
+    <string name="portfolio_chart_unavailable_for_this_token">—</string>
     <string name="portfolio_check_address">Check address</string>
     <string name="portfolio_data_details">Data details</string>
     <string name="portfolio_exclusions">Exclusions</string>
@@ -193,7 +191,7 @@
     <string name="portfolio_exports_the_transactions_currently_loaded">Exports the transactions currently loaded.</string>
     <string name="portfolio_history_isn_t_available_on_this_network_yet_use_the_block_ex">No history here yet — use the explorer.</string>
     <string name="portfolio_market">Market</string>
-    <string name="portfolio_market_data_unavailable_for_this_token">Market data unavailable for this token.</string>
+    <string name="portfolio_market_data_unavailable_for_this_token">No price</string>
     <string name="portfolio_no_chart_data_for_this_range">No chart data for this range.</string>
     <string name="portfolio_no_reliable_price">No reliable price</string>
     <string name="portfolio_nothing_priced_to_show_yet">Nothing priced to show yet.</string>
@@ -226,7 +224,6 @@
     <string name="positions_not_in_the_total">Not in the total</string>
     <string name="positions_per_asset_detail_couldn_t_be_read">Per-asset detail couldn\'t be read.</string>
     <string name="positions_protocols">Protocols</string>
-    <string name="positions_total_unavailable_aave_v3_couldn_t_be_checked_so_debt_may_be">Total unavailable — Aave v3 couldn\'t be checked, so debt may be missing.</string>
     <string name="positions_what_s_included">What\'s included</string>
     <string name="receive_close">Close</string>
     <string name="receive_copy">Copy</string>
@@ -323,7 +320,6 @@
     <plurals name="contacts_received_times"><item quantity="one">Received %d time</item><item quantity="other">Received %d times</item></plurals>
     <string name="contacts_to_self">%1$d to self</string>
     <plurals name="positions_couldnt_check_networks"><item quantity="one">Couldn\'t check %d network</item><item quantity="other">Couldn\'t check %d networks</item></plurals>
-    <string name="positions_couldnt_check_everything">Couldn\'t check everything</string>
     <string name="positions_no_positions">No positions</string>
     <string name="approvals_checking_chain">Checking %1$s…</string>
     <plurals name="approvals_count_on_chain"><item quantity="one">%d approval on %2$s</item><item quantity="other">%d approvals on %2$s</item></plurals>
@@ -678,12 +674,12 @@
     <string name="positions_exit_sent">Exit sent — funds return to this wallet once it confirms (%1$s).</string>
     <string name="positions_claim_sent">Claim sent for %1$s — the rewards arrive once the transaction confirms (%2$s).</string>
     <string name="positions_last_known_checking">Last known · read %1$s</string>
-    <string name="positions_last_known_couldnt">Last known · read %1$s · couldn\'t check just now</string>
+    <string name="positions_last_known_couldnt">Last known · read %1$s</string>
     <string name="positions_loading">Loading</string>
     <string name="positions_check_connection">Check your connection and try again.</string>
     <string name="positions_state_position">Position</string>
     <string name="positions_state_no_position">No position</string>
-    <string name="positions_state_couldnt_check">Couldn\'t check</string>
+    <string name="positions_state_couldnt_check">—</string>
     <string name="positions_network_fee_amount">Network fee: %1$s</string>
     <string name="positions_tick_to_continue">Tick to continue</string>
     <string name="positions_checking_fee">Checking fee</string>
@@ -694,11 +690,11 @@
     <string name="positions_borrowed">Borrowed</string>
     <string name="positions_net">Net</string>
     <string name="positions_health_factor">Health factor</string>
-    <string name="positions_unpriced_suffix">" · Unpriced"</string>
+    <string name="positions_unpriced_suffix">" · No price"</string>
     <string name="positions_supply_rate">Supply rate</string>
     <string name="positions_borrow_rate">Borrow rate</string>
     <string name="positions_network_fee_up_to">Network fee (up to)</string>
-    <string name="positions_unpriced">Unpriced</string>
+    <string name="positions_unpriced">No price</string>
     <string name="positions_in_steth">In stETH</string>
     <string name="positions_amount_steth">%1$s stETH</string>
     <string name="positions_showing_first">Showing the first %1$d positions this address holds.</string>
@@ -786,7 +782,7 @@
     <string name="nonevm_warn_sol">Send %1$s on Solana Mainnet only.</string>
     <string name="nonevm_back_portfolio">Portfolio</string>
     <string name="nonevm_send">Send</string>
-    <string name="nonevm_balance_unavailable">Balance unavailable — not zero.</string>
+    <string name="nonevm_balance_unavailable">—</string>
     <string name="nonevm_no_balance_yet">No balance yet.</string>
     <string name="nonevm_update_failed">Update failed</string>
     <string name="nonevm_loading_price">Loading price…</string>
@@ -955,7 +951,7 @@
     <string name="solana_confirm_swap">Confirm swap</string>
     <string name="solana_swipe_confirm_swap">Swipe to confirm swap</string>
     <string name="solana_new_quote">New quote</string>
-    <string name="history_unavailable">History is unavailable for this network.</string>
+    <string name="history_unavailable">History</string>
     <string name="history_title">History</string>
     <string name="history_loading">Loading history…</string>
     <string name="history_load_failed">Couldn\'t load history.</string>
@@ -1029,7 +1025,6 @@
     <string name="history_swipe_to_sign">Swipe to sign</string>
     <string name="history_couldnt_sign">Couldn\'t sign. Try again.</string>
     <!-- SA-01 slice (continuation batch 7): Portfolio, EN value-identical, ES paired. -->
-    <string name="portfolio_unavailable">Unavailable</string>
     <string name="portfolio_solana">Solana</string>
     <string name="portfolio_hidden_from_portfolio">Hidden from portfolio</string>
     <string name="portfolio_hide_token_text">It stays in your wallet. You can show it again from search.</string>
@@ -1048,7 +1043,6 @@
     <string name="portfolio_no_balance_yet">No balance yet</string>
     <string name="portfolio_search">Search</string>
     <string name="portfolio_all_hidden">All hidden</string>
-    <string name="portfolio_not_refreshed_yet">Not refreshed yet</string>
     <string name="portfolio_transactions">Transactions</string>
     <string name="portfolio_staked">Staked</string>
     <string name="portfolio_network_fees">Network fees</string>
@@ -1067,13 +1061,13 @@
     <string name="portfolio_fees_band_note">Fees are a relative band from recent blocks on the sampled network — context only, never a quote for a transfer.</string>
     <string name="portfolio_approvals_scope_note">Approvals are checked only for tokens this wallet tracks, against spenders found in your approval history on each network. An allowance on a token this wallet doesn\'t track is not seen.</string>
     <string name="portfolio_value_change_note">The change line compares your total with your own snapshot from about a day ago. Deposits, withdrawals and network fees move it too — it is a value change, not a profit figure.</string>
-    <string name="portfolio_exclusions_note">Custom networks are not part of the Activity feed. Holdings with no price source are listed without a value and counted as unpriced in the hero.</string>
+    <string name="portfolio_exclusions_note">Custom networks are not part of the Activity feed. Holdings with no price source are listed without a value; some holdings have no price yet, so they are not in this total.</string>
     <string name="portfolio_other_count">Other (%1$d)</string>
     <string name="portfolio_share_of_total">%1$s%% of total</string>
     <string name="portfolio_stale_as_of">Stale · As of %1$s</string>
     <string name="portfolio_since">since %1$s</string>
     <string name="portfolio_price_didnt_load">Price didn\'t load</string>
-    <string name="portfolio_chart_unavailable">Chart unavailable</string>
+    <string name="portfolio_chart_unavailable">Chart</string>
     <string name="portfolio_chart_didnt_load">Chart didn\'t load</string>
     <string name="portfolio_no_chart_data">No chart data</string>
     <string name="portfolio_chart_too_new">Too new to chart</string>
@@ -1124,7 +1118,7 @@
     <string name="portfolio_all_time_high">All-time high</string>
     <string name="portfolio_all_time_low">All-time low</string>
     <string name="portfolio_market_cap_rank">Market cap rank</string>
-    <string name="portfolio_history_unavailable">History unavailable</string>
+    <string name="portfolio_history_unavailable">History</string>
     <string name="portfolio_no_transactions_yet">No transactions yet</string>
     <string name="portfolio_security">Security</string>
     <string name="portfolio_total_supply">Total supply</string>
@@ -1177,7 +1171,6 @@
     <string name="accounts_manage_wallet">Manage wallet</string>
     <string name="accounts_search_accounts">Search accounts</string>
     <string name="accounts_total_assets">Total assets</string>
-    <string name="accounts_not_loaded_yet">Not loaded yet</string>
     <string name="accounts_included">%1$d of %2$d accounts included</string>
     <string name="accounts_btc_sol_current_only">BTC/SOL: current account only</string>
     <string name="accounts_watch_not_included">Watch account not included</string>
@@ -1288,7 +1281,7 @@
     <string name="batch_finished">Batch finished: %1$d of %2$d sent.</string>
     <string name="batch_done">Done</string>
     <string name="batch_edit">Edit</string>
-    <string name="batch_status_not_checked_yet">Not checked yet</string>
+    <string name="batch_status_not_checked_yet">Loading…</string>
     <string name="batch_status_ready">Ready</string>
     <string name="batch_status_blocked">Blocked</string>
     <string name="batch_status_warning_to_review">Warning to review</string>
@@ -1305,7 +1298,7 @@
     <string name="batch_fees_exceed_balance">The legs\' network fees together exceed your %1$s balance. Lower an amount or remove a recipient.</string>
     <string name="batch_invalid_recipient">Recipient is not a valid address or ENS name.</string>
     <string name="batch_valid_amount_above_zero">Enter a valid amount above zero.</string>
-    <plurals name="accounts_excludes_unpriced"><item quantity="one">Excludes 1 unpriced holding</item><item quantity="other">Excludes %d unpriced holdings</item></plurals>
+    <plurals name="accounts_excludes_unpriced"><item quantity="one">1 holding has no price yet</item><item quantity="other">%d holdings have no price yet</item></plurals>
     <plurals name="batch_recipients_on_chain"><item quantity="one">%1$d recipient on %2$s</item><item quantity="other">%1$d recipients on %2$s</item></plurals>
     <plurals name="batch_send_transactions"><item quantity="one">Send %d transaction</item><item quantity="other">Send %d transactions</item></plurals>
     <plurals name="batch_sent_to_address_before"><item quantity="one">You\'ve sent to this address %d time before.</item><item quantity="other">You\'ve sent to this address %d times before.</item></plurals>
@@ -1445,7 +1438,7 @@
     <string name="collectibles_suspected_spam_on_chain">Suspected spam · %1$s</string>
     <string name="collectibles_suspected_spam_explainer">These look like spam airdrops. They stay hidden until you unhide them.</string>
     <string name="collectibles_no_match_on_checked">No collectibles match “%1$s” on the networks checked so far.</string>
-    <string name="collectibles_couldnt_load">Couldn\'t load collectibles</string>
+    <string name="collectibles_couldnt_load">Collectibles</string>
     <string name="collectibles_no_match">No collectibles match “%1$s”.</string>
     <string name="collectibles_clear_search">Clear search</string>
     <string name="collectibles_collectible_label">Collectible</string>
@@ -1480,14 +1473,7 @@
     <string name="collectibles_you_hold_copy_cant_send">You hold %1$s copy — you can\'t send %2$s.</string>
     <string name="collectibles_you_hold_copies_cant_send">You hold %1$s copies — you can\'t send %2$s.</string>
     <string name="collectibles_sending_type_unsupported_version">Sending %1$s collectibles isn\'t supported in this version — viewing only.</string>
-    <string name="collectibles_notice_some_couldnt_load">Some networks couldn’t load</string>
-    <string name="collectibles_notice_degraded_named">%1$s couldn’t refresh — saved holdings shown</string>
-    <string name="collectibles_notice_some_cant_be_checked">Some networks can’t be checked yet</string>
-    <string name="collectibles_notice_cant_check_more">Can’t check %1$s +%2$d more yet</string>
-    <string name="collectibles_notice_cant_check_named">Can’t check %1$s yet</string>
     <string name="collectibles_notice_more_than_shown">More collectibles than shown</string>
-    <string name="collectibles_notice_couldnt_load_named">Couldn’t load %1$s</string>
-    <string name="collectibles_notice_couldnt_load_more">Couldn’t load %1$s +%2$d more</string>
     <string name="collectibles_notice_saved_updating">%1$s saved · updating</string>
     <string name="collectibles_notice_saved_updating_more">Saved holdings shown · updating</string>
     <string name="collectibles_notice_retry_in">Retry in %1$d min</string>
@@ -1495,7 +1481,6 @@
     <plurals name="result_included_confirmations"><item quantity="one">Included · %d confirmation</item><item quantity="other">Included · %d confirmations</item></plurals>
     <plurals name="collectibles_notice_hidden_spam"><item quantity="one">1 hidden as suspected spam — review below</item><item quantity="other">%d hidden as suspected spam — review below</item></plurals>
     <plurals name="collectibles_notice_still_checking"><item quantity="one">Still checking 1 network</item><item quantity="other">Still checking %d networks</item></plurals>
-    <plurals name="collectibles_notice_degraded_chains"><item quantity="one">%d chain couldn’t refresh — saved holdings shown</item><item quantity="other">%d chains couldn’t refresh — saved holdings shown</item></plurals>
     <!-- Batch10 SA-01: LearnLiveUi/AddToken/ReplacementReview/Contacts (90 strings). -->
     <string name="learn_search_articles">Search articles</string>
     <string name="learn_search">Search</string>
@@ -1594,8 +1579,7 @@
     <string name="approvals_revoke_sent">Revoke sent for %1$s — it takes effect once the transaction confirms (%2$s).</string>
     <string name="approvals_revoke_failed">The revoke transaction for %1$s failed on-chain — the approval is still live (%2$s).</string>
     <plurals name="approvals_unlimited_count"><item quantity="one">%d unlimited</item><item quantity="other">%d unlimited</item></plurals>
-    <string name="approvals_check_incomplete">Check incomplete — some approvals may be missing.</string>
-    <string name="approvals_none_found_incomplete">No approvals found — check incomplete.</string>
+    <string name="approvals_none_found_incomplete">No approvals found in checked pairs.</string>
     <string name="approvals_all_clear">All clear</string>
     <string name="approvals_spender">Spender</string>
     <string name="approvals_details">Details</string>
@@ -1727,7 +1711,7 @@
     <string name="collectibles_listed_for_sale">Listed for sale</string>
     <string name="collectibles_nft_owned">NFT owned</string>
     <string name="collectibles_no_listings_match">No listings match "%1$s".</string>
-    <string name="send_fee_unavailable">unavailable</string>
+    <string name="send_fee_unavailable">—</string>
     <string name="batch_fee_each">each</string>
     <string name="collectibles_market_all">All</string>
     <string name="collectibles_buy_on">Buy on %1$s</string>

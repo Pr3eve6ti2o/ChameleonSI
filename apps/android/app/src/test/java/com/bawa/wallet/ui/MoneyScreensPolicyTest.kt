@@ -17,7 +17,7 @@ class MoneyScreensPolicyTest {
         assertEquals("Network fees: high", MoneyScreensPolicy.feesStatus("High"))
         assertNull(MoneyScreensPolicy.feesStatus(null))
         assertEquals(
-            "Approval check unfinished — tap to review",
+            "Approvals: review details",
             MoneyScreensPolicy.approvalsStatus("Check incomplete"),
         )
         assertEquals(

@@ -1418,7 +1418,7 @@ function PayerPage({
                     <div className="pay-area-metarow flex min-h-7 flex-wrap items-center justify-center gap-x-2">
                       <ExpiryLine compact expiresInMs={expiresInMs} expiresAtMs={params.expiresAtMs} />
                       <span className="sr-only">
-                        {checking ? 'Checking…' : lastCheckedMs !== null ? formatLastChecked(lastCheckedMs, nowMs) : 'Not checked yet'}
+                        {checking ? 'Checking…' : lastCheckedMs !== null ? formatLastChecked(lastCheckedMs, nowMs) : 'Waiting to check'}
                       </span>
                     </div>
                   </>

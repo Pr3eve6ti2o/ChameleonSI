@@ -364,7 +364,7 @@ describe('previewSendAmount (Sol p2, corrected hands-on)', () => {
       // falls back to the standard 21,000 limit and says so in the
       // note (it no longer repeats the adapter's 'stub fee' note).
       feeNote:
-        'Native-transfer estimate at current gas price, 21000 gas (gas estimate unavailable, standard 21,000 gas limit); not a final fee',
+        'Native-transfer estimate at current gas price, 21000 gas (no gas estimate yet, standard 21,000 gas limit); not a final fee',
       gasLimitBaseUnits: '21000',
       maxFeePerGasWei: '20000000000',
     });
@@ -396,7 +396,7 @@ describe('previewSendAmount (Sol p2, corrected hands-on)', () => {
       // W-02: no estimator on the stub adapter — the fallback limit
       // and the note saying so.
       feeNote:
-        'Fast tier at 40 Gwei max fee, 21000 gas (gas estimate unavailable, standard 21,000 gas limit); not a final fee',
+        'Fast tier at 40 Gwei max fee, 21000 gas (no gas estimate yet, standard 21,000 gas limit); not a final fee',
       gasLimitBaseUnits: '21000',
       maxFeePerGasWei: '40000000000',
       maxPriorityFeePerGasWei: '2000000000',
@@ -435,7 +435,7 @@ describe('previewSendAmount (Sol p2, corrected hands-on)', () => {
       // (fallback) limit plus the tier's L1 fee, so it still matches
       // the tier's carried total exactly.
       feeNote:
-        'Fast tier at 40 Gwei max fee, 21000 gas (gas estimate unavailable, standard 21,000 gas limit); not a final fee',
+        'Fast tier at 40 Gwei max fee, 21000 gas (no gas estimate yet, standard 21,000 gas limit); not a final fee',
       gasLimitBaseUnits: '21000',
       maxFeePerGasWei: '40000000000',
       maxPriorityFeePerGasWei: '2000000000',
@@ -545,7 +545,7 @@ describe('previewSendAmount (Sol p2, corrected hands-on)', () => {
       totalBaseUnits: '1000000000000000000',
       // W-02: fallback limit + note, as the 0.5 ETH preview above.
       feeNote:
-        'Native-transfer estimate at current gas price, 21000 gas (gas estimate unavailable, standard 21,000 gas limit); not a final fee',
+        'Native-transfer estimate at current gas price, 21000 gas (no gas estimate yet, standard 21,000 gas limit); not a final fee',
       gasLimitBaseUnits: '21000',
       maxFeePerGasWei: '20000000000',
     });
@@ -4851,7 +4851,7 @@ describe('previewTokenSendAmount / simulateTokenSend (Lane 2)', () => {
       // W-02: no estimator on the stub adapter — the fallback limit
       // and the note saying so.
       feeNote:
-        'Token-transfer estimate at current gas price, 100000 gas (gas estimate unavailable, standard 100,000 gas limit); not a final fee',
+        'Token-transfer estimate at current gas price, 100000 gas (no gas estimate yet, standard 100,000 gas limit); not a final fee',
       gasLimitBaseUnits: '100000',
       maxFeePerGasWei: '20000000000',
     });
@@ -4888,7 +4888,7 @@ describe('previewTokenSendAmount / simulateTokenSend (Lane 2)', () => {
       // W-02: no estimator on the stub adapter — the fallback limit
       // and the note saying so.
       feeNote:
-        'Fast tier at 40 Gwei max fee, 100000 gas (gas estimate unavailable, standard 100,000 gas limit); not a final fee',
+        'Fast tier at 40 Gwei max fee, 100000 gas (no gas estimate yet, standard 100,000 gas limit); not a final fee',
       gasLimitBaseUnits: '100000',
       maxFeePerGasWei: '40000000000',
       maxPriorityFeePerGasWei: '2000000000',
@@ -6800,7 +6800,7 @@ describe('W-02: gas estimation in the send preview (audit fix)', () => {
     if (!preview.ok) return;
     expect(preview.gasLimitBaseUnits).toBe('21000');
     expect(preview.feeBaseUnits).toBe('420000000000000');
-    expect(preview.feeNote).toContain('gas estimate unavailable');
+    expect(preview.feeNote).toContain('no gas estimate yet');
   });
 
   it('preview falls back to 21000 when the adapter has no estimator', async () => {

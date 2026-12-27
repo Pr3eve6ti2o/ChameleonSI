@@ -210,7 +210,6 @@ class I18nSliceTest {
         assertTrue(en.contains("contacts_every_address_valid"))
         assertTrue(en.contains("keypad_decimal_point"))
         assertTrue(en.contains("approvals_unlimited_count"))
-        assertTrue(en.contains("approvals_check_incomplete"))
         assertTrue(en.contains("address_show_qr_copy_options"))
         assertTrue(en.contains("browser_connect_body"))
         assertTrue(en.contains("browser_ssl_error"))
@@ -297,6 +296,8 @@ class I18nSliceTest {
                 .filterNot { it.contains("subtitle = \"\${entry.chain.name}") }
                 // Keypad digit/dot key labels: figures only.
                 .filterNot { it.contains("label = \".\"") }
+                // Withheld-total dash: figure only, no words.
+                .filterNot { it.contains("Text(\"—\"") }
                 .filterNot { it.contains("label = \"0\"") }
                 // Keypad animation debug labels, not user copy.
                 .filterNot { it.contains("label = \"keypad-") }
@@ -428,7 +429,7 @@ class I18nSliceTest {
             "Some recipients require a destination tag — add it in the send form when the recipient asks for one.",
             "Some recipients require a memo — add it in the send form when the recipient asks for one.",
             "Send %1\$s on Solana Mainnet only. This address receives every Solana token — the token account is created automatically by the sender.",
-            "Balance unavailable — not zero.",
+            "—",
             "Scanned — fields locked.",
             "Confirm and broadcast",
             "Broadcast. Transaction %1\$s",
@@ -461,7 +462,7 @@ class I18nSliceTest {
                 "in Settings → Defense System.",
             // Batch 7 NonEvmHistory safety copy, verbatim
             // (unverified-Jetton warning; swipe labels).
-            "History is unavailable for this network.",
+            "History",
             "No transactions found for this address.",
             "Jetton balances are read-only here — sending Jettons is not supported yet.",
             "Unverified Jetton — its name and symbol are whatever it claims.",
@@ -480,7 +481,7 @@ class I18nSliceTest {
             "Allowance: %1\$s",
             "Approvals for %1\$s",
             "No active approvals. %d spenders checked from this account\\'s approval history.",
-            "Custom networks are not part of the Activity feed. Holdings with no price source are listed without a value and counted as unpriced in the hero.",
+            "Custom networks are not part of the Activity feed. Holdings with no price source are listed without a value; some holdings have no price yet, so they are not in this total.",
             "it is a value change, not a profit figure.",
             "Fees are a relative band from recent blocks on the sampled network — context only, never a quote for a transfer.",
             "Hidden from portfolio",
@@ -509,8 +510,8 @@ class I18nSliceTest {
             // Batch 8 Accounts honesty copy, verbatim.
             "Total assets",
             "Watch account not included",
-            "Excludes 1 unpriced holding",
-            "Excludes %d unpriced holdings",
+            "1 holding has no price yet",
+            "%d holdings have no price yet",
             "View only — can\\'t send.",
             // Batch 8 Activity safety copy, verbatim
             // (lookalike banner; hidden-activity states).
@@ -642,8 +643,7 @@ class I18nSliceTest {
             // (incomplete-check honesty, revoke outcomes,
             // explainer; format args stand where the
             // symbol/hash interpolate).
-            "Check incomplete — some approvals may be missing.",
-            "No approvals found — check incomplete.",
+            "No approvals found in checked pairs.",
             "Revoke sent for %1\$s — it takes effect once the " +
                 "transaction confirms (%2\$s).",
             "The revoke transaction for %1\$s failed on-chain — " +

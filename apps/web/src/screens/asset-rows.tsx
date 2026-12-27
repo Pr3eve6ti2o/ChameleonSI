@@ -78,13 +78,13 @@ import { ChainLogo, TokenLogo } from './token-logo';
  */
 type PriceCell =
   | { kind: 'fresh'; text: string }
-  | { kind: 'state'; text: 'Unavailable' | '—' }
+  | { kind: 'state'; text: 'No price' | '—' }
   | { kind: 'missing' };
 
 function priceCell(displayUnit: UnitPrice): PriceCell {
   if (displayUnit.kind === 'fresh') return { kind: 'fresh', text: displayUnit.text };
-  if (displayUnit.kind === 'expired') return { kind: 'state', text: 'Unavailable' };
-  if (displayUnit.kind === 'unavailable') return { kind: 'state', text: 'Unavailable' };
+  if (displayUnit.kind === 'expired') return { kind: 'state', text: 'No price' };
+  if (displayUnit.kind === 'unavailable') return { kind: 'state', text: 'No price' };
   // F4 (I-19): a failed price is a quiet dash on the row, not a
   // "Unavailable" label on every row — the failure is named once, in
   // the list-level banner below.
@@ -666,10 +666,7 @@ function getNativeRowModel(
       searchText,
       searchIds,
       symbol: config.symbol,
-      statusText:
-        balance.status === 'unavailable'
-          ? 'Unavailable'
-          : 'Unavailable',
+      statusText: 'Could not load balance',
       price: priceCell(displayUnit),
       ...(change24h === undefined ? {} : { change24h }),
       link,
@@ -861,10 +858,7 @@ function getTokenRowModel(
       searchText: `${token.name} ${token.symbol} ${chainName} ${token.chain}`,
       searchIds: [token.contract],
       symbol: token.symbol,
-      statusText:
-        balance.status === 'unavailable'
-          ? 'Unavailable'
-          : 'Unavailable',
+      statusText: 'Could not load balance',
       price: priceCell(displayUnit),
       ...(change24h === undefined ? {} : { change24h }),
       link,
@@ -1836,7 +1830,7 @@ function buildGroup(canonical: string, members: AssetRowModel[]): AssetRowModel 
       key: `group:${canonical}`,
       ...base,
       symbol: canonical,
-      statusText: 'Unavailable',
+      statusText: 'Could not load balance',
       price:
         priceMember !== undefined && priceMember.kind !== 'loading'
           ? priceMember.price

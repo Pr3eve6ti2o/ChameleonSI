@@ -298,7 +298,7 @@ function readSendDraft(): {
 }
 
 export function SendScreen() {
-  const { vaultState, vaultAddresses, vaultAccount, vaultAccounts: vaultAccountsRaw, vaultAccountNames: vaultAccountNamesRaw, selectVaultAccount, balances, selectedChain, customTokens, tokenBalances, tokenBalancesSettled: tokenBalancesSettledRaw, devnetEnabled, refreshTokenBalances, history, discoveredReceiveAddresses: discoveredReceiveAddressesRaw, receiveIndexForAddress: receiveIndexForAddressRaw, xpubs: xpubsRaw, setChainEnabled, enabledChains } = useWallet();
+  const { vaultState, vaultAddresses, vaultAccount, vaultAccounts: vaultAccountsRaw, vaultAccountNames: vaultAccountNamesRaw, selectVaultAccount, balances, selectedChain, customTokens, tokenBalances, tokenBalancesSettled: tokenBalancesSettledRaw, devnetEnabled, refreshBalances, refreshTokenBalances, history, discoveredReceiveAddresses: discoveredReceiveAddressesRaw, receiveIndexForAddress: receiveIndexForAddressRaw, xpubs: xpubsRaw, setChainEnabled, enabledChains } = useWallet();
   // Deep Audit 3 (B-N3): older mocked contexts may not provide the
   // token-pass settled flag; default to unsettled (loading), never
   // to a zero balance.
@@ -840,7 +840,7 @@ export function SendScreen() {
   // the user retries a failed balance.
   const [fromLiveNative, setFromLiveNative] = useState<BalanceState | null>(null);
   const [fromLiveToken, setFromLiveToken] = useState<BalanceState | null>(null);
-  const [fromLiveNonce] = useState(0);
+  const [fromLiveNonce, setFromLiveNonce] = useState(0);
   const devnetName = devnetEnabled
     ? devnetChainConfigOrUndefined(chain)?.devnetName
     : undefined;
@@ -953,7 +953,7 @@ export function SendScreen() {
             )
           : 'Loading balance…'
         : tokenBalance.status === 'unavailable' || tokenBalance.status === 'error'
-          ? 'Balance unavailable'
+          ? 'Could not load balance'
           : tokenBalance.status === 'loading'
             ? 'Loading balance…'
             : formatNativeWithSymbol(
@@ -969,7 +969,7 @@ export function SendScreen() {
           )
         : balance.status === 'loading'
           ? 'Loading balance…'
-          : 'Balance unavailable';
+          : 'Could not load balance';
 
   // P0-6: the balance the amount step decides on. A failed balance
   // used to sit there as "Balance unavailable" with no way back —
@@ -978,6 +978,17 @@ export function SendScreen() {
   // that refetches the balance. Gated: no Retry when the reason is
   // no-adapter — no balance adapter exists for the chain, so a
   // refetch cannot succeed.
+  const failedBalance =
+    selectedToken !== null
+      ? tokenBalance !== undefined &&
+        (tokenBalance.status === 'unavailable' || tokenBalance.status === 'error')
+        ? tokenBalance
+        : null
+      : balance.status === 'unavailable' || balance.status === 'error'
+        ? balance
+        : null;
+  const balanceRetryable =
+    failedBalance !== null && failedBalance.reason !== 'no-adapter';
   // Redesign Lane 3 (Send): the chain picker, the error summary, the
   // paste fallback note and the recipient re-check sequence. The
   // summary/paste notes clear whenever the step changes (see the effect
@@ -1128,7 +1139,7 @@ export function SendScreen() {
         : 'Loading balance…';
     }
     if (entry.status === 'unavailable' || entry.status === 'error') {
-      return 'Balance unavailable';
+      return 'Could not load balance';
     }
     if (entry.status === 'loading') return 'Loading balance…';
     return formatNativeWithSymbol(
@@ -1519,7 +1530,7 @@ export function SendScreen() {
       }
       await processRecipientPaste(text);
     } catch {
-      setPasteNote('Clipboard unavailable — paste the address yourself.');
+      setPasteNote('Could not read the clipboard — paste the address yourself.');
     }
   }
 
@@ -2670,18 +2681,18 @@ export function SendScreen() {
       // amount. The preview still refuses when the native balance
       // does not cover the fee.
       if (tokenBalance === undefined || (tokenBalance.status !== 'available' && tokenBalance.status !== 'zero')) {
-        return { enabled: false, reason: 'Max is unavailable: the token balance is not loaded yet.' };
+        return { enabled: false, reason: 'Max cannot be used yet: the token balance is not loaded yet.' };
       }
       if (BigInt(tokenBalance.value ?? '0') <= 0n) {
-        return { enabled: false, reason: 'Max is unavailable: the token balance is zero.' };
+        return { enabled: false, reason: 'Max cannot be used yet: the token balance is zero.' };
       }
       return { enabled: true, maxBaseUnits: tokenBalance.value ?? '0', reserveBaseUnits: '0' };
     }
-    if (chain === 'ton') return { enabled: false, reason: 'Max is unavailable: no fee estimate is available for TON.' };
-    if (chain === 'btc') return { enabled: false, reason: 'Max is unavailable: the Bitcoin fee is a rate, and the planned fee depends on the transaction.' };
-    if (chain === 'trx') return { enabled: false, reason: 'Max is unavailable: TRON fees depend on energy use, not a flat fee.' };
-    if (balance.status !== 'available' && balance.status !== 'zero') return { enabled: false, reason: 'Max is unavailable: the balance is not loaded yet.' };
-    if (!feeEstimate || !feeEstimate.ok) return { enabled: false, reason: 'Max is unavailable: the fee estimate is not loaded yet.' };
+    if (chain === 'ton') return { enabled: false, reason: 'Max cannot be used yet: no fee estimate is available for TON.' };
+    if (chain === 'btc') return { enabled: false, reason: 'Max cannot be used yet: the Bitcoin fee is a rate, and the planned fee depends on the transaction.' };
+    if (chain === 'trx') return { enabled: false, reason: 'Max cannot be used yet: TRON fees depend on energy use, not a flat fee.' };
+    if (balance.status !== 'available' && balance.status !== 'zero') return { enabled: false, reason: 'Max cannot be used yet: the balance is not loaded yet.' };
+    if (!feeEstimate || !feeEstimate.ok) return { enabled: false, reason: 'Max cannot be used yet: the fee estimate is not loaded yet.' };
     // Send-flow fix (Lane A): Max leaves a safety reserve for the
     // OP-stack L1 data fee — see maxSendReserveWei in
     // wallet/fee-tiers.ts. The tier's fee is used directly (not the
@@ -2689,11 +2700,11 @@ export function SendScreen() {
     // fee behind for one render.
     if (selectedFeeTier !== null) {
       if (selectedFeeTier.l1FeeUnavailable === true) {
-        return { enabled: false, reason: 'Max is unavailable: the L1 data fee could not be read for this network, so the full fee is unknown.' };
+        return { enabled: false, reason: 'Max cannot be used yet: the L1 data fee could not be read for this network, so the full fee is unknown.' };
       }
       const reserve = maxSendReserveWei(selectedFeeTier);
       const remaining = BigInt(balance.value ?? '0') - BigInt(selectedFeeTier.feeBaseUnits) - reserve;
-      if (remaining <= 0n) return { enabled: false, reason: 'Max is unavailable: the balance does not cover the estimated fee and the safety reserve.' };
+      if (remaining <= 0n) return { enabled: false, reason: 'Max cannot be used yet: the balance does not cover the estimated fee and the safety reserve.' };
       return { enabled: true, maxBaseUnits: remaining.toString(), reserveBaseUnits: reserve.toString() };
     }
     // Flat-quote path (no tier selected): the flat fee is L2-only,
@@ -2702,10 +2713,10 @@ export function SendScreen() {
     // fee keep the old behaviour (reserve 0).
     const evmChainId = chainConfig(chain).evmChainId;
     if (isEvmTxChain(chain) && evmChainId !== null && isOpStackChainId(evmChainId)) {
-      return { enabled: false, reason: 'Max is unavailable: the L1 data fee is unknown for this network, so the full fee cannot be covered safely.' };
+      return { enabled: false, reason: 'Max cannot be used yet: the L1 data fee is unknown for this network, so the full fee cannot be covered safely.' };
     }
     const remaining = BigInt(balance.value ?? '0') - BigInt(feeEstimate.feeBaseUnits);
-    if (remaining <= 0n) return { enabled: false, reason: 'Max is unavailable: the balance does not cover the estimated fee.' };
+    if (remaining <= 0n) return { enabled: false, reason: 'Max cannot be used yet: the balance does not cover the estimated fee.' };
     return { enabled: true, maxBaseUnits: remaining.toString(), reserveBaseUnits: '0' };
   })();
 
@@ -3404,6 +3415,38 @@ export function SendScreen() {
               </select>
             </div>
           )}
+          {/* P0-6: one line + the reason + a gated Retry (see
+              failedBalance above). The flow is not blocked by a
+              failed balance: Review re-reads it live through the
+              adapters (handleAmountNext), so this Retry restores
+              the check — it does not gate the flow. */}
+          {failedBalance !== null && (
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-panel-border pt-2">
+              <p className="text-sm text-muted-foreground">
+                {failedBalance.reason
+                  ? `Could not load balance. ${humanReasonMessage(failedBalance.reason, 'balance')}`
+                  : 'Could not load balance.'}
+              </p>
+              {balanceRetryable && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => {
+                    // W-03: a send from a discovered address reads
+                    // that address live (see the effect above), so
+                    // its Retry re-runs the live read too.
+                    setFromLiveNonce((nonce) => nonce + 1);
+                    void (selectedToken !== null
+                      ? refreshTokenBalances({ force: true })
+                      : refreshBalances({ force: true }));
+                  }}
+                >
+                  Retry
+                </Button>
+              )}
+            </div>
+          )}
           {/* Deep Audit 5 (F2): the "Check the address. Sent funds
               can't come back." line is gone — the Review screen
               repeats the same warning before anything signs, so this
@@ -3802,7 +3845,7 @@ New address — check it in full.
             )}
             {feeEstimate && !feeEstimate.ok && (
               <p className="text-sm text-muted-foreground">
-                {`Fee unavailable: ${feeEstimate.reason}`}
+                {`No fee estimate yet: ${feeEstimate.reason}`}
               </p>
             )}
           </div>

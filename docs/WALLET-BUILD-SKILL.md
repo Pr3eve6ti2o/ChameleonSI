@@ -135,9 +135,9 @@ rules stay as the record of what was decided then.
   AddressField, PasswordField, StatusLine, Stepper and Disclosure in
   `ui/components/patterns.tsx`. Do not hand-roll headings, chips or
   empty states.
-- **One status signal per surface**, vocabulary Loading… /
-  Unavailable / Retry (+ No price); no Partial chip on Home and
-  background loading is not displayed. A failed balance never produces a false $0.00 total (no '+' suffix); genuine zero is clean $0.00.
+- **One status signal per surface**, vocabulary Details / — /
+  No price / Loading… (owner, 2026-12-27); background loading is
+  not displayed, and chain names/counts live behind Details. A failed balance never produces a false $0.00 total (no '+' suffix); genuine zero is clean $0.00.
 - **Price streaming default-on** (unset = cex, off disables, pools
   opt-in, no memecoin leg, $50k pool floor). REST stays settled truth.
 - **Buy is /buy**, hidden while unconfigured, readiness chips when
@@ -147,9 +147,10 @@ rules stay as the record of what was decided then.
   for Verify/xpub. **Receive plain QR**, network-first. **Creation**
   calm stepper, equal Welcome actions, private-key import enabled.
 - **Home/nav:** four actions, day change from fresh quotes, search,
-  hide-small, More sheet modal. **NFTs:** 38 checked live / 55 not (40 wired; Hedera unavailable for a fresh address)
-  checked, labelled display items from a watch address when none
-  owned, pinned image origins, no floor prices.
+  hide-small, More sheet modal. **NFTs:** Checked 38 chains live
+  (40 wired), other chain names behind Details, labelled display
+  items from a watch address when none owned, artwork from https
+  hosts (`img-src 'self' data: https:`), no floor prices.
 - **Send/Swap/Activity/Track/Alerts, Networks/Wallets:** disclosures
   mount long lists only when opened, green on-switches, route
   aliases /activity, /whats-new, /settings.
@@ -185,7 +186,7 @@ rules stay as the record of what was decided then.
 - **Bundle budget 6,000,000 bytes total JS.** An over-budget commit records owner decision needed. Never silently re-baseline the budget. (perf-research REPORT)
 - **Live balances poll every 45 s while a portfolio screen is open; pause while the tab is hidden.** (CREATE-THIS-SPEC §9)
 - **/track address-activity auto-retries transient failures up to 3 attempts with 1 s then 2 s backoff.** A non-transient failure is one attempt only, then the honest error. (CREATE-THIS-SPEC §9)
-- **Visible status vocabulary is Loading… / Unavailable / Retry, plus No price for a funded unpriced holding; there is no Partial chip on Home.** Price expired, Price unavailable, Updating, Refreshing and Retrying are not visible copy (UI-upgrade batches 5, 7, 8); the underlying freshness facts stay in detail text for assistive technology. (CREATE-THIS-SPEC §7)
+- **Visible status vocabulary is Details / — / No price / Loading…** (owner, 2026-12-27): a loaded total stands on its own, a funded holding without a price reads No price, a figure with nothing to show reads —, and chain names/counts live behind Details. NFT coverage reads Checked n chains. (CREATE-THIS-SPEC §7)
 - **Allocation bar has a 4 px floor.** (deep-audit-2)
 - **Touch targets: 48 dp minimum for action buttons on Android, 44 px minimum on web.** Never shrink the hit area to fit; shrink the visible content instead. (WALLET-UI-TEMPLATES-ANDROID §10, DESIGN-SYSTEM §2.5)
 - **Fix directly** when the fix is in the actual files, needs no new colour, no new dependency, no new branch and no real funds. Fix it and verify it in the live preview. (chat 2026-11-20)

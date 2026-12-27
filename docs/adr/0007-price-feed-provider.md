@@ -176,7 +176,7 @@ already provide.
 - A price older than 10 minutes is treated as stale and refetched, so a
  displayed price is never silently hours old.
 - When no provider can price a token, the wallet shows no fiat value for
- it and says the total is unavailable. It never invents a price, and it
+ it and the total reads —, with chain names behind Details. It never invents a price, and it
  never shows a stale price as current.
 - The seven CoinGecko-only chains (Fraxtal, Velas, Telos, Songbird,
  Rootstock, PulseChain, XDC) have no fallback. Their prices depend on

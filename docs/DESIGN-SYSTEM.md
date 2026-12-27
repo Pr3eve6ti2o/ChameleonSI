@@ -830,11 +830,13 @@ toolchain re-install (per task order).
   ErrorState (default action label Retry), SegmentedControl,
   AddressField, PasswordField, StatusLine. New screens compose
   these instead of hand-rolling headings, empty states or chips.
-- One status signal per surface. The home hero resolves Partial,
-  stale, updating and price failure to a single chip — Loading…,
-  Partial, Partial total or Unavailable — with the detail kept for
-  assistive technology. A zero total with a failed balance reads
-  $0.00 with a Partial total chip (a lower bound; no '+' suffix), never a settled-looking $0.00.
+- One status signal per surface. Vocabulary is Details / — /
+No price / Loading… (owner, 2026-12-27): a loaded total stands
+on its own, a funded holding without a price reads No price, a
+figure with nothing to show reads —, and chain names/counts
+live behind Details. NFT coverage reads Checked n chains;
+artwork loads from https hosts (`img-src 'self' data: https:`).
+
 - Vocabulary is Loading… / Partial / Unavailable / Retry (plus
   No price for a funded unpriced holding). Updating, Refreshing
   and Retrying are not visible copy.

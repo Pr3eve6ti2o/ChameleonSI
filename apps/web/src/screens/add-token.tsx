@@ -533,7 +533,7 @@ export function AddTokenDialog({
       normalized.includes('timed out') ||
       normalized.includes('failed to fetch')
     ) {
-      return 'Search is unavailable right now — check your connection and try again shortly.';
+      return 'Search could not be loaded right now — check your connection and try again shortly.';
     }
     if (normalized.includes('token details could not be loaded')) {
       // Deep Audit 5 (D-N5): the detail-fetch failure reason is
@@ -907,16 +907,16 @@ export function AddTokenDialog({
           fiatText = '$0.00';
           balanceWorth = '$0.00';
         } else if (fiat.kind === 'expired') {
-          fiatText = 'Unavailable';
+          fiatText = 'No price';
           balanceWorth = null;
         } else {
-          fiatText = 'Unavailable';
+          fiatText = 'No price';
           balanceWorth = null;
         }
       } catch {
         price = undefined;
         fiatText =
-          verification.balanceBaseUnits === '0' ? '$0.00' : 'Unavailable';
+          verification.balanceBaseUnits === '0' ? '$0.00' : 'No price';
         balanceWorth =
           verification.balanceBaseUnits === '0' ? '$0.00' : null;
       }
@@ -1622,7 +1622,7 @@ Check the spelling, or add by contract below. Chain off? Turn it on in Networks.
                     </span>
                     <span className="block text-sm text-ink/70">{preview.fiatText}</span>
                     <span className="block text-base font-bold text-ink">
-                      {preview.priceText ?? 'Unavailable'}
+                      {preview.priceText ?? 'No price'}
                     </span>
                     {preview.changeText !== null && (
                       <span className="block text-sm text-ink/70">{preview.changeText}</span>
