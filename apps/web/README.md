@@ -182,11 +182,11 @@ TON is derived at `m/44'/607'/0'` (V4 R2) — see the TON entry below.
  to the signing kid, kid must recompute from the public key)
  can be pinned on a payer device, so a first-seen unsigned
  claim or impostor key hard-stops; where a merchant publishes
- it is their choice — no hosting or directory is built. Legacy
- unsigned sunset is a pure evaluator defaulting to accept;
- warn / reject-issued-after / reject-all dates are the owner's
- to set, and any payer-page warning is a UI change needing the
- payment preview verdict first. The unreachable webhook core
+ it is their choice — no hosting or directory is built. Signed links never expire. Legacy unsigned links expire
+ 30 minutes after issue and when the payer navigates back;
+ the separate legacy-sunset evaluator still defaults to
+ accept, and its warn / reject-issued-after / reject-all
+ phase dates remain unset. The unreachable webhook core
  now also refuses credential/fragment/private-host webhook
  URLs (SSRF), xprv/PEM material, zero amounts and empty
  signing secrets. No server, hosting or webhook delivery is

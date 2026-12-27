@@ -2891,7 +2891,7 @@ These rules are requirements on the wallet's behaviour. Where the wallet does no
 - **Provider independence.** The setup flow offers custom-RPC entry before the first outbound request to any default endpoint, and basic operations (account creation/import, balance lookups, token transfers) work through the user's endpoint alone. A sensitive request is any request that carries an address (or anything linkable to one) — balance, history, price-by-address, simulation and broadcast requests are sensitive; a request for public data with no address in it (a block height, a token list) is not. The rule binds sensitive requests: every sensitive request goes to the user's configured endpoint or nowhere, and the configuration offer comes before the first sensitive request, not after it. Status: rule recorded; the startup-traffic audit is pending — the walk-away test in `docs/TESTING.md` is the check.
 - **Multi-address privacy.** Never send multiple addresses in one request to one endpoint; no shared correlatable identifier across addresses; stagger or split where bulk is unavoidable. Status: rule recorded; the current batched price/balance fetches (DexScreener batched at 30 addresses per call) are the pattern this rule replaces — pending wallet work.
 - **Buy honesty.** A Buy tile must not lead to a dead end. Until provider onboarding is done, hide the Buy tile, or replace the panel with one line ("Buying isn't available in this wallet yet.") and a Back button at the top. Provider internals (API-key status, onboarding state) and legal exclusions are never shown to an end user. (Done 2026-12-11, Lane G: one honest panel with Back at the top; provider internals hidden until a provider is usable.)
-- **Pay-create discoverability.** Payment-page creation is reachable only via Security ("Create payment page") — add "Payment pages" to the main nav or Home quick actions. Payment pages do not expire (owner order 2026-12-13, DECISIONS §117, superseding the §87 expiry default); links issued earlier keep their expiry. (Live deep check, 2026-12-11; pay-create generation itself is proven end-to-end on the live bundle, §33.4.)
+- **Pay-create discoverability.** Payment-page creation is reachable only via Security ("Create payment page") — add "Payment pages" to the main nav or Home quick actions. Signed payment pages do not expire (owner order 2026-12-13, DECISIONS §117, superseding the §87 expiry default, for signed links); legacy unsigned links expire 30 minutes after issue and when the payer navigates back, and links carrying an earlier `exp` also expire as encoded. (Live deep check, 2026-12-11; pay-create generation itself is proven end-to-end on the live bundle, §33.4.)
 - **Activity naming.** "Activity" is transactions only; the build log is "What's new" under Project. (Done 2026-12-11, Lane G: nav label, page heading and loading label renamed.)
 - **Portfolio details in the balance-card corner.** Portfolio details sits in the right corner of the balance card, one instance only, as it was first shipped. It does not move below the card or into a separate card.
 - **Clickable text looks clickable.** Anything that acts on tap carries an affordance a first-time user can see: underline, chevron, chip or button shape, a 44 px target, and a visible focus ring. Plain body text never secretly acts.
@@ -4269,7 +4269,7 @@ no account to create and no password to reset.
 
 ### §32.2 Payment pages — creation, payer page, expiry, 33 payable chains
 
-- How a payment page is created, what the payer sees, the expiry options, and which 33 chains can be paid on — including BSC and Base, and how each was added.
+- How a payment page is created, what the payer sees, the expiry rule, and which 33 chains can be paid on — including BSC and Base, and how each was added.
 - What the merchant list shows, and what it does not show.
 
 **Creation.** A merchant creates a payment page from the unlocked
@@ -4278,15 +4278,17 @@ segmented control, amount and label errors are wired with
 aria-invalid/aria-describedby, and the locked state offers the
 same primary button as the no-vault state. Creation does not
 depend on the per-phrase API key (§32.1), and no server ever holds
-the recovery phrase. **Payment pages do not expire** (owner
-order 2026-12-13, DECISIONS §117): there is no Expires-after
-control, new links carry no `exp` parameter and parse back with
-`expiresAtMs: null`. Links issued before that date keep their
-`exp` and expire exactly as encoded — expiry closes such a page
-only while it is underpaid, and a full or overpayment that lands
+the recovery phrase. **Signed payment pages do not expire**
+(owner order 2026-12-13, DECISIONS §117, for signed links):
+there is no Expires-after control, new signed links carry no
+`exp` parameter and parse back with `expiresAtMs: null`.
+Legacy unsigned links expire 30 minutes after issue and when
+the payer navigates back; links carrying an earlier `exp`
+also expire as encoded — expiry closes such a page only
+while it is underpaid, and a full or overpayment that lands
 after expiry still counts.
 
-**Signed payment links.** New payment links are Ed25519-signed: the signature proves link integrity and key consistency, not merchant identity, so anyone with a link can still open it and the merchant name on a page proves nothing. A tampered signed link hard-stops. Legacy unsigned links still work; no sunset date is set. A merchant can publish an identity record (name and recipient addresses bound to their signing key) where payers already trust them, and a payer device that pins it refuses unsigned or differently-signed claims to that identity.
+**Signed payment links.** New payment links are Ed25519-signed: the signature proves link integrity and key consistency, not merchant identity, so anyone with a link can still open it and the merchant name on a page proves nothing. A tampered signed link hard-stops. Signed links never expire. Legacy unsigned links expire 30 minutes after issue and when the payer navigates back; no separate sunset phase date is set. A merchant can publish an identity record (name and recipient addresses bound to their signing key) where payers already trust them, and a payer device that pins it refuses unsigned or differently-signed claims to that identity.
 
 **The payer page.** The payer opens the link with no wallet, vault
 or account, sees the amount, the chains and tokens they can pay
@@ -4481,8 +4483,10 @@ column plus payment column on desktop, stacked on mobile; token
 groups collapse with search; exact amount copy beside the QR,
 network repeated, open-in-wallet where a standard exists; after a
 partial payment the QR asks for the remainder only; paid after a
-legacy expiry is named. New pages and the API key never expire —
-a countdown appears only on legacy links carrying `exp`. Not
+legacy expiry is named. New signed pages and the API key
+never expire — a countdown appears only on legacy unsigned
+links, which expire 30 minutes after issue and on
+back-navigation. Not
 offered: webhooks, server verification, single-use links,
 automatic refunds, fiat settlement, escrow, subscriptions, tax.
 The `bwk_` key gates nothing server-side; the merchant verifies

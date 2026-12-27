@@ -285,9 +285,9 @@ beside the bundle, byte-identical to the root notices.
   being built; the backup-share flow stays as it is, with the
   recovery phrase as the new-device restore path. A merchant
   publishes the payment-link signing identity (kid) through a
-  channel the merchant controls. One conflict is flagged, not
-  resolved: a 30-minute maximum for unsigned legacy links versus
-  the standing rule that payment pages do not expire — signed
-  links keep never-expire until the two are reconciled in one
-  recorded rule (docs/AUDIT-SHOULD-DO-2026-12-26.md).
+  channel the merchant controls. The link-expiry rule is
+  reconciled in one recorded rule: signed payment links never
+  expire, and legacy unsigned links expire 30 minutes after
+  issue and when the payer navigates back
+  (docs/AUDIT-SHOULD-DO-2026-12-26.md).
 - Payment detection on balance-watch paths (SPL, Jetton, TRC-20) is a balance delta, weaker than a confirmed transaction (spec §32.5 item 3). Never describe it as transaction confirmation and never mark it complete: the payer page stays at Detected — verify on-chain, with no Paid state and no return redirect.
