@@ -134,8 +134,12 @@ describe('safeNftImageUrl', () => {
     expect(safeNftImageUrl('https://cache.tonapi.io/imgproxy/x.webp')).toContain(
       'cache.tonapi.io',
     );
-    expect(safeNftImageUrl('https://ipfs.io/ipfs/bafy123/1.png')).toContain(
-      'ipfs.io',
+    // Blocked IPFS gateways rewrite to the working primary.
+    expect(safeNftImageUrl('https://ipfs.io/ipfs/bafy123/1.png')).toBe(
+      'https://ipfs.filebase.io/ipfs/bafy123/1.png',
+    );
+    expect(safeNftImageUrl('https://dweb.link/ipfs/bafy123/1.png')).toBe(
+      'https://ipfs.filebase.io/ipfs/bafy123/1.png',
     );
     // Collection/CDN hosts are where real artwork lives.
     expect(safeNftImageUrl('https://cdn.collection.example/art/1.png')).toBe(
@@ -181,10 +185,10 @@ describe('safeNftImageUrl', () => {
 
   it('rewrites ipfs:// and ar:// onto pinned gateways', () => {
     expect(safeNftImageUrl('ipfs://bafybeigdyr/42.png')).toBe(
-      'https://ipfs.io/ipfs/bafybeigdyr/42.png',
+      'https://ipfs.filebase.io/ipfs/bafybeigdyr/42.png',
     );
     expect(safeNftImageUrl('ipfs://ipfs/bafybeigdyr/42.png')).toBe(
-      'https://ipfs.io/ipfs/bafybeigdyr/42.png',
+      'https://ipfs.filebase.io/ipfs/bafybeigdyr/42.png',
     );
     expect(safeNftImageUrl('ar://abcDEF123')).toBe(
       'https://arweave.net/abcDEF123',
@@ -211,15 +215,14 @@ describe('safeNftImageUrl', () => {
     expect(
       nftImageFallbackUrls('https://ipfs.io/ipfs/bafy123/1.png'),
     ).toEqual([
-      'https://dweb.link/ipfs/bafy123/1.png',
-      'https://nftstorage.link/ipfs/bafy123/1.png',
+      'https://gateway.pinata.cloud/ipfs/bafy123/1.png',
       'https://ipfs.filebase.io/ipfs/bafy123/1.png',
     ]);
     // A fallback gateway URL still falls back to the others.
     expect(
       nftImageFallbackUrls('https://dweb.link/ipfs/bafy123/1.png'),
     ).toEqual([
-      'https://nftstorage.link/ipfs/bafy123/1.png',
+      'https://gateway.pinata.cloud/ipfs/bafy123/1.png',
       'https://ipfs.filebase.io/ipfs/bafy123/1.png',
     ]);
     // Non-IPFS art has no gateway fallback.
@@ -237,8 +240,9 @@ describe('safeNftImageUrl', () => {
     expect(NFT_IMAGE_GATEWAY_HOSTS).toContain('dweb.link');
     expect(NFT_IMAGE_GATEWAY_HOSTS).toContain('nftstorage.link');
     expect(NFT_IMAGE_GATEWAY_HOSTS).toContain('ipfs.filebase.io');
+    expect(NFT_IMAGE_GATEWAY_HOSTS).toContain('gateway.pinata.cloud');
     expect(NFT_IMAGE_GATEWAY_HOSTS).toContain('arweave.net');
-    expect(NFT_IMAGE_GATEWAY_HOSTS).toHaveLength(12);
+    expect(NFT_IMAGE_GATEWAY_HOSTS).toHaveLength(13);
   });
 });
 

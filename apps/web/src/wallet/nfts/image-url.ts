@@ -24,6 +24,7 @@ export const NFT_IMAGE_GATEWAY_HOSTS: readonly string[] = [
   'dweb.link',
   'nftstorage.link',
   'ipfs.filebase.io',
+  'gateway.pinata.cloud',
   'arweave.net',
   'raw.githubusercontent.com',
   'assets.coingecko.com',
@@ -32,14 +33,16 @@ export const NFT_IMAGE_GATEWAY_HOSTS: readonly string[] = [
   'tokens.pancakeswap.finance',
 ];
 
-const IPFS_GATEWAY = 'https://ipfs.io/ipfs/';
+// Live-verified 2026-12-28: ipfs.io and dweb.link answer 403 with
+// Cross-Origin-Resource-Policy blocking <img> use, and
+// nftstorage.link 302-redirects to ipfs.io, so artwork starting
+// there mostly exhausted fallbacks on the placeholder tile.
+// ipfs.filebase.io and gateway.pinata.cloud served the same CIDs
+// 200 in Chromium. Primary is filebase; pinata is the fallback.
+const IPFS_GATEWAY = 'https://ipfs.filebase.io/ipfs/';
 // Ordered fallback gateways for an ipfs.io URL that fails to load.
 const IPFS_FALLBACK_GATEWAYS: readonly string[] = [
-  'https://dweb.link/ipfs/',
-  'https://nftstorage.link/ipfs/',
-  // Live-verified 2026-12-27 from the deep-test egress, where
-  // ipfs.io and dweb.link both answered 403: this gateway served
-  // the same CID with 200.
+  'https://gateway.pinata.cloud/ipfs/',
   'https://ipfs.filebase.io/ipfs/',
 ];
 
@@ -61,7 +64,8 @@ export function nftImageFallbackUrls(url: string | null): string[] {
     host === 'ipfs.io' ||
     host === 'dweb.link' ||
     host === 'nftstorage.link' ||
-    host === 'ipfs.filebase.io';
+    host === 'ipfs.filebase.io' ||
+    host === 'gateway.pinata.cloud';
   if (!isIpfsGateway || !parsed.pathname.startsWith('/ipfs/')) return [];
   const rest = parsed.pathname.slice('/ipfs/'.length) + parsed.search;
   if (rest === '' || /[\s"'<>\\]/.test(rest)) return [];
@@ -155,6 +159,15 @@ export function safeNftImageUrl(raw: unknown): string | null {
   if (url.username !== '' || url.password !== '') return null;
   if (url.port !== '' && url.port !== '443') return null;
   if (url.hostname === '' || isPrivateArtworkHost(url.hostname)) return null;
+  // Blocked IPFS gateways (see IPFS_GATEWAY note): same CID path on
+  // the working primary gateway instead of a doomed first load.
+  const host = url.hostname.toLowerCase();
+  if (
+    (host === 'ipfs.io' || host === 'dweb.link' || host === 'nftstorage.link') &&
+    url.pathname.startsWith('/ipfs/')
+  ) {
+    return IPFS_GATEWAY + url.pathname.slice('/ipfs/'.length) + url.search;
+  }
   return url.toString();
 }
 
