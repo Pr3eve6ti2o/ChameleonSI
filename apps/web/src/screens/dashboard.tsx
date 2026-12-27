@@ -1875,7 +1875,7 @@ export function DashboardScreen() {
           Inter tabular numerals with NO yellow highlighter (the
           bawa-marker span is gone: the number the owner checks first
           must feel exact, not annotated). */}
-      <div className="space-y-1 rounded-flat-lg border border-ink bg-paper p-4 max-desktop:space-y-0.5 max-desktop:p-3 desktop:p-5">
+      <div className="bawa-hero-polish space-y-1 rounded-flat-lg border bg-paper p-5 max-desktop:space-y-0.5 max-desktop:p-4 desktop:p-6">
         {/* Hero-switcher fix: "Portfolio balance" is a small muted
             caption now, not a second heading — the wallet-name button
             below it is the title of the balance (Phantom's pattern:
@@ -2321,14 +2321,14 @@ export function DashboardScreen() {
                   fade washed the disc and the label together, so the
                   pair read as a rendering fault next to the solid
                   tiles). The reason stays visible under the row. */}
-              <span className={`flex size-14 items-center justify-center rounded-flat-sm border border-ink max-desktop:size-10 ${unavailable ? 'bg-muted text-muted-foreground' : 'bg-sun text-ink'}`}>
+              <span className={`flex size-14 items-center justify-center rounded-flat border border-ink/10 max-desktop:size-11 ${unavailable ? 'bg-muted text-muted-foreground' : 'bg-sun text-ink'}`}>
                 {icon}
               </span>
               <span className={`max-w-full truncate px-0.5 text-sm leading-5 font-medium ${unavailable ? 'text-muted-foreground' : 'text-ink'}`}>{label}</span>
             </>
           );
           const tileClassName =
-            'flex min-w-0 cursor-pointer flex-col items-center gap-2 rounded-flat-sm border border-ink bg-paper py-1 hover:bg-sun/50 active:bg-sun';
+            'bawa-action-tile flex min-w-0 cursor-pointer flex-col items-center gap-2 rounded-flat-lg border bg-paper px-1 py-3 hover:bg-sun/50 active:bg-sun desktop:py-4';
           return unavailable ? (
             <button
               key={to}

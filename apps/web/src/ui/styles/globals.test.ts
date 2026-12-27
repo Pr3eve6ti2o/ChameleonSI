@@ -15,8 +15,8 @@ function containingAll(...patterns: RegExp[]): RegExp {
 // page's dark styling ships as-is is an owner decision still
 // pending. These tests therefore pin the current boundary instead
 // of forcing that decision either way: the wallet shell stays
-// light-only under the original palette with no gradients, shadows
-// or rgb/hsl functions, and every dark or effect rule is confined
+// light-only under the original palette; gradients/shadows
+// confined to the pinned visual-polish selectors (2026-12-27), no rgb/hsl, and every dark or effect rule is confined
 // to .pay-page selectors with its literals enumerated. Keeping or
 // removing dark must update these pins deliberately; neither
 // outcome is smuggled in by a test edit.
@@ -136,13 +136,23 @@ describe('globals.css', () => {
     expect(print).toMatch(/a\[target='_blank'\]::after/);
   });
 
-  it('keeps gradients, shadows and rgb/hsl functions out of the wallet shell', () => {
+  it('confines shell gradients/shadows to the visual-polish selectors', () => {
+    // Visual polish 2026-12-27 (owner dashboard ideas): warm sun wash,
+    // soft card/button elevation and hero gradient — existing tokens
+    // via color-mix only, pinned to these selectors. No rgb/hsl or
+    // text-shadow anywhere in the shell.
+    const allowed = /^(body|\[data-slot='card'\](\.border-link)?|\.btn-flat|\.bawa-hero-polish|\.bawa-action-tile)$/;
+    const effectRules = shellRules.filter((rule) =>
+      /gradient|box-shadow/i.test(rule.body),
+    );
+    expect(effectRules.length).toBeGreaterThan(0);
+    expect(
+      effectRules.filter((rule) => !allowed.test(rule.selector.trim())),
+    ).toEqual([]);
     const shellCss = shellRules
       .map((rule) => `${rule.selector} {${rule.body}}`)
       .join('\n');
-    expect(shellCss).not.toMatch(
-      /gradient|box-shadow|text-shadow|rgba?\s*\(|hsl\s*\(/i,
-    );
+    expect(shellCss).not.toMatch(/text-shadow|rgba?\s*\(|hsl\s*\(/i);
     // The payment page uses them today; that use stays confined to
     // .pay-page selectors by the split above, pending the same
     // owner decision as its dark styling.
