@@ -22,10 +22,10 @@
  * any payer device that has seen the merchant signed before.
  * First-seen stripped links remain undetectable on that device.
  */
-import { ed25519 } from '@noble/curves/ed25519';
-import { hkdf } from '@noble/hashes/hkdf';
-import { sha256 } from '@noble/hashes/sha256';
-import { utf8ToBytes } from '@noble/hashes/utils';
+import { ed25519 } from '@noble/curves/ed25519.js';
+import { hkdf } from '@noble/hashes/hkdf.js';
+import { sha256 } from '@noble/hashes/sha2.js';
+import { utf8ToBytes } from '@noble/hashes/utils.js';
 import { mnemonicToSeedSync } from '@scure/bip39';
 import { normalizeMnemonic, normalizePassphrase } from './passphrase';
 import { bytesToBase64Url } from './api-key';
@@ -512,6 +512,59 @@ function pinIdentityScopes(
   } catch {
     return false;
   }
+}
+
+/**
+ * AP01 recovery: forget the pinned kid for every identity scope
+ * this link carries. First-pin-wins means a pin created by a
+ * link the payer did not mean to trust would otherwise block the
+ * genuine merchant on this device with no way back. The payer
+ * page offers this only on the identity-blocked screen, behind
+ * an explicit tap, and the next verified signed link re-pins.
+ * Returns how many pins were removed.
+ */
+export function forgetPaymentIdentityPins(
+  params: URLSearchParams,
+  storage: PaymentIdentityPinStorage | null = defaultPinStorage(),
+): number {
+  if (storage === null) return 0;
+  const scopes = new Set(paymentIdentityScopes(params));
+  if (scopes.size === 0) return 0;
+  const pins = readPins(storage);
+  const kept = pins.filter((entry) => !scopes.has(entry.scope));
+  if (kept.length === pins.length) return 0;
+  try {
+    storage.setItem(PAYMENT_IDENTITY_PINS_KEY, JSON.stringify(kept));
+  } catch {
+    return 0;
+  }
+  return pins.length - kept.length;
+}
+
+/**
+ * AP01: forget every pinned merchant identity on this device
+ * (also the cap recovery: a full pin store can be cleared by the
+ * payer instead of leaving new merchants unpinned forever).
+ * Returns how many pins were removed.
+ */
+export function resetPaymentIdentityPins(
+  storage: PaymentIdentityPinStorage | null = defaultPinStorage(),
+): number {
+  if (storage === null) return 0;
+  const count = readPins(storage).length;
+  try {
+    storage.setItem(PAYMENT_IDENTITY_PINS_KEY, '[]');
+  } catch {
+    return 0;
+  }
+  return count;
+}
+
+/** How many merchant identities are pinned on this device. */
+export function paymentIdentityPinCount(
+  storage: PaymentIdentityPinStorage | null = defaultPinStorage(),
+): number {
+  return readPins(storage).length;
 }
 
 // --- Published merchant identity record (partial-b, 2026-12-25) ----

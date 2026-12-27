@@ -3,13 +3,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react-dom/test-utils';
 import {
+  FRESH_ADDRESS_DEVICE_WARNING,
   RECEIVE_INDEX_KEY,
   REFRESH_CONCURRENCY_LIMIT,
   WalletProvider,
   createRefreshLimiter,
+  mergeReceiveIndices,
   nextReceiveIndex,
   readReceiveIndices,
+  receiveIndicesStorageCorrupt,
   resetReceiveIndices,
+  rollbackReceiveIndices,
   useWallet,
   writeReceiveIndices,
 } from './wallet-context';
@@ -20,6 +24,7 @@ import { DEFAULT_TOKENS, tokenKeyOf } from '../wallet/tokens';
 import { createVault, deleteVault } from '../wallet/vault';
 import { setPassphraseUsed } from '../wallet/passphrase';
 import { BTC_PROFILE_ID, EVM_PROFILE_ID } from './test-helpers';
+import { ISSUED_ADDRESS_REGISTRY_KEY } from '../wallet/issued-address-registry';
 
 // Auto-lock tests are restored for the optional auto-lock order.
 // The redesigned timer has no persisted deadline: the full duration is always
@@ -1073,7 +1078,26 @@ describe('receive indices', () => {
 
   afterEach(() => {
     localStorage.clear();
+    vi.mocked(getAdapter).mockImplementation(
+      (() => undefined) as unknown as typeof getAdapter,
+    );
   });
+
+  // A002: payment issuance fails closed when the candidate probe is
+  // unverifiable (no adapter), so batch tests that exercise issuance
+  // itself mock an adapter that definitively reports every candidate
+  // unused. The unknown variant reports a probe error instead.
+  const mockProbeAdapters = (balanceStatus: 'ok' | 'error') => {
+    vi.mocked(getAdapter).mockImplementation(
+      (() => ({
+        getBalance: async () =>
+          balanceStatus === 'ok'
+            ? { status: 'ok', data: { valueBaseUnits: '0' } }
+            : { status: 'error', reason: 'probe down' },
+        getHistory: async () => ({ status: 'ok', data: [] }),
+      })) as unknown as typeof getAdapter,
+    );
+  };
 
   it('starts at index 0 for every chain', () => {
     const indices = readReceiveIndices();
@@ -1112,12 +1136,61 @@ describe('receive indices', () => {
     expect(readReceiveIndices().btc ?? 0).toBe(0);
   });
 
+  // A002: the counter is the only thing keeping an issued-but-unpaid
+  // address from being handed out again on this device, so it must
+  // never move backwards through an ordinary write — a stale tab
+  // writing its older map used to erase another tab's issuance.
+  it('merges counters per chain and never writes a lower index', () => {
+    expect(
+      mergeReceiveIndices({ eth: 5, btc: 1 }, { eth: 2, sol: 3 }),
+    ).toEqual({ eth: 5, btc: 1, sol: 3 });
+    writeReceiveIndices({ eth: 5, btc: 2 });
+    // A stale tab's whole-map write: eth must stay at 5, while its
+    // newer btc value still lands.
+    writeReceiveIndices({ eth: 1, btc: 4 });
+    expect(readReceiveIndices()).toEqual({ eth: 5, btc: 4 });
+  });
+
+  it('rolls back only its own candidate, never another tab issuance', () => {
+    // This attempt allocated eth 6 from 5 and failed closed; the
+    // stored counter still holds 6, so it returns to 5.
+    writeReceiveIndices({ eth: 6, btc: 2 });
+    expect(rollbackReceiveIndices({ eth: 5 }, { eth: 6 })).toEqual({
+      eth: 5,
+      btc: 2,
+    });
+    expect(readReceiveIndices()).toEqual({ eth: 5, btc: 2 });
+    // Another tab issued eth 7 while this attempt was probing its
+    // candidate 6: rolling back must keep 7 issued, not restore 5
+    // and let 6 and 7 be handed out again.
+    writeReceiveIndices({ eth: 7 });
+    expect(rollbackReceiveIndices({ eth: 5 }, { eth: 6 }).eth).toBe(7);
+    expect(readReceiveIndices().eth).toBe(7);
+  });
+
+  it('names the unpaid cross-device residual in the warning', () => {
+    // The on-chain probe cannot see an unpaid issuance, so the
+    // warning shown at payment creation and Receive rotation must
+    // say so plainly instead of implying fresh means unique.
+    expect(FRESH_ADDRESS_DEVICE_WARNING).toContain('another device');
+    expect(FRESH_ADDRESS_DEVICE_WARNING).toContain('unpaid payment link');
+    expect(FRESH_ADDRESS_DEVICE_WARNING).toContain('from one device');
+    // And what this device now does about it, without implying the
+    // other device is covered.
+    expect(FRESH_ADDRESS_DEVICE_WARNING).toContain(
+      'remembers addresses it issued',
+    );
+  });
+
   it('derives fresh addresses for several chains in one batch (L-02)', async () => {
     // The batched path payment-create "all" mode uses: every chain's
     // index advances in one write, one receive refresh derives them
     // all, and every fresh address is recorded as discovered — the
     // same work as a single-chain creation, instead of one full
-    // refresh per chain.
+    // refresh per chain. The probe adapter reports both candidates
+    // definitively unused — without one, payment issuance fails
+    // closed as unverifiable and this derivation test cannot run.
+    mockProbeAdapters('ok');
     await createVault(VECTOR_MNEMONIC, TEST_PASSWORD, TEST_PROFILES, 'TREZOR');
     const mounted = await mountProvider();
     try {
@@ -1151,6 +1224,228 @@ describe('receive indices', () => {
       expect(exposed!.discoveredReceiveAddresses.sol).toEqual([
         { index: 1, address: expected.sol },
       ]);
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('allocates past another tab counter and serialises concurrent issuance (A002)', async () => {
+    await createVault(VECTOR_MNEMONIC, TEST_PASSWORD, TEST_PROFILES, 'TREZOR');
+    const mounted = await mountProvider();
+    try {
+      await act(async () => {
+        await exposed!.refreshVaultAccounts();
+      });
+      // Another tab issued up to eth index 5 after this tab loaded
+      // (its state still says 0) and left those links unpaid, so
+      // nothing on-chain marks them used. Allocating from state
+      // alone would reissue index 1; issuance must merge the
+      // stored counter first. Two concurrent rotations must then
+      // take 6 and 7, never both take 6. Plain rotation is used
+      // here because it may issue when the probe is unverifiable
+      // (no adapter in this harness); payment issuance shares the
+      // same merged, serialised allocation and fails closed on
+      // that probe instead.
+      writeReceiveIndices({ eth: 5 });
+      await act(async () => {
+        await Promise.all([
+          exposed!.nextReceiveAddress('eth'),
+          exposed!.nextReceiveAddress('eth'),
+        ]);
+      });
+      const at6 = await deriveAddressesAt(VECTOR_MNEMONIC, 'TREZOR', 0, 6);
+      const at7 = await deriveAddressesAt(VECTOR_MNEMONIC, 'TREZOR', 0, 7);
+      expect(exposed!.discoveredReceiveAddresses.eth).toEqual([
+        { index: 6, address: at6.eth },
+        { index: 7, address: at7.eth },
+      ]);
+      expect(exposed!.receiveAddresses.eth).toBe(at7.eth);
+      expect(exposed!.receiveIndices.eth).toBe(7);
+      expect(readReceiveIndices().eth).toBe(7);
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('distinguishes a damaged counter from a missing one (A002)', () => {
+    expect(receiveIndicesStorageCorrupt()).toBe(false);
+    writeReceiveIndices({ eth: 2 });
+    expect(receiveIndicesStorageCorrupt()).toBe(false);
+    localStorage.setItem(RECEIVE_INDEX_KEY, 'not-json{');
+    expect(receiveIndicesStorageCorrupt()).toBe(true);
+    localStorage.setItem(
+      RECEIVE_INDEX_KEY,
+      JSON.stringify({ version: 1, eth: 'x' }),
+    );
+    expect(receiveIndicesStorageCorrupt()).toBe(true);
+    localStorage.setItem(
+      RECEIVE_INDEX_KEY,
+      JSON.stringify({ version: 99, eth: 2 }),
+    );
+    expect(receiveIndicesStorageCorrupt()).toBe(true);
+  });
+
+  it('never reissues an unpaid address after a vault reset on this device (A002)', async () => {
+    await createVault(VECTOR_MNEMONIC, TEST_PASSWORD, TEST_PROFILES, 'TREZOR');
+    const mounted = await mountProvider();
+    try {
+      await act(async () => {
+        await exposed!.refreshVaultAccounts();
+      });
+      // Two unpaid issuances: nothing on-chain marks them used and
+      // plain rotation issues with an unverifiable probe here.
+      await act(async () => {
+        await exposed!.nextReceiveAddress('eth');
+        await exposed!.nextReceiveAddress('eth');
+      });
+      expect(exposed!.receiveIndices.eth).toBe(2);
+      const at2 = await deriveAddressesAt(VECTOR_MNEMONIC, 'TREZOR', 0, 2);
+      expect(exposed!.receiveAddresses.eth).toBe(at2.eth);
+      // Vault delete/re-import of the same phrase resets the counter
+      // and the discovered record. The registry must survive and
+      // allocation must jump past both unpaid indices, not restart
+      // at 1 and hand an unpaid link's address to a new payer.
+      await act(async () => {
+        exposed!.resetReceiveRotation();
+      });
+      expect(readReceiveIndices().eth ?? 0).toBe(0);
+      expect(
+        localStorage.getItem(ISSUED_ADDRESS_REGISTRY_KEY),
+      ).not.toBeNull();
+      await act(async () => {
+        await exposed!.nextReceiveAddress('eth');
+      });
+      const at3 = await deriveAddressesAt(VECTOR_MNEMONIC, 'TREZOR', 0, 3);
+      expect(exposed!.receiveIndices.eth).toBe(3);
+      expect(exposed!.receiveAddresses.eth).toBe(at3.eth);
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('allocates past the registry floor after counter and discovered loss (A002)', async () => {
+    await createVault(VECTOR_MNEMONIC, TEST_PASSWORD, TEST_PROFILES, 'TREZOR');
+    const first = await mountProvider();
+    try {
+      await act(async () => {
+        await exposed!.refreshVaultAccounts();
+        await exposed!.nextReceiveAddress('eth');
+      });
+      expect(exposed!.receiveIndices.eth).toBe(1);
+    } finally {
+      await first.cleanup();
+    }
+    // Counter and discovered records lost (storage eviction, partial
+    // clear); the registry alone remembers index 1 was issued.
+    localStorage.removeItem(RECEIVE_INDEX_KEY);
+    localStorage.removeItem('bawa-discovered-receive:v1');
+    const second = await mountProvider();
+    try {
+      await act(async () => {
+        await exposed!.refreshVaultAccounts();
+        await exposed!.nextReceiveAddress('eth');
+      });
+      const at2 = await deriveAddressesAt(VECTOR_MNEMONIC, 'TREZOR', 0, 2);
+      expect(exposed!.receiveIndices.eth).toBe(2);
+      expect(exposed!.receiveAddresses.eth).toBe(at2.eth);
+    } finally {
+      await second.cleanup();
+    }
+  });
+
+  it('fails closed on a damaged counter or registry, recovers on reset (A002)', async () => {
+    await createVault(VECTOR_MNEMONIC, TEST_PASSWORD, TEST_PROFILES, 'TREZOR');
+    const mounted = await mountProvider();
+    try {
+      await act(async () => {
+        await exposed!.refreshVaultAccounts();
+      });
+      localStorage.setItem(RECEIVE_INDEX_KEY, 'not-json{');
+      await act(async () => {
+        await expect(exposed!.nextReceiveAddress('eth')).rejects.toThrow(
+          /damaged/,
+        );
+      });
+      // Nothing allocated, nothing issued.
+      expect(exposed!.receiveIndices.eth ?? 0).toBe(0);
+      localStorage.removeItem(RECEIVE_INDEX_KEY);
+      localStorage.setItem(ISSUED_ADDRESS_REGISTRY_KEY, 'not-json{');
+      await act(async () => {
+        await expect(
+          exposed!.createFreshReceiveAddresses(['eth']),
+        ).rejects.toThrow(/damaged/);
+      });
+      expect(exposed!.receiveIndices.eth ?? 0).toBe(0);
+      // The explicit vault reset is the recovery: it clears the
+      // corrupt registry (a valid one would survive) and issuance
+      // works again.
+      await act(async () => {
+        exposed!.resetReceiveRotation();
+        await exposed!.nextReceiveAddress('eth');
+      });
+      expect(exposed!.receiveIndices.eth).toBe(1);
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('batch issuance skips registry indices after a reset (A002)', async () => {
+    mockProbeAdapters('ok');
+    await createVault(VECTOR_MNEMONIC, TEST_PASSWORD, TEST_PROFILES, 'TREZOR');
+    const mounted = await mountProvider();
+    try {
+      await act(async () => {
+        await exposed!.refreshVaultAccounts();
+      });
+      let fresh: Partial<Record<string, string | null>> | undefined;
+      await act(async () => {
+        fresh = await exposed!.createFreshReceiveAddresses(['eth', 'sol']);
+      });
+      const at1 = await deriveAddressesAt(VECTOR_MNEMONIC, 'TREZOR', 0, 1);
+      expect(fresh?.eth).toBe(at1.eth);
+      expect(fresh?.sol).toBe(at1.sol);
+      await act(async () => {
+        exposed!.resetReceiveRotation();
+        fresh = await exposed!.createFreshReceiveAddresses(['eth', 'sol']);
+      });
+      const at2 = await deriveAddressesAt(VECTOR_MNEMONIC, 'TREZOR', 0, 2);
+      expect(fresh?.eth).toBe(at2.eth);
+      expect(fresh?.sol).toBe(at2.sol);
+      expect(exposed!.receiveIndices.eth).toBe(2);
+      expect(exposed!.receiveIndices.sol).toBe(2);
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
+  it('a probe-failed rotation candidate is burned, never reissued (A002)', async () => {
+    // A rotation candidate is shown on the Receive screen before
+    // the probe answers, so it is recorded in the registry first.
+    // The probe error rolls the counter back, but the retry must
+    // skip the burned index instead of handing an address someone
+    // may have copied to a different payer. (Payment issuance
+    // records after its probe instead, so a deterministically
+    // unverifiable chain does not burn an index per attempt.)
+    mockProbeAdapters('error');
+    await createVault(VECTOR_MNEMONIC, TEST_PASSWORD, TEST_PROFILES, 'TREZOR');
+    const mounted = await mountProvider();
+    try {
+      await act(async () => {
+        await exposed!.refreshVaultAccounts();
+      });
+      await act(async () => {
+        await expect(exposed!.nextReceiveAddress('eth')).rejects.toThrow(
+          /already used/,
+        );
+      });
+      expect(readReceiveIndices().eth ?? 0).toBe(0);
+      mockProbeAdapters('ok');
+      await act(async () => {
+        await exposed!.nextReceiveAddress('eth');
+      });
+      const at2 = await deriveAddressesAt(VECTOR_MNEMONIC, 'TREZOR', 0, 2);
+      expect(exposed!.receiveAddresses.eth).toBe(at2.eth);
+      expect(exposed!.receiveIndices.eth).toBe(2);
     } finally {
       await mounted.cleanup();
     }

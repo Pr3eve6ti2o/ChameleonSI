@@ -3,6 +3,8 @@ import {
   BIP39_PBKDF2_ROUNDS,
   bip39SeedHex,
   generateBip39Mnemonic,
+  detectImportSchemes,
+  parseImportPhrase,
   splitMnemonicAndPassphrase,
   validateBip39Mnemonic,
 } from './bip39-validation';
@@ -381,5 +383,121 @@ describe('mnemonic normalisation at import', () => {
     expect(() => splitMnemonicAndPassphrase(japanese)).toThrow(
       'not a valid recovery phrase',
     );
+  });
+});
+
+
+describe('B03 byte-exact passphrase field and B11 scheme detection', () => {
+  const MNEMONIC_24 = `${'abandon '.repeat(23)}art`;
+  it('keeps passphrase spaces exactly as typed', () => {
+    expect(parseImportPhrase(MNEMONIC_24, '  two  spaces ')).toEqual({
+      mnemonic: MNEMONIC_24,
+      passphrase: '  two  spaces ',
+    });
+  });
+  it('exact-count phrase plus separate passphrase is not a trap', () => {
+    expect(parseImportPhrase(MNEMONIC_24, 'extra').passphrase).toBe('extra');
+  });
+  it('24-word paste lists BIP-39, TON and Cardano candidates', () => {
+    const detection = detectImportSchemes(MNEMONIC_24);
+    expect(detection.bip39Valid).toBe(true);
+    expect(detection.candidates).toContain('BIP-39');
+    expect(detection.candidates.join(' ')).toContain('TON');
+    expect(detection.candidates.join(' ')).toContain('Cardano');
+  });
+  it('25 words lists Monero and phrase-plus-passphrase', () => {
+    const detection = detectImportSchemes(MNEMONIC_24 + ' zoo');
+    expect(detection.candidates.join(' ')).toContain('Monero');
+  });
+  it('invalid checksum in wordlist names candidates in the error', () => {
+    const bad = `${'abandon '.repeat(23)}zoo`;
+    expect(() => splitMnemonicAndPassphrase(bad)).toThrow(/TON|Cardano/);
+  });
+  it('valid 12-word phrase is ambiguous: Electrum and Cardano share the count', () => {
+    const detection = detectImportSchemes(MNEMONIC_12);
+    expect(detection.bip39Valid).toBe(true);
+    expect(detection.candidates).toContain('BIP-39');
+    expect(detection.candidates.join(' ')).toContain('Electrum');
+    expect(detection.candidates.join(' ')).toContain('Cardano');
+    expect(detection.ambiguous).toBe(true);
+  });
+  it('invalid 12-word checksum names Electrum but needs no confirmation', () => {
+    const bad = `${'abandon '.repeat(11)}abandon`;
+    const detection = detectImportSchemes(bad);
+    expect(detection.bip39Valid).toBe(false);
+    expect(detection.candidates.join(' ')).toContain('Electrum');
+    expect(detection.ambiguous).toBe(false);
+    expect(() => splitMnemonicAndPassphrase(bad)).toThrow(/Electrum/);
+  });
+  it('25 words with a valid 24-word prefix is ambiguous with Monero', () => {
+    const detection = detectImportSchemes(MNEMONIC_24 + ' zoo');
+    expect(detection.candidates.join(' ')).toContain('Monero');
+    expect(detection.ambiguous).toBe(true);
+  });
+  it('25 words with no valid prefix refuses and names Monero', () => {
+    const moneroLike = `${'abandon '.repeat(24)}zoo`;
+    const detection = detectImportSchemes(moneroLike);
+    expect(detection.ambiguous).toBe(false);
+    expect(() => splitMnemonicAndPassphrase(moneroLike)).toThrow(/Monero/);
+    expect(() => splitMnemonicAndPassphrase(moneroLike)).toThrow(
+      /cannot restore/,
+    );
+  });
+  it('13 words over a valid 12-word prefix is ambiguous; otherwise refused naming candidates', () => {
+    const detection = detectImportSchemes(MNEMONIC_12 + ' zoo');
+    expect(detection.candidates.join(' ')).toContain('Electrum');
+    expect(detection.candidates.join(' ')).toContain('Monero legacy');
+    expect(detection.ambiguous).toBe(true);
+    const noPrefix = `${'abandon '.repeat(12)}zoo`;
+    expect(detectImportSchemes(noPrefix).ambiguous).toBe(false);
+    expect(() => splitMnemonicAndPassphrase(noPrefix)).toThrow(
+      /Electrum|Monero/,
+    );
+  });
+  it('every valid exact-count phrase is gated, 18 and 21 included', () => {
+    // B11 residual: 18/21 used to restore with no scheme tick while
+    // 12/15/24 required one. No common rival scheme owns 18/21, but
+    // the confirmation is what makes the BIP-39 choice the user's,
+    // so the gate is consistent at every length.
+    for (const { wordCount, mnemonic } of VALID_MNEMONICS) {
+      const detection = detectImportSchemes(mnemonic);
+      expect(detection.bip39Valid).toBe(true);
+      expect(detection.candidates[0]).toBe('BIP-39');
+      expect(detection.candidates.length).toBeGreaterThan(1);
+      expect(detection.ambiguous).toBe(true);
+      if (wordCount === 18 || wordCount === 21) {
+        expect(detection.candidates.join(' ')).toContain(
+          'different scheme using the same wordlist',
+        );
+      }
+    }
+  });
+  it('phrase-plus-passphrase splits are gated at every length', () => {
+    // 14/16/19/22/26 words (a valid phrase plus extra passphrase
+    // words) used to restore ungated; only the 13- and 25-word
+    // shapes named rivals. Each split now lists its prefix's rivals.
+    for (const { wordCount, mnemonic } of VALID_MNEMONICS) {
+      const detection = detectImportSchemes(`${mnemonic} extra words`);
+      expect(detection.wordCount).toBe(wordCount + 2);
+      expect(detection.candidates.join(' ')).toContain(
+        'BIP-39 phrase plus passphrase',
+      );
+      expect(detection.candidates.length).toBeGreaterThan(1);
+      expect(detection.ambiguous).toBe(true);
+    }
+    // The named rivals follow the prefix, not the total.
+    const fifteenPlus = detectImportSchemes(
+      `${VALID_MNEMONICS[1].mnemonic} extra`,
+    );
+    expect(fifteenPlus.candidates.join(' ')).toContain('Cardano (15 words)');
+    const twelvePlus = detectImportSchemes(`${MNEMONIC_12} extra words`);
+    expect(twelvePlus.candidates.join(' ')).toContain('Electrum (12 words)');
+  });
+  it('ideographic-space paste detects the same candidates', () => {
+    const detection = detectImportSchemes(
+      MNEMONIC_12.split(' ').join('\u3000'),
+    );
+    expect(detection.ambiguous).toBe(true);
+    expect(detection.candidates.join(' ')).toContain('Electrum');
   });
 });

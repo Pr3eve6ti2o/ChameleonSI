@@ -284,6 +284,38 @@ export function isFreshQuote(quote: PriceQuote, nowMs: number): boolean {
   );
 }
 
+/**
+ * AP02 deep-fix: how long a converted payment amount stays locked
+ * at the quote the payer picked it at. The lock is payer-side and
+ * iat-style bound to the quote legs themselves: it can never
+ * outlive either leg's MAX_QUOTE_AGE_MS freshness bound, so a
+ * locked amount is never honoured on a quote older than the
+ * disclosed 10-minute limit. After the window the amount is
+ * requoted at the then-live rate (or unavailable while the feed
+ * is stale) — the old figure is refused, never silently kept.
+ * No server exists to sign a quote, so this bounds rate drift
+ * for both sides instead of proving the rate to a third party.
+ */
+export const QUOTE_LOCK_MS = 5 * 60_000;
+
+export function quoteLockUntilMs(
+  nowMs: number,
+  quotes: readonly (PriceQuote | null | undefined)[],
+): number | null {
+  if (quotes.length === 0) return null;
+  let untilMs = nowMs + QUOTE_LOCK_MS;
+  for (const quote of quotes) {
+    if (quote === null || quote === undefined) return null;
+    if (!isFreshQuote(quote, nowMs)) return null;
+    untilMs = Math.min(
+      untilMs,
+      quote.providerUpdatedAtMs + MAX_QUOTE_AGE_MS,
+      quote.fetchedAtMs + MAX_QUOTE_AGE_MS,
+    );
+  }
+  return untilMs > nowMs ? untilMs : null;
+}
+
 
 /**
  * CoinGecko request headers: JSON accept plus the optional demo key.

@@ -217,6 +217,9 @@ jobs:
         # output (Phase 4, F-30).
         run: node scripts/generate-llms-txt.mjs --check
 
+      - name: Check ADR/toolchain claims against the web manifest
+        run: node scripts/check-doc-manifest.mjs
+
       - name: Check internal documentation links
         run: python tools/check-links.py
 
@@ -393,6 +396,21 @@ jobs:
       - name: npm audit (web)
         working-directory: apps/web
         run: npm audit
+
+      # Audit A089: root and captcha lockfiles were outside CI
+      # audit coverage (captcha carried 3 high / 1 moderate via
+      # linkedom). Audit from the lockfile; no install needed.
+      - name: npm audit (root)
+        run: npm audit --package-lock-only
+
+      - name: npm audit (captcha)
+        working-directory: captcha
+        run: npm audit --package-lock-only
+
+      # Audit A045/A047: capability counts re-derived from the
+      # registry; the barred runtime-cells claim stays out.
+      - name: Capability claims check
+        run: node scripts/check-capability-claims.mjs
 
       - name: Wallet dependency-cycle check
         run: node scripts/check-wallet-cycles.mjs
@@ -665,9 +683,34 @@ jobs:
         with:
           packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
 
+      # Audit A104 (wave 2): the committed Wallet Core AAR/JAR are
+      # verified against the SHA-256 pins in PROVENANCE.md on every
+      # CI run, not only before release builds by hand.
+      - name: Verify Wallet Core AAR checksums
+        run: |
+          cd apps/android/app/libs
+          echo "0a231bfe938c63d79cefe9e65e82819f5f04e785c7ecec7c9044d2f307ee055b  wallet-core-4.8.4.aar" | sha256sum -c -
+          echo "0c3c00d142885cfeae216d5b6b7002e1c564c982c73093e3b083c8095e0c7df3  wallet-core-proto-4.8.4.jar" | sha256sum -c -
+
       - name: Android unit tests
         working-directory: apps/android
         run: ./gradlew testDebugUnitTest
+
+      # Audit A071/A085: the 2026-12-25 Android unit-test failure
+      # (run 51812362032) left no diagnosable record — logs were
+      # not readable after the fact and the same tree passes
+      # locally. Upload the test reports on failure so the next
+      # red names its failing tests.
+      - name: Upload Android test reports on failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # upload-artifact@v7.0.2
+        with:
+          name: android-unit-test-reports
+          path: |
+            apps/android/app/build/reports/tests/
+            apps/android/app/build/test-results/
+          if-no-files-found: ignore
+          retention-days: 14
 
       - name: Android lint
         working-directory: apps/android

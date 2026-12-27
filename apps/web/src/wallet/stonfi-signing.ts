@@ -49,9 +49,10 @@
 //   stateInit. That exact message is the fixture in
 //   stonfi-signing.test.ts.
 import { TW } from '@trustwallet/wallet-core';
+import { Cell } from '@ton/core';
 import type { TonTransaction } from '@ston-fi/omniston-sdk';
 import { loadCore } from '../engine/boundary';
-import { deriveAddressesAt, requireWalletCore } from './core';
+import { assertValidMnemonic, deriveAddressesAt, requireWalletCore } from './core';
 import { normalizeMnemonic, normalizePassphrase } from './passphrase';
 import { pathFor } from './chains';
 import { bytesToHex } from 'viem';
@@ -192,6 +193,77 @@ function isValidOrderMessage(value: unknown): value is {
   return true;
 }
 
+
+/** Jetton transfer opcode (TEP-74). */
+export const STONFI_JETTON_TRANSFER_OPCODE = 0x0f8a7ea5;
+
+export interface DecodedStonfiPayload {
+  opcode: number;
+  /** Jetton amount in base units (jetton transfer only). */
+  jettonAmountBaseUnits?: string;
+  /** Jetton destination address (jetton transfer only). */
+  jettonDestination?: string;
+  /** TEP-74 response destination (excess-gas refund), when present. */
+  jettonResponseDestination?: string;
+  /** TEP-74 forward TON amount, nanotons, when present. */
+  jettonForwardTonNano?: string;
+}
+
+/**
+ * A033 decode-before-sign: parse an order message payload
+ * cell and report its opcode, decoding the jetton amount
+ * and destination for a TEP-74 jetton transfer. Returns
+ * null for an unparseable payload. Signing refuses any
+ * payload this cannot decode to the jetton-transfer shape
+ * (the path stays gated off by default; enabling it for
+ * other order shapes means extending this decode first).
+ */
+export function decodeStonfiOrderPayload(
+  payloadHex: string,
+): DecodedStonfiPayload | null {
+  if (payloadHex === '') return { opcode: 0 };
+  try {
+    const cell = Cell.fromHex(
+      payloadHex.startsWith('0x') ? payloadHex.slice(2) : payloadHex,
+    );
+    const slice = cell.beginParse();
+    if (slice.remainingBits < 32) return null;
+    const opcode = slice.loadUint(32);
+    if (opcode !== STONFI_JETTON_TRANSFER_OPCODE) {
+      return { opcode };
+    }
+    slice.loadUintBig(64); // query_id
+    const amount = slice.loadCoins();
+    const destination = slice.loadAddress();
+    // A033 wave 2: decode the rest of the TEP-74 head —
+    // response destination, custom payload presence and
+    // the forward TON amount — so the review can name
+    // where excess gas returns and how much TON forwards.
+    // The forward payload itself (swap parameters) stays
+    // provider-shaped; that is why the path remains gated.
+    let responseDestination: string | undefined;
+    let forwardTonNano: string | undefined;
+    try {
+      const response = slice.loadMaybeAddress();
+      responseDestination = response?.toString();
+      slice.loadMaybeRef(); // custom_payload
+      forwardTonNano = slice.loadCoins().toString();
+    } catch {
+      // A truncated tail keeps the amount/destination decode;
+      // the fields above stay undefined rather than guessed.
+    }
+    return {
+      opcode,
+      jettonAmountBaseUnits: amount.toString(),
+      jettonDestination: destination.toString(),
+      jettonResponseDestination: responseDestination,
+      jettonForwardTonNano: forwardTonNano,
+    };
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Sign an Omniston TON order transaction offline with the vault key
  * (m/44'/607', V4R2, same derivation as signTonOffline) and return
@@ -254,6 +326,20 @@ export async function signStonfiOrderTonOffline(
      * because this order signs and broadcasts on mainnet only.
      */
     expectedFromAddress: string;
+    /**
+     * A033: every message target, in order, as reviewed.
+     * Required (wave 2): messages 2-4 must be bound, not
+     * merely bindable when a caller remembers.
+     */
+    expectedTargets: string[];
+    /**
+     * A033: largest total jetton amount (base units) the
+     * decoded jetton-transfer payloads may move across ALL
+     * messages — the reviewed swap amount for a jetton
+     * source token. Required (wave 2); the bound is on the
+     * sum, so four messages cannot move four times it.
+     */
+    maxJettonAmountBaseUnits: string;
   },
 ): Promise<StonfiTonSignedOrder> {
   // P2.4: the order's message target is provider-chosen and
@@ -283,7 +369,11 @@ export async function signStonfiOrderTonOffline(
     typeof options.maxTotalSendNano !== 'string' ||
     !options.intent ||
     typeof options.expectedFromAddress !== 'string' ||
-    options.expectedFromAddress === ''
+    options.expectedFromAddress === '' ||
+    !Array.isArray(options.expectedTargets) ||
+    options.expectedTargets.length === 0 ||
+    typeof options.maxJettonAmountBaseUnits !== 'string' ||
+    !/^[0-9]+$/.test(options.maxJettonAmountBaseUnits)
   ) {
     return {
       ok: false,
@@ -302,6 +392,22 @@ export async function signStonfiOrderTonOffline(
       code: 'invalid-input',
       reason:
         'STON.fi orders are mainnet only. Switch off devnet test mode to sign this order.',
+    };
+  }
+  // A033: sign-time test-provenance check, fail-closed — a
+  // test account must not sign a mainnet order, and an
+  // unreadable provenance refuses rather than passing.
+  let signTesting = true;
+  try {
+    signTesting = isTestVault();
+  } catch {
+    signTesting = true;
+  }
+  if (signTesting) {
+    return {
+      ok: false,
+      code: 'invalid-input',
+      reason: 'Signing blocked: account has test provenance.',
     };
   }
   if (!isValidMainnetTonAddress(options.expectedFromAddress)) {
@@ -339,6 +445,51 @@ export async function signStonfiOrderTonOffline(
         'address, a decimal nanotons amount, and a hex-encoded payload BoC.',
     };
   }
+  // A033 decode-before-sign: every payload must decode to
+  // the jetton-transfer shape (or be empty), and the SUM
+  // of decoded jetton amounts must not exceed the reviewed
+  // bound (wave 2: per-message bounds let four messages
+  // move four times the reviewed amount).
+  let totalJettonAmount = 0n;
+  for (const message of messages) {
+    const decoded = decodeStonfiOrderPayload(message.payload);
+    if (
+      decoded === null ||
+      (message.payload !== '' &&
+        decoded.opcode !== STONFI_JETTON_TRANSFER_OPCODE)
+    ) {
+      return {
+        ok: false,
+        code: 'invalid-input',
+        reason:
+          'Invalid STON.fi order: a message payload could not be decoded before signing.',
+      };
+    }
+    if (decoded.jettonAmountBaseUnits !== undefined) {
+      totalJettonAmount += BigInt(decoded.jettonAmountBaseUnits);
+    }
+  }
+  if (totalJettonAmount > BigInt(options.maxJettonAmountBaseUnits)) {
+    return {
+      ok: false,
+      code: 'invalid-input',
+      reason:
+        'Invalid STON.fi order: the decoded jetton amount exceeds the reviewed swap.',
+    };
+  }
+  {
+    const targets = messages.map((message) => message.targetAddress);
+    if (
+      targets.length !== options.expectedTargets.length ||
+      targets.some((target, i) => target !== options.expectedTargets[i])
+    ) {
+      return {
+        ok: false,
+        code: 'intent-mismatch',
+        reason: 'Transaction does not match the approved intent.',
+      };
+    }
+  }
   if (!Number.isSafeInteger(seqno) || seqno < 0) {
     return { ok: false, code: 'invalid-input', reason: 'Invalid TON signing seqno.' };
   }
@@ -353,11 +504,26 @@ export async function signStonfiOrderTonOffline(
   const nowSeconds = Math.floor(Date.now() / 1000);
   const validUntil =
     options.validUntil ?? nowSeconds + STONFI_TON_DEFAULT_VALIDITY_SECONDS;
-  if (!Number.isSafeInteger(validUntil) || validUntil <= nowSeconds) {
+  if (
+    !Number.isSafeInteger(validUntil) ||
+    validUntil <= nowSeconds ||
+    validUntil > nowSeconds + STONFI_TON_DEFAULT_VALIDITY_SECONDS + 60
+  ) {
     return {
       ok: false,
       code: 'invalid-input',
       reason: 'Invalid TON signing validUntil: it must be in the future.',
+    };
+  }
+  // A033: library-level expiry cap — an order signature is
+  // never valid for more than one hour, whatever the caller
+  // asks for.
+  if (validUntil > nowSeconds + 3600) {
+    return {
+      ok: false,
+      code: 'invalid-input',
+      reason:
+        'Invalid TON signing validUntil: expiry is capped at one hour.',
     };
   }
   // Phase 9 (9B-1): bind the built order to the reviewed swap. Every
@@ -457,6 +623,7 @@ export async function signStonfiOrderTonOffline(
   const core = await loadCore();
   let wallet: ReturnType<typeof core.HDWallet.createWithMnemonic> | null = null;
   try {
+    assertValidMnemonic(core, mnemonic);
     wallet = core.HDWallet.createWithMnemonic(normalizeMnemonic(mnemonic), normalizePassphrase(passphrase));
     if (!wallet) throw new Error('Unable to restore wallet.');
     const key = requireWalletCore(wallet.getKey(core.CoinType.ton, pathFor('ton', account, 0)), 'derived key');
@@ -592,11 +759,12 @@ export async function broadcastStonfiOrderTon(
   // a test-provenance account never broadcasts on mainnet, and a
   // devnet-mode session never broadcasts this mainnet order —
   // enforced here, not only by the screen hiding the button.
-  let testing = false;
+  // A033: fail-closed — unreadable provenance blocks.
+  let testing = true;
   try {
     testing = isTestVault();
   } catch {
-    testing = false;
+    testing = true;
   }
   if (testing) {
     return {

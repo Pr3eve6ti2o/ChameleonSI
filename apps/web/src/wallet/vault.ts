@@ -113,6 +113,7 @@ export {
   exportUnlockedKeyBytes,
 } from './vault-crypto';
 import { invalidatePartialSigners } from './core';
+import { clearSolanaDerivationSelection } from './solana-derivation';
 import { accountName } from './account-names';
 import { broadcastVaultChange } from './lock-signal';
 import { cleanDisplayText } from './guards';
@@ -126,7 +127,8 @@ export const VAULT_BACKUP_STORAGE_KEY = 'bawa-vault-backup';
  * left behind. It is never read, never written, and never exported.
  */
 const LEGACY_VAULT_KEY_STORAGE_KEY = 'bawa-vault-key';
-const VAULT_VERSION = 1;
+const VAULT_VERSION = 2;
+const LEGACY_VAULT_VERSION = 1;
 export const PBKDF2_ITERATIONS = 600_000;
 /**
  * KDF iterations a stored envelope may carry (A-10; L-10 floor). The
@@ -233,6 +235,24 @@ function provenanceFromEnvelope(envelope: VaultEnvelope): KeyProvenance {
  */
 let unlockedMnemonic: string | null = null;
 let unlockedPassphrase: string | null = null;
+
+/**
+ * B30: version-2 envelopes bind their metadata as AES-GCM additional
+ * authenticated data. The canonical form covers version, KDF name,
+ * hash, iterations, salt, profileIds, hasPassword and provenance, so
+ * editing any of them in storage fails decryption instead of being
+ * consumed before authentication. Version-1 envelopes (no AAD) still
+ * decrypt and are re-encrypted as version 2 on unlock.
+ */
+function envelopeAad(envelope: VaultEnvelope): Uint8Array {
+  return new TextEncoder().encode(JSON.stringify({
+    version: envelope.version,
+    kdf: envelope.kdf,
+    profileIds: envelope.profileIds,
+    hasPassword: envelope.hasPassword ?? true,
+    provenance: envelope.provenance ?? null,
+  }));
+}
 
 function getStorage(): Storage {
   return globalThis.localStorage;
@@ -352,7 +372,7 @@ export function migrateEnvelope(parsed: unknown): VaultEnvelope {
   if (typeof version !== 'number') {
     throw corruptError();
   }
-  if (version === VAULT_VERSION) {
+  if (version === VAULT_VERSION || version === LEGACY_VAULT_VERSION) {
     return validateV1Envelope(parsed);
   }
   const migrator = VAULT_MIGRATORS[version];
@@ -410,30 +430,31 @@ async function encryptEnvelope(
   const salt = globalThis.crypto.getRandomValues(new Uint8Array(SALT_BYTES));
   const iv = globalThis.crypto.getRandomValues(new Uint8Array(IV_BYTES));
   const key = await deriveKey(password, salt, PBKDF2_ITERATIONS);
+  const envelope: VaultEnvelope = {
+    version: VAULT_VERSION,
+    kdf: {
+      name: 'PBKDF2',
+      hash: PBKDF2_HASH,
+      iterations: PBKDF2_ITERATIONS,
+      saltB64: toBase64(salt),
+    },
+    ivB64: toBase64(iv),
+    ciphertextB64: '',
+    profileIds: [...profileIds],
+    hasPassword: password.length > 0,
+    ...(provenance === undefined ? {} : { provenance: { ...provenance } }),
+  };
   const ciphertext = await globalThis.crypto.subtle.encrypt(
-    { name: VAULT_CIPHER, iv: iv as BufferSource },
+    {
+      name: VAULT_CIPHER,
+      iv: iv as BufferSource,
+      additionalData: envelopeAad(envelope) as BufferSource,
+    },
     key,
     new TextEncoder().encode(mnemonic),
   );
-  return {
-    envelope: {
-      version: VAULT_VERSION,
-      kdf: {
-        name: 'PBKDF2',
-        hash: PBKDF2_HASH,
-        iterations: PBKDF2_ITERATIONS,
-        saltB64: toBase64(salt),
-      },
-      ivB64: toBase64(iv),
-      ciphertextB64: toBase64(new Uint8Array(ciphertext)),
-      profileIds: [...profileIds],
-      // An empty password is a passwordless vault, not a missing value:
-      // the flag is what the app reads to tell the two states apart.
-      hasPassword: password.length > 0,
-      ...(provenance === undefined ? {} : { provenance: { ...provenance } }),
-    },
-    key,
-  };
+  envelope.ciphertextB64 = toBase64(new Uint8Array(ciphertext));
+  return { envelope, key };
 }
 
 /**
@@ -468,7 +489,13 @@ async function decryptEnvelopeText(
   let plaintext: ArrayBuffer;
   try {
     plaintext = await globalThis.crypto.subtle.decrypt(
-      { name: VAULT_CIPHER, iv: iv as BufferSource },
+      envelope.version === VAULT_VERSION
+        ? {
+            name: VAULT_CIPHER,
+            iv: iv as BufferSource,
+            additionalData: envelopeAad(envelope) as BufferSource,
+          }
+        : { name: VAULT_CIPHER, iv: iv as BufferSource },
       key,
       ciphertext as BufferSource,
     );
@@ -503,7 +530,13 @@ async function decryptEnvelopeWithKey(
   let plaintext: ArrayBuffer;
   try {
     plaintext = await globalThis.crypto.subtle.decrypt(
-      { name: VAULT_CIPHER, iv: iv as BufferSource },
+      envelope.version === VAULT_VERSION
+        ? {
+            name: VAULT_CIPHER,
+            iv: iv as BufferSource,
+            additionalData: envelopeAad(envelope) as BufferSource,
+          }
+        : { name: VAULT_CIPHER, iv: iv as BufferSource },
       key,
       ciphertext as BufferSource,
     );
@@ -607,6 +640,10 @@ export async function createVault(
   // Lane C, items 6/7/17: a fresh phrase starts with one account,
   // Account 1. Further accounts are recorded by the wallet context.
   writeVaultAccounts([0]);
+  // B12: a fresh vault starts on the legacy Solana path. Import
+  // persists a Phantom selection only after saving, from the
+  // candidate the user chose — never inherited from a prior wallet.
+  clearSolanaDerivationSelection();
   requestPersistentStorage();
   setUnlockedKey(key);
   unlockedMnemonic = normalizeMnemonic(mnemonic);
@@ -742,6 +779,44 @@ export function isTestVault(): boolean {
 }
 
 /**
+ * A009 unlock throttling: repeated wrong passwords add a growing
+ * delay before the next attempt (1s doubling from the fifth failure,
+ * capped at 30s). The counter persists across reloads; a successful
+ * unlock clears it. This slows guessing at the lock screen; the KDF
+ * cost is what slows offline guessing.
+ */
+const UNLOCK_THROTTLE_KEY = 'bawa-vault-unlock-throttle';
+export function unlockThrottleDelayMs(failures: number): number {
+  if (failures < 5) return 0;
+  return Math.min(30_000, 1_000 * 2 ** (failures - 5));
+}
+function readThrottle(): { failures: number; lastFailureAt: number } {
+  try {
+    const raw = getStorage().getItem(UNLOCK_THROTTLE_KEY);
+    if (raw === null) return { failures: 0, lastFailureAt: 0 };
+    const parsed = JSON.parse(raw) as { failures?: unknown; lastFailureAt?: unknown };
+    return {
+      failures: typeof parsed.failures === 'number' && parsed.failures > 0 ? Math.floor(parsed.failures) : 0,
+      lastFailureAt: typeof parsed.lastFailureAt === 'number' ? parsed.lastFailureAt : 0,
+    };
+  } catch { return { failures: 0, lastFailureAt: 0 }; }
+}
+async function waitForUnlockThrottle(): Promise<void> {
+  const { failures, lastFailureAt } = readThrottle();
+  const remaining = unlockThrottleDelayMs(failures) - (Date.now() - lastFailureAt);
+  if (remaining > 0) await new Promise((r) => setTimeout(r, remaining));
+}
+function recordUnlockFailure(): void {
+  try {
+    const { failures } = readThrottle();
+    getStorage().setItem(UNLOCK_THROTTLE_KEY, JSON.stringify({ failures: failures + 1, lastFailureAt: Date.now() }));
+  } catch { /* best-effort */ }
+}
+function clearUnlockThrottle(): void {
+  try { getStorage().removeItem(UNLOCK_THROTTLE_KEY); } catch { /* best-effort */ }
+}
+
+/**
  * True when the password decrypts the stored envelope. Never changes
  * unlocked state and never throws for a wrong password; false for a wrong
  * password, a corrupt envelope, or no vault.
@@ -752,10 +827,13 @@ export async function verifyVaultPassword(password: string): Promise<boolean> {
     if (envelope === null) {
       return false;
     }
+    await waitForUnlockThrottle();
     // Trial decrypt only: discard the result.
     await decryptEnvelopeText(envelope, password);
+    clearUnlockThrottle();
     return true;
   } catch {
+    recordUnlockFailure();
     return false;
   }
 }
@@ -781,7 +859,27 @@ export async function unlock(password: string, passphrase = ''): Promise<void> {
   if (envelope === null) {
     throw createWalletError(WalletErrorCodes.VAULT_NOT_FOUND);
   }
-  const { text, key } = await decryptEnvelopeText(envelope, password);
+  await waitForUnlockThrottle();
+  let decrypted: { text: string; key: CryptoKey };
+  try {
+    decrypted = await decryptEnvelopeText(envelope, password);
+  } catch (error) {
+    recordUnlockFailure();
+    throw error;
+  }
+  clearUnlockThrottle();
+  const text = decrypted.text;
+  let key = decrypted.key;
+  if (envelope.version === LEGACY_VAULT_VERSION) {
+    // B30 migration: re-encrypt the proven plaintext as a version-2
+    // AAD-bound envelope under the same password.
+    const migrated = await encryptEnvelope(
+      text, password, envelope.profileIds, provenanceFromEnvelope(envelope),
+    );
+    writeEnvelope(migrated.envelope);
+    writeVaultBackup();
+    key = migrated.key;
+  }
   setUnlockedKey(key);
   unlockedMnemonic = normalizeMnemonic(text);
   unlockedPassphrase = normalizePassphrase(passphrase);
@@ -990,6 +1088,10 @@ const WALLET_SCOPED_STORAGE_KEYS = [
   'bawa:token-balances-cache:v1',
   'bawa:token-balances-cache:v2',
   'bawa:hero-total-cache:v1',
+  // B12: the persisted Solana derivation selection belongs to the
+  // phrase it was chosen for; replace/delete must not carry it to
+  // a different wallet (wallet/solana-derivation.ts).
+  'bawa-solana-derivation:v1',
 ] as const;
 
 function clearWalletScopedStorage(): void {

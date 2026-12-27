@@ -166,10 +166,13 @@ import {
   type VeloraQuoteResult,
 } from '../wallet/velora-quotes';
 import {
+  SWAP_MAX_GAS_PRICE_WEI,
   allowanceCovers,
   buildErc20ApproveData,
+  checkEip7702Delegation,
   fetchErc20Allowance,
   normalizeSwapExecution,
+  simulateSwapTransaction,
   waitForSwapConfirmation,
   type ExecutableSwapTx,
 } from '../wallet/swap-execution';
@@ -706,6 +709,9 @@ type SwapExecutionState =
         | { kind: 'covered'; allowanceBaseUnits: string }
         | { kind: 'short'; allowanceBaseUnits: string }
         | { kind: 'unavailable' };
+      /** B18: delegated-account (EIP-7702) warning, when the
+          sender or recipient carries delegation code. */
+      delegationWarning?: string;
     }
   | {
       status: 'approving';
@@ -721,6 +727,7 @@ type SwapExecutionState =
       provider: 'lifi' | 'velora';
       exec: ExecutableSwapTx;
       toAmountMinBaseUnits: string;
+      delegationWarning?: string;
     }
   | {
       status: 'swapping';
@@ -1929,6 +1936,13 @@ export function SwapScreen() {
             intent: stonfiIntent,
             recipient: recipient.trim(),
             expectedFromAddress: fromAddress,
+            expectedTargets: built.orderTx.messages.map(
+              (message) => message.targetAddress,
+            ),
+            // A033 wave 2: required bound — a native-TON
+            // source moves no jettons, so its bound is zero.
+            maxJettonAmountBaseUnits:
+              fromToken.kind === 'token' ? stonfiQuotedFromAmount : '0',
           },
         ),
       );
@@ -2342,6 +2356,11 @@ export function SwapScreen() {
     try {
       const total = BigInt(fee.data.feeBaseUnits);
       if (total % 21000n !== 0n) throw new Error('fee mismatch');
+      // A037 wave 2: the refuel deposit's gas price is capped
+      // like every other signed fee figure.
+      if (total / 21000n > SWAP_MAX_GAS_PRICE_WEI) {
+        throw new Error('fee above ceiling');
+      }
       gasPriceWei = (total / 21000n).toString();
     } catch {
       setRefuelExecuteState({
@@ -2466,6 +2485,23 @@ export function SwapScreen() {
       return;
     }
     const nonce = String(inputs.data.nonce);
+    // A038 wave 2: simulate the exact refuel deposit before
+    // signing it, like the swap and approval transactions.
+    const depositSimulation = await simulateSwapTransaction({
+      chain: refuelFromChain,
+      from: refuelFromAddress,
+      to: ready.deposit.to,
+      valueBaseUnits: ready.deposit.valueBaseUnits,
+      data: ready.deposit.data,
+    });
+    if (refuelExecuteId.current !== execId) return;
+    if (depositSimulation.status !== 'ok') {
+      setRefuelExecuteState({
+        status: 'error',
+        reason: depositSimulation.reason,
+      });
+      return;
+    }
     let signed: Awaited<ReturnType<typeof signEvmCallOffline>>;
     try {
       signed = await withMnemonicAsync((mnemonic) =>
@@ -3034,6 +3070,32 @@ export function SwapScreen() {
       });
       return;
     }
+    // B18 wave 2: surface EIP-7702 delegation on the sender
+    // (and an EVM recipient) at review, before any signing.
+    // An unavailable read is named, never a silent pass.
+    const delegationWarning = await (async (): Promise<
+      string | undefined
+    > => {
+      const checks: Array<[string, string]> = [['Your account', fromAddress]];
+      if (/^0x[0-9a-fA-F]{40}$/.test(recipient.trim())) {
+        checks.push(['The recipient', recipient.trim()]);
+      }
+      const warnings: string[] = [];
+      for (const [label, address] of checks) {
+        const result = await checkEip7702Delegation(fromChain, address);
+        if (result.status === 'delegated') {
+          warnings.push(
+            `${label} delegates to contract code at ${result.delegate} (EIP-7702). Signatures for it carry delegate-code risk.`,
+          );
+        } else if (result.status === 'unavailable') {
+          warnings.push(
+            `${label} could not be checked for EIP-7702 delegation.`,
+          );
+        }
+      }
+      return warnings.length > 0 ? warnings.join(' ') : undefined;
+    })();
+    if (requestId.current !== id) return;
     if (fromToken.kind === 'native') {
       setExecState({
         status: 'review',
@@ -3041,6 +3103,7 @@ export function SwapScreen() {
         exec,
         toAmountMinBaseUnits: executableMinBaseUnits,
         allowance: { kind: 'native' },
+        delegationWarning,
       });
       return;
     }
@@ -3050,6 +3113,7 @@ export function SwapScreen() {
       exec,
       toAmountMinBaseUnits: executableMinBaseUnits,
       allowance: { kind: 'checking' },
+      delegationWarning,
     });
     const allowance = await fetchErc20Allowance({
       chain: fromChain,
@@ -3065,6 +3129,7 @@ export function SwapScreen() {
         exec,
         toAmountMinBaseUnits: executableMinBaseUnits,
         allowance: { kind: 'unavailable' },
+        delegationWarning,
       });
       return;
     }
@@ -3082,6 +3147,7 @@ export function SwapScreen() {
             kind: 'short',
             allowanceBaseUnits: allowance.allowanceBaseUnits,
           },
+      delegationWarning,
     });
   }
 
@@ -3106,6 +3172,7 @@ export function SwapScreen() {
     if (fromToken.kind !== 'token') return;
     if (fromAddress === null || amountBaseUnits === null) return;
     const { provider, exec, toAmountMinBaseUnits } = execState;
+    const delegationWarning = execState.delegationWarning;
     const toastHandle = beginTxLifecycleToast();
     setExecState({
       status: 'approving',
@@ -3144,6 +3211,22 @@ export function SwapScreen() {
         setExecState({
           status: 'error',
           reason: 'The approval could not be built for this token.',
+        });
+        return null;
+      }
+      // A038: simulate the exact approval before signing it.
+      const approvalSimulation = await simulateSwapTransaction({
+        chain: fromChain,
+        from: fromAddress,
+        to: fromToken.contract,
+        valueBaseUnits: '0',
+        data: approveData,
+      });
+      if (approvalSimulation.status !== 'ok') {
+        toastHandle.failed();
+        setExecState({
+          status: 'error',
+          reason: approvalSimulation.reason,
         });
         return null;
       }
@@ -3333,7 +3416,13 @@ export function SwapScreen() {
       rechecked.status === 'ok' &&
       allowanceCovers(rechecked.allowanceBaseUnits, amountBaseUnits)
     ) {
-      setExecState({ status: 'ready', provider, exec, toAmountMinBaseUnits });
+      setExecState({
+        status: 'ready',
+        provider,
+        exec,
+        toAmountMinBaseUnits,
+        delegationWarning,
+      });
     } else {
       setExecState({
         status: 'error',
@@ -3357,7 +3446,11 @@ export function SwapScreen() {
     if (
       current.status !== 'ready' &&
       !(
-        current.status === 'review' && current.allowance.kind === 'native'
+        current.status === 'review' &&
+        (current.allowance.kind === 'native' ||
+          // A031 wave 2: a covered allowance needs no approval
+          // transaction; the review's Swap button must execute.
+          current.allowance.kind === 'covered')
       )
     ) {
       return;
@@ -3389,6 +3482,17 @@ export function SwapScreen() {
           fromAmountBaseUnits: amountBaseUnits,
           toAmountMinBaseUnits,
           recipient: recipient.trim(),
+          // A037: fresh maximum fee may rise at most 25% over
+          // the reviewed maximum before a re-review is needed.
+          maxFeeBaseUnits:
+            exec.gasPriceBaseUnits === null
+              ? undefined
+              : (
+                  (BigInt(exec.gasPriceBaseUnits) *
+                    BigInt(exec.gasLimitBaseUnits) *
+                    125n) /
+                  100n
+                ).toString(),
         });
         freshMin = fresh.quote.toAmountMinBaseUnits;
       }
@@ -3423,6 +3527,15 @@ export function SwapScreen() {
             fromAmountBaseUnits: amountBaseUnits,
             toAmountMinBaseUnits,
             recipient: recipient.trim(),
+            maxFeeBaseUnits:
+              exec.gasPriceBaseUnits === null
+                ? undefined
+                : (
+                    (BigInt(exec.gasPriceBaseUnits) *
+                      BigInt(exec.gasLimitBaseUnits) *
+                      125n) /
+                    100n
+                  ).toString(),
           });
           freshMin = fresh.quote.toAmountMinBaseUnits;
         }
@@ -3453,6 +3566,38 @@ export function SwapScreen() {
         status: 'error',
         reason: humanReasonMessage(inputs.reason, 'general'),
       });
+      return;
+    }
+    // A037: the fee actually signed (provider price or live
+    // tier) must not materially exceed the reviewed maximum.
+    if (
+      exec.gasPriceBaseUnits !== null &&
+      BigInt(inputs.gasPriceBaseUnits) *
+        BigInt(freshExec.gasLimitBaseUnits) >
+        (BigInt(exec.gasPriceBaseUnits) *
+          BigInt(exec.gasLimitBaseUnits) *
+          125n) /
+          100n
+    ) {
+      toastHandle.failed();
+      setExecState({
+        status: 'error',
+        reason:
+          'The network fee rose since review, so the swap was not signed. Fetch a fresh quote and review again.',
+      });
+      return;
+    }
+    // A038: simulate the exact transaction before signing.
+    const simulation = await simulateSwapTransaction({
+      chain: fromChain,
+      from: fromAddress,
+      to: freshExec.to,
+      valueBaseUnits: freshExec.valueBaseUnits,
+      data: freshExec.data,
+    });
+    if (simulation.status !== 'ok') {
+      toastHandle.failed();
+      setExecState({ status: 'error', reason: simulation.reason });
       return;
     }
     let signed: Awaited<ReturnType<typeof signEvmCalldataOffline>>;
@@ -4714,7 +4859,24 @@ export function SwapScreen() {
               {quoteInverseRate !== null && (
                 <QuoteRow label="Inverse rate">{quoteInverseRate}</QuoteRow>
               )}
-              <QuoteRow label="Price impact">—</QuoteRow>
+              <QuoteRow label="Price impact">
+                {quoteState.quote.fromAmountUsd !== null &&
+                quoteState.quote.toAmountUsd !== null &&
+                Number(quoteState.quote.fromAmountUsd) > 0
+                  ? `${Math.max(0, ((Number(quoteState.quote.fromAmountUsd) - Number(quoteState.quote.toAmountUsd)) / Number(quoteState.quote.fromAmountUsd)) * 100).toFixed(2)}%`
+                  : '—'}
+              </QuoteRow>
+              {quoteState.quote.fromAmountUsd !== null &&
+                quoteState.quote.toAmountUsd !== null &&
+                Number(quoteState.quote.fromAmountUsd) > 0 &&
+                (Number(quoteState.quote.fromAmountUsd) - Number(quoteState.quote.toAmountUsd)) /
+                  Number(quoteState.quote.fromAmountUsd) >
+                  0.05 && (
+                  <p role="alert">
+                    Price impact is above 5%. Check the minimum received
+                    before swapping.
+                  </p>
+                )}
               <QuoteRow label="Arrives in">
                 {quoteState.quote.executionDurationSeconds !== null &&
                 quoteState.quote.executionDurationSeconds > 0
@@ -4897,6 +5059,8 @@ export function SwapScreen() {
                     fromToken.symbol,
                   )}{' '}
                   only.
+                  {execState.allowance.allowanceBaseUnits !== '0' &&
+                    ' This sends two transactions: first reset the current allowance to zero, then approve the exact amount. Each needs its own network fee.'}
                 </p>
               )}
               {execState.allowance.kind === 'unavailable' && (
@@ -4912,8 +5076,22 @@ export function SwapScreen() {
               )}
               {execState.allowance.kind === 'covered' && (
                 <p>
-                  Allowance OK.
+                  Current allowance:{' '}
+                  {formatDisplayAmount(
+                    execState.allowance.allowanceBaseUnits,
+                    fromToken.decimals,
+                    fromToken.symbol,
+                  )}{' '}
+                  {fromToken.symbol}.
+                  {amountBaseUnits !== null &&
+                  BigInt(execState.allowance.allowanceBaseUnits) >
+                    BigInt(amountBaseUnits)
+                    ? ' That is more than this swap needs.'
+                    : ''}
                 </p>
+              )}
+              {execState.delegationWarning !== undefined && (
+                <p role="alert">{execState.delegationWarning}</p>
               )}
               <div className="flex flex-wrap gap-2">
                 <Button
@@ -4972,6 +5150,9 @@ export function SwapScreen() {
                 )}
                 .
               </p>
+              {execState.delegationWarning !== undefined && (
+                <p role="alert">{execState.delegationWarning}</p>
+              )}
               <div className="flex flex-wrap gap-2">
                 <Button
                   type="button"

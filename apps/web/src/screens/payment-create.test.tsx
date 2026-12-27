@@ -674,6 +674,24 @@ describe('payment create wizard', () => {
     }
   });
 
+  it('AP02: Price section discloses live conversion, no lock, rounding and quote age limit', async () => {
+    setWallet();
+    const { cleanup } = await mount();
+    try {
+      await goToStep2();
+      const text = (document.body.textContent ?? '').replace(/\s+/g, ' ');
+      expect(text).toContain(
+        'Other tokens convert on the payer page at live public-feed rates (the feed is named there), rounded down.',
+      );
+      expect(text).toContain(
+        'Not locked at creation — the amount can change until payment is detected, so the value received may differ from this price.',
+      );
+      expect(text).toContain('Quotes over 10 minutes old are not used.');
+    } finally {
+      await cleanup();
+    }
+  });
+
   it('renders the Price fields above the token list once a token is picked (Deep Audit 2, D-F16)', async () => {
     setWallet();
     const { cleanup } = await mount();

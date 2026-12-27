@@ -50,11 +50,11 @@ vi.mock('../wallet/payment-confirmation', () => ({
   supportsPaymentChainView: vi.fn(),
 }));
 
-function freshQuote(usdPrice: string) {
+function freshQuote(usdPrice: string, source = 'CoinGecko') {
   const now = Date.now();
   return {
     status: 'fresh',
-    quote: { usdPrice, providerUpdatedAtMs: now, fetchedAtMs: now },
+    quote: { usdPrice, providerUpdatedAtMs: now, fetchedAtMs: now, source },
   };
 }
 
@@ -93,7 +93,10 @@ vi.mock('../wallet/token-prices', async (importOriginal) => {
         // tokenKey('eth', USDC) = 'eth:<lowercase contract>' — inlined
         // so the hoisted mock factory never touches an import.
         entries: {
-          'eth:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48': freshQuote('1'),
+          'eth:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48': freshQuote(
+            '1',
+            'DexScreener',
+          ),
         },
       },
       refresh: vi.fn(),
@@ -399,6 +402,27 @@ describe('multi-token payer page', () => {
     }
   });
 
+  it('AP02: converted amount names its feeds, rounding, lock window and quote age limit', async () => {
+    const { cleanup } = await mount(multiLink(multiParams()));
+    try {
+      await selectToken('ETH · Ethereum');
+      const text = (document.body.textContent ?? '').replace(/\s+/g, ' ');
+      // Both legs named: pricing USDC via DexScreener, ETH via CoinGecko.
+      expect(text).toContain(
+        'Priced total 25 USDC. Converted at live DexScreener and CoinGecko rates, rounded down.',
+      );
+      expect(text).toContain(
+        'Locked for up to 5 minutes — after that it is requoted, so check the amount before sending.',
+      );
+      expect(text).not.toContain('Not locked');
+      expect(text).toContain('Quotes over 10 minutes old are not used.');
+      // The old wording implied the rate was fixed at page open.
+      expect(text).not.toContain('when you opened this page');
+    } finally {
+      await cleanup();
+    }
+  });
+
   it('auto-selects the only option, so the QR shows at once', async () => {
     const params = multiParams({
       chains: ['eth'],
@@ -423,7 +447,7 @@ describe('multi-token payer page', () => {
     // payable set 2026-12-04 (allowlist lane), so it no longer
     // proves the unpayable path.
     const search =
-      '?mode=multi&price=1&pchain=opbnb&label=Unpayable&exp=9999999999&id=test-opbnb' +
+      `?mode=multi&price=1&pchain=opbnb&label=Unpayable&exp=9999999999&iat=${Math.floor(Date.now() / 1000)}&id=test-opbnb` +
       '&opt=opbnb|BNB||' +
       `&aevm=${ETH_ADDRESS}`;
     const { cleanup } = await mount(`/pay${search}`);
@@ -446,7 +470,7 @@ describe('multi-token payer page', () => {
       '?mode=multi&price=25&pchain=eth' +
       `&ptoken=${USDC_ETH}&pdec=6&psym=USDC` +
       `&opt=eth|USDC|${USDC_ETH}|6&opt=opbnb|BNB||` +
-      `&aevm=${ETH_ADDRESS}&label=Test%20multi%20payment&exp=9999999999&id=test-multi-1`;
+      `&aevm=${ETH_ADDRESS}&label=Test%20multi%20payment&exp=9999999999&iat=${Math.floor(Date.now() / 1000)}&id=test-multi-1`;
     const { cleanup } = await mount(`/pay${search}`);
     try {
       expect(document.body.textContent).toContain('Can’t be checked on this page: BNB');
@@ -1056,7 +1080,7 @@ describe('A2/A3/A9/B-01 watcher integrity (iter7)', () => {
     }
   });
 
-  it('A9: stale price with no payment yet keeps the invoice in the selected token', async () => {
+  it('A9/AP02: feed drop inside the quote lock keeps the picked amount; stale requote is refused', async () => {
     const { cleanup } = await mount(multiLink(multiParams()));
     try {
       await selectToken('ETH · Ethereum');
@@ -1064,18 +1088,26 @@ describe('A2/A3/A9/B-01 watcher integrity (iter7)', () => {
       await act(async () => {
         await vi.advanceTimersByTimeAsync(3_000);
       });
-      const text = document.body.textContent ?? '';
-      expect(text).toContain('Amount unavailable in ETH');
-      const invoiceCard =
-        document.querySelector('[aria-label^="Invoice "]')?.textContent ?? '';
-      expect(invoiceCard).toContain('Amount unavailable in ETH');
-      expect(invoiceCard).not.toContain('25 USDC');
+      // Inside the 5-minute lock the picked amount stands even
+      // though the feed dropped — that is the lock doing its job.
+      expect(document.body.textContent).toContain('0.01 ETH');
+      expect(document.body.textContent).not.toContain(
+        'Amount unavailable in ETH',
+      );
       // No payment observed: switching back to the pricing token
       // is still allowed.
       const usdc = document.querySelector<HTMLInputElement>(
         'input[aria-label*="USDC on Ethereum"]',
       );
       expect(usdc?.disabled).toBe(false);
+      // Past the lock window with the feed still down, the old
+      // figure is refused: unavailable, never a stale QR amount.
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(5 * 60_000);
+      });
+      expect(document.body.textContent).toContain(
+        'Amount unavailable in ETH',
+      );
     } finally {
       ethPriceAvailable = true;
       await cleanup();
@@ -1133,6 +1165,32 @@ describe('iter9 B-07 (preview)', () => {
       expect(rowText).toContain('left');
       expect(rowText).not.toContain('25 USDC');
     } finally {
+      await cleanup();
+    }
+  });
+});
+
+describe('AP02 quote lock (deep-fix)', () => {
+  it('converted amount holds inside the lock window, requotes after it', async () => {
+    const { cleanup } = await mount(multiLink(multiParams()));
+    try {
+      await selectToken('ETH · Ethereum');
+      expect(document.body.textContent).toContain('0.01 ETH');
+      // Rate doubles inside the window: the picked amount stands.
+      ethUsdPrice = '5000';
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(10_000);
+      });
+      expect(document.body.textContent).toContain('0.01 ETH');
+      expect(document.body.textContent).not.toContain('0.005 ETH');
+      // Past the 5-minute window the old figure is refused and
+      // requoted at the then-live rate.
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(5 * 60_000);
+      });
+      expect(document.body.textContent).toContain('0.005 ETH');
+    } finally {
+      ethUsdPrice = '2500';
       await cleanup();
     }
   });

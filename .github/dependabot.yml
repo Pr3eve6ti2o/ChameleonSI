@@ -5,14 +5,34 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: ["minor", "patch"]
     target-branch: main
+    # B42 release-age cooldown: let a fresh release age before
+    # a version-update PR proposes it (supply-chain soak time).
+    cooldown:
+      default-days: 7
+      semver-major-days: 30
+      semver-minor-days: 7
+      semver-patch-days: 3
 
   - package-ecosystem: npm
     directory: /tools/hdwallet-gen
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: ["minor", "patch"]
     target-branch: main
+    # B42 release-age cooldown: let a fresh release age before
+    # a version-update PR proposes it (supply-chain soak time).
+    cooldown:
+      default-days: 7
+      semver-major-days: 30
+      semver-minor-days: 7
+      semver-patch-days: 3
     # Never bump @trustwallet/wallet-core to a new major version without a qualification run.
     ignore:
       - dependency-name: "@trustwallet/wallet-core"
@@ -27,7 +47,17 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: ["minor", "patch"]
     target-branch: main
+    # B42 release-age cooldown: let a fresh release age before
+    # a version-update PR proposes it (supply-chain soak time).
+    cooldown:
+      default-days: 7
+      semver-major-days: 30
+      semver-minor-days: 7
+      semver-patch-days: 3
     # Never bump @trustwallet/wallet-core to a new major version without a qualification run (ADR-0001).
     ignore:
       - dependency-name: "@trustwallet/wallet-core"
@@ -38,14 +68,34 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: ["minor", "patch"]
     target-branch: main
+    # B42 release-age cooldown: let a fresh release age before
+    # a version-update PR proposes it (supply-chain soak time).
+    cooldown:
+      default-days: 7
+      semver-major-days: 30
+      semver-minor-days: 7
+      semver-patch-days: 3
 
   - package-ecosystem: pip
     directory: /
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: ["minor", "patch"]
     target-branch: main
+    # B42 release-age cooldown: let a fresh release age before
+    # a version-update PR proposes it (supply-chain soak time).
+    cooldown:
+      default-days: 7
+      semver-major-days: 30
+      semver-minor-days: 7
+      semver-patch-days: 3
     # Keep requirements.txt dependencies (cryptography, bip-utils) pinned with exact == versions; never float.
     versioning-strategy: increase
 
@@ -57,11 +107,31 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: ["minor", "patch"]
     target-branch: main
+    # B42 release-age cooldown: let a fresh release age before
+    # a version-update PR proposes it (supply-chain soak time).
+    cooldown:
+      default-days: 7
+      semver-major-days: 30
+      semver-minor-days: 7
+      semver-patch-days: 3
 
   - package-ecosystem: npm
     directory: /captcha
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: ["minor", "patch"]
     target-branch: main
+    # B42 release-age cooldown: let a fresh release age before
+    # a version-update PR proposes it (supply-chain soak time).
+    cooldown:
+      default-days: 7
+      semver-major-days: 30
+      semver-minor-days: 7
+      semver-patch-days: 3

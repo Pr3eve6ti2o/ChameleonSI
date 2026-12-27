@@ -163,6 +163,25 @@ object NonEvmSigner {
         feeRateSatPerVb: Long,
         utxos: List<BtcUtxo>,
     ): BtcPlan {
+        // B25 decode-before-sign guards (UTXO families incl.
+        // LTC/DOGE): refuse shapes a review screen cannot
+        // meaningfully show before any key is derived.
+        // A037/B15: hard rate ceiling before planning.
+        require(amountSats > 0) { "amount must be positive" }
+        require(feeRateSatPerVb > 0) { "fee rate must be positive" }
+        require(feeRateSatPerVb in 1..2_000) {
+            "fee rate above the safety ceiling"
+        }
+        require(utxos.isNotEmpty()) { "no inputs to spend" }
+        require(utxos.all { it.valueSats > 0 && it.vout >= 0 }) {
+            "every input needs a positive value and a valid index"
+        }
+        // B15 wave 2: a duplicated outpoint inflates the
+        // input sum the plan trusts, on every UTXO chain.
+        require(
+            utxos.map { it.txid.lowercase() + ":" + it.vout }
+                .toSet().size == utxos.size,
+        ) { "duplicate input outpoint" }
         val priv = KeyEngine.utxoPrivateKeyBytes(mnemonic, accountIndex, chain.coin, chain.pathPrefix)
         val pub = KeyEngine.utxoPublicKeyBytes(mnemonic, accountIndex, chain.coin, chain.pathPrefix)
         try {
@@ -202,9 +221,24 @@ object NonEvmSigner {
             val plan = AnySigner.plan(
                 builder.build(), chain.coin, Bitcoin.TransactionPlan.parser(),
             )
+            require(plan.fee >= 0) { "planned fee must not be negative" }
+            require(
+                amountSats + plan.fee <=
+                    BtcSpendPolicy.spendable(utxos).sumOf { it.valueSats },
+            ) { "amount plus fee exceeds the spendable inputs" }
             check(plan.error == Common.SigningError.OK) {
                 "${chain.symbol} planning failed: ${plan.error}"
             }
+            // B15 hard fee ceiling: a planned fee above the
+            // amount sent (over the dust-scale floor) means
+            // the input values cannot be trusted — legacy
+            // sighash (DOGE/DASH) does not commit the input
+            // amount, so this bound is the last check before
+            // signing. Prevout verification against the
+            // explorer remains the fuller fix.
+            check(
+                amountSats <= 100_000 || plan.fee <= amountSats,
+            ) { "${chain.symbol} planned fee is above the safety ceiling" }
             val signed = AnySigner.sign(
                 builder.setPlan(plan).build(), chain.coin, Bitcoin.SigningOutput.parser(),
             )
@@ -291,6 +325,19 @@ object NonEvmSigner {
         accountNumber: Long,
         sequence: Long,
     ): CosmosPlan {
+        // B25: this signer builds exactly one bank MsgSend.
+        // No authz, feegrant or ADR-036 sign-doc shape can be
+        // produced here; refuse empty-field variants up front.
+        require(amountBaseUnits.signum() > 0) { "amount must be positive" }
+        require(chain.chainId.isNotBlank() && chain.denom.isNotBlank()) {
+            "chain id and denom must be present"
+        }
+        require(chain.gasLimit > 0 && chain.feeBaseUnits > 0) {
+            "gas limit and fee must be positive"
+        }
+        require(accountNumber >= 0 && sequence >= 0) {
+            "account number and sequence must not be negative"
+        }
         val priv = KeyEngine.utxoPrivateKeyBytes(mnemonic, accountIndex, chain.coin, chain.pathPrefix)
         try {
             val send = Cosmos.Message.Send.newBuilder()
@@ -492,6 +539,13 @@ object NonEvmSigner {
         amountSun: Long,
         block: com.bawa.wallet.nonevm.TronBlock,
     ): TronPlan {
+        // B25: native TRX transfer only; a contract call with
+        // a fee_limit is a different, separately reviewed shape
+        // and is never built by this entry point.
+        require(amountSun > 0) { "amount must be positive" }
+        require(block.number > 0 && block.timestampMs > 0) {
+            "reference block must be present"
+        }
         val priv = KeyEngine.utxoPrivateKeyBytes(
             mnemonic, accountIndex, CoinType.TRON, "m/44'/195'/0'/0",
         )
@@ -597,7 +651,25 @@ object NonEvmSigner {
         gasBudgetMist: Long,
         referenceGasPrice: Long,
     ): SuiPlan {
+        // B25 decode-before-sign guards (Sui): refuse shapes a
+        // review screen cannot meaningfully show before any
+        // key is derived.
         require(coins.isNotEmpty()) { "Sui signing needs at least one Coin object" }
+        require(amountMist > 0) { "amount must be positive" }
+        require(gasBudgetMist > 0) { "gas budget must be positive" }
+        require(referenceGasPrice > 0) { "reference gas price must be positive" }
+        require(amountMist <= Long.MAX_VALUE - gasBudgetMist) {
+            "amount plus gas budget overflows"
+        }
+        require(fromAddress.isNotBlank() && toAddress.isNotBlank()) {
+            "sender and recipient must be present"
+        }
+        require(coins.all { it.objectId.isNotBlank() && it.digest.isNotBlank() && it.version >= 0 }) {
+            "every coin needs an id, a digest and a valid version"
+        }
+        require(coins.distinctBy { it.objectId }.size == coins.size) {
+            "duplicate coin objects cannot be spent twice"
+        }
         val priv = KeyEngine.suiPrivateKeyBytes(mnemonic, accountIndex)
         val pub = KeyEngine.suiPublicKeyBytes(mnemonic, accountIndex)
         try {
@@ -718,6 +790,20 @@ object NonEvmSigner {
         gasUnitPrice: Long,
         expirationTimestampSecs: Long,
     ): AptosPlan {
+        // B25 decode-before-sign guards (Aptos): amount, gas
+        // cap and expiry are bounded before any key is derived;
+        // the fee cap multiplication must not overflow.
+        require(amountOctas > 0) { "amount must be positive" }
+        require(sequenceNumber >= 0) { "sequence number must not be negative" }
+        require(maxGasAmount > 0) { "max gas amount must be positive" }
+        require(gasUnitPrice > 0) { "gas unit price must be positive" }
+        require(expirationTimestampSecs > 0) { "expiration must be in the future" }
+        require(
+            runCatching { Math.multiplyExact(maxGasAmount, gasUnitPrice) }.isSuccess,
+        ) { "gas fee cap overflows" }
+        require(fromAddress.isNotBlank() && toAddress.isNotBlank()) {
+            "sender and recipient must be present"
+        }
         val priv = KeyEngine.aptosPrivateKeyBytes(mnemonic, accountIndex)
         val pub = KeyEngine.aptosPublicKeyBytes(mnemonic, accountIndex)
         try {
@@ -806,6 +892,18 @@ object NonEvmSigner {
         sequence: Int,
         lastLedgerSequence: Int,
     ): XrpPlan {
+        // B25: destination tag is a uint32, the fee is bounded,
+        // and LastLedgerSequence must be set so the payment
+        // expires instead of staying submittable indefinitely.
+        require(amountDrops > 0) { "amount must be positive" }
+        require(feeDrops in 1L..1_000_000L) { "fee is outside the sane bound" }
+        require(destinationTag == null || destinationTag in 0..0xFFFF_FFFFL) {
+            "destination tag must fit in uint32"
+        }
+        require(sequence >= 0) { "sequence must not be negative" }
+        require(lastLedgerSequence > 0) {
+            "LastLedgerSequence must be set"
+        }
         val priv = KeyEngine.xrpPrivateKeyBytes(mnemonic, accountIndex)
         val pub = KeyEngine.xrpPublicKeyBytes(mnemonic, accountIndex)
         try {
@@ -876,6 +974,15 @@ object NonEvmSigner {
         nonce: Long,
         blockHash: ByteArray,
     ): NearPlan {
+        // B25: this signer builds exactly one Transfer action.
+        // AddKey/full-access-key actions are never produced
+        // here; refuse malformed transfer shapes up front.
+        require(amountYocto.signum() > 0) { "amount must be positive" }
+        require(nonce > 0) { "nonce must be positive" }
+        require(blockHash.size == 32) { "block hash must be 32 bytes" }
+        require(signerId.isNotBlank() && receiverId.isNotBlank()) {
+            "signer and receiver must be present"
+        }
         val priv = KeyEngine.nearPrivateKeyBytes(mnemonic, accountIndex)
         val pub = KeyEngine.nearPublicKeyBytes(mnemonic, accountIndex)
         try {
@@ -1577,7 +1684,31 @@ object NonEvmSigner {
         utxos: List<CardanoUtxoInput>,
         ttl: Long,
     ): CardanoPlan {
+        // B25 decode-before-sign guards (Cardano): amount, TTL
+        // and every input are bounded before any key is
+        // derived; the plan fee is bounded against the inputs
+        // below, before signing.
         require(utxos.isNotEmpty()) { "Cardano signing needs at least one UTXO" }
+        require(amountLovelace > 0) { "amount must be positive" }
+        require(ttl > 0) { "ttl must be positive" }
+        require(fromAddress.isNotBlank() && toAddress.isNotBlank()) {
+            "sender and recipient must be present"
+        }
+        require(
+            utxos.all {
+                it.amountLovelace > 0 && it.outputIndex >= 0 &&
+                    it.address.isNotBlank() &&
+                    it.txHashHex.length == 64 &&
+                    it.txHashHex.all { c -> c in '0'..'9' || c in 'a'..'f' || c in 'A'..'F' }
+            },
+        ) { "every UTXO needs a positive amount, a valid index, an address and a 32-byte tx hash" }
+        require(
+            utxos.distinctBy { it.txHashHex.lowercase() to it.outputIndex }.size == utxos.size,
+        ) { "duplicate UTXOs cannot be spent twice" }
+        val totalInputLovelace = utxos.sumOf { it.amountLovelace }
+        require(totalInputLovelace >= amountLovelace) {
+            "amount exceeds the selected inputs"
+        }
         val priv = KeyEngine.adaPrivateKeyBytes(mnemonic, accountIndex)
         try {
             val txInputs = utxos.map { utxo ->
@@ -1609,6 +1740,12 @@ object NonEvmSigner {
             )
             check(plan.error == wallet.core.jni.proto.Common.SigningError.OK) {
                 "ADA planning failed: ${plan.error}"
+            }
+            check(plan.fee in 0..totalInputLovelace) {
+                "ADA planned fee is outside the selected inputs"
+            }
+            check(amountLovelace <= totalInputLovelace - plan.fee) {
+                "ADA amount plus fee exceeds the selected inputs"
             }
             val signInput = wallet.core.jni.proto.Cardano.SigningInput.newBuilder()
                 .addAllUtxos(plan.utxosList)

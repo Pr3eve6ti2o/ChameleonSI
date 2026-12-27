@@ -53,6 +53,7 @@ import {
   checkPaymentIdentityPin,
   checkPaymentLinkSignature,
   rememberPaymentIdentityPin,
+  forgetPaymentIdentityPins,
 } from '../wallet/payment-link-signing';
 import {
   PAYMENT_FIRST_CHECK_DEADLINE_MS,
@@ -60,6 +61,7 @@ import {
   PAYMENT_POLL_EXTENDED_BUDGET_MS,
   buildPaymentInvoice,
   derivePaymentStatus,
+  effectivePaymentLinkExpiresAtMs,
   explorerAddressUrl,
   formatLastChecked,
   formatHumanPaymentAmount,
@@ -80,6 +82,9 @@ import {
   paymentSetTxs,
   paymentSymbol,
   paymentTxHashKey,
+  consumedPaymentHashesFor,
+  markPaymentHashConsumed,
+  paymentInvoiceKey,
   type PaymentIncomingTx,
   type PaymentPageParams,
   type PaymentStatusResult,
@@ -171,6 +176,85 @@ export function PaymentPageScreen() {
     [searchParams],
   );
   const signedKeyId = signature.state === 'signed' ? signature.keyId : null;
+  // Owner decision (2026-12-27): unsigned links expire 30 minutes
+  // after iat (missing iat expires at open), and going back to an
+  // unsigned link expires it at once. Signed links are unchanged.
+  // The cap is applied as an effective expiresAtMs so the existing
+  // expired state and post-expiry reconciliation do the rest —
+  // a payment that already landed still reads paid, never unpaid.
+  const [openedAtMs] = useState(() => Date.now());
+  const linkKey = searchParams.toString();
+  const [backExpiry, setBackExpiry] = useState<{
+    link: string;
+    atMs: number;
+  } | null>(null);
+  const unsigned = signature.state === 'unsigned';
+  const popAtRef = useRef(0);
+  // Back to a DIFFERENT payment link: the popstate fires under the
+  // old link, then the router swaps the search params. Carry the
+  // expiry onto the destination link.
+  useEffect(() => {
+    if (
+      unsigned &&
+      popAtRef.current !== 0 &&
+      Date.now() - popAtRef.current < 2_000 &&
+      backExpiry?.link !== linkKey
+    ) {
+      setBackExpiry({ link: linkKey, atMs: popAtRef.current });
+    }
+  }, [linkKey]);
+  useEffect(() => {
+    if (!unsigned) return undefined;
+    const expire = () => {
+      popAtRef.current = Date.now();
+      setBackExpiry((prev) =>
+        prev !== null && prev.link === linkKey
+          ? prev
+          : { link: linkKey, atMs: Date.now() },
+      );
+    };
+    // Full-page back/forward arrival (bfcache misses included).
+    try {
+      const nav = performance.getEntriesByType('navigation')[0] as
+        | PerformanceNavigationTiming
+        | undefined;
+      // Only when the document itself loaded as the pay page: the
+      // navigation type sticks to the document, so in-app arrival
+      // at /pay after a back/forward load elsewhere is not a back.
+      if (nav?.type === 'back_forward' && nav.name.includes('/pay')) expire();
+    } catch {
+      // Navigation timing unavailable: pageshow/popstate still cover.
+    }
+    // bfcache restore is a back/forward return without a reload.
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) expire();
+    };
+    window.addEventListener('pageshow', onPageShow);
+    window.addEventListener('popstate', expire);
+    return () => {
+      window.removeEventListener('pageshow', onPageShow);
+      window.removeEventListener('popstate', expire);
+    };
+  }, [unsigned, linkKey]);
+  const backAtMs =
+    backExpiry !== null && backExpiry.link === linkKey
+      ? backExpiry.atMs
+      : null;
+  const effectiveExpiresAtMs = parsed.ok
+    ? (() => {
+        const capped = effectivePaymentLinkExpiresAtMs({
+          signed: signature.state === 'signed',
+          createdAtMs: parsed.params.createdAtMs,
+          expiresAtMs: parsed.params.expiresAtMs,
+          openedAtMs,
+        });
+        return backAtMs !== null && unsigned
+          ? capped === null
+            ? backAtMs
+            : Math.min(capped, backAtMs)
+          : capped;
+      })()
+    : null;
   // Lane B identity pin: a merchant this device has seen signed
   // before cannot reappear unsigned (strip-downgrade) or under a
   // different key (identity change) — both hard-stop below like an
@@ -287,6 +371,23 @@ export function PaymentPageScreen() {
           <SupportLine
             supportContact={(searchParams.get('support') ?? '').trim().slice(0, 200) || undefined}
           />
+          {identityBlocked && (
+            <p className="text-base leading-6 text-ink">
+              If you have checked with the merchant that their key
+              changed, you can forget the saved key for this
+              merchant on this device and open the link again.{' '}
+              <button
+                type="button"
+                className="font-semibold underline"
+                onClick={() => {
+                  forgetPaymentIdentityPins(searchParams);
+                  window.location.reload();
+                }}
+              >
+                Forget saved merchant key
+              </button>
+            </p>
+          )}
           {!reason.includes('Ask the merchant for a new link') && (
             <p className="text-base leading-6 text-muted-foreground">
               Ask the merchant for a new link.
@@ -301,11 +402,10 @@ export function PaymentPageScreen() {
   // link to another must start a fresh watcher. Without the key
   // the previous link's incoming transfers, verdicts and selected
   // token carried over and could read as this link's payment.
-  const linkKey = searchParams.toString();
   if (parsed.kind === 'multi') {
-    return <MultiPayerPage key={linkKey} params={parsed.params} sandbox={sandbox} signedKeyId={signedKeyId} />;
+    return <MultiPayerPage key={linkKey} params={{ ...parsed.params, expiresAtMs: effectiveExpiresAtMs }} sandbox={sandbox} signedKeyId={signedKeyId} />;
   }
-  return <PayerPage key={linkKey} params={parsed.params} sandbox={sandbox} signedKeyId={signedKeyId} />;
+  return <PayerPage key={linkKey} params={{ ...parsed.params, expiresAtMs: effectiveExpiresAtMs }} sandbox={sandbox} signedKeyId={signedKeyId} />;
 }
 
 function PayerPage({
@@ -326,6 +426,12 @@ function PayerPage({
   // Ticking clock for status/expiry; no price feed is read on
   // this page (D4: no live-rate fiat estimate in the invoice).
   const [nowMs, setNowMs] = useState(() => Date.now());
+  // Back-expiry changes expiresAtMs under a mounted page: refresh
+  // the clock at once so the expired state lands immediately, not
+  // on the next 1 s tick with the QR still up.
+  useEffect(() => {
+    setNowMs(Date.now());
+  }, [params.expiresAtMs]);
 
   // --- Status watcher ---
   const [incoming, setIncoming] = useState<PaymentIncomingTx[]>([]);
@@ -459,7 +565,7 @@ function PayerPage({
                     config.historyExplorerBase != null
                       ? `${config.historyExplorerBase.replace(/\/$/, '')}/tx/0xa1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90`
                       : null,
-                  timestamp: null,
+                  timestamp: Date.now(),
                 },
               ];
         setIncoming(fixture);
@@ -658,7 +764,7 @@ function PayerPage({
       // fetched (BTC/EVM/TRX/TON); a failed fetch leaves the
       // verdict `unavailable`, which derive treats fail-closed
       // (settling) — never an adapter-status fall-back.
-      const preliminary = derivePaymentStatus(params, nextIncoming, Date.now());
+      const preliminary = derivePaymentStatus(params, nextIncoming, Date.now(), new Map(), consumedPaymentHashesFor(paymentInvoiceKey(params)));
       // A6: verdicts are fetched for counted partials and settling
       // payments too, not only at the full threshold — a reverted
       // partial was credited (Remaining understated, remainder QR
@@ -764,10 +870,21 @@ function PayerPage({
   const status: PaymentStatusResult = useMemo(
     // C-M07/P3: verdicts always supplied; derive fails closed on
     // chain-view chains until a settlement-eligible verdict lands.
-    () => derivePaymentStatus(params, incoming, nowMs, verdicts),
+    () => derivePaymentStatus(params, incoming, nowMs, verdicts, consumedPaymentHashesFor(paymentInvoiceKey(params))),
     [params, incoming, nowMs, verdicts],
   );
   statusKindRef.current = status.status;
+  // A001: record the completing hash against this invoice so the
+  // same transfer cannot complete a second invoice on this device.
+  useEffect(() => {
+    if (
+      (status.status === 'completed' || status.status === 'overpaid') &&
+      status.completingTx !== null &&
+      status.completingTx.hash !== ''
+    ) {
+      markPaymentHashConsumed(status.completingTx.hash, paymentInvoiceKey(params));
+    }
+  }, [status.status, status.completingTx, params]);
   balanceDetectedRef.current = status.balanceDetected;
   // Prof iter5: paidLateObserved/receivedLate are clock-derived
   // when the transfer timestamp is unknown, so a payment this

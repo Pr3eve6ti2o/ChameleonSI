@@ -485,6 +485,16 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
     val backupState: StateFlow<com.bawa.wallet.vault.WalletBackupState?> =
         _backupState.asStateFlow()
 
+    // A005 residual: true while the stored extra word is in
+    // the legacy non-NFKD form, restored from the payload on
+    // every unlock (afterUnlock). Detection only — the flag
+    // drives the Settings warning and consent flow; it never
+    // rewrites the stored word by itself, because migrating
+    // changes every derived address.
+    private val _passphraseNeedsNfkdMigration = MutableStateFlow(false)
+    val passphraseNeedsNfkdMigration: StateFlow<Boolean> =
+        _passphraseNeedsNfkdMigration.asStateFlow()
+
     // BUGFIX B4b (DSGN-295/RSRCH-052): last quiz-pass stamp.
     private val _backupVerifiedAtMs = MutableStateFlow(0L)
     val backupVerifiedAtMs: StateFlow<Long> = _backupVerifiedAtMs.asStateFlow()
@@ -1862,9 +1872,12 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
         // state their premise assumes.
         backupDeferred: Boolean = false,
         // BUGFIX B2 (CORE-025/103): the optional extra word,
-        // exactly as typed (never trimmed — a trailing space
-        // is a different word and a different wallet). Empty
-        // is the plain wallet, as before.
+        // never trimmed — a trailing space is a different
+        // word and a different wallet. A005: stored in NFKD
+        // form (see the WalletSecrets write below) so this
+        // app, the web wallet and standard restores derive
+        // the same addresses; spaces and case stay as typed.
+        // Empty is the plain wallet, as before.
         passphrase: String = "",
     ): Boolean {
         _lifecycleError.value = null
@@ -1881,7 +1894,12 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
                     // phrases are already canonical (identity).
                     MnemonicDiagnoser.normalize(mnemonic),
                     origin = origin, backupState = backupState,
-                    passphrase = passphrase,
+                    // A005: normalise at the storage boundary,
+                    // whichever caller supplied the word, so a
+                    // raw composed form can never be stored
+                    // again. Import already normalises and
+                    // warns; this is the same form, idempotent.
+                    passphrase = PassphrasePolicy.normalizeNfkd(passphrase),
                     // BUGFIX B4b (DSGN-295): the quiz pass that
                     // produced a VERIFIED record is timestamped
                     // into the payload at creation.
@@ -2133,6 +2151,12 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
             // Q1: the backup record rides the same parse.
             _backupState.value = secrets.backupState
             _backupVerifiedAtMs.value = secrets.backupVerifiedAtMs
+            // A005 residual: detect a legacy stored extra word
+            // on the same parse. Warn-only: derivation below
+            // still uses the stored bytes, so the addresses
+            // the user knows do not move under them.
+            _passphraseNeedsNfkdMigration.value =
+                PassphrasePolicy.isLegacyStoredForm(secrets.passphrase)
             buildAccounts(secrets.seedMaterial())
             // G31: the watch list + a persisted watch selection
             // restore before any observer or refresh reads the
@@ -3507,6 +3531,9 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
         pendingStake?.let { it.stakeSeed.fill(0); it.ownerSeed.fill(0) }
         pendingStake = null
         _lockWarningDeadline.value = null
+        // A005: the legacy-form flag is session state; the
+        // next unlock re-detects it from the payload.
+        _passphraseNeedsNfkdMigration.value = false
         // BH-210: "Lock wallet now" with password-unlock OFF
         // used to bounce straight back Home via the cold-start
         // auto-open. A manual lock always waits for the tap.
@@ -3746,6 +3773,29 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
      */
     fun hasExtraWord(): Boolean =
         runCatching { secrets().passphrase.isNotEmpty() }.getOrDefault(false)
+
+    /**
+     * A005 residual: migrate a legacy stored extra word to
+     * its standard (NFKD) form — only on explicit consent.
+     * Without consent, with nothing to migrate, or while
+     * locked, this changes nothing and returns false. On
+     * consent the vault payload is rewritten through the
+     * same updateSecrets path as every secrets update, the
+     * accounts are rebuilt from the migrated form (every
+     * address changes, as the consent copy states), and
+     * balances refresh against the new set.
+     */
+    fun migratePassphraseToNfkd(consent: Boolean): Boolean {
+        if (!consent) return false
+        val current = runCatching { secrets() }.getOrNull() ?: return false
+        val migrated = PassphrasePolicy.migratedForm(current.passphrase)
+            ?: return false
+        updateSecrets { it.copy(passphrase = migrated) }
+        _passphraseNeedsNfkdMigration.value = false
+        buildAccounts(secrets().seedMaterial())
+        refreshAll()
+        return true
+    }
 
     /**
      * RECHECK F3 (RSRCH-053): the encrypted backup file text
@@ -6229,6 +6279,45 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
                         val raw = android.util.Base64.decode(
                             prepared.transactionBase64, android.util.Base64.DEFAULT,
                         )
+                        // AR01/B21 decode-before-sign: the
+                        // provider transaction must be shaped
+                        // like the reviewed swap (fee payer,
+                        // no authority-theft instructions,
+                        // outflows within the quoted input,
+                        // prioritisation fee capped), and it
+                        // must simulate cleanly, before any
+                        // signature is made.
+                        val reviewedQuote = quote
+                            ?: throw IllegalStateException(
+                                "This swap has no reviewed quote. Get a new quote.",
+                            )
+                        val nativeInput = reviewedQuote.inputMint ==
+                            "So11111111111111111111111111111111111111112"
+                        val rentAllowance = java.math.BigInteger.valueOf(20_000_000L)
+                        com.bawa.wallet.nonevm.ExternalTransactionSigner
+                            .assertSafeToSign(
+                                raw,
+                                com.bawa.wallet.nonevm.SolanaKeys.publicKey(seed),
+                                maxNativeOutLamports = if (nativeInput) {
+                                    reviewedQuote.inAmount + rentAllowance
+                                } else {
+                                    rentAllowance
+                                },
+                                maxTokenOutRaw = reviewedQuote.inAmount,
+                                expectedInputMint = runCatching {
+                                    com.bawa.wallet.nonevm.Base58
+                                        .decode(reviewedQuote.inputMint)
+                                        .takeIf { it.size == 32 }
+                                }.getOrNull(),
+                            )
+                        val simulation = app.solService.simulateTransaction(
+                            prepared.transactionBase64,
+                        )
+                        if (simulation.error != null) {
+                            throw IllegalStateException(
+                                "Simulation shows this swap would fail, so it was not signed. Get a new quote.",
+                            )
+                        }
                         val signed = com.bawa.wallet.nonevm.ExternalTransactionSigner
                             .sign(raw, seed)
                         val signature = app.solService.sendTransaction(
@@ -6398,6 +6487,14 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
             "DASH" -> app.dashService.feeRateSatPerVb()
             "ZEC" -> com.bawa.wallet.nonevm.UtxoChains.ZEC_FEE_ZAT_PER_BYTE
             else -> throw IllegalStateException("no fee source for $kind")
+        }
+        // B15 wave 2: BTC inputs are verified against their
+        // previous transactions before any key is used.
+        // Other UTXO chains keep the rate cap and fee
+        // ceiling in the signer; their explorers do not
+        // share the esplora prevout shape.
+        if (kind == "BTC") {
+            app.btcService.verifyPrevouts(fromAddress, utxos)
         }
         val plan = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
             com.bawa.wallet.nonevm.NonEvmSigner.planAndSignUtxo(
