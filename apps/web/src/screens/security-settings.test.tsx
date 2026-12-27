@@ -459,8 +459,8 @@ describe('security settings screen', () => {
       const sharesLink = mounted.div.querySelector(
         'a[href="/backup-shares"]',
       ) as HTMLAnchorElement | null;
-      expect(sharesLink).not.toBeNull();
-      expect(sharesLink?.textContent).toContain('Backup shares');
+      expect(sharesLink).toBeNull();
+      expect(mounted.div.textContent).toContain('Recovery phrase');
       const networksLink = mounted.div.querySelector(
         'a[href="/networks"]',
       ) as HTMLAnchorElement | null;
