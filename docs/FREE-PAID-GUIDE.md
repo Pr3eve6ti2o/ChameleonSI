@@ -534,7 +534,7 @@ pre-restructure guide and re-checked against current code:
   `tokens.ts`, `adapters/nodereal.ts`, `adapters/ankr.ts`,
   `adapters/d2-history.ts`, `nfts/index.ts`, `nfts/solana-nfts.ts`,
   `apps/web/.env.example`.
-- Registry: `registry/chains.json` (95 chains, 191 RPC endpoints),
+- Registry: `registry/chains.json` (95 chains, 190 RPC endpoints),
   `registry/capabilities.json` (94 balance-verified, 34
   history-verified), generated 2026-12-24.
 - Documents: [FREE-INFRASTRUCTURE.md](FREE-INFRASTRUCTURE.md) (tier

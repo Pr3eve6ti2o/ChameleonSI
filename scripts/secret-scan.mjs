@@ -1545,6 +1545,35 @@ export const secretAllowlist = [
     line: "\"\"\"{\"mnemonic\":\"$phrase\",\"apiKeys\":{},\"p" +
       "assphrase\":123}\"\"\"",
   },
+  {
+    // Passphrase normalisation call, not a literal secret: the value
+    // is the runtime passphrase passed through PassphrasePolicy.
+    file: "apps/android/app/src/main/java/com/bawa/wallet/ui/WalletViewModel.kt",
+    pattern: 2,
+    line: "passphrase = PassphrasePolicy.normalizeNfkd(passphrase),",
+  },
+  {
+    // Passphrase normalisation call, not a literal secret (the empty
+    // branch is the create path; the other branch normalises the
+    // user-entered extra word at runtime).
+    file: "apps/android/app/src/main/java/com/bawa/wallet/ui/screens/Onboarding.kt",
+    pattern: 2,
+    line: "passphrase = if (createPath) \"\" else PassphrasePolicy.normalizeNfkd(extraWord),",
+  },
+  {
+    // Test fixture: the shared 24-word test vector constant, not a
+    // literal mnemonic.
+    file: "apps/web/src/wallet/bip39-validation.test.ts",
+    pattern: 2,
+    line: "mnemonic: MNEMONIC_24,",
+  },
+  {
+    // Test fixture: a spacing-normalisation passphrase literal in a
+    // unit test, not a credential.
+    file: "apps/web/src/wallet/bip39-validation.test.ts",
+    pattern: 2,
+    line: "passphrase: '  two  spaces ',",
+  },
 ];
 
 const displayPath = file => JSON.stringify(file).slice(1, -1);

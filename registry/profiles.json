@@ -10,7 +10,7 @@
     ],
     "engine": {
       "name": "trust-wallet-core",
-      "version": "4.11.1",
+      "version": "4.11.2",
       "status": "IMPLEMENTED_AND_VERIFIED"
     },
     "ui": {
@@ -25,7 +25,7 @@
         "UI never holds secrets and never owns transaction authority or signing policy"
       ],
       "notes": [
-        "Trust Wallet Core 4.11.1 is the verified pin in apps/web and tools/hdwallet-gen (adopted 2026-12-16, iteration 32). 4.9.2 is the guides' reference engine only, never the tool pin.",
+        "Trust Wallet Core 4.11.2 is the verified pin in apps/web and tools/hdwallet-gen (adopted 2026-12-27; supersedes 4.11.1 of 2026-12-16, iteration 32). 4.9.2 is the guides' reference engine only, never the tool pin.",
         "Generation for BTC, ETH, TRX and TON and watch-only derivation for BTC, ETH, TRX and TON are IMPLEMENTED_AND_VERIFIED through the repository tools. The engine status covers these primitives only, not a complete wallet or verification of every security boundary.",
         "Generation uses BIP-39 with 24 words and an empty passphrase. Fixed derivation policy: BTC m/84'/0'/0'/0/i; ETH m/44'/60'/0'/0/i; TRX m/44'/195'/0'/0/i. Account 0 and receiving branch 0 are fixed; i is the receiving address index.",
         "TON uses m/44'/607'/0': a single address, wallet V4 R2, wallet ID 698983191. TON has no xpub; TON watch-only derivation from a 32-byte Ed25519 public key via tools/hdwallet-gen/derive-ton.js is IMPLEMENTED_AND_VERIFIED against the published fixture (single address, no index).",
@@ -89,7 +89,7 @@
     ],
     "engine": {
       "name": "trust-wallet-core",
-      "version": "4.11.1",
+      "version": "4.11.2",
       "status": "IMPLEMENTED_AND_VERIFIED"
     },
     "ui": {
@@ -104,7 +104,7 @@
         "UI never holds secrets and never owns transaction authority or signing policy"
       ],
       "notes": [
-        "Trust Wallet Core 4.11.1 is the verified pin in apps/web and tools/hdwallet-gen (adopted 2026-12-16, iteration 32). 4.9.2 is the guides' reference engine only, never the tool pin.",
+        "Trust Wallet Core 4.11.2 is the verified pin in apps/web and tools/hdwallet-gen (adopted 2026-12-27; supersedes 4.11.1 of 2026-12-16, iteration 32). 4.9.2 is the guides' reference engine only, never the tool pin.",
         "BTC watch-only derivation from extended public keys is IMPLEMENTED_AND_VERIFIED through the repository tools. The engine status records derivation evidence, not verification of a complete Bitcoin wallet or every security boundary.",
         "Key generation policy is BIP-39 with 24 words and an empty passphrase. BTC uses m/84'/0'/0'/0/i, with account 0 and receiving branch 0 fixed.",
         "Send, sign and broadcast are DOCUMENTED_NOT_TESTED. This profile does not implement transaction construction, signing or broadcast; signing exists in the web profile (offline, wallet-core AnySigner) and as a test-only signer in tools/mainnet-signing (temporary unfunded credentials only), and broadcast is implemented in the web profile for EVM only (live Send since 2026-11-29, owner order).",
@@ -163,7 +163,7 @@
     ],
     "engine": {
       "name": "trust-wallet-core",
-      "version": "4.11.1",
+      "version": "4.11.2",
       "status": "IMPLEMENTED_AND_VERIFIED"
     },
     "ui": {
@@ -178,7 +178,7 @@
         "UI never holds secrets and never owns transaction authority or signing policy"
       ],
       "notes": [
-        "Trust Wallet Core 4.11.1 is the verified pin in apps/web and tools/hdwallet-gen (adopted 2026-12-16, iteration 32). 4.9.2 is the guides' reference engine only, never the tool pin.",
+        "Trust Wallet Core 4.11.2 is the verified pin in apps/web and tools/hdwallet-gen (adopted 2026-12-27; supersedes 4.11.1 of 2026-12-16, iteration 32). 4.9.2 is the guides' reference engine only, never the tool pin.",
         "ETH watch-only derivation from extended public keys is IMPLEMENTED_AND_VERIFIED through the repository tools. The engine status covers this derivation evidence only; it does not establish generic EVM-wallet operation or verification of every security boundary.",
         "Key generation policy is BIP-39 with 24 words and an empty passphrase. ETH uses m/44'/60'/0'/0/i, with account 0 and receiving branch 0 fixed. This profile covers ETH only.",
         "Send, sign and broadcast are DOCUMENTED_NOT_TESTED. This profile does not implement transaction construction, signing or broadcast; signing exists in the web profile (offline, wallet-core AnySigner) and as a test-only signer in tools/mainnet-signing (temporary unfunded credentials only), and broadcast is implemented in the web profile for EVM only (live Send since 2026-11-29, owner order).",
@@ -243,7 +243,7 @@
     ],
     "engine": {
       "name": "trust-wallet-core",
-      "version": "4.11.1",
+      "version": "4.11.2",
       "status": "IMPLEMENTED_AND_VERIFIED"
     },
     "ui": {
@@ -258,7 +258,7 @@
         "UI never holds secrets and never owns transaction authority or signing policy"
       ],
       "notes": [
-        "Trust Wallet Core 4.11.1 is the verified pin in apps/web and tools/hdwallet-gen (adopted 2026-12-16, iteration 32). 4.9.2 is the guides' reference engine only, never the tool pin.",
+        "Trust Wallet Core 4.11.2 is the verified pin in apps/web and tools/hdwallet-gen (adopted 2026-12-27; supersedes 4.11.1 of 2026-12-16, iteration 32). 4.9.2 is the guides' reference engine only, never the tool pin.",
         "Generation for BTC, ETH, TRX and TON and watch-only derivation for BTC, ETH, TRX and TON are IMPLEMENTED_AND_VERIFIED through the repository tools. This engine status does not establish an integrated multichain wallet or verification of every security boundary.",
         "Generation uses BIP-39 with 24 words and an empty passphrase. Fixed derivation policy: BTC m/84'/0'/0'/0/i; ETH m/44'/60'/0'/0/i; TRX m/44'/195'/0'/0/i. Account 0 and receiving branch 0 are fixed.",
         "TON is single-address at m/44'/607'/0': a single address, wallet V4 R2, wallet ID 698983191. TON has no xpub; TON watch-only derivation from a 32-byte Ed25519 public key via tools/hdwallet-gen/derive-ton.js is IMPLEMENTED_AND_VERIFIED against the published fixture (no index).",
@@ -324,7 +324,7 @@
     ],
     "engine": {
       "name": "trust-wallet-core",
-      "version": "4.11.1",
+      "version": "4.11.2",
       "status": "IMPLEMENTED_AND_VERIFIED"
     },
     "ui": {
@@ -433,7 +433,7 @@
       ],
       "notes": [
         "Merged 2026-12-24: apps/android is the full Bawa Android wallet (com.bawa.wallet, Bawa wallet, 0.11.0/versionCode 66, Kotlin 2.0.21, AGP 8.9.3, Gradle 8.11.1, compile/target SDK 36, minSdk 26), replacing the watch-only starter. Starter-era records (13/14 screens, 381 tests, :core module, wdk-starter UI, create NOT_SUPPORTED) are history and must not be quoted as current capability.",
-        "Trust Wallet Core 4.8.4 AAR + proto JAR live in apps/android/app/libs/ (SHA-256 pinned in app/libs/PROVENANCE.md; build record apps/android/TWC-AAR.md). The Android 4.8.4 / web 4.11.1 split is the recorded owner decision (register M-04 gated), enforced by scripts/check-pinned-dependencies.js and scripts/validate-registry.mjs. No 4.11.x Android AAR is claimed.",
+        "Trust Wallet Core 4.8.4 AAR + proto JAR live in apps/android/app/libs/ (SHA-256 pinned in app/libs/PROVENANCE.md; build record apps/android/TWC-AAR.md). The Android 4.8.4 / web 4.11.2 split is the recorded owner decision (register M-04 gated), enforced by scripts/check-pinned-dependencies.js and scripts/validate-registry.mjs. No 4.11.x Android AAR is claimed.",
         "On-device create/import/restore with vault (Argon2id KDF, Keystore AES-GCM envelope, StrongBox when available, biometric CryptoObject unlock, auto-lock), watch-only, send, swap, history, prices, NFTs and approvals. No backend, no analytics, no embedded API keys; keyless public endpoints only. In-app browser is https-only: Discover catalogue DApp links get a token-bound EIP-1193 provider bridge with native approval for every connect/sign/transaction; arbitrary addresses, Learn and explorer pages are view-only with no bridge. WalletConnect is absent and refused.",
         "Chain counts are this app's own: 29 EVM built-ins (Chain.BUILT_INS, pinned by unit tests) plus custom networks; non-EVM from one mnemonic: BTC, SOL, UTXO family, Cosmos, TON, Tron, Sui, Aptos, XRP, NEAR, Stellar, Algorand, Polkadot, Cardano. The chains list above is the planner core set (btc/eth/trx/ton), matching the web-wallet convention; it is not the app chain count and must not be conflated with the web registry's 95 chains.",
         "Limits stand: ZEC receive-only; BTC broadcast unproven; some swap/history legs depend on keyless public endpoints that can rate-limit or disappear; androidTest (398 files, 1,358 @Test) needs a device/emulator and is NOT-RUN for the merge; no funded mainnet proof is claimed for the merge.",
@@ -502,7 +502,7 @@
     ],
     "engine": {
       "name": "trust-wallet-core",
-      "version": "4.11.1",
+      "version": "4.11.2",
       "status": "IMPLEMENTED_AND_VERIFIED"
     },
     "ui": {
@@ -519,7 +519,7 @@
       "notes": [
         "This profile holds no secrets and derives addresses from extended public keys only. It neither accepts nor creates mnemonics, seeds, private keys, private extended keys, vault keys or secret-bearing wallet handles.",
         "Any upstream mnemonic-based generation occurs outside this profile, inside the trusted key/vault boundary, and follows BIP-39 with 24 words and an empty passphrase.",
-        "Trust Wallet Core 4.11.1 is the verified pin in apps/web and tools/hdwallet-gen (adopted 2026-12-16, iteration 32). 4.9.2 is the guides' reference engine only, never the tool pin.",
+        "Trust Wallet Core 4.11.2 is the verified pin in apps/web and tools/hdwallet-gen (adopted 2026-12-27; supersedes 4.11.1 of 2026-12-16, iteration 32). 4.9.2 is the guides' reference engine only, never the tool pin.",
         "BTC, ETH and TRX watch-only derivation through the repository tools is IMPLEMENTED_AND_VERIFIED. The engine status covers those derivation primitives only. The watch-only wallet product has not been built and remains DOCUMENTED_NOT_TESTED.",
         "Fixed derivation policy: BTC m/84'/0'/0'/0/i; ETH m/44'/60'/0'/0/i; TRX m/44'/195'/0'/0/i. Account 0 and receiving branch 0 are fixed. Address derivation uses the corresponding extended public keys, not private key material.",
         "TON is excluded because it has no xpub; its generation-only route is not part of this watch-only profile.",
@@ -589,7 +589,7 @@
     ],
     "engine": {
       "name": "trust-wallet-core",
-      "version": "4.11.1",
+      "version": "4.11.2",
       "status": "IMPLEMENTED_AND_VERIFIED"
     },
     "ui": {
@@ -657,7 +657,7 @@
     ],
     "engine": {
       "name": "trust-wallet-core",
-      "version": "4.11.1",
+      "version": "4.11.2",
       "status": "IMPLEMENTED_AND_VERIFIED"
     },
     "ui": {
@@ -783,7 +783,7 @@
     ],
     "engine": {
       "name": "trust-wallet-core",
-      "version": "4.11.1",
+      "version": "4.11.2",
       "status": "IMPLEMENTED_AND_VERIFIED"
     },
     "ui": {
@@ -908,7 +908,7 @@
     ],
     "engine": {
       "name": "trust-wallet-core",
-      "version": "4.11.1",
+      "version": "4.11.2",
       "status": "IMPLEMENTED_AND_VERIFIED"
     },
     "ui": {
@@ -1104,7 +1104,7 @@
     ],
     "engine": {
       "name": "trust-wallet-core",
-      "version": "4.11.1",
+      "version": "4.11.2",
       "status": "IMPLEMENTED_AND_VERIFIED"
     },
     "ui": {

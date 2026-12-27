@@ -9,7 +9,7 @@
 // generator's TypeScript-compiler loading, so the generator and the
 // test can only agree when both read the same truth. Pinned counts
 // (75 explorers, 85 templates, 81 address formats, 57 curves, 80
-// second price sources, 7 CoinGecko-alone chains, 174 RPCs) are
+// second price sources, 7 CoinGecko-alone chains, 190 RPCs) are
 // asserted with the arithmetic that derives them in the comment above
 // each assertion — a count that moves must move in the source first.
 //
@@ -205,15 +205,17 @@ describe('android registry export', () => {
 
   // Tatum Fantom gateway added at 4bee1a5c; Phase 1 merge regen
   // (sourceCommit 56e5dfab) added Lane 1A second RPCs for matic/arb/base:
-  // the total is 174, not 171.
-  test('RPC total matches the TS source (191 endpoints)', () => {
-    assert.equal(rpcTotalFromSource, 191);
-    assert.equal(chainsDoc.coverage.rpcEndpoints, 191);
+  // the total was 174, not 171. Later second-RPC additions took it to
+  // 191; the Sui fullnode second RPC was then removed from the TS
+  // source and the export regenerated 2026-12-27: 191 - 1 = 190.
+  test('RPC total matches the TS source (190 endpoints)', () => {
+    assert.equal(rpcTotalFromSource, 190);
+    assert.equal(chainsDoc.coverage.rpcEndpoints, 190);
     const total = chainsDoc.chains.reduce(
       (sum, entry) => sum + entry.rpcEndpoints.length,
       0,
     );
-    assert.equal(total, 191);
+    assert.equal(total, 190);
     for (const entry of chainsDoc.chains) {
       assert.ok(entry.rpcEndpoints.length >= 1, `${entry.id} has no RPC`);
       for (const url of entry.rpcEndpoints) {

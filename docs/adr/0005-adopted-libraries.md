@@ -41,7 +41,7 @@ limited to the stated scope:
 
 | Library | Version | Scope |
 | --- | --- | --- |
-| `@scure/bip39` | 2.4.0 | BIP-39 mnemonic generation and validation |
+| `@scure/bip39` | 2.5.0 | BIP-39 mnemonic generation and validation |
 | `bip39` | 3.1.2 | BIP-39 mnemonic support (companion to `@scure/bip39`) |
 | `mnemonic` | — | Correction 2026-12-26: this package is absent from `apps/web/package.json`; mnemonic handling uses `@scure/bip39` (runtime) and `bip39`/`mnemonic-words` (development) |
 | `decimal.js` | 10.6.0 | Exact decimal arithmetic for money amounts (development dependency) |

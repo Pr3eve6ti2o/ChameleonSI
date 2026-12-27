@@ -1,7 +1,7 @@
-# ADR-0001: Pin `@trustwallet/wallet-core` exactly (current web pin 4.11.1)
+# ADR-0001: Pin `@trustwallet/wallet-core` exactly (current web pin 4.11.2)
 
-> Current state (2026-12-26): the web app pins `@trustwallet/wallet-core`
-> 4.11.1 exactly in `apps/web/package.json`; the Android AAR is 4.8.4
+> Current state (2026-12-27): the web app pins `@trustwallet/wallet-core`
+> 4.11.2 exactly in `apps/web/package.json`; the Android AAR is 4.8.4
 > (see `apps/android/app/libs/PROVENANCE.md`). The 4.9.3 decision below
 > is the historical record; amendments at the end of this file carry
 > the pin forward. A builder reads the manifest for the live pin and
@@ -147,3 +147,19 @@ tarball bytes. The published 4.11.1 tarball contains
 recorded in `apps/web/scripts/wasm-integrity.mjs`
 (`EXPECTED_WALLET_CORE_VERSION = '4.11.1'`). Android AAR
 remains 4.8.4, untouched.
+
+## Bump to 4.11.2 (2026-12-27)
+
+Web and tools both pin `@trustwallet/wallet-core` 4.11.2
+(superseding the 4.11.1 pin above; package manifests and lockfiles
+moved first and the pin records were brought into agreement in the
+CI-fix lane: `scripts/check-pinned-dependencies.js`,
+`scripts/check-lockfiles.mjs`, `registry/profiles.json`,
+`registry/engines.json` and the root tests). Tarball integrity
+`sha512-+gCfHy5mA57CkqpvQhhlS3u11prY5AaO/W402A1lLyC+jjEEYgigIwmFcH7Ky5exE4VAYScO/uVnXOgtyYNoAw==`,
+as resolved in both lockfiles. The published 4.11.2 tarball contains
+`dist/lib/wallet-core.wasm` (10,371,624 bytes) with SHA-256
+`5478f9b350191f39d662fe08e2f5bcb43c30f128eac25dafc0ec69acdc074549`,
+recorded in `apps/web/scripts/wasm-integrity.mjs`
+(`EXPECTED_WALLET_CORE_VERSION = '4.11.2'`) and verified against the
+installed package bytes. Android AAR remains 4.8.4, untouched.

@@ -26,9 +26,10 @@ function git(...args) {
 
 describe('stale data', () => {
   test('engine pin matches the declared pin in both lockfiles', () => {
-    // Web and tools adopted 4.11.1 together in launch-loop
-    // iteration 32 (DECISIONS section 182). Android AAR stays 4.8.4.
-    const pins = { 'tools/hdwallet-gen': '4.11.1', 'apps/web': '4.11.1' };
+    // Web and tools pin 4.11.2 together (adopted 2026-12-27,
+    // superseding 4.11.1 of launch-loop iteration 32, DECISIONS
+    // section 182). Android AAR stays 4.8.4.
+    const pins = { 'tools/hdwallet-gen': '4.11.2', 'apps/web': '4.11.2' };
     for (const [directory, pin] of Object.entries(pins)) {
       const packagePath = `${directory}/package.json`;
       const manifest = JSON.parse(read(packagePath));
@@ -255,7 +256,9 @@ describe('stale data', () => {
     // ai/request-routing.md still carried the pre-expansion
     // registry counts (174 RPCs, 4 testnets, 66 balance /
     // 28 history verified) in the present tense, while the
-    // export had moved to 191 / 56 / 94 / 34. The Android
+    // export had moved to 191 / 56 / 94 / 34 (190 RPCs since
+    // the Sui fullnode second RPC was removed and the export
+    // regenerated 2026-12-27). The Android
     // bundled-copy figures (87 chains, 174 RPCs) are scoped
     // as bundled-copy figures and stay.
     const chains = JSON.parse(read('registry/chains.json'));
@@ -265,7 +268,7 @@ describe('stale data', () => {
       0,
     );
     assert.equal(chains.chainCount, 95);
-    assert.equal(rpcs, 191);
+    assert.equal(rpcs, 190);
     assert.equal(chains.testnets.length, 56);
     assert.equal(tokens.tokenCount, 23);
     const stale = [
@@ -292,7 +295,7 @@ describe('stale data', () => {
         path === 'ai/profiles/web-wallet.md' ||
         path === 'ai/request-routing.md'
       ) {
-        assert.ok(text.includes('191 RPCs'), `${path} must name 191 RPCs`);
+        assert.ok(text.includes('190 RPCs'), `${path} must name 190 RPCs`);
         assert.ok(
           text.includes('56 testnets'),
           `${path} must name 56 testnets`,

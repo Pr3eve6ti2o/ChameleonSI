@@ -38,7 +38,7 @@ export function probeTargets(chains, onlyIds) {
 
 /**
  * Bounded-concurrency map preserving input order. The registry has
- * ~191 endpoints; probing sequentially at an 8s timeout can outrun
+ * ~190 endpoints; probing sequentially at an 8s timeout can outrun
  * the scheduled workflow window, so the schedule runs 12 at a time
  * (wave 2, A053). Order is preserved so reports diff cleanly.
  */
