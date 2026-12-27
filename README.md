@@ -4,7 +4,9 @@
 > `apps/android` is now the full Bawa Android wallet — native
 > Kotlin/Compose, package `com.bawa.wallet`, app name **Bawa wallet**,
 > 0.11.0 / versionCode 66, self-custodial (create/import, vault, send,
-> swap, history, prices, NFTs, approvals, watch-only), no backend, no
+> swap, history, prices, NFTs, approvals, watch-only; Light/Dark/Night
+> themes; certificate pins enforced for mainnet.base.org and
+> arb1.arbitrum.io), no backend, no
 > embedded keys. It replaced the watch-only starter; starter-era
 > claims below (watch-only, no on-device creation, SDK 35, bundled
 > 95-chain registry copy, 381 tests) are history. Android counts are
@@ -22,13 +24,13 @@
 
 Bawa is an open-source kit for building a self-custodial, multi-chain HD wallet. Self-custodial means the keys stay with you. HD means one recovery phrase creates many addresses.
 
-It contains a build guide, an example web wallet, an Android wallet and builder scripts that scaffold a new project from one plain request (the scaffold copies a validated starter profile; the guide sequence in `docs/BUILD-WITH-PROMPTS.md` turns it into a finished wallet).
+It contains a build guide, an example web wallet, an Android wallet and scripts that generate a new project from one plain request.
 
 [Try the example web wallet](https://pr3eve6ti2o.github.io/bawa/). It is the latest published build of this branch. You do not need an account, an API key or funds.
 
 ![Home screen of the Bawa example web wallet on desktop](docs/preview/home-desktop.png)
 
-> Bawa is a builder guide with functional example wallets: study the guide, run the examples, and adapt them into your own wallet.
+> **This is a builder guide with functional example wallets.** Use the guide to build your own wallet; the web and Android wallets in this repo are working examples of what it builds.
 
 ## Who it is for
 
@@ -41,7 +43,7 @@ It contains a build guide, an example web wallet, an Android wallet and builder 
 | Guide (`docs/`) | How to build the wallet, step by step |
 | Web wallet (`apps/web`) | Working example that runs in the browser. Create, import, watch, receive, send, swap and payment pages |
 | Android wallet (`apps/android`) | Full self-custodial wallet (`com.bawa.wallet`); see the canonical merge note above |
-| Builder (`scripts/build-wallet.mjs`) | Scaffolds a starter project from a request such as "Create a Web wallet"; generated output keeps its `file:../../packages` workspace links and parent-repo tools, so it builds inside this repository layout |
+| Builder (`scripts/build-wallet.mjs`) | Turns a request such as "Create a Web wallet" into a project |
 
 ## Chain support
 
@@ -74,7 +76,7 @@ npm run preview
 
 Open the address that the last command prints.
 
-To scaffold a new project, run this from the repository root:
+To generate a new project, run this from the repository root:
 
 ```sh
 node scripts/build-wallet.mjs "Create a Web wallet"
@@ -83,8 +85,6 @@ node scripts/build-wallet.mjs "Create a Web wallet"
 The project is written to `generated/<profile-id>`, with a JSON report. See [WALLET_BUILDER.md](WALLET_BUILDER.md).
 
 For Android, run `node scripts/generate-project.mjs android-wallet`. You need JDK 17 and Android SDK 36 to build it.
-
-A purchase link can carry its details as URL parameters, and the create flow auto-detects them: `amount`, `label` and `ref` for a single amount, `item` + `price` + `qty` for one line, or `items=Name:price:qty;...` for several lines summed with exact decimal arithmetic. Merchant options are `name` (bounded branding), `redirect` (an https return URL; the payer returns after confirmed payment with `bawa_id`, `bawa_ref`, `bawa_tx` and `bawa_status` appended, labelled unverified), `support` (a contact shown when a payment is partial, expired or overpaid), `tol` (underpayment tolerance 0/0.5/1/2%, parse cap 5%) and `auto=1` to generate the page immediately once unlocked. Confirmation counts stay pinned by policy, never a merchant dial. Full detail: [specification section 32.6](docs/CREATE-THIS-SPEC.md).
 
 Payment pages work on the **33 payable chains** — the chains the payer page can actually check. Other chains can receive, but a page that cannot be checked would leave the payer staring at an error, so they are named as unavailable instead of listed. Token payments are watched by token history on EVM chains and Starknet, by confirmed balance for SPL / Jetton / TRC-20 tokens (a weaker proof than a confirmed transaction — the guide says never to call it confirmation). Balance-detected token payments (SPL, Jetton and TRC-20) are never marked complete: detection from a balance is not confirmation, so the payer page shows "Detected — verify on-chain" (never Paid, and no return redirect) and you verify those on-chain yourself before fulfilling. Native-only on BTC, LTC, DOGE, Aptos, Sui and Provenance. In devnet, pages are limited to BTC, Ethereum Sepolia, TRON Nile and TON testnet, and are labelled test pages — never share one as a real payment.
 
@@ -140,10 +140,9 @@ Key names are in [apps/web/.env.example](apps/web/.env.example). Any `VITE_*` va
 - The recovery phrase is encrypted in your browser. **A password is optional. Without one, the encryption gives no real protection.** Creating or importing without one now needs an explicit acknowledgement that anyone with the device, or a copy of its browser storage, can open the wallet and spend from it.
 - **Passphrase policy:** BIP-39, 24 words, empty BIP-39 passphrase. The same phrase with a different passphrase is a different wallet — record the recorded BIP-39 passphrase policy with the phrase. If a restored wallet looks empty, re-derive your recorded first address with the recorded path and policy; do not conclude the funds were never sent to that address, and never re-fund a guess.
 - Watch-only wallets cannot sign.
-- Copied secrets clear themselves: copying the API key or recovery phrase schedules a clipboard auto-clear after 60 seconds (`apps/web/src/ui/components/copy-text.ts`), and any later copy supersedes the pending clear so it never wipes something you copied afterwards. The API key is shown masked by default (`bwk_` + dots + last 4) with an eye reveal; it is never logged or put in a URL.
 - Signing works on 69 chains. Send broadcast works only on the 65 EVM chains (Ethereum and compatible chains), and only when you press Send. Do not quote 23 as the Send total: 23 is only the sign-and-broadcast subset within the 33 payable payment chains. Swap execution can also broadcast a TON order through STON.fi.
 - One live mainnet send is recorded, on OP Mainnet on 2026-11-29. Funded swaps and card purchases are not verified. Disposable testnet signing (Sepolia, Bitcoin testnet4 with a synthetic UTXO, TRON Nile shape) is proven offline in tests; funded broadcast and mainnet funded proof are NOT-RUN.
-- A recovery-rehearsal test landed 2026-12-24 (`apps/web/src/wallet/recovery-rehearsal.test.ts`); a real-funds or physical-device recovery rehearsal has not been done.
+- A recovery-rehearsal test landed 2026-12-24 (`apps/web/src/wallet/recovery-rehearsal.test.ts`) and the rehearsal was executed 8/8; a real-funds or physical-device recovery rehearsal has not been done.
 
 Report security problems [privately](https://github.com/Pr3eve6ti2o/bawa/security/advisories/new). Never share a recovery phrase or private key.
 
