@@ -20,10 +20,18 @@ import { detectAddressFormat } from '../wallet/address-detection';
 import { useWallet } from '../state/wallet-context';
 import {
   deriveAddresses,
+  deriveSolanaImportCandidates,
   restoreWallet,
+  type SolanaImportCandidate,
   type WalletAddresses,
 } from '../wallet/core';
 import { accountName } from '../wallet/account-names';
+import {
+  formatSolLamports,
+  scanSolanaImportCandidates,
+  type SolanaCandidateScan,
+} from '../wallet/solana-import-scan';
+import { setSolanaDerivationSelection } from '../wallet/solana-derivation';
 import { createVault, hasVault, replaceVault } from '../wallet/vault';
 import {
   PRIVATE_KEY_IMPORT_WARNINGS,
@@ -40,7 +48,8 @@ import {
 } from '../wallet/passphrase';
 import {
   IMPORT_PHRASE_HINT,
-  splitMnemonicAndPassphrase,
+  detectImportSchemes,
+  parseImportPhrase,
   validateBip39Mnemonic,
 } from '../wallet/bip39-validation';
 import { chainConfig, profileFor, SUPPORTED_CHAINS } from '../wallet/chains';
@@ -69,7 +78,7 @@ import {
   SegmentedControl,
 } from '../ui/components/patterns';
 import { wordlist } from '@scure/bip39/wordlists/english.js';
-import { passwordStrengthHint } from '../ui/password-strength';
+import { passwordRejectionReason, passwordStrengthHint } from '../ui/password-strength';
 import {
   MIN_VAULT_PASSWORD_LENGTH,
   NO_PASSWORD_ACKNOWLEDGEMENT,
@@ -405,6 +414,22 @@ export function ImportWalletScreen() {
   // phrase, if any — from the split, never typed separately. It is never
   // stored; it shapes the previewed addresses below.
   const [splitPassphrase, setSplitPassphrase] = useState('');
+  // B03: separate byte-exact passphrase field; spaces are significant.
+  const [passphraseField, setPassphraseField] = useState('');
+  // B11: scheme candidates for the current paste + explicit BIP-39 confirm.
+  const [schemeCandidates, setSchemeCandidates] = useState<string[]>([]);
+  const [bip39Confirmed, setBip39Confirmed] = useState(false);
+  // B12: both Solana schemes, shown in the preview. The scan (funds/
+  // activity per candidate) runs only on the user's tap; the choice
+  // defaults to the Bawa address. Choosing Phantom account 1
+  // persists that derivation as the spendable account-1 Solana
+  // address; Phantom account 2+ is followed watch-only after saving
+  // (it is already a Bawa account address — see handleSaveSubmit).
+  const [solanaCandidates, setSolanaCandidates] = useState<SolanaImportCandidate[]>([]);
+  const [solanaScans, setSolanaScans] = useState<SolanaCandidateScan[]>([]);
+  const [isScanningSolana, setIsScanningSolana] = useState(false);
+  const [selectedSolanaPath, setSelectedSolanaPath] = useState<string | null>(null);
+  const [solanaChoiceNotice, setSolanaChoiceNotice] = useState<string | null>(null);
   const [isRestoring, setIsRestoring] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   // Q3 (DECISIONS §61 follow-up): the restore path creates a vault
@@ -430,6 +455,7 @@ export function ImportWalletScreen() {
   // Clear the phrase when the screen unmounts.
   useEffect(() => () => {
     setPhrase('');
+    setPassphraseField('');
     setSplitPassphrase('');
     setNormalizedMnemonic(null);
   }, []);
@@ -450,10 +476,30 @@ export function ImportWalletScreen() {
     // where the rest is the BIP-39 passphrase (the 25-word form).
     // The input is cleared immediately: a rejected phrase must not linger.
     const pasted = phrase;
+    const separatePassphrase = passphraseField;
+    const detection = detectImportSchemes(pasted);
+    setSchemeCandidates(detection.candidates);
+    // B11: only an actually-restorable BIP-39 reading needs the
+    // confirmation; a paste with no BIP-39 reading is refused by
+    // the parser below with its candidates named. Confirming here
+    // never makes a TON/Electrum/Cardano/Monero phrase restore as
+    // that scheme — as BIP-39 it would open a different wallet.
+    if (detection.ambiguous && !bip39Confirmed) {
+      setPhraseError(
+        'This phrase could belong to more than one scheme: ' +
+          detection.candidates.join(', ') +
+          '. Bawa restores BIP-39 phrases only. Tick the BIP-39 confirmation below if it is a BIP-39 phrase, so the choice is yours and never guessed.',
+      );
+      return;
+    }
+    // The confirmation covers this paste only, never a later one.
+    setBip39Confirmed(false);
+    setSchemeCandidates([]);
     setPhrase('');
+    setPassphraseField('');
     let split: { mnemonic: string; passphrase: string };
     try {
-      split = splitMnemonicAndPassphrase(pasted);
+      split = parseImportPhrase(pasted, separatePassphrase);
     } catch (cause) {
       setPhraseError(cause instanceof Error ? cause.message : IMPORT_PHRASE_HINT);
       return;
@@ -462,6 +508,14 @@ export function ImportWalletScreen() {
     try {
       const restored = await restoreWallet(split.mnemonic);
       const addresses = await deriveAddresses(restored, split.passphrase);
+      const candidates = await deriveSolanaImportCandidates(
+        restored,
+        split.passphrase,
+      );
+      setSolanaCandidates(candidates);
+      setSolanaScans([]);
+      setSelectedSolanaPath(candidates[0]?.path ?? null);
+      setSolanaChoiceNotice(null);
       setNormalizedMnemonic(restored);
       setSplitPassphrase(split.passphrase);
       setDerived(addresses);
@@ -529,6 +583,32 @@ export function ImportWalletScreen() {
     }
   }
 
+  // B12: check every Solana candidate for funds/activity. Only on
+  // tap — the candidate addresses (never the phrase) go to the
+  // Solana RPC endpoints, and import otherwise stays local. A match
+  // pre-selects that candidate when the Bawa address itself is empty,
+  // so the common Phantom restore lands on the right choice; the
+  // user can still change it before saving.
+  async function handleSolanaScan() {
+    if (isScanningSolana || solanaCandidates.length === 0) return;
+    setIsScanningSolana(true);
+    try {
+      const scans = await scanSolanaImportCandidates(solanaCandidates);
+      setSolanaScans(scans);
+      const bawaScan = scans.find((scan) => scan.candidate.usedByBawa);
+      const firstMatch = scans.find((scan) => scan.status === 'match');
+      if (
+        firstMatch !== undefined &&
+        bawaScan?.status !== 'match' &&
+        selectedSolanaPath === bawaScan?.candidate.path
+      ) {
+        setSelectedSolanaPath(firstMatch.candidate.path);
+      }
+    } finally {
+      setIsScanningSolana(false);
+    }
+  }
+
   async function handleSaveSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (isSaving || normalizedMnemonic === null) return;
@@ -578,10 +658,65 @@ export function ImportWalletScreen() {
       setVaultPasswordConfirm('');
       setPassphraseUsed(passphrase.length > 0);
       setSplitPassphrase('');
+      // B12: persist the Solana derivation choice BEFORE refreshing
+      // accounts, so the refreshed account-1 Solana address is the
+      // one the user chose. Phantom account 1 becomes the spendable
+      // account-1 Solana address (derivation and signing both
+      // resolve through wallet/solana-derivation.ts); any other
+      // choice resets to the legacy Bawa path, so a replaced
+      // wallet's Phantom selection never carries over. If storage
+      // refuses the write, fall back to the watch-only follow below
+      // and say so — never claim spendable for a choice that would
+      // not survive a reload.
+      const chosen = solanaCandidates.find(
+        (candidate) => candidate.path === selectedSolanaPath,
+      );
+      const phantomAccount1 =
+        chosen !== undefined &&
+        chosen.scheme === 'phantom' &&
+        chosen.accountIndex === 0;
+      let selectionPersisted = true;
+      try {
+        setSolanaDerivationSelection(phantomAccount1 ? 'phantom' : 'bawa');
+      } catch {
+        selectionPersisted = false;
+      }
       // Import stays local: no balance/history fetch here (see
       // addXpub in wallet-context) — the dashboard and the asset list
       // fetch on mount when the user looks at the wallet.
       await refreshVaultAccounts(undefined, { skipBackgroundRefresh: true });
+      if (phantomAccount1 && selectionPersisted) {
+        setSolanaChoiceNotice(
+          `${chosen.label} (${chosen.path}) is now your account 1 Solana address in Bawa — its balance and history show here and you can spend from it here.`,
+        );
+      } else if (chosen !== undefined && !chosen.usedByBawa) {
+        // Phantom account 2+ (or an unpersistable Phantom account-1
+        // choice): follow it watch-only so its balance/history show
+        // here after saving. Account 2+ is the same address as that
+        // Bawa account, so adding the account makes it spendable. A
+        // failure here never undoes the saved vault; it is reported
+        // on the saved card instead.
+        try {
+          const { added, skipped, persisted } = await addWatchOnlyAddress(
+            'sol',
+            chosen.address,
+            chosen.label,
+          );
+          setSolanaChoiceNotice(
+            added.length > 0 && persisted
+              ? chosen.bawaAccount !== null && chosen.bawaAccount > 0
+                ? `${chosen.label} (${chosen.path}) is now followed watch-only, so its balance and history show here. It is the same address as Bawa account ${chosen.bawaAccount + 1} — add that account to spend from it.`
+                : `${chosen.label} (${chosen.path}) is now followed watch-only, so its balance and history show here. The Phantom choice could not be stored on this device, so Bawa cannot spend from this address yet — to spend, use Phantom or move the funds to your Bawa Solana address.`
+              : skipped.length > 0
+                ? `A different Solana address is already followed watch-only, so ${chosen.label} was not added. Remove the existing watch-only Solana entry, then add ${chosen.address} from the Watch-only tab to follow it.`
+                : `${chosen.label} could not be stored as watch-only on this device. Add ${chosen.address} from the Watch-only tab to follow it.`,
+          );
+        } catch {
+          setSolanaChoiceNotice(
+            `${chosen.label} could not be added watch-only. Add ${chosen.address} from the Watch-only tab to follow it.`,
+          );
+        }
+      }
       setPhraseStep('saved');
     } catch {
       setNormalizedMnemonic(null);
@@ -633,6 +768,11 @@ export function ImportWalletScreen() {
     setPkDraft('');
     if (!pkAcknowledged) {
       setPkError('Read the warnings and tick the acknowledgement first.');
+      return;
+    }
+    const pkRejection = passwordRejectionReason(pkPassword);
+    if (pkRejection !== null) {
+      setPkError(pkRejection);
       return;
     }
     if (pkPassword.length < MIN_VAULT_PASSWORD_LENGTH) {
@@ -966,6 +1106,8 @@ export function ImportWalletScreen() {
                     onChange={(event) => {
                       setPhrase(event.target.value);
                       setPhraseError(null);
+                      setBip39Confirmed(false);
+                      setSchemeCandidates([]);
                     }}
                     onPaste={(event) => {
                       const pasted = event.clipboardData.getData('text');
@@ -977,6 +1119,11 @@ export function ImportWalletScreen() {
                       }
                       setPhrase(normalisePhrasePaste(pasted));
                       setPhraseError(null);
+                      // B11: a paste is a new phrase — a confirmation
+                      // ticked for the previous one must not carry
+                      // over and silently choose BIP-39 for this one.
+                      setBip39Confirmed(false);
+                      setSchemeCandidates([]);
                     }}
                     aria-invalid={phraseError !== null}
                     aria-describedby={phraseError ? 'recovery-phrase-error' : undefined}
@@ -987,6 +1134,8 @@ export function ImportWalletScreen() {
                       if (expanded !== phrase) {
                         event.preventDefault();
                         setPhrase(expanded);
+                        setBip39Confirmed(false);
+                        setSchemeCandidates([]);
                       }
                     }}
                     autoComplete="off"
@@ -1021,24 +1170,89 @@ export function ImportWalletScreen() {
                             ? validateBip39Mnemonic(words.slice(0, 24).join(' '))
                             : [12, 15, 18, 21, 24].includes(count) &&
                               validateBip39Mnemonic(words.join(' '));
+                        // B11 gate consistency: every restorable
+                        // reading confirms its scheme — every exact
+                        // count (18/21 included) and every
+                        // phrase-plus-passphrase split (13/14/16/…),
+                        // not only 12/15/24/25.
+                        if (detectImportSchemes(phrase).ambiguous) {
+                          return count === 25
+                            ? // Never label 25 words as settled —
+                              // Monero phrases are 25 words too.
+                              '25 words — Monero, or 24 plus passphrase. Confirm the scheme below.'
+                            : `${count} words ✓ — confirm the scheme below.`;
+                        }
                         return [12, 15, 18, 21, 24, 25].includes(count)
                           ? valid
-                            ? count === 25
-                              ? '25 words — 24 plus passphrase ✓'
-                              : `${count} words ✓`
+                            ? `${count} words ✓`
                             : `${count} words entered — not a valid phrase yet. Check every word.`
                           : `${count} ${count === 1 ? 'word' : 'words'} — a phrase has 12, 15, 18, 21 or 24 words (25 with a passphrase).`;
                       })()}
                     </p>
                   )}
                   <Disclosure title="Advanced">
-                    <p className="text-sm leading-5 text-muted-foreground">
-                      BIP-39 passphrase (25th word): paste all 25 above.
-                      Never stored; a different passphrase = a different
-                      wallet (Cardano unchanged).{' '}
-                      {PASSPHRASE_NFKD_MIGRATION_WARNING}
-                    </p>
+                    <div className="space-y-3">
+                      <p className="text-sm leading-5 text-muted-foreground">
+                        BIP-39 passphrase: use its own field so spaces
+                        are kept exactly as set. Never stored; a
+                        different passphrase = a different wallet
+                        (Cardano unchanged).{' '}
+                        {PASSPHRASE_NFKD_MIGRATION_WARNING}
+                      </p>
+                      <div className="space-y-2" data-print-hide>
+                        <Label htmlFor="import-passphrase">
+                          Passphrase (only if this wallet uses one)
+                        </Label>
+                        <Input
+                          id="import-passphrase"
+                          type="password"
+                          value={passphraseField}
+                          onChange={(event) => {
+                            setPassphraseField(event.target.value);
+                            setPhraseError(null);
+                          }}
+                          autoComplete="off"
+                          autoCapitalize="none"
+                          autoCorrect="off"
+                          spellCheck={false}
+                          placeholder="Exact passphrase, spaces included"
+                        />
+                      </div>
+                    </div>
                   </Disclosure>
+                  {(schemeCandidates.length > 1 ||
+                    detectImportSchemes(phrase).candidates.length > 1) && (
+                    <div className="space-y-2">
+                      <p className="text-sm leading-5">
+                        This phrase could belong to:{' '}
+                        {(schemeCandidates.length > 1
+                          ? schemeCandidates
+                          : detectImportSchemes(phrase).candidates
+                        ).join(', ')}
+                        . Bawa restores BIP-39 phrases only — it cannot
+                        restore a TON, Electrum, Cardano or Monero
+                        phrase as that scheme, and restoring one as
+                        BIP-39 would open a different wallet.
+                      </p>
+                      {detectImportSchemes(phrase).ambiguous && (
+                        <label className="flex min-h-11 items-start gap-3 text-sm">
+                          <input
+                            id="import-bip39-confirmation"
+                            type="checkbox"
+                            className="mt-1 h-5 w-5 shrink-0"
+                            checked={bip39Confirmed}
+                            onChange={(event) =>
+                              setBip39Confirmed(event.target.checked)
+                            }
+                          />
+                          <span>
+                            This is a BIP-39 recovery phrase (with its
+                            passphrase, if any) — restore it as BIP-39.
+                          </span>
+                        </label>
+                      )}
+                    </div>
+                  )}
                 </div>
                 <p className="bawa-print-only text-base">
                   Recovery phrase hidden in print.
@@ -1247,6 +1461,75 @@ export function ImportWalletScreen() {
               </Alert>
             )}
             <DerivedAddressesList derived={derived} copyable />
+            {solanaCandidates.length > 0 && (
+              <div className="space-y-2">
+                <h3 className="text-sm font-medium">
+                  Solana addresses for this phrase
+                </h3>
+                <p className="text-sm text-muted-foreground">
+                  Bawa and Phantom derive different Solana addresses from
+                  the same phrase. Check which one has your funds, then
+                  choose it. Choosing Phantom account 1 makes it your
+                  account 1 Solana address in Bawa, spendable here;
+                  Phantom account 2 or later is followed watch-only
+                  after saving.
+                </p>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  disabled={isScanningSolana}
+                  onClick={() => void handleSolanaScan()}
+                >
+                  {isScanningSolana
+                    ? 'Checking…'
+                    : 'Check which address has funds'}
+                </Button>
+                <ul className="space-y-2">
+                  {solanaCandidates.map((candidate) => {
+                    const scan = solanaScans.find(
+                      (entry) => entry.candidate.path === candidate.path,
+                    );
+                    return (
+                      <li key={candidate.path} className="rounded-lg border p-3">
+                        <label className="flex min-h-11 items-start gap-3 text-sm">
+                          <input
+                            type="radio"
+                            name="solana-import-choice"
+                            className="mt-1 h-5 w-5 shrink-0"
+                            checked={selectedSolanaPath === candidate.path}
+                            onChange={() =>
+                              setSelectedSolanaPath(candidate.path)
+                            }
+                          />
+                          <span>
+                            <span className="font-medium">
+                              {candidate.label} ({candidate.path})
+                            </span>
+                            {candidate.usedByBawa
+                              ? ' — the address Bawa shows for account 1'
+                              : candidate.bawaAccount !== null
+                                ? ` — same address as Bawa account ${candidate.bawaAccount + 1}`
+                                : ' — Phantom default; choose it to spend from it in Bawa'}
+                            <span className="block break-all font-mono text-xs">
+                              {candidate.address}
+                            </span>
+                            {scan !== undefined && (
+                              <span className="block font-medium">
+                                {scan.status === 'match'
+                                  ? `Match: ${scan.lamports !== null ? `${formatSolLamports(scan.lamports)} SOL` : 'balance unchecked'}${scan.hasHistory ? ', has activity' : ''}`
+                                  : scan.status === 'empty'
+                                    ? 'No funds or activity found'
+                                    : 'Could not check this address'}
+                              </span>
+                            )}
+                          </span>
+                        </label>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            )}
              <Button
                type="button"
                variant="secondary"
@@ -1322,6 +1605,11 @@ export function ImportWalletScreen() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
+            {solanaChoiceNotice !== null && (
+              <Alert>
+                <AlertDescription>{solanaChoiceNotice}</AlertDescription>
+              </Alert>
+            )}
             <div className="flex flex-col gap-3">
               <Button asChild size="lg" className="w-full">
                 <Link to="/">Go to wallet</Link>

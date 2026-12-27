@@ -33,6 +33,7 @@ import { isValidKaspaAddress } from '../engine/kaspa-address';
 import { isValidStarknetAddress } from '../engine/starknet-derive';
 import { isEvmTxChain } from '../engine/watch-only-families';
 import {
+  assertValidMnemonic,
   createPartialSigner,
   deriveAddressesAt,
   deriveDevnetAddressesAt,
@@ -45,6 +46,7 @@ import {
   type SigningIntent,
 } from './signing-intent';
 import { chainConfig, pathFor } from './chains';
+import { solanaDerivationPath } from './solana-derivation';
 import { getAdapter, getAdapterForMode, getDevnetAdapter } from './adapters';
 import {
   chainConfigForDevnetNetwork,
@@ -71,6 +73,7 @@ import {
 import { CHAIN_DECIMALS, decimalToBaseUnits, tryBigInt } from './chain-amount-format';
 import { isEnsName, resolveEnsName } from './ens';
 import { formatGwei, type FeeTierSelection } from './fee-tiers';
+import { verifyBtcPrevouts } from './btc-prevout';
 import { isTestVault } from './vault';
 import {
   fetchTokenBalance,
@@ -500,6 +503,15 @@ export function planFailure(
  * field-identical to UtxoInput, so one predicate covers both.
  */
 function isValidBtcUtxoSet(utxos: readonly UtxoInput[]): boolean {
+  // B15 wave 2: a duplicated outpoint inflates the input
+  // sum the plan trusts; the same prevout listed twice
+  // refuses the whole set.
+  const seen = new Set<string>();
+  for (const u of utxos) {
+    const key = `${u.txid.toLowerCase()}:${u.vout}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+  }
   return !utxos.some(
     (u) =>
       !/^[0-9a-fA-F]{64}$/.test(u.txid) ||
@@ -539,6 +551,9 @@ async function planBtcFee(
   const amountInt = toSafeInt(amount);
   if (
     feeRate === null ||
+    // A037/B15: hard rate ceiling — never plan at an
+    // implausible sat/vB figure an indexer reported.
+    feeRate > 2_000 ||
     amountInt === null ||
     !isValidBtcUtxoSet(utxos)
   ) {
@@ -585,6 +600,22 @@ async function planBtcFee(
     );
     if (plan.error !== TW.Common.Proto.SigningError.OK) {
       return planFailure(plan.error, '');
+    }
+    // B15: hard fee ceiling. A planned fee above 0.02 BTC,
+    // or above the amount being sent (for sends over the
+    // dust-scale floor), means the input values or rate
+    // cannot be trusted — refuse instead of burning the
+    // difference as fee.
+    const plannedFee = BigInt(String(plan.fee));
+    if (
+      plannedFee > 2_000_000n ||
+      (BigInt(amountInt) > 100_000n && plannedFee > BigInt(amountInt))
+    ) {
+      return {
+        ok: false,
+        code: 'plan-failed',
+        reason: 'BTC planned fee is above the safety ceiling.',
+      };
     }
     return { ok: true, feeBaseUnits: String(plan.fee) };
   } catch {
@@ -781,7 +812,16 @@ async function signEvmUnsignedTx(
       chain,
       pathFor(chain, 0, addressIndex),
     );
-    return signer.signDigest(digest);
+    // B27 wave 2: the intent is constructed from the exact
+    // unsigned transaction this tail serialised, so the
+    // digest signer never sees caller-supplied bytes.
+    const intent = createTransactionIntent(
+      chain,
+      String(unsigned.to ?? ''),
+      String(unsigned.value ?? 0n),
+      String(unsigned.nonce ?? ''),
+    );
+    return signer.signDigest(digest, intent);
   });
 }
 
@@ -805,6 +845,17 @@ export async function signEvmUnsignedTxWithDigest(
   signedTxHex: `0x${string}`;
   txHash: string;
 } | null> {
+  // B18 wave 2: this tail signs legacy and type-2 only. A
+  // type-4 transaction or any authorisation list refuses
+  // here, at construction, whatever the caller built.
+  const unsignedRecord = unsigned as unknown as Record<string, unknown>;
+  if (
+    unsignedRecord.type === 'eip7702' ||
+    (unsignedRecord.authorizationList !== undefined &&
+      unsignedRecord.authorizationList !== null)
+  ) {
+    return null;
+  }
   let unsignedHex: `0x${string}`;
   try {
     unsignedHex = serializeTransaction(unsigned);
@@ -1322,14 +1373,49 @@ export async function simulateSend(
           );
         }
 
-        const feeEstimate = await adapter.estimateFee();
-        if (feeEstimate.status !== 'ok') {
-          return simulationFailed(
-            chain,
-            feeEstimate,
-            'fee-unavailable',
-            'The live BTC sat/vB fee rate is unavailable.',
+        // B15: verify every prevout (txid, vout value,
+        // address) against its previous transaction before
+        // the fee is planned from those values. Mainnet
+        // only — devnet inputs live on a different network.
+        if (!devnet) {
+          const prevouts = await verifyBtcPrevouts(
+            inputs.data.utxos,
+            from,
           );
+          if (prevouts.status !== 'ok') {
+            return simulationFailed(
+              chain,
+              undefined,
+              'fee-unavailable',
+              prevouts.reason,
+            );
+          }
+        }
+
+        // A037: plan at the rate the user picked at review
+        // when one was carried in; only fall back to the
+        // live fastest rate when no tier was picked. The
+        // sign-time re-fetch must not override the reviewed
+        // tier with the fastest rate.
+        const pickedRate =
+          options?.feeRateSatPerVB !== undefined &&
+          /^[0-9]+$/.test(options.feeRateSatPerVB) &&
+          BigInt(options.feeRateSatPerVB) > 0n &&
+          BigInt(options.feeRateSatPerVB) <= 2_000n
+            ? options.feeRateSatPerVB
+            : null;
+        let feeRateSatPerVB = pickedRate;
+        if (feeRateSatPerVB === null) {
+          const feeEstimate = await adapter.estimateFee();
+          if (feeEstimate.status !== 'ok') {
+            return simulationFailed(
+              chain,
+              feeEstimate,
+              'fee-unavailable',
+              'The live BTC sat/vB fee rate is unavailable.',
+            );
+          }
+          feeRateSatPerVB = feeEstimate.data.feeBaseUnits;
         }
 
         // The BTC fee quote is a sat/vB RATE in feeBaseUnits (see
@@ -1338,7 +1424,7 @@ export async function simulateSend(
           from,
           to,
           preview.amountBaseUnits,
-          feeEstimate.data.feeBaseUnits,
+          feeRateSatPerVB,
           inputs.data.utxos,
           devnet,
         );
@@ -1348,6 +1434,24 @@ export async function simulateSend(
             plan,
             'fee-unavailable',
             'Unable to plan a fee using the live BTC inputs and rate.',
+          );
+        }
+
+        // A037: a materially higher re-planned fee than the
+        // reviewed preview fee needs a fresh review, not a
+        // silent sign at the higher figure.
+        if (
+          preview.feeBaseUnits !== undefined &&
+          /^[0-9]+$/.test(preview.feeBaseUnits) &&
+          BigInt(preview.feeBaseUnits) > 0n &&
+          BigInt(plan.feeBaseUnits) >
+            (BigInt(preview.feeBaseUnits) * 125n) / 100n + 546n
+        ) {
+          return simulationFailed(
+            chain,
+            undefined,
+            'fee-unavailable',
+            'The Bitcoin fee rose since review, so the send was not signed. Review the new fee and try again.',
           );
         }
 
@@ -3181,6 +3285,7 @@ export async function signTonOffline(
   let wallet: ReturnType<typeof core.HDWallet.createWithMnemonic> | null =
     null;
   try {
+    assertValidMnemonic(core, mnemonic);
     wallet = core.HDWallet.createWithMnemonic(normalizeMnemonic(mnemonic), normalizePassphrase(passphrase));
     if (!wallet) throw new Error('Unable to restore wallet.');
     const key = requireWalletCore(
@@ -4801,6 +4906,7 @@ export async function signJettonOffline(
   let wallet: ReturnType<typeof core.HDWallet.createWithMnemonic> | null =
     null;
   try {
+    assertValidMnemonic(core, mnemonic);
     wallet = core.HDWallet.createWithMnemonic(normalizeMnemonic(mnemonic), normalizePassphrase(passphrase));
     if (!wallet) throw new Error('Unable to restore wallet.');
     const key = requireWalletCore(
@@ -5011,7 +5117,14 @@ async function signSolTransaction(
       mnemonic,
       passphrase,
       core.CoinType.solana,
-      pathFor('sol', account, addressIndex),
+      // B12: account-1 signing follows the persisted import
+      // selection, exactly as address derivation does (core.ts);
+      // the public-key match check below still refuses any drift.
+      solanaDerivationPath(
+        account,
+        addressIndex,
+        pathFor('sol', account, addressIndex),
+      ),
       async (
         keyBytes,
       ): Promise<

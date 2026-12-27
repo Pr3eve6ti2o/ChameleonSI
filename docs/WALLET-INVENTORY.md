@@ -43,7 +43,7 @@ Scope limits, stated up front:
 
 - **Vault.** The encrypted local store holding the wallet's secret material. It lives in the browser only; nothing about it leaves the device. Defined in `apps/web/src/wallet/vault.ts`.
 - **Recovery phrase (mnemonic).** The 12- or 24-word BIP-39 phrase the wallet is derived from. Whoever holds it can recreate the wallet.
-- **BIP-39 passphrase (25th word).** An optional extra word added at creation or import. It is never stored; it changes every derived address. It is not the vault password.
+- **BIP-39 passphrase (25th word).** An optional extra word added at creation or import. It is never stored; it changes every derived address. It is NFKD-normalised before derivation, so composed and decomposed spellings open the same wallet. It is not the vault password.
 - **Vault password.** The password that locks and unlocks the vault on this device. Forgetting it does not restore the wallet — only the recovery phrase does.
 - **Chain.** One blockchain the wallet supports (for example Ethereum, Solana, Bitcoin). The registry holds 87 of them.
 - **Adapter.** The per-chain module that talks to that chain's network: balances, history, fees, signing, broadcast. One adapter file per chain family lives in `apps/web/src/wallet/adapters/`.

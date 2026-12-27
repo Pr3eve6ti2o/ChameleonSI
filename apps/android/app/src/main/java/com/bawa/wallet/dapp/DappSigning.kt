@@ -66,6 +66,8 @@ object DappSigning {
 data class DappRisk(val title: String, val detail: String, val requiresAck: Boolean)
 
 object DappRiskPolicy {
+    /** Canonical Permit2 verifying contract (same on every EVM chain). */
+    const val PERMIT2_CANONICAL = "0x000000000022D473030F116dDEE9F6B43aC78BA3"
     private val UINT256_MAX = BigInteger.ONE.shiftLeft(256) - BigInteger.ONE
     private val UINT160_MAX = BigInteger.ONE.shiftLeft(160) - BigInteger.ONE
 
@@ -187,6 +189,54 @@ object DappRiskPolicy {
         fun amount(obj: JsonObject, name: String): BigInteger? =
             text(obj, name)?.let { Eip712.parseInteger(it) }
 
+        // B19 wave 2: the verifying contract is part of the
+        // grant. Permit2 grants must name the canonical
+        // Permit2 contract; a lookalike verifying contract
+        // is a different (unreviewed) spender surface. A
+        // Permit with no verifying contract names no token
+        // contract at all.
+        val verifyingContract =
+            (typed.domain["verifyingContract"] as? JsonPrimitive)
+                ?.contentOrNull
+        if (typed.primaryType == "PermitSingle" ||
+            typed.primaryType == "PermitBatch"
+        ) {
+            if (!verifyingContract.equals(PERMIT2_CANONICAL, ignoreCase = true)) {
+                risks += DappRisk(
+                    "Not the canonical Permit2 contract",
+                    "This Permit2 grant names " +
+                        (verifyingContract?.let { short(it) } ?: "no contract") +
+                        " instead of the canonical Permit2 contract. " +
+                        "Only sign if you trust that contract with " +
+                        "the listed token(s).",
+                    requiresAck = true,
+                )
+            }
+        } else if (typed.primaryType == "Permit" &&
+            verifyingContract.isNullOrBlank()
+        ) {
+            risks += DappRisk(
+                "No verifying contract",
+                "This permit does not name the token contract " +
+                    "that would honour it.",
+                requiresAck = true,
+            )
+        }
+        // B19 wave 2: Permit2 detail expirations and the
+        // signature deadline are long-lived-grant shapes the
+        // deadline check above does not see.
+        val farFuture = java.math.BigInteger.valueOf(
+            System.currentTimeMillis() / 1000 + 30L * 24 * 3600,
+        )
+        val sigDeadline = amount(message, "sigDeadline")
+        if (sigDeadline != null && sigDeadline > farFuture) {
+            risks += DappRisk(
+                "Long-lived permit signature",
+                "This permit signature stays usable for more than 30 days.",
+                requiresAck = true,
+            )
+        }
+
         when (typed.primaryType) {
             "Permit" -> {
                 val spender = text(message, "spender") ?: "the spender"
@@ -217,6 +267,17 @@ object DappRiskPolicy {
                         ?.mapNotNull { it as? JsonObject } ?: emptyList()
                 }
                 val unlimited = details.any { amount(it, "amount") == UINT160_MAX }
+                if (details.any {
+                        val expiration = amount(it, "expiration")
+                        expiration != null && expiration > farFuture
+                    }
+                ) {
+                    risks += DappRisk(
+                        "Long-lived Permit2 grant",
+                        "This grant stays valid for more than 30 days.",
+                        requiresAck = true,
+                    )
+                }
                 risks += DappRisk(
                     if (unlimited) "Unlimited Permit2 grant" else "Permit2 grant",
                     "Signing lets ${short(spender)} spend " +
@@ -244,8 +305,17 @@ object DappRiskPolicy {
      *  (bounded; values truncated, never hidden entirely). */
     fun typedDataLines(typed: Eip712.TypedData, maxLines: Int = 24): List<Pair<String, String>> {
         val lines = mutableListOf<Pair<String, String>>()
+        var truncated = false
         fun walk(prefix: String, element: kotlinx.serialization.json.JsonElement, depth: Int) {
-            if (lines.size >= maxLines || depth > 4) return
+            if (lines.size >= maxLines) {
+                truncated = true
+                return
+            }
+            if (depth > 4) {
+                // B19: depth truncation is shown, never silent.
+                lines += prefix to "(nested value — not shown in full)"
+                return
+            }
             when (element) {
                 is JsonObject -> for ((key, value) in element) {
                     walk(if (prefix.isEmpty()) key else "$prefix.$key", value, depth + 1)
@@ -253,12 +323,24 @@ object DappRiskPolicy {
                 is JsonArray -> element.forEachIndexed { index, value ->
                     walk("$prefix[$index]", value, depth + 1)
                 }
-                is JsonPrimitive -> lines += prefix to
-                    element.contentOrNull.orEmpty().take(120)
+                is JsonPrimitive -> {
+                    val text = element.contentOrNull.orEmpty()
+                    lines += prefix to if (text.length > 120) {
+                        // B19: value truncation is marked with
+                        // the full length, never silent.
+                        text.take(120) + "… (" + text.length + " characters in full)"
+                    } else {
+                        text
+                    }
+                }
                 else -> lines += prefix to "—"
             }
         }
         walk("", typed.message, 0)
+        if (truncated) {
+            lines += "…" to "More fields exist than are shown here. " +
+                "Only sign if you understand the full request."
+        }
         return lines
     }
 
@@ -270,6 +352,26 @@ object DappRiskPolicy {
     private fun uintWord(data: ByteArray, index: Int): BigInteger {
         val start = 4 + index * 32
         return BigInteger(1, data.copyOfRange(start, start + 32))
+    }
+
+    /**
+     * B18 (EIP-7702): risk for an account whose code is a
+     * delegation designator (0xef0100 + delegate), or null
+     * for ordinary code. Callers read eth_getCode for the
+     * sender/recipient and surface this before signing.
+     */
+    fun delegationRisk(codeHex: String?): DappRisk? {
+        if (codeHex == null) return null
+        val code = codeHex.removePrefix("0x").lowercase()
+        if (code.length != 46 || !code.startsWith("ef0100")) return null
+        val delegate = "0x" + code.substring(6)
+        return DappRisk(
+            "Delegated account (EIP-7702)",
+            "This account delegates to contract code at " +
+                short(delegate) + ". Signatures for it carry " +
+                "delegate-code risk.",
+            requiresAck = true,
+        )
     }
 
     fun short(address: String): String =

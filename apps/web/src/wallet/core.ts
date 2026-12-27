@@ -21,8 +21,10 @@ import {
   tonDevnetDerivationPath,
 } from './devnet';
 import { normalizeMnemonic, normalizePassphrase } from './passphrase';
+import { solanaDerivationPath } from './solana-derivation';
 import {
   assertPartialSignerDigest,
+  assertPartialSignerIntent,
   hashPartialSignerMessage,
   isPartialSignerChain,
   partialSignerSignatureLength,
@@ -173,7 +175,10 @@ function coinForChain(core: WalletCore, chain: ChainId): WalletCoin {
   return core.CoinType[key];
 }
 
-function assertValidMnemonic(core: WalletCore, mnemonic: string): void {
+// B49: exported so every createWithMnemonic site outside this
+// file gates on isValid first (an invalid mnemonic can abort
+// the WASM module instead of returning an error).
+export function assertValidMnemonic(core: WalletCore, mnemonic: string): void {
   if (!core.Mnemonic.isValid(normalizeMnemonic(mnemonic))) {
     throw new Error('Invalid mnemonic.');
   }
@@ -266,6 +271,17 @@ export async function createWallet(passphrase = ''): Promise<string> {
   try {
     cryptoProvider.getRandomValues(entropy);
 
+    // Entropy fail-closed (audit B81): a broken or stubbed RNG
+    // that returns constant bytes would mint a wallet anyone can
+    // re-derive. All-zero and single-byte-repeated entropy are
+    // refused outright; real 256-bit entropy is never constant
+    // (probability 2^-248), so this cannot false-refuse.
+    if (entropy.every((byte) => byte === entropy[0])) {
+      throw new Error(
+        'Secure random number generation returned constant bytes; refusing to create a wallet.',
+      );
+    }
+
     const wallet = core.HDWallet.createWithEntropy(entropy, normalizePassphrase(passphrase));
     if (!wallet) {
       throw new Error('Unable to create wallet.');
@@ -355,7 +371,7 @@ export async function deriveAddresses(
     // lazy in-app modules. At account 0 index 0 this equals the old
     // getAddressForCoin path exactly (pinned by the wiring test).
     return await allChainAddresses((chain) =>
-      deriveOneAddress(core, wallet, chain, 0, 0),
+      deriveOneAddress(core, wallet, chain, 0, 0, mnemonic, passphrase),
     );
   } finally {
     wallet.delete();
@@ -433,6 +449,8 @@ async function deriveOneAddress(
   chain: ChainId,
   account: number,
   index: number,
+  mnemonic: string,
+  passphrase: string,
 ): Promise<string> {
   if (chain === 'kaspa') {
     // Lane B: Kaspa has no Wallet Core coin — the secp256k1 key at the
@@ -517,8 +535,36 @@ async function deriveOneAddress(
     }
   }
   const coin = coinForChain(core, chain);
-  const path = pathFor(chain, account, index);
-  const key = requireWalletCore(wallet.getKey(coin, path), 'derived key');
+  // B12: account-1 Solana follows the persisted import selection
+  // (legacy Bawa path, or Phantom's when the user chose that
+  // address at import); every other chain/account/index is the
+  // canonical pathFor. Signing resolves the same way (send.ts),
+  // so the shown address and the signing key cannot drift.
+  const path =
+    chain === 'sol'
+      ? solanaDerivationPath(account, index, pathFor(chain, account, index))
+      : pathFor(chain, account, index);
+  // B44 (Wallet Core 4.11.2): Cardano's Icarus root key comes from
+  // the entropy, so the BIP-39 passphrase never applied to it; 4.11.2
+  // now refuses getKey(cardano) on a passphrase wallet and the throw
+  // aborts the WASM instance. Derive Cardano from a no-passphrase
+  // wallet instead — the address is identical to 4.11.1 with or
+  // without a passphrase (pinned by the Cardano passphrase test).
+  const cardanoWallet =
+    chain === 'cardano' && normalizePassphrase(passphrase) !== ''
+      ? core.HDWallet.createWithMnemonic(normalizeMnemonic(mnemonic), '')
+      : null;
+  if (
+    chain === 'cardano' &&
+    normalizePassphrase(passphrase) !== '' &&
+    !cardanoWallet
+  ) {
+    throw new Error('Unable to restore wallet.');
+  }
+  const key = requireWalletCore(
+    (cardanoWallet ?? wallet).getKey(coin, path),
+    'derived key',
+  );
 
   try {
     // Extract compressed (the store/transport form, cf. @scure/bip32:
@@ -568,6 +614,7 @@ async function deriveOneAddress(
     }
   } finally {
     key.delete();
+    cardanoWallet?.delete();
   }
 }
 
@@ -606,7 +653,7 @@ export async function deriveAddressesAt(
 
   try {
     return await allChainAddresses((chain) =>
-      deriveOneAddress(core, wallet, chain, account, index),
+      deriveOneAddress(core, wallet, chain, account, index, mnemonic, passphrase),
     );
   } finally {
     wallet.delete();
@@ -638,12 +685,98 @@ export async function deriveAddressAt(
   }
 
   try {
-    return await deriveOneAddress(core, wallet, chain, account, index);
+    return await deriveOneAddress(core, wallet, chain, account, index, mnemonic, passphrase);
   } finally {
     wallet.delete();
   }
 }
 
+
+export interface SolanaImportCandidate {
+  path: string;
+  label: string;
+  address: string;
+  usedByBawa: boolean;
+  /** Which scheme this candidate belongs to. */
+  scheme: 'bawa' | 'phantom';
+  /**
+   * The account slot in its own scheme: 0 for the Bawa legacy path,
+   * i for a Phantom m/44'/501'/i'/0' candidate.
+   */
+  accountIndex: number;
+  /**
+   * The Bawa account index (0-based) that derives this same address,
+   * or null when no Bawa (account, index) pair reaches it. Phantom
+   * i >= 1 is exactly Bawa account i index 0; Phantom i = 0
+   * (m/44'/501'/0'/0') is reached by no account pair — account 0
+   * index 0 keeps the legacy m/44'/501'/0' by default. Choosing
+   * Phantom i = 0 at import persists the Phantom selection
+   * (wallet/solana-derivation.ts) and account-1 Solana derivation
+   * and signing follow it, which is what makes it spendable here.
+   */
+  bawaAccount: number | null;
+}
+
+/** Phantom account slots scanned at import: i = 0..3. */
+export const SOLANA_PHANTOM_SCAN_ACCOUNTS = 4;
+
+/**
+ * B12: both Solana derivation schemes a restored phrase may carry —
+ * Bawa's account-0 path (m/44'/501'/0') and the Phantom template
+ * (m/44'/501'/i'/0', i = 0..3) — derived and shown at import so the
+ * user can recognise which address is theirs instead of seeing only
+ * one and concluding the wallet is empty. The import screen scans
+ * these for funds/activity and offers a choice; see
+ * wallet/solana-import-scan.ts. Candidates always derive on their
+ * explicit paths, whatever selection is currently persisted —
+ * choosing Phantom i = 0 at import is what persists that selection
+ * and makes the address the spendable account-1 Solana address.
+ */
+export async function deriveSolanaImportCandidates(
+  mnemonic: string,
+  passphrase: string,
+): Promise<SolanaImportCandidate[]> {
+  const { core, wallet } = await openWallet(mnemonic, passphrase);
+  try {
+    const coin = coinForChain(core, 'sol');
+    const paths: Omit<SolanaImportCandidate, 'address'>[] = [
+      {
+        path: "m/44'/501'/0'",
+        label: 'Bawa account 1',
+        usedByBawa: true,
+        scheme: 'bawa',
+        accountIndex: 0,
+        bawaAccount: 0,
+      },
+      ...Array.from({ length: SOLANA_PHANTOM_SCAN_ACCOUNTS }, (_, i) => ({
+        path: `m/44'/501'/${i}'/0'`,
+        label: i === 0 ? 'Phantom account 1' : `Phantom account ${i + 1}`,
+        usedByBawa: false,
+        scheme: 'phantom' as const,
+        accountIndex: i,
+        bawaAccount: i === 0 ? null : i,
+      })),
+    ];
+    return paths.map((candidate) => {
+      const key = requireWalletCore(
+        wallet.getKey(coin, candidate.path),
+        'derived key',
+      );
+      try {
+        const pubkey = key.getPublicKeyEd25519();
+        try {
+          return {
+            ...candidate,
+            address: checkedAddress(core, 'sol',
+              core.CoinTypeExt.deriveAddressFromPublicKey(coin, pubkey)),
+          };
+        } finally { pubkey.delete(); }
+      } finally { key.delete(); }
+    });
+  } finally {
+    wallet.delete();
+  }
+}
 
 /**
  * TEMPORARY devnet derivation (owner order 2026-11-22). Same wallet,
@@ -929,7 +1062,13 @@ export async function createPartialSigner(
     throw new Error('Unsupported signer chain');
   }
 
-  const derivationPath = path ?? DEFAULT_PATHS[chain];
+  // B12: the default Solana signer follows the persisted import
+  // selection, matching deriveAddresses; an explicit path wins.
+  const derivationPath =
+    path ??
+    (chain === 'sol'
+      ? solanaDerivationPath(0, 0, DEFAULT_PATHS[chain])
+      : DEFAULT_PATHS[chain]);
   if (derivationPath.length === 0) {
     throw new Error('Derivation path must not be empty');
   }
@@ -948,7 +1087,12 @@ export async function createPartialSigner(
     address = (await deriveAddresses(mnemonic, passphrase))[chain];
   } else {
     assertValidMnemonic(core, mnemonic);
-    const wallet = core.HDWallet.createWithMnemonic(normalizeMnemonic(mnemonic), normalizePassphrase(passphrase));
+    // B44: Cardano derives from entropy; 4.11.2 refuses a passphrase
+    // wallet for it (see deriveOneAddress).
+    const wallet = core.HDWallet.createWithMnemonic(
+      normalizeMnemonic(mnemonic),
+      chain === 'cardano' ? '' : normalizePassphrase(passphrase),
+    );
     if (!wallet) {
       throw new Error('Unable to restore wallet.');
     }
@@ -991,7 +1135,18 @@ export async function createPartialSigner(
     (bytes) => Uint8Array.from(bytes),
   );
 
-  async function signDigest(digest: Uint8Array): Promise<Uint8Array> {
+  async function signDigest(
+    digest: Uint8Array,
+    intent: import('./signing-intent').SigningIntent,
+  ): Promise<Uint8Array> {
+    // B27 wave 2: no reviewed transaction intent for this
+    // chain, no signature — checked before revocation so a
+    // bare-digest attempt never reaches key material.
+    assertPartialSignerIntent(chain, intent);
+    return signDigestInternal(digest);
+  }
+
+  async function signDigestInternal(digest: Uint8Array): Promise<Uint8Array> {
     // DA-011: the vault session this signer was created under has ended
     // (lock, delete, password change or restore) — refuse to sign.
     if (signerGeneration !== partialSignerGeneration) {
@@ -1026,7 +1181,8 @@ export async function createPartialSigner(
   }
 
   async function signMessage(message: Uint8Array): Promise<Uint8Array> {
-    return signDigest(hashPartialSignerMessage(chain, message));
+    // Domain-separated hash computed here, never caller bytes.
+    return signDigestInternal(hashPartialSignerMessage(chain, message));
   }
 
   return Object.freeze({ chain, address, signDigest, signMessage });
@@ -1049,7 +1205,13 @@ export async function withSigningKey<T>(
   const core = await loadCore();
   assertValidMnemonic(core, mnemonic);
 
-  const wallet = core.HDWallet.createWithMnemonic(normalizeMnemonic(mnemonic), normalizePassphrase(passphrase));
+  // B44 (Wallet Core 4.11.2): Cardano keys derive from the entropy
+  // (Icarus) and 4.11.2 refuses getKey(cardano) on a passphrase
+  // wallet; open Cardano signing keys with no passphrase so the key
+  // is identical to 4.11.1.
+  const effectivePassphrase =
+    coin === core.CoinType.cardano ? '' : normalizePassphrase(passphrase);
+  const wallet = core.HDWallet.createWithMnemonic(normalizeMnemonic(mnemonic), effectivePassphrase);
   if (!wallet) {
     throw new Error('Unable to restore wallet.');
   }

@@ -33,7 +33,9 @@ import {
   paymentAddressGroup,
   resolveMultiOptions,
   validateMultiPaymentPageParams,
-  derivePaymentStatus,
+  derivePaymentStatus as derivePaymentStatusCore,
+  consumedPaymentHashesFor,
+  markPaymentHashConsumed,
   formatPaymentAmount,
   explorerAddressUrl,
   incomingTxMergeKey,
@@ -45,6 +47,8 @@ import {
   paymentDecimals,
   paymentExpectedBaseUnits,
   paymentPageExpiryState,
+  effectivePaymentLinkExpiresAtMs,
+  UNSIGNED_PAYMENT_LINK_MAX_AGE_MS,
   paymentSymbol,
   PAYMENT_FIRST_CHECK_DEADLINE_MS,
   PAYMENT_POLL_BUDGET_MS,
@@ -114,6 +118,40 @@ function ethUsdcParams(overrides: Partial<PaymentPageParams> = {}): PaymentPageP
     createdAtMs: NOW,
     ...overrides,
   };
+}
+
+/**
+ * A003: verdicts are a required derive argument. Tests that do
+ * not pass verdicts get settlement-eligible verdicts for every
+ * hashed row (the confirmed-chain-view case); tests for the
+ * fail-closed path pass an explicit map.
+ */
+function derivePaymentStatus(
+  params: PaymentPageParams,
+  incoming: readonly PaymentIncomingTx[],
+  nowMs: number,
+  verdicts?: ReadonlyMap<
+    string,
+    import('./payment-confirmation').PaymentPolicyVerdict
+  >,
+  consumedHashes?: ReadonlySet<string>,
+) {
+  const map =
+    verdicts ??
+    new Map(
+      incoming
+        .filter((row) => row.hash !== '')
+        .map((row) => [
+          row.hash.toLowerCase(),
+          {
+            state: row.status === 'confirmed' ? ('confirmed' as const) : ('seen' as const),
+            settlementEligible: row.status === 'confirmed',
+            confirmations: 12,
+            reason: 'test verdict',
+          },
+        ]),
+    );
+  return derivePaymentStatusCore(params, incoming, nowMs, map, consumedHashes);
 }
 
 function tx(overrides: Partial<PaymentIncomingTx>): PaymentIncomingTx {
@@ -2934,11 +2972,18 @@ describe('iter10 A13/A14/A15/A16/A18 (preview)', () => {
     expect(reused.status).toBe('pending');
     expect(reused.receivedBaseUnits).toBe('0');
     expect(reused.earlierTxs).toHaveLength(1);
-    // A payment straight after creation (inside the skew margin)
-    // still counts.
-    const fresh = derivePaymentStatus(
+    // A payment straight after creation (inside the two-minute
+    // A001 skew margin) still counts; five minutes before
+    // creation is an earlier invoice's payment.
+    const fiveMinEarly = derivePaymentStatus(
       parsed.params,
       [tx({ amountBaseUnits: '25000000', timestamp: NOW - 5 * 60_000 })],
+      NOW + 60_000,
+    );
+    expect(fiveMinEarly.status).toBe('pending');
+    const fresh = derivePaymentStatus(
+      parsed.params,
+      [tx({ amountBaseUnits: '25000000', timestamp: NOW - 60_000 })],
       NOW + 60_000,
     );
     expect(fresh.status).toBe('completed');
@@ -3485,5 +3530,114 @@ describe('iter15 create wizard end-to-end (records + round-trip property)', () =
     expect(dropped.toleranceBps).toBeNull();
     expect(dropped.redirectUrl).toBeNull();
     expect(dropped.supportContact).toBeNull();
+  });
+});
+
+describe('audit should-do payment trust (A001/A003)', () => {
+  const verdict = (over: Record<string, unknown> = {}) =>
+    new Map([
+      [
+        '0xabc',
+        {
+          state: 'confirmed' as const,
+          settlementEligible: true,
+          confirmations: 12,
+          reason: 'ok',
+          ...over,
+        },
+      ],
+    ]);
+  const paidTx = (over: Partial<PaymentIncomingTx> = {}) =>
+    tx({ hash: '0xabc', amountBaseUnits: '5000000000', timestamp: NOW + 60_000, ...over });
+
+  it('A001: a transfer 10 minutes before creation does not complete the invoice', () => {
+    const result = derivePaymentStatus(
+      btcParams(),
+      [paidTx({ timestamp: NOW - 10 * 60_000 })],
+      NOW + 60_000,
+      verdict(),
+    );
+    expect(result.status).toBe('pending');
+    expect(result.earlierTxs).toHaveLength(1);
+  });
+
+  it('A001: a consumed hash never completes a second invoice', () => {
+    const result = derivePaymentStatus(
+      btcParams({ id: 'second-invoice' }),
+      [paidTx()],
+      NOW + 60_000,
+      verdict(),
+      new Set(['0xabc']),
+    );
+    expect(result.status).toBe('pending');
+    expect(result.receivedBaseUnits).toBe('0');
+  });
+
+  it('A001: consumed-hash registry excludes the owning invoice', () => {
+    localStorage.clear();
+    markPaymentHashConsumed('0xabc', 'invoice-a|btc|addr');
+    expect(consumedPaymentHashesFor('invoice-b|btc|addr').has('0xabc')).toBe(true);
+    expect(consumedPaymentHashesFor('invoice-a|btc|addr').has('0xabc')).toBe(false);
+  });
+
+  it('A001: a hashed row with no timestamp settles, never completes', () => {
+    const result = derivePaymentStatus(
+      btcParams(),
+      [paidTx({ timestamp: null })],
+      NOW + 60_000,
+      verdict(),
+    );
+    expect(result.status).toBe('settling');
+    expect(result.autoRedirectAllowed).toBe(false);
+  });
+
+  it('A003: a verdict bound to another recipient or amount does not settle', () => {
+    const wrongRecipient = derivePaymentStatus(
+      btcParams(),
+      [paidTx()],
+      NOW + 60_000,
+      verdict({ recipient: 'bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq' }),
+    );
+    expect(wrongRecipient.status).toBe('settling');
+    const shortReceived = derivePaymentStatus(
+      btcParams(),
+      [paidTx()],
+      NOW + 60_000,
+      verdict({ amountBaseUnits: '4000000000' }),
+    );
+    expect(shortReceived.status).toBe('settling');
+  });
+
+  it('A003: a late confirmed payment completes but never auto-redirects', () => {
+    const result = derivePaymentStatus(
+      btcParams({ expiresAtMs: NOW + 30_000 }),
+      [paidTx({ timestamp: NOW + 120_000 })],
+      NOW + 180_000,
+      verdict(),
+    );
+    expect(result.status).toBe('completed');
+    expect(result.paidLate).toBe(true);
+    expect(result.autoRedirectAllowed).toBe(false);
+  });
+});
+
+describe('unsigned link expiry (owner 2026-12-27)', () => {
+  const opened = Math.floor(Date.now() / 1000) * 1000;
+  it('signed links are unchanged', () => {
+    expect(effectivePaymentLinkExpiresAtMs({ signed: true, createdAtMs: opened - 999_999_999, expiresAtMs: null, openedAtMs: opened })).toBeNull();
+    expect(effectivePaymentLinkExpiresAtMs({ signed: true, createdAtMs: null, expiresAtMs: opened + 5_000, openedAtMs: opened })).toBe(opened + 5_000);
+  });
+  it('unsigned expires 30 minutes after iat', () => {
+    expect(effectivePaymentLinkExpiresAtMs({ signed: false, createdAtMs: opened - 60_000, expiresAtMs: null, openedAtMs: opened })).toBe(opened - 60_000 + UNSIGNED_PAYMENT_LINK_MAX_AGE_MS);
+  });
+  it('an earlier encoded exp still wins', () => {
+    expect(effectivePaymentLinkExpiresAtMs({ signed: false, createdAtMs: opened, expiresAtMs: opened + 60_000, openedAtMs: opened })).toBe(opened + 60_000);
+  });
+  it('missing or invalid iat fails safe: expires at open', () => {
+    expect(effectivePaymentLinkExpiresAtMs({ signed: false, createdAtMs: null, expiresAtMs: null, openedAtMs: opened })).toBe(opened);
+    expect(effectivePaymentLinkExpiresAtMs({ signed: false, createdAtMs: 0, expiresAtMs: opened + 999_999, openedAtMs: opened })).toBe(opened);
+  });
+  it('a future iat is clamped to the open time', () => {
+    expect(effectivePaymentLinkExpiresAtMs({ signed: false, createdAtMs: opened + 3_600_000, expiresAtMs: null, openedAtMs: opened })).toBe(opened + UNSIGNED_PAYMENT_LINK_MAX_AGE_MS);
   });
 });

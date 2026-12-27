@@ -1724,6 +1724,8 @@ If a restored wallet looks empty, check the path against this table and the BIP-
 
 [BIP-39](https://github.com/bitcoin/bips/blob/master/bip-0039.mediawiki) mnemonic-to-seed derivation applies NFKD normalisation to the mnemonic and BIP-39 passphrase, then uses PBKDF2-HMAC-SHA512 with `2048` iterations and the salt `"mnemonic"` plus the normalised BIP-39 passphrase (empty here) to produce the 64-byte seed.
 
+WalletCore itself takes the passphrase byte-exact as given and does not apply that NFKD step, so the app normalises a non-empty extra word to NFKD before storage and derivation, matching the web wallet; spaces and case stay exactly as typed. A wallet stored before that normalisation was wired in can hold a composed-form extra word: detect it at unlock, warn that the web wallet and standard restores show different addresses for the same words, keep deriving the stored form so the known addresses stay put, and store the NFKD form only after explicit consent, because switching changes every derived address and funds on the current addresses do not move by themselves.
+
 Apply these index and API rules:
 
 - Accept indices `0` to `2147483647` inclusive.
@@ -6068,6 +6070,33 @@ Until then, treat this as a testnet guide for a testnet wallet. Mainnet is absen
 - <https://github.com/android/nowinandroid>. Checked 2026-11-08.
 - <https://github.com/eu-digital-identity-wallet/eudi-app-android-wallet-ui>. Checked 2026-11-08.
 - <https://github.com/seve-andre/jetpack-compose-template>. Checked 2026-11-08.
+
+## dApp bridge and release hardening
+
+After this section you will be able to build the Android
+dApp browser bridge with connected-site discipline and run
+the release checks.
+
+Build the bridge as an opt-in, per-origin session: a site
+connects through an approval sheet before it can read chain
+data, switch networks or request a signature. Chain
+switching and adding are connected-site actions; an
+unconnected page is refused before any sheet appears.
+Read passthrough is allow-listed, quota-limited per origin,
+and `eth_getLogs` needs an explicit bounded numeric block
+range the page can paginate. Per-origin permissions expire
+after 30 days, and the wallet keeps a connected-sites list
+the user can revoke from, whether or not that site is open.
+Signing methods keep their own approval sheet and step-up
+confirmation, and refused methods (`eth_sign`,
+`wallet_sendCalls`) never reach a sheet.
+
+For release hardening, follow the MASVS mapping and
+permission/dependency allow-lists in `apps/android/MASVS.md`,
+enforced by `scripts/check-android-allowlist.mjs`. Dependency
+pins and their qualification gate are recorded in
+`docs/SUPPLY-CHAIN.md`, and the per-family decode-before-sign
+table is `docs/DECODE-BEFORE-SIGN.md`.
 
 ## Improve this guide
 

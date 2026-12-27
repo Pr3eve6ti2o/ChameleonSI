@@ -80,8 +80,11 @@ const USDC_SOL = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
 const SOL_ADDRESS = 'DYw8jCTfwHNRJhhmFcbXvVDTqWMEVFBX6ZKUmG5CNSKK';
 
 function btcLink(expiresInSeconds = 1800): string {
-  const exp = Math.floor(Date.now() / 1000) + expiresInSeconds;
-  return `/pay?chain=btc&to=${BTC_GENESIS}&amount=0.01&label=Test%20payment&exp=${exp}&id=test-1`;
+  const now = Math.floor(Date.now() / 1000);
+  const exp = now + expiresInSeconds;
+  // Unsigned links expire 30 minutes after iat (owner 2026-12-27):
+  // a fresh fixture link carries iat=now.
+  return `/pay?chain=btc&to=${BTC_GENESIS}&amount=0.01&label=Test%20payment&exp=${exp}&iat=${now}&id=test-1`;
 }
 
 function historyTx(overrides: Record<string, unknown> = {}): Record<string, unknown> {
@@ -143,6 +146,8 @@ async function mount(initialEntry: string) {
 }
 
 beforeEach(() => {
+  // A001: consumed-hash registry is per-device state; isolate tests.
+  localStorage.removeItem('bawa-payment-consumed-hashes:v1');
   vi.useFakeTimers();
   vi.mocked(ensureAdapters).mockResolvedValue({} as never);
   // B2: the deep scan is unavailable by default, so existing tests
@@ -270,11 +275,13 @@ describe('payer page', () => {
     }
   });
 
-  it('P3 clean UI: unknown-age link shows no warning box while waiting (logic behind scenes)', async () => {
-    // btcLink carries no iat: unknown-age legacy link, 0 received.
-    const { cleanup } = await mount(btcLink());
+  it('unsigned link without iat expires at open, cleanly (owner 2026-12-27)', async () => {
+    // No iat: the link cannot prove it is inside the 30-minute
+    // unsigned window, so it fails safe to the expired state.
+    const { cleanup } = await mount(btcLink().replace(/&iat=\d+/, ''));
     try {
-      expect(document.body.textContent).toContain('Waiting');
+      expect(document.body.textContent).toContain('Link expired');
+      expect(document.querySelector('[aria-label="Payment QR code"]')).toBeNull();
       expect(document.body.textContent).not.toContain('Older link');
       expect(document.querySelector('.pay-warning')).toBeNull();
     } finally {
@@ -283,8 +290,7 @@ describe('payer page', () => {
   });
 
   it('P3 clean UI: known-age link shows no warning box while waiting', async () => {
-    const iat = Math.floor(Date.now() / 1000);
-    const { cleanup } = await mount(`${btcLink()}&iat=${iat}`);
+    const { cleanup } = await mount(btcLink());
     try {
       expect(document.body.textContent).toContain('Waiting');
       expect(document.body.textContent).not.toContain('Older link');
@@ -388,7 +394,7 @@ describe('payer page', () => {
     } as never);
     const exp = Math.floor(Date.now() / 1000) + 1800;
     const { cleanup } = await mount(
-      `/pay?chain=fuse&to=${ETH_ADDRESS}&amount=1&label=Test%20payment&exp=${exp}&id=test-fuse`,
+      `/pay?chain=fuse&to=${ETH_ADDRESS}&amount=1&label=Test%20payment&exp=${exp}&iat=${exp - 1800}&id=test-fuse`,
     );
     try {
       expect(document.body.textContent).toContain('Detected — confirming');
@@ -453,7 +459,7 @@ describe('payer page', () => {
     const exp = Math.floor(Date.now() / 1000) + 1800;
     const link =
       `/pay?chain=eth&to=${ETH_ADDRESS}&amount=25&token=${USDC_ETH}` +
-      `&dec=6&sym=USDC&label=USDC%20payment&exp=${exp}&id=test-2`;
+      `&dec=6&sym=USDC&label=USDC%20payment&exp=${exp}&iat=${exp - 1800}&id=test-2`;
     vi.mocked(getRecentTokenActivity).mockResolvedValue(
       okHistory([
         historyTx({ chain: 'eth', amountBaseUnits: '25000000' }),
@@ -642,13 +648,16 @@ describe('payer page', () => {
     vi.mocked(getRecentActivity).mockResolvedValue(
       okHistory([
         historyTx({
+          // A001: a distinct hash — the BTC part's completing
+          // hash is consumed and cannot complete this invoice.
+          hash: 'e4184fc596403b9d638783cf57adfe4c75c605f6356fbc91338530e9831e9e16',
           chain: 'eth',
           amountBaseUnits: '10000000000000000',
         }),
       ]) as never,
     );
     const second = await mount(
-      `/pay?chain=eth&to=${ETH_ADDRESS}&amount=0.01&label=ETH%20payment&exp=${exp}&id=test-eth-1`,
+      `/pay?chain=eth&to=${ETH_ADDRESS}&amount=0.01&label=ETH%20payment&exp=${exp}&iat=${exp - 1800}&id=test-eth-1`,
     );
     try {
       expect(document.body.textContent).toContain('Paid');
@@ -720,7 +729,7 @@ describe('payer page', () => {
     // import.meta.env.DEV, so a live link can never fake a payment).
     const exp = Math.floor(Date.now() / 1000) + 1800;
     const first = await mount(
-      `/pay?chain=eth&to=${ETH_ADDRESS}&amount=0.01&label=ETH%20payment&exp=${exp}&id=test-eth-sandbox-1&sandbox=detected`,
+      `/pay?chain=eth&to=${ETH_ADDRESS}&amount=0.01&label=ETH%20payment&exp=${exp}&iat=${exp - 1800}&id=test-eth-sandbox-1&sandbox=detected`,
     );
     try {
       expect(document.body.textContent).toContain('Detected — confirming');
@@ -732,11 +741,11 @@ describe('payer page', () => {
       await first.cleanup();
     }
     const second = await mount(
-      `/pay?chain=eth&to=${ETH_ADDRESS}&amount=0.01&label=ETH%20payment&exp=${exp}&id=test-eth-sandbox-2&sandbox=confirmed`,
+      `/pay?chain=eth&to=${ETH_ADDRESS}&amount=0.01&label=ETH%20payment&exp=${exp}&iat=${exp - 1800}&id=test-eth-sandbox-2&sandbox=confirmed`,
     );
     try {
       expect(document.body.textContent).toContain('Paid');
-      expect(document.body.textContent).toContain('Confirmed on-chain. Do not send more');
+      expect(document.body.textContent).toMatch(/Confirmed on-chain( on [^.]+)?\. Do not send more/);
       expect(document.querySelector('[aria-label="Payment QR code"]')).toBeNull();
       expect(vi.mocked(getRecentActivity)).not.toHaveBeenCalled();
     } finally {
@@ -750,7 +759,7 @@ describe('payer page', () => {
     vi.mocked(getRecentActivity).mockResolvedValue(okHistory([]) as never);
     const exp = Math.floor(Date.now() / 1000) + 1800;
     const { cleanup } = await mount(
-      `/pay?chain=eth&to=${ETH_ADDRESS}&amount=0.01&label=ETH%20payment&exp=${exp}&id=test-eth-addr-1`,
+      `/pay?chain=eth&to=${ETH_ADDRESS}&amount=0.01&label=ETH%20payment&exp=${exp}&iat=${exp - 1800}&id=test-eth-addr-1`,
     );
     try {
       const addressButton = [...document.querySelectorAll('button')].find((button) =>
@@ -1026,7 +1035,7 @@ describe('P2 QR update, reopen, expired-late (iter3, items 21-22)', () => {
 describe('P2 long strings, extreme amounts, a11y (iter4, items 23-25)', () => {
   function ethLink(extra: string): string {
     const exp = Math.floor(Date.now() / 1000) + 1800;
-    return `/pay?chain=eth&to=${ETH_ADDRESS}&exp=${exp}&id=iter4-page&${extra}`;
+    return `/pay?chain=eth&to=${ETH_ADDRESS}&exp=${exp}&iat=${exp - 1800}&id=iter4-page&${extra}`;
   }
 
   it('long merchant, label and reference render in full; reference chip wraps', async () => {
@@ -1328,7 +1337,7 @@ describe('A2/B-01 watcher integrity (iter7)', () => {
 describe('iter8 A1/A6/B-02/B-03/B-05', () => {
   function link(chain: string, to: string, amount: string): string {
     const exp = Math.floor(Date.now() / 1000) + 1800;
-    return `/pay?chain=${chain}&to=${to}&amount=${amount}&label=Test&exp=${exp}&id=iter8-page`;
+    return `/pay?chain=${chain}&to=${to}&amount=${amount}&label=Test&exp=${exp}&iat=${exp - 1800}&id=iter8-page`;
   }
   function mockClipboard() {
     const writeText = vi.fn(async (_text: string) => undefined);
@@ -1495,7 +1504,7 @@ describe('iter9 A5/B-04 (preview)', () => {
   const solLink = () => {
     const exp = Math.floor(Date.now() / 1000) + 1800;
     return `/pay?chain=sol&to=${SOL_ADDRESS}&amount=25&token=${USDC_SOL}` +
-      `&dec=6&sym=USDC&label=SOL%20USDC%20payment&exp=${exp}&id=iter9-a5`;
+      `&dec=6&sym=USDC&label=SOL%20USDC%20payment&exp=${exp}&iat=${exp - 1800}&id=iter9-a5`;
   };
 
   it('A5: merchant collecting a detected balance-watch invoice keeps Detected, no QR', async () => {
@@ -1536,7 +1545,7 @@ describe('iter9 A5/B-04 (preview)', () => {
   it('B-04 clean UI: no network warning box; merchant line under header', async () => {
     const exp = Math.floor(Date.now() / 1000) + 1800;
     const link = `/pay?chain=eth&to=${ETH_ADDRESS}&amount=0.01` +
-      `&label=Sample%20mug&name=Test%20Merchant&exp=${exp}&id=iter9-b04`;
+      `&label=Sample%20mug&name=Test%20Merchant&exp=${exp}&iat=${exp - 1800}&id=iter9-b04`;
     const { cleanup } = await mount(link);
     try {
       const text = document.body.textContent ?? '';
@@ -1555,7 +1564,7 @@ describe('iter10 B-11/B-12 (preview)', () => {
   it('B-11: TRON QR names Bawa Send, with an Open Bawa Send primary action', async () => {
     const exp = Math.floor(Date.now() / 1000) + 1800;
     const { cleanup } = await mount(
-      `/pay?chain=trx&to=TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t&amount=10&label=Test&exp=${exp}&id=iter10-b11`,
+      `/pay?chain=trx&to=TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t&amount=10&label=Test&exp=${exp}&iat=${exp - 1800}&id=iter10-b11`,
     );
     try {
       const text = document.body.textContent ?? '';
@@ -1581,12 +1590,58 @@ describe('iter10 B-11/B-12 (preview)', () => {
   it('B-12: expiry shows absolute time and warns under a minute', async () => {
     const exp = Math.floor(Date.now() / 1000) + 45;
     const { cleanup } = await mount(
-      `/pay?chain=eth&to=${ETH_ADDRESS}&amount=0.01&label=Test&exp=${exp}&id=iter10-b12`,
+      `/pay?chain=eth&to=${ETH_ADDRESS}&amount=0.01&label=Test&exp=${exp}&iat=${exp - 1800}&id=iter10-b12`,
     );
     try {
       const text = document.body.textContent ?? '';
       expect(text).toMatch(/Expires in 0:\d\d \(at \d\d:\d\d\)/);
       expect(text).toContain('Less than a minute left');
+    } finally {
+      await cleanup();
+    }
+  });
+});
+
+describe('unsigned link expiry (owner 2026-12-27)', () => {
+  it('unsigned link older than 30 minutes from iat reads expired, no QR', async () => {
+    const oldIat = Math.floor(Date.now() / 1000) - 31 * 60;
+    const { cleanup } = await mount(
+      btcLink().replace(/iat=\d+/, `iat=${oldIat}`),
+    );
+    try {
+      expect(document.body.textContent).toContain('Link expired');
+      expect(document.querySelector('[aria-label="Payment QR code"]')).toBeNull();
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('going back to an unsigned link expires it at once', async () => {
+    const { cleanup } = await mount(btcLink());
+    try {
+      expect(document.body.textContent).toContain('Waiting');
+      await act(async () => {
+        window.dispatchEvent(new PopStateEvent('popstate'));
+        await vi.advanceTimersByTimeAsync(200);
+      });
+      expect(document.body.textContent).toContain('Link expired');
+      expect(document.querySelector('[aria-label="Payment QR code"]')).toBeNull();
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it('bfcache restore (pageshow persisted) expires an unsigned link', async () => {
+    const { cleanup } = await mount(btcLink());
+    try {
+      expect(document.body.textContent).toContain('Waiting');
+      await act(async () => {
+        const event = new Event('pageshow') as PageTransitionEvent;
+        Object.defineProperty(event, 'persisted', { value: true });
+        window.dispatchEvent(event);
+        await vi.advanceTimersByTimeAsync(200);
+      });
+      expect(document.body.textContent).toContain('Link expired');
     } finally {
       await cleanup();
     }

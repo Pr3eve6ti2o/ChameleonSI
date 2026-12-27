@@ -34,6 +34,7 @@ import {
   safeVaultProfiles,
   TEST_PROVENANCE,
   unlock,
+  unlockThrottleDelayMs,
   VAULT_ACCOUNT_NAMES_KEY,
   VAULT_ACCOUNTS_KEY,
   VAULT_BACKUP_STORAGE_KEY,
@@ -52,6 +53,7 @@ import {
 } from './vault';
 import { BTC_PROFILE_ID, EVM_PROFILE_ID } from '../state/test-helpers';
 import { createPartialSigner } from './core';
+import { createTransactionIntent } from './signing-intent';
 import { BawaError, ERROR_MESSAGES, WalletErrorCodes } from './errors';
 import { LOCK_SIGNAL_KEY } from './lock-signal';
 
@@ -177,7 +179,7 @@ describe('vault', () => {
     expect(raw).not.toContain(TEST_PASSWORD);
     expect(raw).not.toContain('correct horse');
     const envelope = readRawEnvelope();
-    expect(envelope.version).toBe(1);
+    expect(envelope.version).toBe(2);
     expect(envelope.profileIds).toEqual(TEST_PROFILES);
     const kdf = envelope.kdf as Record<string, unknown>;
     expect(kdf.iterations).toBe(PBKDF2_ITERATIONS);
@@ -364,7 +366,7 @@ describe('openVaultIfPasswordless', () => {
     const envelope = readRawEnvelope();
     localStorage.setItem(
       VAULT_STORAGE_KEY,
-      JSON.stringify({ ...envelope, version: 2 }),
+      JSON.stringify({ ...envelope, version: 3 }),
     );
     const fresh = await freshVaultModule();
     expect(await fresh.openVaultIfPasswordless()).toBe(false);
@@ -640,11 +642,11 @@ describe('vault migration', () => {
   it('migrateEnvelope validates a version-1 envelope and rejects unknown versions directly', async () => {
     await createVault(TEST_MNEMONIC, TEST_PASSWORD, TEST_PROFILES);
     const migrated = migrateEnvelope(readRawEnvelope());
-    expect(migrated.version).toBe(1);
+    expect(migrated.version).toBe(2);
     expect(migrated.profileIds).toEqual(TEST_PROFILES);
     let caught: unknown;
     try {
-      migrateEnvelope({ version: 2 });
+      migrateEnvelope({ version: 3 });
     } catch (error) {
       caught = error;
     }
@@ -785,19 +787,19 @@ describe('vault locking', () => {
     const signer = await withMnemonicAsync(async (mnemonic) =>
       createPartialSigner(mnemonic, '', 'eth'),
     );
-    expect(await signer.signDigest(digest)).toHaveLength(65);
+    expect(await signer.signDigest(digest, createTransactionIntent('eth', '0x1111111111111111111111111111111111111111', '1', '1'))).toHaveLength(65);
 
     lock();
-    await expect(signer.signDigest(digest)).rejects.toThrow(/Signer revoked/);
+    await expect(signer.signDigest(digest, createTransactionIntent('eth', '0x1111111111111111111111111111111111111111', '1', '1'))).rejects.toThrow(/Signer revoked/);
 
     await unlock(TEST_PASSWORD);
     const afterUnlock = await withMnemonicAsync(async (mnemonic) =>
       createPartialSigner(mnemonic, '', 'eth'),
     );
-    expect(await afterUnlock.signDigest(digest)).toHaveLength(65);
+    expect(await afterUnlock.signDigest(digest, createTransactionIntent('eth', '0x1111111111111111111111111111111111111111', '1', '1'))).toHaveLength(65);
 
     deleteVault();
-    await expect(afterUnlock.signDigest(digest)).rejects.toThrow(
+    await expect(afterUnlock.signDigest(digest, createTransactionIntent('eth', '0x1111111111111111111111111111111111111111', '1', '1'))).rejects.toThrow(
       /Signer revoked/,
     );
   });
@@ -1309,5 +1311,34 @@ describe('replace preserves delete-only stores (P1.3 boundary)', () => {
     for (const key of keys) localStorage.setItem(key, 'sentinel');
     await replaceVault(TEST_MNEMONIC, TEST_PASSWORD, TEST_PROFILES);
     for (const key of keys) expect(localStorage.getItem(key)).toBe('sentinel');
+  });
+});
+
+
+describe('B30 AAD envelope and A009 throttling', () => {
+  it('tampering with bound metadata fails unlock', async () => {
+    await createVault(TEST_MNEMONIC, TEST_PASSWORD, TEST_PROFILES);
+    const envelope = readRawEnvelope();
+    envelope.profileIds = ['tampered-profile'];
+    localStorage.setItem(VAULT_STORAGE_KEY, JSON.stringify(envelope));
+    lock();
+    await expect(unlock(TEST_PASSWORD)).rejects.toThrow(VAULT_WRONG_PASSWORD);
+  });
+
+  it('flipping provenance on a test vault fails unlock', async () => {
+    await createVault(TEST_MNEMONIC, TEST_PASSWORD, TEST_PROFILES, '', TEST_PROVENANCE);
+    const envelope = readRawEnvelope();
+    envelope.provenance = { source: 'created', isTesting: false };
+    localStorage.setItem(VAULT_STORAGE_KEY, JSON.stringify(envelope));
+    lock();
+    await expect(unlock(TEST_PASSWORD)).rejects.toThrow(VAULT_WRONG_PASSWORD);
+  });
+
+  it('throttle delay grows from the fifth failure and caps', () => {
+    expect(unlockThrottleDelayMs(0)).toBe(0);
+    expect(unlockThrottleDelayMs(4)).toBe(0);
+    expect(unlockThrottleDelayMs(5)).toBe(1000);
+    expect(unlockThrottleDelayMs(6)).toBe(2000);
+    expect(unlockThrottleDelayMs(50)).toBe(30000);
   });
 });

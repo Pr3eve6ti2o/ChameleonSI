@@ -328,8 +328,8 @@ function RecoveryPhrasePanel({
           <>
             <p className="text-sm leading-5 text-muted-foreground">
               {vaultHasPassword
-                ? "Anyone with these words can spend."
-                : "Anyone with these words can spend. No password gates this reveal."}
+                ? "Anyone with these words can spend. Check nobody is watching, recording or screen-sharing before you reveal them."
+                : "Anyone with these words can spend. No password gates this reveal. Check nobody is watching, recording or screen-sharing before you reveal them."}
             </p>
             <Button
               onClick={() =>
@@ -441,12 +441,6 @@ function RecoveryPhrasePanel({
               Phrase hidden in print — write it by hand.
             </p>
             <div className="flex flex-wrap gap-3">
-              <CopyButton
-                value={words.join(' ')}
-                label={`Copy all ${words.length} words`}
-                flat
-                sensitive
-              />
               <Button type="button" variant="secondary" onClick={handleHide} flat>
                 Hide phrase
               </Button>
@@ -454,7 +448,7 @@ function RecoveryPhrasePanel({
             {/* DA-124: the warning belongs to the copy action itself —
                 the clipboard holds all the words until it clears. */}
             <p className="text-sm text-muted-foreground">
-              Paste only somewhere safe.
+              Write the words by hand. Clipboard managers and other apps can read copied text, so the phrase is not offered for copying.
             </p>
           </div>
         )}
@@ -475,7 +469,12 @@ function RecoveryPhrasePanel({
  * share, a key, or a word to storage or logs.
  */
 function BackupSharesPanel({ onBackedUp }: { onBackedUp: () => void }) {
-  const { vaultState } = useWallet();
+  const { vaultState, vaultHasPassword = true } = useWallet();
+  // A007: creating shares exports the vault key in split form, so it
+  // asks again — the vault password when one is set, otherwise a
+  // typed confirmation, mirroring the phrase-reveal gate.
+  const [sharePassword, setSharePassword] = useState('');
+  const [shareConfirm, setShareConfirm] = useState('');
   const [scheme, setScheme] = useState({ total: 3, threshold: 2 });
   const [shares, setShares] = useState<string[] | null>(null);
   // Iter79: shares show once and never again, so they are
@@ -498,6 +497,18 @@ function BackupSharesPanel({ onBackedUp }: { onBackedUp: () => void }) {
   async function handleCreate() {
     if (isCreating) return;
     setCreateError(null);
+    if (vaultHasPassword) {
+      if (!(await verifyVaultPassword(sharePassword))) {
+        setCreateError('Enter your vault password to create shares.');
+        setSharePassword('');
+        return;
+      }
+      setSharePassword('');
+    } else if (shareConfirm !== 'CREATE SHARES') {
+      setCreateError('Type CREATE SHARES to confirm creating shares.');
+      return;
+    }
+    setShareConfirm('');
     setIsCreating(true);
     try {
       const keyBytes = await exportUnlockedKeyBytes();
@@ -675,6 +686,31 @@ function BackupSharesPanel({ onBackedUp }: { onBackedUp: () => void }) {
                   </label>
                 ))}
               </fieldset>
+              {vaultHasPassword ? (
+                <PasswordField
+                  id="backup-shares-password"
+                  label="Vault password"
+                  autoComplete="current-password"
+                  value={sharePassword}
+                  onChange={(event) => setSharePassword(event.target.value)}
+                  hint="Asked again before shares are created, like revealing the phrase."
+                />
+              ) : (
+                <div className="space-y-2">
+                  <Label htmlFor="backup-shares-confirm">
+                    Type CREATE SHARES to confirm
+                  </Label>
+                  <input
+                    id="backup-shares-confirm"
+                    type="text"
+                    value={shareConfirm}
+                    onChange={(event) => setShareConfirm(event.target.value)}
+                    autoComplete="off"
+                    autoCapitalize="characters"
+                    className="min-h-11 w-full rounded-flat-sm border border-ink bg-paper px-3 text-base text-ink"
+                  />
+                </div>
+              )}
               {confirmReplace ? (
                 <div className="space-y-3">
                   <p role="alert" className="text-base leading-6 text-ink">
