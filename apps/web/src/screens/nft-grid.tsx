@@ -803,11 +803,11 @@ function CoverageLine({ result }: { result: NftLookupResult }): ReactNode {
   return (
     <details className="text-sm text-muted-foreground">
       <summary className="min-h-11 cursor-pointer py-2">
-        {`Checked ${result.checkedChains.length} · Not checked ${result.uncheckedChains.length}`}
+        {`Checked ${result.checkedChains.length} chains`}
       </summary>
       <p className="max-h-24 overflow-y-auto pb-2 leading-5">
         {result.uncheckedChains.length > 0
-          ? `Not checked: ${result.uncheckedChains.join(', ')}.`
+          ? `Not included: ${result.uncheckedChains.join(', ')}.`
           : `Checked: ${result.checkedChains.join(', ')}.`}
       </p>
     </details>
@@ -1020,7 +1020,23 @@ export function NftDisplaySection({
               ? 'Loading display NFTs…'
               : 'Loading display NFTs… Search applies to loaded NFTs.'}
           </p>
-          <NftSkeletonGrid display />
+          {state.partial !== undefined && state.partial.items.length > 0 ? (
+            <NftGrid
+              items={filterNftItems(
+                state.partial.items.filter((item) => !removed.has(item.id)),
+                query,
+              )}
+              onRemove={removeItem}
+              watchAddress={prefs.watch.address}
+              emptyLabel={
+                query.trim() === ''
+                  ? 'Loading…'
+                  : 'No display NFTs match your search yet.'
+              }
+            />
+          ) : (
+            <NftSkeletonGrid display />
+          )}
         </div>
       ) : state.kind === 'error' ? (
         <div className="space-y-2">
@@ -1076,6 +1092,10 @@ export function NftPanelView({
   displaySection?: ReactNode;
 }): ReactNode {
   if (state.kind === 'loading') {
+    // Progressive: items that have landed render now, with
+    // Loading… above them. No empty claim and no coverage line
+    // until the lookup settles.
+    const partialItems = state.partial?.items ?? [];
     return (
       <div aria-busy="true" className="space-y-3">
         <p className="text-sm text-muted-foreground" role="status">
@@ -1083,7 +1103,18 @@ export function NftPanelView({
             ? 'Loading NFTs…'
             : 'Loading NFTs… Search applies to loaded NFTs.'}
         </p>
-        <NftSkeletonGrid />
+        {partialItems.length > 0 ? (
+          <NftGrid
+            items={filterNftItems(partialItems, query)}
+            emptyLabel={
+              query.trim() === ''
+                ? 'Loading…'
+                : 'No NFTs match your search yet.'
+            }
+          />
+        ) : (
+          <NftSkeletonGrid />
+        )}
       </div>
     );
   }
@@ -1144,7 +1175,7 @@ export function NftPanelView({
         ? `${result.failedSources.length} NFT source${result.failedSources.length === 1 ? '' : 's'} did not answer. Retry.`
         : result !== null && result.unavailableSources.length > 0
           ? result.unavailableSources.join(' ')
-          : "NFT lookup isn't available yet.");
+          : "NFT lookup is still loading.");
   return (
     <div className="space-y-4">
       <div className="space-y-2">
@@ -1206,10 +1237,10 @@ export function NftPanel({ query = '' }: { query?: string } = {}): ReactNode {
 
   if (!enabled) {
     const note = devnetEnabled
-      ? 'Mainnet only — nothing checked in devnet.'
+      ? 'Mainnet only in devnet mode.'
       : vaultState === 'locked'
-        ? 'Unlock to check your NFTs. Nothing checked.'
-        : 'No wallet — nothing checked.';
+        ? 'Unlock to check your NFTs.'
+        : 'No wallet yet.';
     return (
       <NftPanelView
         state={{ kind: 'none', reason: 'unavailable', result: null }}

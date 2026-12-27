@@ -96,7 +96,7 @@ describe('entropy fail-closed (B81)', () => {
   it('refuses when secure random generation is unavailable', async () => {
     vi.stubGlobal('crypto', {});
     await expect(createWallet()).rejects.toThrow(
-      /Secure random number generation is unavailable/,
+      /Secure random number generation failed/,
     );
   });
 

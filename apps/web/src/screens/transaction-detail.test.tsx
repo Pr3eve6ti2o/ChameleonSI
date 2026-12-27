@@ -342,7 +342,7 @@ describe('transaction detail screen', () => {
     const mounted = await mountScreen('/transactions/0xmissing');
     try {
       // Lane X (Lane D #107): "Couldn't refresh — showing loaded history."
-      expect(mounted.div.textContent).toContain("Partial — loaded history only.");
+      expect(mounted.div.textContent).toContain("Loaded history only.");
       // Iteration 35: malformed verdict, no Checked stamp.
       expect(mounted.div.textContent).toContain(
         'Not a transaction hash. Check it.',

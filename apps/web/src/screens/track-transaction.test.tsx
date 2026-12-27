@@ -362,8 +362,8 @@ describe('TrackTransactionScreen', () => {
     await clickButton(div, 'Show activity');
 
     expect(getRecentActivity).toHaveBeenCalledTimes(1);
-    expect(div.textContent).toContain('Unavailable.');
-    expect(div.textContent).toContain('Unavailable. History service unavailable');
+    expect(div.textContent).toContain('Could not load.');
+    expect(div.textContent).toContain('Could not load. History service could not be reached');
   });
 
   it('offers a Retry on the activity error that refetches it', async () => {
@@ -413,7 +413,7 @@ describe('TrackTransactionScreen', () => {
       });
       expect(getRecentActivity).toHaveBeenCalledTimes(2);
       expect(div.textContent).toContain('No transactions found');
-      expect(div.textContent).not.toContain('Unavailable.');
+      expect(div.textContent).not.toContain('Could not load.');
     } finally {
       vi.useRealTimers();
     }
@@ -441,7 +441,7 @@ describe('TrackTransactionScreen', () => {
         await vi.advanceTimersByTimeAsync(2000);
       });
       expect(getRecentActivity).toHaveBeenCalledTimes(3);
-      expect(div.textContent).toContain('Unavailable.');
+      expect(div.textContent).toContain('Could not load.');
       expect(div.textContent).toContain('Tried 3 times');
       expect(
         [...div.querySelectorAll('button')].find(
@@ -467,7 +467,7 @@ describe('TrackTransactionScreen', () => {
     await clickButton(div, 'Show activity');
 
     expect(getRecentActivity).toHaveBeenCalledTimes(1);
-    expect(div.textContent).toContain('Unavailable.');
+    expect(div.textContent).toContain('Could not load.');
     expect(div.textContent).not.toContain('Tried 3 times');
   });
 
@@ -492,7 +492,7 @@ describe('TrackTransactionScreen', () => {
     expect(div.textContent).toContain(
       'History is not available for this chain yet.',
     );
-    expect(div.textContent).toContain('Unavailable.');
+    expect(div.textContent).toContain('Could not load.');
     expect(
       [...div.querySelectorAll('button')].find(
         (candidate) => candidate.textContent === 'Retry',
@@ -720,7 +720,7 @@ describe('TrackTransactionScreen — malformed hashes (S8-02b)', () => {
     expect(vi.mocked(lookupTransaction)).not.toHaveBeenCalled();
     expect(div.textContent).toContain("Not a transaction hash shape.");
     expect(div.textContent).toContain('Check what you pasted.');
-    expect(div.textContent).not.toContain('Unavailable.');
+    expect(div.textContent).not.toContain('Could not load.');
     expect(div.textContent).not.toContain('Please try again later.');
     expect(
       [...div.querySelectorAll('button')].some((b) => b.textContent === 'Retry'),
@@ -746,7 +746,7 @@ describe('TrackTransactionScreen — malformed hashes (S8-02b)', () => {
       'Ethereum-style hash, not Bitcoin.',
     );
     expect(div.textContent).toContain('have no 0x prefix');
-    expect(div.textContent).not.toContain('Unavailable.');
+    expect(div.textContent).not.toContain('Could not load.');
     expect(
       [...div.querySelectorAll('button')].some((b) => b.textContent === 'Retry'),
     ).toBe(false);

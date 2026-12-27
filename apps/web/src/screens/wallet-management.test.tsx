@@ -1052,7 +1052,7 @@ describe('wallet management — watch-only balances (Lane B)', () => {
     try {
       await openBalances(mounted.div);
       await flush();
-      expect(mounted.div.textContent).toContain('Balance unavailable');
+      expect(mounted.div.textContent).toContain('Could not load balance');
       expect(getBalance).toHaveBeenCalledTimes(1);
       await act(async () => {
         findButton(mounted.div, 'Retry').click();

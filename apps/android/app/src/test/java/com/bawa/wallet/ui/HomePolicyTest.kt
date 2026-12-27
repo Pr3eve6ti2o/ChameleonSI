@@ -151,7 +151,7 @@ class HomePolicyTest {
         }.timeInMillis
         assertNull(HeroPolicy.freshnessText(null, lastAttemptFailed = false, unpricedCount = 0))
         assertNull(HeroPolicy.freshnessText(null, lastAttemptFailed = true, unpricedCount = 0))
-        assertEquals("Refresh failed", HeroPolicy.freshnessText(null, lastAttemptFailed = true, unpricedCount = 0, detailed = true))
+        assertNull(HeroPolicy.freshnessText(null, lastAttemptFailed = true, unpricedCount = 0, detailed = true))
         assertEquals(
             "Updated 10:32",
             HeroPolicy.freshnessText(at, lastAttemptFailed = false, unpricedCount = 0),
@@ -161,7 +161,7 @@ class HomePolicyTest {
             HeroPolicy.freshnessText(at, lastAttemptFailed = false, unpricedCount = 2),
         )
         assertEquals(
-            "2 unpriced · as of 10:32",
+            "Some holdings have no price yet · as of 10:32",
             HeroPolicy.freshnessText(at, lastAttemptFailed = false, unpricedCount = 2, detailed = true),
         )
         assertEquals(
@@ -169,7 +169,7 @@ class HomePolicyTest {
             HeroPolicy.freshnessText(at, lastAttemptFailed = true, unpricedCount = 2),
         )
         assertEquals(
-            "Refresh failed · as of 10:32",
+            "as of 10:32",
             HeroPolicy.freshnessText(at, lastAttemptFailed = true, unpricedCount = 2, detailed = true),
         )
         assertEquals("· Since 10:32", HeroPolicy.sinceText(at))
@@ -192,7 +192,7 @@ class HomePolicyTest {
         )
         assertFalse(quiet.showTransactions)
         assertFalse(quiet.showFees)
-        assertEquals("Not checked", quiet.approvalsText)
+        assertEquals("—", quiet.approvalsText)
         assertFalse(quiet.approvalsAlert)
 
         val busy = HomeStripPolicy.model(

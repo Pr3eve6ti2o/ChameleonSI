@@ -120,7 +120,7 @@ export const STONFI_SDK_EXACT_VERSION = '0.8.13';
 /** One quote attempt gets 15 s; a hung provider must not hang the form. */
 export const STONFI_QUOTE_TIMEOUT_MS = 15_000;
 const STONFI_UNAVAILABLE_MESSAGE =
-  'STON.fi quotes are unavailable right now. Check your connection and try again.';
+  'STON.fi quotes could not be loaded right now. Check your connection and try again.';
 const STONFI_TRON_UNVERIFIED_MESSAGE =
   'TRON is listed by STON.fi, but no live TRON quote has been seen yet — ' +
   'it is not offered until one is.';

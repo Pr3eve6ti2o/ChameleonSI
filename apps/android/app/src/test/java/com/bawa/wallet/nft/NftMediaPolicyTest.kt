@@ -36,7 +36,7 @@ class NftMediaPolicyTest {
     fun remoteForOrdinaryUrls() {
         assertEquals(NftMediaState.REMOTE, NftMediaPolicy.classify("https://example.com/a.png"))
         assertEquals(NftMediaState.REMOTE, NftMediaPolicy.classify("ipfs://QmV4s7/1.png"))
-        assertEquals("Couldn’t load", NftMediaPolicy.label(NftMediaState.REMOTE))
+        assertEquals("No image", NftMediaPolicy.label(NftMediaState.REMOTE))
     }
 
     @Test

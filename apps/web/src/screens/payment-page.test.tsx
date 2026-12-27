@@ -786,14 +786,14 @@ describe('payer page', () => {
     } as never);
     const { cleanup } = await mount(btcLink());
     try {
-      expect(document.body.textContent).toContain('Not checked yet');
+      expect(document.body.textContent).toContain('Waiting to check');
       expect(document.body.textContent).not.toContain('Checked just now');
       // The poller retries on its 3 s tick and still fails — the
       // stamp stays absent, it never claims a check happened.
       await act(async () => {
         await vi.advanceTimersByTimeAsync(3_000);
       });
-      expect(document.body.textContent).toContain('Not checked yet');
+      expect(document.body.textContent).toContain('Waiting to check');
       expect(document.body.textContent).not.toContain('Checked just now');
     } finally {
       await cleanup();

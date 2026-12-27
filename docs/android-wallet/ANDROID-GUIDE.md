@@ -139,6 +139,8 @@ Use Kotlin for the Android route. (Update 2026-11-28, docs-audit-b: starter appl
 
 ## A. Scope and boundaries
 
+**Display rule (owner, 2026-12-27).** Totals and coverage use **Details / — / No price / Loading…**: a loaded total stands on its own, a funded holding without a price reads **No price**, a figure with nothing to show reads **—**, and while data loads the line reads **Loading…**. Chain names and counts live behind **Details**. NFT coverage reads **Checked n chains**, with the other chain names behind Details. NFT artwork loads from https hosts (`img-src 'self' data: https:`), with a placeholder tile when artwork is absent. Safety warnings and failed-payment states keep their explicit wording and next step.
+
 After this section you will be able to state what this guide builds and what it does not build.
 
 ### A.1 Scope and responsibilities
@@ -194,7 +196,7 @@ Keep the BIP-39 passphrase empty by policy. Use the separate vault unlock passph
 | Multi-network use | Use the allowed networks while keeping addresses, balances, history and transactions tied to the correct network. | Shipped (watch-only) |
 | Backup | Back up the mnemonic and export the encrypted seed bundle as `seed.enc.json`. | DRAFT (unbuilt, section E) |
 
-If a request fails, show 'Not refreshed' and retain any last-known data with that status. If no earlier data exists, show 'unavailable'. Never substitute zero for a failed request. The cost of showing zero is that the user believes an empty balance is real and may act on it, for example by abandoning funds that are in fact present.
+If a request fails, retain any last-known data with its as-of time behind Details. If no earlier data exists, show '—'. Never substitute zero for a failed request. The cost of showing zero is that the user believes an empty balance is real and may act on it, for example by abandoning funds that are in fact present.
 
 Keep 'Signed', 'submitted', 'seen by a node' and 'confirmed' as distinct states; display only the state supported by evidence.
 
@@ -2550,7 +2552,7 @@ TESTNET-only does not mean testnet-tested. Until then, treat this as a testnet g
 
 After this sub-section you will know how refresh outcomes are represented.
 
-> **Warning.** Replacing a failed refresh with zero or empty history misstates your on-chain state. Return `NotRefreshed` and retain the last successful observation; check that the wallet shows "Not refreshed" rather than a fabricated value.
+> **Warning.** Replacing a failed refresh with zero or empty history misstates your on-chain state. Return `NotRefreshed` and retain the last successful observation; check that the wallet keeps the last-known value with its as-of time behind Details rather than a fabricated value.
 
 Represent request outcomes explicitly. This table is an outcome contract: each row names one outcome and the information it must carry, so no default or unit applies to any row.
 
@@ -2563,7 +2565,7 @@ Represent request outcomes explicitly. This table is an outcome contract: each r
 Keep freshness separate from both the value and transaction lifecycle state.
 
 - Retain the last successful balance after a refresh failure and mark it stale.
-- Show "Not refreshed" or "Unavailable" when no successful observation exists; do not show `0`.
+- Show "—" when no successful observation exists; do not show `0`. Chain names and counts live behind Details.
 - Retain existing history entries after a refresh failure instead of replacing them with an empty list.
 - Mark partial address or token results as partial; do not present an incomplete aggregate as the current total.
 - Treat an empty history page as a page result, not proof that the account has no history.
@@ -5714,11 +5716,11 @@ Check account `0`, receiving branch `0`, and the fixed paths:
 
 After this sub-section you will be able to tell a failed refresh apart from a genuine zero balance.
 
-**Cause:** A failed request means "Not refreshed" (`NotRefreshed`), never a zero balance or an empty history.
+**Cause:** A failed request means the last-known value stands with its as-of time behind Details (`NotRefreshed` in code), never a zero balance or an empty history.
 
 1. Retain the last successful balance, mark it stale, and retry the request.
 
-If no successful observation exists, show "Not refreshed" or "Unavailable", never `0`. Do not turn a failed history request into an empty history.
+If no successful observation exists, show "—", never `0`. Do not turn a failed history request into an empty history.
 
 **Check.** Confirm that the screen shows either the stale label with its observation time or a fresh `Refreshed` result with the source, fetch time and chain anchor.
 

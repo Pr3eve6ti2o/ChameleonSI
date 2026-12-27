@@ -529,7 +529,7 @@ describe('send screen', () => {
       // so the note says the estimate was unavailable and the
       // standard 21,000 limit applies (it no longer repeats the
       // adapter's own 'stub fee' note).
-      expect(mounted.div.textContent).toContain('gas estimate unavailable');
+      expect(mounted.div.textContent).toContain('no gas estimate yet');
       // Send-flow fix: the review warning states the one-tap flow.
       expect(mounted.div.textContent).toContain('One tap signs and broadcasts.');
       expect(mounted.div.textContent).toContain(
@@ -638,7 +638,7 @@ describe('send screen', () => {
       await reachReview(mounted.div);
       await waitForText(
         mounted.div,
-        'Unavailable: The network did not answer the simulation check.',
+        'Could not simulate: The network did not answer the simulation check.',
       );
       await click(mounted.div, 'Send');
       await waitForText(mounted.div, 'View on explorer');
@@ -1427,7 +1427,12 @@ describe('send screen', () => {
       await clickContaining(mounted.div, 'Ethereum · ETH');
       expect(mounted.div.textContent).not.toContain('Balance unavailable');
       expect(mounted.div.textContent).not.toContain(FROM);
-      expect(refreshBalances).not.toHaveBeenCalled();
+      expect(mounted.div.textContent).toContain('Could not load balance');
+      const retry = findButton(mounted.div, 'Retry');
+      await act(async () => {
+        retry.click();
+      });
+      expect(refreshBalances).toHaveBeenCalledTimes(1);
     } finally {
       await mounted.cleanup();
     }
@@ -1448,6 +1453,12 @@ describe('send screen', () => {
       await clickContaining(mounted.div, 'Ethereum · ETH');
       expect(mounted.div.textContent).not.toContain('Balance unavailable');
       expect(mounted.div.textContent).not.toContain(FROM);
+      expect(mounted.div.textContent).toContain('Could not load balance');
+      expect(
+        [...mounted.div.querySelectorAll('button')].find(
+          (candidate) => candidate.textContent === 'Retry',
+        ),
+      ).toBeUndefined();
     } finally {
       await mounted.cleanup();
     }
@@ -1955,10 +1966,10 @@ describe('send screen', () => {
       await clickContaining(mounted.div, 'Ethereum · ETH');
       await waitForText(
         mounted.div,
-        'Fee unavailable: The network is busy or unreachable. Please try again in a moment.',
+        'No fee estimate yet: The network is busy or unreachable. Please try again in a moment.',
       );
       expect(mounted.div.textContent).toContain(
-        'Fee unavailable: The network is busy or unreachable. Please try again in a moment.',
+        'No fee estimate yet: The network is busy or unreachable. Please try again in a moment.',
       );
       expect(mounted.div.textContent).not.toContain('HTTP 429');
     } finally {
@@ -2225,10 +2236,10 @@ describe('send screen', () => {
       );
       const usdc = rows.find((text) => text.includes('USD Coin'));
       expect(usdc).toContain('0 USDC');
-      expect(usdc).not.toContain('Balance unavailable');
+      expect(usdc).not.toContain('Could not load balance');
       const usdt = rows.find((text) => text.includes('Tether USD'));
       expect(usdt).toContain('0 USDT');
-      expect(list?.textContent).not.toContain('Balance unavailable');
+      expect(list?.textContent).not.toContain('Could not load balance');
     } finally {
       await mounted.cleanup();
     }
@@ -2253,7 +2264,7 @@ describe('send screen', () => {
       );
       const usdc = rows.find((text) => text.includes('USD Coin'));
       expect(usdc).toContain('Loading balance…');
-      expect(usdc).not.toContain('Balance unavailable');
+      expect(usdc).not.toContain('Could not load balance');
     } finally {
       await mounted.cleanup();
     }
@@ -2283,7 +2294,7 @@ describe('send screen', () => {
         (li) => li.textContent ?? '',
       );
       const usdc = rows.find((text) => text.includes('USD Coin'));
-      expect(usdc).toContain('Balance unavailable');
+      expect(usdc).toContain('Could not load balance');
       expect(usdc).not.toContain('0 USDC');
     } finally {
       await mounted.cleanup();
@@ -2311,6 +2322,7 @@ describe('send screen', () => {
       expect(mounted.div.textContent).not.toContain('3/6 · Address & amount');
       expect(mounted.div.textContent).not.toContain('0 USDC');
       expect(mounted.div.textContent).not.toContain('Balance unavailable');
+      expect(mounted.div.textContent).not.toContain('Could not load balance');
     } finally {
       await mounted.cleanup();
     }

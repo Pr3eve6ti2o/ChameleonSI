@@ -18,7 +18,7 @@ import type { ChainId } from '../../engine/boundary';
 import { isRecord } from '../guards';
 import type { FetchTransport } from '../adapters/types';
 import { ankrEndpoint } from '../adapters/ankr';
-import { safeNftImageUrl } from './image-url';
+import { safeNftImagePair } from './image-url';
 import {
   NFT_TEXT_CAPS,
   isSuspectedSpamNft,
@@ -154,7 +154,15 @@ export function parseAnkrNftPage(
       asset.description,
       NFT_TEXT_CAPS.description,
     );
-    const imageUrl = safeNftImageUrl(asset.imageUrl);
+    // Thumbnail/preview fields first where the provider sends
+    // them; the full image is the fallback (and vice versa).
+    const { imageUrl, imageFallbackUrl } = safeNftImagePair([
+      asset.thumbnailUrl,
+      asset.thumbnail,
+      asset.previewUrl,
+      asset.imageUrl,
+      asset.image,
+    ]);
     items.push({
       id: `${mapped.chain}:${contract.toLowerCase()}:${tokenId}`,
       provenance: 'onchain',
@@ -169,6 +177,7 @@ export function parseAnkrNftPage(
       collectionName,
       description,
       imageUrl,
+      imageFallbackUrl,
       traits: sanitizeNftTraits(asset.traits),
       explorerUrl: `${mapped.info.explorerBase}/token/${encodeURIComponent(contract)}?a=${encodeURIComponent(tokenId)}`,
       suspectedSpam: isSuspectedSpamNft({
@@ -208,6 +217,8 @@ export async function fetchAnkrNfts(options: {
   transport: FetchTransport;
   signal?: AbortSignal;
   now?: () => number;
+  /** Items so far, after each page (progressive render). */
+  onPage?: (items: NftItem[]) => void;
 }): Promise<AnkrNftFetchResult> {
   const now = options.now ?? Date.now;
   const items: NftItem[] = [];
@@ -250,6 +261,7 @@ export async function fetchAnkrNfts(options: {
       seenIds.add(item.id);
       items.push(item);
     }
+    options.onPage?.([...items]);
     if (parsed.nextPageToken === null) {
       return { status: 'ok', items, truncated: false };
     }

@@ -587,7 +587,7 @@ describe('fetchStonfiQuote', () => {
     failing.fail(new Error('socket broke'));
     expect(await failed).toEqual({
       status: 'unavailable',
-      reason: expect.stringContaining('unavailable right now'),
+      reason: expect.stringContaining('could not be loaded right now'),
     });
     expect(failing.closed).toBe(true);
 
@@ -599,7 +599,7 @@ describe('fetchStonfiQuote', () => {
     closed.emit({ $case: 'unsubscribed', value: undefined });
     expect(await closedPromise).toEqual({
       status: 'unavailable',
-      reason: expect.stringContaining('unavailable right now'),
+      reason: expect.stringContaining('could not be loaded right now'),
     });
   });
 
@@ -612,7 +612,7 @@ describe('fetchStonfiQuote', () => {
     fake.finish();
     expect(await promise).toEqual({
       status: 'unavailable',
-      reason: expect.stringContaining('unavailable right now'),
+      reason: expect.stringContaining('could not be loaded right now'),
     });
   });
 
@@ -625,7 +625,7 @@ describe('fetchStonfiQuote', () => {
     });
     expect(result).toEqual({
       status: 'unavailable',
-      reason: expect.stringContaining('unavailable right now'),
+      reason: expect.stringContaining('could not be loaded right now'),
     });
     expect(fake.unsubscribed).toBe(true);
     expect(fake.closed).toBe(true);
@@ -639,7 +639,7 @@ describe('fetchStonfiQuote', () => {
     });
     expect(result).toEqual({
       status: 'unavailable',
-      reason: expect.stringContaining('unavailable right now'),
+      reason: expect.stringContaining('could not be loaded right now'),
     });
   });
 
@@ -655,7 +655,7 @@ describe('fetchStonfiQuote', () => {
     });
     expect(result).toEqual({
       status: 'unavailable',
-      reason: expect.stringContaining('unavailable right now'),
+      reason: expect.stringContaining('could not be loaded right now'),
     });
   });
 });
@@ -917,7 +917,7 @@ describe('buildStonfiTonOrderTx', () => {
     );
     expect(result).toEqual({
       ok: false,
-      reason: expect.stringContaining('unavailable right now'),
+      reason: expect.stringContaining('could not be loaded right now'),
     });
     expect(fake.closed).toBe(true);
   });

@@ -161,7 +161,7 @@ class G11StatsStatesTest {
         // in the stats section — "No reliable price" is the
         // one verdict, distinct from FAILED's unavailable.
         rule.onNodeWithText("No pool data").assertDoesNotExist()
-        rule.onNodeWithText("Market data unavailable for this token.")
+        rule.onNodeWithText("No price")
             .assertDoesNotExist()
         save("g11-no-data.png")
     }
@@ -169,7 +169,7 @@ class G11StatsStatesTest {
     @Test
     fun failedIsNotNoData() {
         page(null, marketUi(null, StatsOutcome.FAILED))
-        rule.onNodeWithText("Market data unavailable for this token.").assertIsDisplayed()
+        rule.onNodeWithText("No price").assertIsDisplayed()
         rule.onNodeWithTag("freshness-stats").assertIsDisplayed()
         rule.onNodeWithText("Update failed").assertIsDisplayed()
         save("g11-failed.png")

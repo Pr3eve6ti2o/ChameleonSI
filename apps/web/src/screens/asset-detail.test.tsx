@@ -482,7 +482,7 @@ describe('asset detail screen', () => {
     );
     const mounted = await mountScreen('/assets/eth');
     try {
-      expect(mounted.div.textContent).toContain('Unavailable');
+      expect(mounted.div.textContent).toContain('Could not load');
       // Machine-readable reasons never reach the UI: no raw code, only
       // the human sentence.
       expect(mounted.div.textContent).not.toContain('boom');
@@ -631,7 +631,7 @@ describe('asset detail screen', () => {
     );
     const mounted = await mountScreen('/assets/eth');
     try {
-      expect(mounted.div.textContent).toContain('Unavailable');
+      expect(mounted.div.textContent).toContain('No source for this network.');
       const retryButtons = [...mounted.div.querySelectorAll('button')].filter(
         (candidate) => candidate.textContent === 'Retry',
       );
@@ -1356,7 +1356,7 @@ describe('asset detail screen', () => {
       ) as HTMLButtonElement | undefined;
       expect(send).not.toBeUndefined();
       expect(send?.disabled).toBe(true);
-      expect(send?.getAttribute('aria-label')).toBe('Send — unavailable for watch-only wallets');
+      expect(send?.getAttribute('aria-label')).toBe('Send — watch-only wallets cannot send');
       // The selector offers both wallets, with the watch selected.
       const select = mounted.div.querySelector('#detail-wallet') as HTMLSelectElement | null;
       expect(select).not.toBeNull();
@@ -1636,7 +1636,7 @@ describe('asset detail screen', () => {
       // Deep Audit 2 (A-F10): the error names the figures that are
       // actually missing (CoinGecko volume/market cap/supply), not a
       // blanket "Market data unavailable" while the chart renders.
-      expect(section?.textContent).toContain('Market figures unavailable');
+      expect(section?.textContent).toContain('Market figures could not be loaded');
       expect(section?.textContent).toContain('rate-limiting market data');
       const retry = [...(section?.querySelectorAll('button') ?? [])].find(
         (candidate) => candidate.textContent === 'Retry',
@@ -2293,7 +2293,7 @@ describe('asset detail screen', () => {
     const mounted = await mountScreen('/assets/token/usdt');
     try {
       // Four member values + the total card, all genuinely unpriceable.
-      expect(mounted.div.textContent.match(/Value unavailable/g)?.length).toBe(5);
+      expect(mounted.div.textContent.match(/No price/g)?.length).toBe(5);
       expect(mounted.div.textContent).not.toContain('Loading…');
     } finally {
       await mounted.cleanup();
@@ -2338,7 +2338,7 @@ describe('asset detail screen', () => {
         (li) => li.querySelector('a[href="/assets/scroll"]') !== null,
       );
       expect(scrollCard).not.toBeUndefined();
-      expect(scrollCard?.textContent).toContain('Unavailable');
+      expect(scrollCard?.textContent).toContain('—');
       expect(scrollCard?.textContent).not.toContain('Could not load balance');
       // No member failed, so nothing on the page may claim a load failed.
       expect(mounted.div.textContent).not.toContain('Could not load balance');
@@ -2484,9 +2484,9 @@ describe('asset detail screen', () => {
     const mounted = await mountScreen('/assets/token/usdt');
     try {
       // Three settled-unpriced members, and the total is marked.
-      expect(mounted.div.textContent.match(/Value unavailable/g)?.length).toBe(3);
+      expect(mounted.div.textContent.match(/No price/g)?.length).toBe(3);
       expect(mounted.div.textContent).not.toContain('Loading…');
-      expect(mounted.div.textContent).toContain('Partial');
+      expect(mounted.div.textContent).toContain('Some holdings have no price yet');
       // The $1.00 sum reads twice: the priced member row and the
       // (Partial-marked) card total.
       expect(mounted.div.textContent.match(/\$1\.00/g)?.length).toBe(2);
