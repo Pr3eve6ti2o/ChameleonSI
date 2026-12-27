@@ -2890,11 +2890,11 @@ describe('SwapScreen one page (Batch C)', () => {
     }
   });
 
-  it('shows token chips in one scrolling row, never a wrapping grid', async () => {
-    // B-N5: eight Ethereum chips wrapped to three rows (~200px) and
-    // pushed Get quote below the mobile nav. One row, scrolled
-    // horizontally — every chip stays one swipe away, and the search
-    // above still filters the list.
+  it('shows token chips wrapping inside the picker, never one scrolling row', async () => {
+    // Owner 2026-12-27: one horizontally scrolling row hid
+    // LINK-WETH off-screen in the picker dialog, so selecting
+    // those tokens looked broken. Chips wrap inside the dialog;
+    // the search above still filters the list.
     setWallet();
     const mounted = await mountScreen();
     try {
@@ -2902,8 +2902,8 @@ describe('SwapScreen one page (Batch C)', () => {
         '[aria-label="Token on Ethereum"]',
       ) as HTMLElement | null;
       expect(group).not.toBeNull();
-      expect(group?.className).toContain('overflow-x-auto');
-      expect(group?.className).not.toContain('flex-wrap');
+      expect(group?.className).toContain('flex-wrap');
+      expect(group?.className).not.toContain('overflow-x-auto');
       const chips = [...(group as HTMLElement).querySelectorAll('button')].map(
         (candidate) => candidate.textContent,
       );

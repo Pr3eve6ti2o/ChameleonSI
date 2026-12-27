@@ -313,11 +313,11 @@ function TokenChips({
     <div
       role="group"
       aria-label={`Token on ${config.displayName}`}
-      // Deep Audit 5 (F2): one horizontally scrolling row, not a
-      // wrapping grid — eight Ethereum chips wrapped to three rows
-      // (~200px) and pushed Get quote below the mobile nav. Every
-      // chip stays one swipe away; the search above filters the list.
-      className="flex gap-2 overflow-x-auto pb-1"
+      // Chips wrap inside the picker dialog: a single horizontally
+      // scrolling row hid LINK–WETH off-screen with no affordance,
+      // so those tokens looked unselectable on a phone. The dialog
+      // scrolls vertically instead; every chip is visible/tappable.
+      className="flex flex-wrap gap-2 pb-1"
     >
       {visible.map((choice) => {
         const isSelected = choiceKey(choice) === choiceKey(selected);
@@ -4487,7 +4487,7 @@ export function SwapScreen() {
         {toAddressDefault === '' && (<p className="text-sm text-muted-foreground">{`This wallet has no ${toConfig.displayName} address yet.`}</p>)}
       </div>
 
-      <div hidden={pickerSide === null} inert={pickerSide === null} onClick={(event) => { if (event.target === event.currentTarget) setPickerSide(null); }} className={pickerSide === null ? undefined : 'fixed inset-0 z-50 flex items-end justify-center bg-ink/40 p-3 desktop:items-center'}>
+      <div hidden={pickerSide === null} inert={pickerSide === null} onClick={(event) => { if (event.target === event.currentTarget) setPickerSide(null); }} className={pickerSide === null ? undefined : 'fixed inset-0 z-50 flex items-end justify-center bg-ink/40 p-3 pb-20 desktop:items-center desktop:pb-3'}>
         <div ref={pickerRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={pickerSide === 'to' ? 'Choose To token' : 'Choose From token'} className="max-h-[85dvh] w-full max-w-[480px] space-y-3 overflow-y-auto overscroll-contain rounded-flat-lg border border-ink bg-paper p-4">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-base font-semibold">{pickerSide === 'to' ? 'To token' : 'From token'}</h2>
