@@ -319,7 +319,7 @@ fun nftPartialNotice(
     return null
 }
 
-/** Details sheet content: Checked count + names, off the open surface. */ sheet content: chains named verbatim, off the open surface. */
+/** Details sheet content: Checked count + names, off the open surface. */
 fun nftCoverageDetails(
     failedNames: List<String>, unavailableNames: List<String>,
     degradedNames: List<String>, savedNames: List<String>,
