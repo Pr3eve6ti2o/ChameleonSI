@@ -162,13 +162,16 @@ The workflow's limits are stated in its own last paragraph on purpose: the build
 ## Capability section (generated from `chains.ts`)
 
 <!-- BEGIN GENERATED: capabilities from apps/web/src/wallet/chains.ts.
-     Generated from chains.ts at 91282f1ce6a93663af93f1754b5f4a037a7b78c4 — this short line is the
+     Generated from chains.ts at f8e5eee253f29d64f1af739763abf78e3f408962 — this short line is the
      drift-check marker (CI greps the first line containing the word
      for generated output and extracts the hash after "from chains.ts
      at"); keep it the only such line, and put re-verification history
      below it, never on it, so the extraction stays unambiguous.
      Regenerate when chains.ts changes; the CI drift check fails otherwise.
      Re-verification history:
+     Re-checked 2026-12-27 (CI drift): chains.ts change since
+     previous marker removed a Sui expanded-chain RPC endpoint;
+     Sui is not in the 22-chain curated table, rows stand.
      Re-checked 2026-12-25 (error-fix programme): unsigned-plan
      and local-sign now record the 69 SIGNING_CHAINS — the SOL
      and EVM rows below flip blocked -> verified for both;
