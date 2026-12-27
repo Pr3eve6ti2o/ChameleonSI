@@ -1708,7 +1708,7 @@ Implementation: `apps/web/src/screens/qr-card.tsx`,
  or unpriced holding is named behind Details ("Some holdings
  have no price yet, so they are not in this total."); a balance
  that can never be fetched (no address / no adapter / disabled /
- devnet-no-tokens) simply has no figure to show.
+ devnet-no-tokens) has no figure to show.
 - **Watch-only display programme — Activity default, add flow, asset
  detail, /track (same order, `4728ff1`; decisions §51).**
  **Activity default:** with no stored choice, if the vault's
