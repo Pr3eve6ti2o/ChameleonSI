@@ -342,7 +342,7 @@ export function SecuritySettingsScreen() {
   return (
     <section aria-label="Security and backup" className="bawa-polish-screen space-y-4">
       <PageHeader title="Settings" />
-      <nav aria-label="Settings sections" className="flex gap-2 overflow-x-auto pb-1"><span className="rounded-full bg-sun px-4 py-2 text-sm font-semibold">Security</span><a className="rounded-full bg-paper px-4 py-2 text-sm font-medium" href="#settings-backup">Backup</a><a className="rounded-full bg-paper px-4 py-2 text-sm font-medium" href="#settings-general">General</a></nav>
+      <nav aria-label="Settings sections" className="flex gap-2 overflow-x-auto pb-1"><span className="rounded-full bg-sun px-4 py-2 text-sm font-semibold">Security</span><a className="rounded-full bg-paper px-4 py-2 text-sm font-medium" href="#settings-general">General</a></nav>
 
       {!hasVault && (
         <SettingsSection title="Locking">
@@ -464,7 +464,7 @@ export function SecuritySettingsScreen() {
       )}
 
       {hasVault && (
-        <div id="settings-backup"><SettingsSection title="Backup">
+        <div id="settings-recovery"><SettingsSection title="Recovery">
           <LinkRow to="/mnemonic-backup" title="Recovery phrase" />
         </SettingsSection></div>
       )}
