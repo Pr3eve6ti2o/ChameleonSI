@@ -32,6 +32,48 @@ It contains a build guide, an example web wallet, an Android wallet and scripts 
 
 > **This is a builder guide with functional example wallets.** Use the guide to build your own wallet; the web and Android wallets in this repo are working examples of what it builds.
 
+<details>
+<summary><strong>Contents</strong> — sections and detailed links</summary>
+
+**In this README**
+
+- [Who it is for](#who-it-is-for)
+- [Chain support](#chain-support)
+- [Quick start](#quick-start)
+- [Free vs Paid](#free-vs-paid)
+- [Folder map](#folder-map)
+- [Documentation](#documentation)
+- [Security and limits](#security-and-limits)
+- [Screenshots](#screenshots)
+- [Contributing and licence](#contributing-and-licence)
+
+**Build with Bawa**
+
+- [Build with prompts](docs/BUILD-WITH-PROMPTS.md) — build a web or Android wallet in a few prompts
+- [How Bawa works](docs/HOW-IT-WORKS.md) — the whole system in plain language
+- [Full specification](docs/CREATE-THIS-SPEC.md) — every screen, rule and limit
+- [Wallet builder](WALLET_BUILDER.md) — generate a project from one plain request
+- [Architecture](ARCHITECTURE.md) — code map for the web wallet
+- [Android wallet](apps/android/README.md) — the full Bawa wallet app
+- [Android codebase guide](apps/android/CODEBASE-GUIDE.md) — how the Android wallet is put together
+
+**Reference**
+
+- [Documentation index](docs/index.md) — find any document
+- [Capability map](docs/CAPABILITY-MAP.md) — what works on each of the 95 chains
+- [Free and Paid guide](docs/FREE-PAID-GUIDE.md) — which features need a key, and what they cost
+- [Screenshot inventory](docs/preview/README.md) — every preview capture, desktop and mobile
+- [Credits](docs/CREDITS.md) — libraries and sources Bawa builds on
+
+**Project**
+
+- [Try the example web wallet](https://pr3eve6ti2o.github.io/bawa/)
+- [Security policy](SECURITY.md) — report a problem privately
+- [Contributing](CONTRIBUTING.md)
+- [Licence](LICENSE)
+
+</details>
+
 ## Who it is for
 
 - Developers who are building a wallet.
@@ -148,21 +190,27 @@ Report security problems [privately](https://github.com/Pr3eve6ti2o/bawa/securit
 
 ## Screenshots
 
-Taken on 2026-12-12 with an unfunded test wallet. The live demo may be newer. More are in [docs/preview](docs/preview/README.md).
+Taken 2026-12-27 from the live example web wallet with an unfunded disposable wallet. Desktop and mobile in separate grids; tap any image for the full-size capture. More screens are in [docs/preview](docs/preview/README.md).
 
 <!-- Keep the raw HTML tables with one tbody per row: Markdown tables
-     gain a blank header strip and striped rows on GitHub. -->
+     gain a blank header strip and striped rows on GitHub. Images use
+     width="100%" so each grid scales to the reader's screen instead of
+     forcing horizontal scroll on a phone. -->
+
+### Desktop
 
 <table>
-<tbody><tr><td><sub><sub><strong>Home</strong></sub></sub><br><a href="docs/preview/home-desktop.png"><img src="docs/preview/home-desktop-thumb.png" alt="Home dashboard of the Bawa web wallet on desktop" width="270"></a></td><td><sub><sub><strong>Assets</strong></sub></sub><br><a href="docs/preview/assets-desktop.png"><img src="docs/preview/assets-desktop-thumb.png" alt="Assets list of the Bawa web wallet on desktop" width="270"></a></td><td><sub><sub><strong>Receive</strong></sub></sub><br><a href="docs/preview/receive-desktop.png"><img src="docs/preview/receive-desktop-thumb.png" alt="Receive QR card of the Bawa web wallet on desktop" width="270"></a></td></tr></tbody>
-<tbody><tr><td><sub><sub><strong>Send</strong></sub></sub><br><a href="docs/preview/send-desktop.png"><img src="docs/preview/send-desktop-thumb.png" alt="Send flow of the Bawa web wallet on desktop" width="270"></a></td><td><sub><sub><strong>Swap</strong></sub></sub><br><a href="docs/preview/swap-desktop.png"><img src="docs/preview/swap-desktop-thumb.png" alt="Swap screen of the Bawa web wallet on desktop" width="270"></a></td><td><sub><sub><strong>Add Token</strong></sub></sub><br><a href="docs/preview/add-token-desktop.png"><img src="docs/preview/add-token-desktop-thumb.png" alt="Add Token dialog of the Bawa web wallet on desktop" width="270"></a></td></tr></tbody>
-<tbody><tr><td><sub><sub><strong>Wallets</strong></sub></sub><br><a href="docs/preview/wallets-desktop.png"><img src="docs/preview/wallets-desktop-thumb.png" alt="Wallet management of the Bawa web wallet on desktop" width="270"></a></td><td><sub><sub><strong>Security</strong></sub></sub><br><a href="docs/preview/security-desktop.png"><img src="docs/preview/security-desktop-thumb.png" alt="Security settings of the Bawa web wallet on desktop" width="270"></a></td><td><sub><sub><strong>Activity</strong></sub></sub><br><a href="docs/preview/activity-desktop.png"><img src="docs/preview/activity-desktop-thumb.png" alt="Activity history of the Bawa web wallet on desktop" width="270"></a></td></tr></tbody>
+<tbody><tr><td width="33%"><sub><strong>Home</strong></sub><br><a href="docs/preview/home-desktop.png"><img src="docs/preview/home-desktop-thumb.png" alt="Home screen of the Bawa example web wallet on desktop" width="100%"></a></td><td width="33%"><sub><strong>Assets</strong></sub><br><a href="docs/preview/assets-desktop.png"><img src="docs/preview/assets-desktop-thumb.png" alt="Assets screen of the Bawa example web wallet on desktop" width="100%"></a></td><td width="33%"><sub><strong>Receive</strong></sub><br><a href="docs/preview/receive-desktop.png"><img src="docs/preview/receive-desktop-thumb.png" alt="Receive screen of the Bawa example web wallet on desktop" width="100%"></a></td></tr></tbody>
+<tbody><tr><td width="33%"><sub><strong>Send</strong></sub><br><a href="docs/preview/send-desktop.png"><img src="docs/preview/send-desktop-thumb.png" alt="Send screen of the Bawa example web wallet on desktop" width="100%"></a></td><td width="33%"><sub><strong>Swap</strong></sub><br><a href="docs/preview/swap-desktop.png"><img src="docs/preview/swap-desktop-thumb.png" alt="Swap screen of the Bawa example web wallet on desktop" width="100%"></a></td><td width="33%"><sub><strong>Add Token</strong></sub><br><a href="docs/preview/add-token-desktop.png"><img src="docs/preview/add-token-desktop-thumb.png" alt="Add Token screen of the Bawa example web wallet on desktop" width="100%"></a></td></tr></tbody>
+<tbody><tr><td width="33%"><sub><strong>Wallets</strong></sub><br><a href="docs/preview/wallets-desktop.png"><img src="docs/preview/wallets-desktop-thumb.png" alt="Wallets screen of the Bawa example web wallet on desktop" width="100%"></a></td><td width="33%"><sub><strong>Security</strong></sub><br><a href="docs/preview/security-desktop.png"><img src="docs/preview/security-desktop-thumb.png" alt="Security screen of the Bawa example web wallet on desktop" width="100%"></a></td><td width="33%"><sub><strong>Activity</strong></sub><br><a href="docs/preview/activity-desktop.png"><img src="docs/preview/activity-desktop-thumb.png" alt="Activity screen of the Bawa example web wallet on desktop" width="100%"></a></td></tr></tbody>
 </table>
 
-<table align="center">
-<tbody><tr><td><sub><sub><strong>Home</strong></sub></sub><br><a href="docs/preview/home-mobile.png"><img src="docs/preview/home-mobile-thumb.png" alt="Home dashboard of the Bawa web wallet on mobile" width="150"></a></td><td><sub><sub><strong>Assets</strong></sub></sub><br><a href="docs/preview/assets-mobile.png"><img src="docs/preview/assets-mobile-thumb.png" alt="Assets list of the Bawa web wallet on mobile" width="150"></a></td><td><sub><sub><strong>Receive</strong></sub></sub><br><a href="docs/preview/receive-mobile.png"><img src="docs/preview/receive-mobile-thumb.png" alt="Receive QR card of the Bawa web wallet on mobile" width="150"></a></td></tr></tbody>
-<tbody><tr><td><sub><sub><strong>Send</strong></sub></sub><br><a href="docs/preview/send-mobile.png"><img src="docs/preview/send-mobile-thumb.png" alt="Send flow of the Bawa web wallet on mobile" width="150"></a></td><td><sub><sub><strong>Swap</strong></sub></sub><br><a href="docs/preview/swap-mobile.png"><img src="docs/preview/swap-mobile-thumb.png" alt="Swap screen of the Bawa web wallet on mobile" width="150"></a></td><td><sub><sub><strong>Add Token</strong></sub></sub><br><a href="docs/preview/add-token-mobile.png"><img src="docs/preview/add-token-mobile-thumb.png" alt="Add Token dialog of the Bawa web wallet on mobile" width="150"></a></td></tr></tbody>
-<tbody><tr><td><sub><sub><strong>Wallets</strong></sub></sub><br><a href="docs/preview/wallets-mobile.png"><img src="docs/preview/wallets-mobile-thumb.png" alt="Wallet management of the Bawa web wallet on mobile" width="150"></a></td><td><sub><sub><strong>Security</strong></sub></sub><br><a href="docs/preview/security-mobile.png"><img src="docs/preview/security-mobile-thumb.png" alt="Security settings of the Bawa web wallet on mobile" width="150"></a></td><td><sub><sub><strong>Activity</strong></sub></sub><br><a href="docs/preview/activity-mobile.png"><img src="docs/preview/activity-mobile-thumb.png" alt="Activity history of the Bawa web wallet on mobile" width="150"></a></td></tr></tbody>
+### Mobile
+
+<table>
+<tbody><tr><td width="33%"><sub><strong>Home</strong></sub><br><a href="docs/preview/home-mobile.png"><img src="docs/preview/home-mobile-thumb.png" alt="Home screen of the Bawa example web wallet on mobile" width="100%"></a></td><td width="33%"><sub><strong>Assets</strong></sub><br><a href="docs/preview/assets-mobile.png"><img src="docs/preview/assets-mobile-thumb.png" alt="Assets screen of the Bawa example web wallet on mobile" width="100%"></a></td><td width="33%"><sub><strong>Receive</strong></sub><br><a href="docs/preview/receive-mobile.png"><img src="docs/preview/receive-mobile-thumb.png" alt="Receive screen of the Bawa example web wallet on mobile" width="100%"></a></td></tr></tbody>
+<tbody><tr><td width="33%"><sub><strong>Send</strong></sub><br><a href="docs/preview/send-mobile.png"><img src="docs/preview/send-mobile-thumb.png" alt="Send screen of the Bawa example web wallet on mobile" width="100%"></a></td><td width="33%"><sub><strong>Swap</strong></sub><br><a href="docs/preview/swap-mobile.png"><img src="docs/preview/swap-mobile-thumb.png" alt="Swap screen of the Bawa example web wallet on mobile" width="100%"></a></td><td width="33%"><sub><strong>Add Token</strong></sub><br><a href="docs/preview/add-token-mobile.png"><img src="docs/preview/add-token-mobile-thumb.png" alt="Add Token screen of the Bawa example web wallet on mobile" width="100%"></a></td></tr></tbody>
+<tbody><tr><td width="33%"><sub><strong>Wallets</strong></sub><br><a href="docs/preview/wallets-mobile.png"><img src="docs/preview/wallets-mobile-thumb.png" alt="Wallets screen of the Bawa example web wallet on mobile" width="100%"></a></td><td width="33%"><sub><strong>Security</strong></sub><br><a href="docs/preview/security-mobile.png"><img src="docs/preview/security-mobile-thumb.png" alt="Security screen of the Bawa example web wallet on mobile" width="100%"></a></td><td width="33%"><sub><strong>Activity</strong></sub><br><a href="docs/preview/activity-mobile.png"><img src="docs/preview/activity-mobile-thumb.png" alt="Activity screen of the Bawa example web wallet on mobile" width="100%"></a></td></tr></tbody>
 </table>
 
 ## Contributing and licence
