@@ -201,6 +201,26 @@ describe('ChainSearchSelect', () => {
     }
   });
 
+  it('inline dropdown list keeps its own bounded scroll region (owner 2026-12-27: scroll after clicking ETH)', () => {
+    act(() => {
+      root.render(
+        <ChainSearchSelect
+          chains={CHAINS}
+          value="eth"
+          onChange={() => {}}
+          id="test-chain-search"
+          inlineDropdown
+        />,
+      );
+    });
+    openList();
+    const listbox = container.querySelector('[role="listbox"]');
+    expect(listbox).not.toBeNull();
+    expect(listbox?.className).toContain('max-h-64');
+    expect(listbox?.className).toContain('overflow-y-auto');
+    expect(listbox?.className).toContain('overscroll-contain');
+  });
+
   it.skipIf(!templateAllowsChain('sol'))('filters the list as the user types', () => {
     renderSelect();
     openList();

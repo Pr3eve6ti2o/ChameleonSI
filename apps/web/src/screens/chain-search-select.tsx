@@ -199,9 +199,12 @@ export function ChainSearchSelect<T extends ChainPickerValue = ChainId>({
   hideLabel?: boolean;
   /** Render the dropdown in-flow instead of absolutely positioned.
       Inside a scrolling dialog (Swap token picker) an absolute
-      sheet is clipped by the dialog and adds a second scrollbar
-      beside the list's own; in-flow, the dialog is the only
-      scroller. */
+      sheet is clipped by the dialog; in-flow it pushes the token
+      chips down instead of covering them. The list keeps its own
+      bounded scroll region either way: rendering all chains at
+      full height made the dialog thousands of pixels tall, pushed
+      the header, Close and token chips off-screen, and read as
+      "scroll does not work" (owner report 2026-12-27). */
   inlineDropdown?: boolean;
   /** Launch-loop-again iter12: why a chain may be absent from this
       picker's list (Activity history filter), shown on no match. */
@@ -447,11 +450,7 @@ export function ChainSearchSelect<T extends ChainPickerValue = ChainId>({
               // label's "A" visible; rounded-xl still let the coral Add
               // button peek through the bottom corner). A dropdown that
               // overlaps form content has to be opaque to its edges.
-              className={
-                inlineDropdown
-                  ? 'rounded-none'
-                  : 'max-h-64 overflow-y-auto overflow-x-hidden overscroll-contain rounded-none'
-              }
+              className="max-h-64 overflow-y-auto overflow-x-hidden overscroll-contain rounded-none"
             >
             {allowAll && (
               <li
