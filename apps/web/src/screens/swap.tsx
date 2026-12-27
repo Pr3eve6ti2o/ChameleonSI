@@ -3972,14 +3972,14 @@ export function SwapScreen() {
         );
         return refuelQuoteStale
           ? `Receive ${receive} · quote stale · refresh`
-          : `Receive ${receive} · quote ${refuelQuoteAgeSec ?? 0}s old · addresses → gas.zip`;
+          : `Receive ${receive} · quote ${refuelQuoteAgeSec ?? 0}s old`;
       }
       if (refuelQuoteState.status === 'loading' || refuelRefreshing) {
         return 'Finding refuel route…';
       }
       if (refuelQuoteState.status === 'no-route') return 'No refuel route';
       if (refuelQuoteState.status === 'unavailable') return 'Refuel unavailable';
-      return `Refuel · $${GASZIP_MIN_USD_PER_CHAIN.toFixed(2)}–$${GASZIP_MAX_USD_PER_CHAIN.toFixed(2)} · addresses → gas.zip`;
+      return `Refuel · $${GASZIP_MIN_USD_PER_CHAIN.toFixed(2)}–$${GASZIP_MAX_USD_PER_CHAIN.toFixed(2)}`;
     }
     if (execState.status === 'confirmed') return 'Swap confirmed';
     if (execState.status === 'submitted') {
@@ -4013,7 +4013,7 @@ export function SwapScreen() {
       );
       return swapQuoteStale
         ? `Minimum ${minimum} · quote stale · refresh`
-        : `Minimum ${minimum} · quote ${swapQuoteAgeSec ?? 0}s old · addresses → LI.FI, Velora`;
+        : `Minimum ${minimum} · quote ${swapQuoteAgeSec ?? 0}s old`;
     }
     // Iter17: above the known balance the exceeds warning is the
     // message; route-loading/rate-limit/no-route lines beside it
@@ -4026,7 +4026,7 @@ export function SwapScreen() {
     }
     if (quoteState.status === 'no-route') return 'No route for this pair';
     if (quoteState.status === 'unavailable') return 'Quote unavailable';
-    return 'Your addresses go to LI.FI and Velora for quotes. STON.fi and Relay get none.';
+    return '';
   })();
 
   // The one primary button: its label and action follow the mode
@@ -4253,7 +4253,7 @@ export function SwapScreen() {
       // Launch-loop-again iter11: the empty-amount reason shows like
       // every other disabled reason; a silent disabled button reads
       // as broken.
-      reason: quoteDisabledReason,
+      reason: amount.trim() === '' ? null : quoteDisabledReason,
       action: () => void handleGetQuote(),
     };
   })();
@@ -4469,12 +4469,12 @@ export function SwapScreen() {
 
       <div className="space-y-2">
         <div className="flex min-h-11 items-center gap-2 rounded-flat-lg border border-ink bg-paper px-3">
-          <span className="shrink-0 text-sm font-semibold text-ink">Recipient</span>
+          <span className="shrink-0 text-sm font-semibold text-ink">To</span>
           <span className="min-w-0 flex-1 truncate font-mono text-sm text-ink">{recipient === '' ? `${toConfig.displayName} address` : `${recipient === toAddressDefault && !recipientTouched ? 'Your wallet · ' : ''}${recipient.length > 18 ? `${recipient.slice(0, 10)}\u2026${recipient.slice(-8)}` : recipient}`}</span>
           <button type="button" aria-expanded={recipientEditing} aria-controls="swap-recipient-field" onClick={() => setRecipientEditing(!recipientEditing)} className="inline-flex min-h-11 shrink-0 cursor-pointer items-center px-2 text-sm font-semibold text-link underline underline-offset-4">{recipientEditing ? 'Done' : 'Edit'}</button>
         </div>
         <div id="swap-recipient-field" hidden={!recipientEditing} inert={!recipientEditing}>
-          <Label htmlFor="swap-recipient" className="sr-only">Recipient<span className="sr-only">{` address on ${toConfig.displayName}`}</span></Label>
+          <Label htmlFor="swap-recipient" className="sr-only">To<span className="sr-only">{` address on ${toConfig.displayName}`}</span></Label>
           <Input id="swap-recipient" type="text" value={recipient} onChange={(event) => { setRecipientTouched(true); setRecipient(event.target.value); }} onBlur={() => setRecipientTouched(true)} placeholder={`${toConfig.displayName} address`} autoComplete="off" aria-invalid={showRecipientError} aria-describedby={showRecipientError ? 'swap-recipient-error' : undefined} />
         </div>
         {showRecipientError && (<p id="swap-recipient-error" role="alert" className="text-base text-error">{recipientError}</p>)}
@@ -5689,21 +5689,6 @@ export function SwapScreen() {
       )}
       </div>
 
-      {/* Deep Audit 5 (F2): "Which N chains" moved down here, below
-          the form and the quote — it is reference copy, and in the
-          header it pushed Get quote (and the quote's Refresh) below
-          the mobile nav. The disclosure itself is unchanged. */}
-      <details>
-        {/* Lane 3B: the summary is a 20px tap target on mobile —
-            min-h-11 + py-3.5 makes it 44px (Lane 1B pattern). No
-            display:flex: that would drop the disclosure marker. */}
-        <summary className="min-h-11 cursor-pointer py-3.5 text-sm font-medium text-foreground">
-          Chains swap does not cover ({UNCOVERED_CHAINS.length})
-        </summary>
-        <p className="mt-2 text-sm leading-5 text-muted-foreground">
-          {UNCOVERED_CHAINS.map((chain) => chainConfig(chain).displayName).join(', ')}.
-        </p>
-      </details>
 
     </div>
   );

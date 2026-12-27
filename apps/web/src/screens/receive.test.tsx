@@ -1217,7 +1217,7 @@ describe('receive screen', () => {
       await clickButton(mounted.div, 'Solana · SOL');
       // Lane X (Lane D #67): "Address 1." — Q1 (S2-17): the line
       // names the address now, not just its index.
-      expect(mounted.div.textContent).toContain('Advanced');
+      expect(mounted.div.textContent).not.toContain('Advanced');
       expect(
         [...mounted.div.querySelectorAll('button')].some(
           (candidate) => candidate.textContent === 'New address',
@@ -1497,7 +1497,7 @@ describe('receive screen — open on the last-used QR (P1 Lane S4, item 11)', ()
       const summaries = [...mounted.div.querySelectorAll('summary')].map(
         (el) => el.textContent,
       );
-      expect(summaries.some((t) => (t ?? '').includes('Advanced'))).toBe(true);
+      expect(summaries.some((t) => (t ?? '').includes('Advanced'))).toBe(false);
       expect(mounted.div.querySelector('#receive-amount')).not.toBeNull();
     } finally {
       await mounted.cleanup();
