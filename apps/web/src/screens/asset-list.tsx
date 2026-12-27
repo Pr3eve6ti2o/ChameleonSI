@@ -5,7 +5,6 @@ import { Input } from '../ui/components/input';
 import { useWallet, type BalanceState } from '../state/wallet-context';
 import { Card } from '../ui/components/card';
 import { AssetRows } from './asset-rows';
-import { AddTokenDialog } from './add-token';
 import { TokensNftsSwitch, type AssetTab } from './tokens-nfts-switch';
 import { NftPanel } from './nft-grid';
 import { useLivePrices } from './use-live-prices';
@@ -161,7 +160,6 @@ export function AssetListScreen() {
   useLiveBalances();
   const [hideZero, setHideZero, hideZeroError] = useHideZero();
   const [hideSmall, setHideSmall, hideSmallError] = useHideSmall();
-  const [addTokenOpen, setAddTokenOpen] = useState(false);
   // §5.6 (U2a): which asset view is showing — Tokens (the list) or
   // NFTs (Batch 6 + §123: real holdings, or labelled display items).
   const [searchParams] = useSearchParams();
@@ -172,9 +170,7 @@ export function AssetListScreen() {
   // scrolling alone. Client-side only, matches name, symbol or chain.
   const [query, setQuery] = useState('');
   const { vaultState, addresses, balances, tokenBalances, watchBalances, watchTokenBalances } = useWallet();
-  // Launch-loop-again iter10: while locked the filter bar is
-  // read-only; flipping Hide zero used to reveal every asset row
-  // under the Locked line, and Add token opened in full.
+  // While locked the search bar is read-only.
   const isLocked = vaultState === 'locked';
   // (3) A watch-only-only wallet has no vault, but it DOES have
   // balances — refreshBalances reads the watched addresses — so the
@@ -260,33 +256,8 @@ export function AssetListScreen() {
         />
       ) : (
         <>
-      {/* (3) Watch-only-only: no vault, but watched balances to show.
-          The banner says what the list is — read-only watched
-          balances, not the user's own wallet — and points at
-          /wallets, where the watched addresses live. */}
-      {vaultState === 'no-vault' && hasWatchOnly ? (
-        <div className="flex flex-wrap items-center gap-3 rounded-flat-lg border border-ink bg-paper p-4 max-desktop:p-3">
-          <p className="min-w-40 flex-1 text-base leading-6 font-medium text-ink">
-            Watch-only
-          </p>
-          <Button type="button" variant="secondary" size="md" className="max-desktop:w-full" asChild>
-            <Link to="/wallets" aria-label="Manage watched wallets">Manage</Link>
-          </Button>
-        </div>
-      ) : null}
-      {/*
-        Lane 2: the filter bar — the visible Filters panel is a
-        feature, kept and restyled, never removed. Search first (the
-        list is 22 grouped rows; finding "USDC on Base" by scrolling is the
-        slow path), then the three controls the screen already had:
-        Refresh balances, Add token, Hide zero balances. All three
-        keep their behaviour and labels; the bar wraps on mobile
-        (search full-width, controls below) and fits one row on
-        desktop.
-      */}
-      {/* P3-B (style B): the filter bar is flat — no hard shadow, no
-          wobble. The Filters panel itself is untouched (owner: it is
-          a feature); only its frame is polished. */}
+      {/* Search bar (owner 2026-12-27: Watch-only section and the
+          Add token / Hide zero / Hide small buttons removed). */}
       <div
         className="flex flex-wrap items-center gap-2 rounded-flat-lg border border-ink bg-paper p-2"
         role="search"
@@ -316,43 +287,6 @@ export function AssetListScreen() {
             address — so an empty result reads as "not here", not as a
             broken search. §5.3 (U2a): no Verified mark on any token
             row — the mark lives only in the Add Token flow. */}
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            type="button"
-            onClick={() => setAddTokenOpen(true)}
-            disabled={isLocked}
-            variant="secondary"
-            size="sm"
-            
-          >
-            Add token
-          </Button>
-          {/* Batch 1 (enable-all) button sweep: the Alerts link
-              here duplicated the More sheet and sidebar Price
-              alerts entries. One labelled path per destination. */}
-          <Button
-            type="button"
-            aria-pressed={hideZero}
-            aria-label="Hide zero balances"
-            onClick={() => setHideZero((current) => !current)}
-            variant="filter"
-            size="sm"
-            disabled={isLocked}
-          >
-            Hide zero
-          </Button>
-          <Button
-            type="button"
-            aria-pressed={hideSmall}
-            aria-label="Hide small balances (under $1)"
-            onClick={() => setHideSmall((current) => !current)}
-            variant="filter"
-            size="sm"
-            disabled={isLocked}
-          >
-            Hide small
-          </Button>
-        </div>
       </div>
 
 
@@ -375,7 +309,6 @@ export function AssetListScreen() {
       )}
         </>
       )}
-      <AddTokenDialog open={addTokenOpen} onOpenChange={setAddTokenOpen} />
     </div>
   );
 }
