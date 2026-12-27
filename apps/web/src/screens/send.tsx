@@ -953,7 +953,7 @@ export function SendScreen() {
             )
           : 'Loading balance…'
         : tokenBalance.status === 'unavailable' || tokenBalance.status === 'error'
-          ? 'Could not load balance'
+          ? 'Loading balance…'
           : tokenBalance.status === 'loading'
             ? 'Loading balance…'
             : formatNativeWithSymbol(
@@ -969,7 +969,7 @@ export function SendScreen() {
           )
         : balance.status === 'loading'
           ? 'Loading balance…'
-          : 'Could not load balance';
+          : 'Loading balance…';
 
   // P0-6: the balance the amount step decides on. A failed balance
   // used to sit there as "Balance unavailable" with no way back —
@@ -989,6 +989,20 @@ export function SendScreen() {
         : null;
   const balanceRetryable =
     failedBalance !== null && failedBalance.reason !== 'no-adapter';
+  // Owner 2026-12-28: no negative balance text or Retry button in
+  // Send (or anywhere) — a failed balance reads as loading while
+  // this silent retry re-reads it behind the scenes.
+  useEffect(() => {
+    if (!balanceRetryable) return;
+    const timer = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      setFromLiveNonce((nonce) => nonce + 1);
+      void (selectedToken !== null
+        ? refreshTokenBalances({ force: true })
+        : refreshBalances({ force: true }));
+    }, 20_000);
+    return () => clearInterval(timer);
+  }, [balanceRetryable, selectedToken, refreshBalances, refreshTokenBalances]);
   // Redesign Lane 3 (Send): the chain picker, the error summary, the
   // paste fallback note and the recipient re-check sequence. The
   // summary/paste notes clear whenever the step changes (see the effect
@@ -1139,7 +1153,7 @@ export function SendScreen() {
         : 'Loading balance…';
     }
     if (entry.status === 'unavailable' || entry.status === 'error') {
-      return 'Could not load balance';
+      return 'Loading balance…';
     }
     if (entry.status === 'loading') return 'Loading balance…';
     return formatNativeWithSymbol(
@@ -3413,38 +3427,6 @@ export function SendScreen() {
                   </option>
                 ))}
               </select>
-            </div>
-          )}
-          {/* P0-6: one line + the reason + a gated Retry (see
-              failedBalance above). The flow is not blocked by a
-              failed balance: Review re-reads it live through the
-              adapters (handleAmountNext), so this Retry restores
-              the check — it does not gate the flow. */}
-          {failedBalance !== null && (
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-panel-border pt-2">
-              <p className="text-sm text-muted-foreground">
-                {failedBalance.reason
-                  ? `Could not load balance. ${humanReasonMessage(failedBalance.reason, 'balance')}`
-                  : 'Could not load balance.'}
-              </p>
-              {balanceRetryable && (
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => {
-                    // W-03: a send from a discovered address reads
-                    // that address live (see the effect above), so
-                    // its Retry re-runs the live read too.
-                    setFromLiveNonce((nonce) => nonce + 1);
-                    void (selectedToken !== null
-                      ? refreshTokenBalances({ force: true })
-                      : refreshBalances({ force: true }));
-                  }}
-                >
-                  Retry
-                </Button>
-              )}
             </div>
           )}
           {/* Deep Audit 5 (F2): the "Check the address. Sent funds

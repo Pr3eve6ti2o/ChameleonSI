@@ -1168,23 +1168,13 @@ export function AssetDetailScreen() {
               {vaultState === 'locked'
                 ? 'Your address and balance are hidden until you unlock.'
                 : effectiveBalance.status === 'error'
-                  ? 'Could not load.'
-                  : 'No source for this network.'}
-              {/* Watch-only display programme (audit F8): a
-                  'no-address' reason is false when the address is
-                  imported — the Details card below shows it — so it
-                  never reads as "No address is available" here. It
-                  is a load failure; Retry is the action. */}
-              {vaultState !== 'locked' && effectiveBalance.reason === 'no-address' && hasWallet
-                ? ' Address imported — load failure.'
-                : vaultState !== 'locked' && effectiveBalance.reason
-                  ? ` ${humanReasonMessage(effectiveBalance.reason, 'balance')}`
-                  : ''}
+                  ? 'Loading…'
+                  : '—'}
             </p>
             <LockedOrRetry
               lockedMessage="Locked. Unlock to see balances."
               onRetry={() => void (isToken ? refreshTokenBalances({ force: true }) : refreshBalances({ force: true }))}
-              hideRetry={effectiveBalance.reason === 'no-adapter'}
+              hideRetry
             />
           </>
         )}
@@ -2427,7 +2417,7 @@ function GroupedAssetDetailScreen({ symbol }: { symbol: string }) {
     if (fiat.kind === 'balance-unavailable') {
       if (state.status === 'loading') return 'Loading…';
       // No source for this chain is not a load failure.
-      return state.status === 'unavailable' ? '—' : 'Could not load balance';
+      return state.status === 'unavailable' ? '—' : 'Loading…';
     }
     return pricesLoading ? 'Loading…' : 'No price';
   };
@@ -2656,7 +2646,7 @@ function GroupedAssetDetailScreen({ symbol }: { symbol: string }) {
                           // card must say the same honest thing.
                           '—'
                         ) : (
-                          'Could not load balance'
+                          'Loading…'
                         )}
                       </dd>
                     </div>

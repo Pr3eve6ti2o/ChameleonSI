@@ -472,7 +472,7 @@ describe('asset detail screen', () => {
     }
   });
 
-  it('shows unavailable, never zero, on a failed balance fetch', async () => {
+  it('shows Loading…, never zero or negative text, on a failed balance fetch', async () => {
     setWallet(
       {
         ...perChain({ status: 'unavailable', reason: 'no-adapter' }),
@@ -482,11 +482,10 @@ describe('asset detail screen', () => {
     );
     const mounted = await mountScreen('/assets/eth');
     try {
-      expect(mounted.div.textContent).toContain('Could not load');
-      // Machine-readable reasons never reach the UI: no raw code, only
-      // the human sentence.
+      expect(mounted.div.textContent).not.toContain('Could not load');
+      expect(mounted.div.textContent).toContain('Loading…');
       expect(mounted.div.textContent).not.toContain('boom');
-      expect(mounted.div.textContent).toContain('Please try again later.');
+      expect(mounted.div.textContent).not.toContain('Please try again later.');
       expect(mounted.div.textContent).not.toContain('1.5 ETH');
     } finally {
       await mounted.cleanup();
@@ -589,7 +588,7 @@ describe('asset detail screen', () => {
     }
   });
 
-  it('retries an unavailable balance while unlocked', async () => {
+  it('silently retries a failed balance while unlocked, with no Retry button', async () => {
     const mockRefreshBalances = vi.fn(async () => {});
     setWallet(
       {
@@ -601,17 +600,14 @@ describe('asset detail screen', () => {
     );
     const mounted = await mountScreen('/assets/eth');
     try {
-      // The mount effect already called refreshBalances once; clear it
-      // so the click below is the only call counted.
-      mockRefreshBalances.mockClear();
+      // The live-balance poll mount tick is the silent retry.
+      expect(mockRefreshBalances).toHaveBeenCalled();
+      expect(mounted.div.textContent).toContain('Loading…');
+      expect(mounted.div.textContent).not.toContain('Could not load');
       const retry = [...mounted.div.querySelectorAll('button')].find(
         (candidate) => candidate.textContent === 'Retry',
-      ) as HTMLButtonElement;
-      expect(retry).not.toBeUndefined();
-      await act(async () => {
-        retry.click();
-      });
-      expect(mockRefreshBalances).toHaveBeenCalledTimes(1);
+      );
+      expect(retry).toBeUndefined();
     } finally {
       await mounted.cleanup();
     }
@@ -631,7 +627,8 @@ describe('asset detail screen', () => {
     );
     const mounted = await mountScreen('/assets/eth');
     try {
-      expect(mounted.div.textContent).toContain('No source for this network.');
+      expect(mounted.div.textContent).not.toContain('No source for this network.');
+      expect(mounted.div.textContent).toContain('—');
       const retryButtons = [...mounted.div.querySelectorAll('button')].filter(
         (candidate) => candidate.textContent === 'Retry',
       );

@@ -324,11 +324,12 @@ describe('dashboard screen', () => {
     }
   });
 
-  it('shows unavailable, never zero, on a failed fetch', async () => {
+  it('shows Loading…, never zero or negative text, on a failed fetch', async () => {
     setWallet(balancesFor({ btc: { status: 'error', reason: 'boom' } }));
     const mounted = await mountScreen();
     try {
-      expect(mounted.div.textContent).toContain('Details');
+      expect(mounted.div.textContent).toContain('Loading…');
+      expect(mounted.div.textContent).not.toContain('Details');
       expect(mounted.div.textContent).not.toContain('0 BTC');
     } finally {
       await mounted.cleanup();
@@ -1377,7 +1378,8 @@ describe('dashboard screen', () => {
       await clickRefreshPrices(mounted);
       // Failed balances must not be blamed on the price feed and no
       // fiat total may be fabricated: the hero stays Unavailable.
-      expect(mounted.div.textContent).toContain('Details');
+      expect(mounted.div.textContent).toContain('Loading…');
+      expect(mounted.div.textContent).not.toContain('Details');
       expect(mounted.div.textContent).not.toContain('No prices loaded yet');
       expect(mounted.div.textContent).not.toContain('No fresh prices');
       expect(mounted.div.textContent).not.toContain('$0.00');
@@ -1506,7 +1508,7 @@ describe('dashboard screen', () => {
     }
   });
 
-  it('keeps a failed price quiet behind Unavailable on a funded wallet (diet)', async () => {
+  it('keeps a failed price silent on a funded wallet', async () => {
     // The G8 suppression is only for a settled all-zero wallet: a
     // funded holding whose price failed keeps the banner + Retry.
     window.localStorage.clear();
@@ -1530,9 +1532,11 @@ describe('dashboard screen', () => {
         await new Promise<void>((resolve) => setTimeout(resolve, 4_000));
       });
       expect(mounted.div.textContent).not.toContain("Prices couldn't be loaded");
-      expect(mounted.div.textContent).toContain('Details');
+      expect(mounted.div.textContent).toContain('Loading…');
+      expect(mounted.div.textContent).not.toContain('Details');
       await openHeroStatus(mounted);
-      expect(mounted.div.textContent).toContain('rate-limited');
+      expect(mounted.div.textContent).not.toContain('rate-limited');
+      expect(mounted.div.textContent).toContain('Loading the latest balances.');
       expect(mounted.div.textContent).not.toContain('Price error');
     } finally {
       vi.unstubAllGlobals();
@@ -1749,7 +1753,8 @@ describe('dashboard screen', () => {
       expect(mounted.div.textContent).not.toContain('Failed balances count as 0');
       expect(mounted.div.textContent).toContain('Powered by CoinGecko');
       // Only the failed chain is marked; the hero itself is a total.
-      expect(mounted.div.textContent).toContain('Could not load balance');
+      expect(mounted.div.textContent).not.toContain('Could not load balance');
+      expect(mounted.div.textContent).toContain('Loading…');
       expect(mounted.div.textContent).not.toContain('Balances could not be loaded');
     } finally {
       vi.unstubAllGlobals();
@@ -1924,7 +1929,7 @@ describe('dashboard screen', () => {
     }
   });
 
-  it('shows expired prices as expired, never as current', async () => {
+  it('shows expired prices as Loading…, never as current', async () => {
     setWallet(
       balancesFor({
         btc: { status: 'available', value: '100000000' },
@@ -1941,8 +1946,10 @@ describe('dashboard screen', () => {
     const mounted = await mountScreen();
     try {
       await clickRefreshPrices(mounted);
-      expect(mounted.div.textContent).toContain('Details');
-      expect(mounted.div.textContent).toContain('Details');
+      expect(mounted.div.textContent).toContain('Loading…');
+      expect(mounted.div.textContent).not.toContain('Details');
+      expect(mounted.div.textContent).toContain('Loading…');
+      expect(mounted.div.textContent).not.toContain('Details');
       expect(mounted.div.textContent).not.toContain('$62,683.00');
     } finally {
       vi.unstubAllGlobals();
@@ -2005,7 +2012,7 @@ describe('dashboard screen', () => {
       // The fetch settles with the quote still expired: the label
       // returns — it is a settled state now.
       for (let round = 0; round < 20; round += 1) {
-        if (mounted.div.textContent?.includes('Details')) break;
+        if (mounted.div.textContent?.includes('Loading…')) break;
         await act(async () => {
           for (const resolveFetch of pendingFetches.splice(0)) {
             resolveFetch({
@@ -2018,7 +2025,8 @@ describe('dashboard screen', () => {
           await new Promise((resolve) => setTimeout(resolve, 0));
         });
       }
-      expect(mounted.div.textContent).toContain('Details');
+      expect(mounted.div.textContent).toContain('Loading…');
+      expect(mounted.div.textContent).not.toContain('Details');
       expect(mounted.div.textContent).not.toContain('$62,683.00');
     } finally {
       vi.unstubAllGlobals();
@@ -2028,7 +2036,7 @@ describe('dashboard screen', () => {
     }
   });
 
-  it('shows an honest error on a rate-limited price feed, never $0.00', async () => {
+  it('shows Loading… on a rate-limited price feed, never $0.00 or negative text', async () => {
     window.localStorage.clear();
     // Deep Audit 2 (A UG-3): clear() also wipes the hide-zero pin the suite sets — re-pin it off so these tests keep the old default-off behaviour they were written against.
     window.localStorage.setItem('bawa:hide-zero:v1', 'false');
@@ -2053,17 +2061,19 @@ describe('dashboard screen', () => {
       await act(async () => {
         await new Promise<void>((resolve) => setTimeout(resolve, 4_000));
       });
-      expect(mounted.div.textContent).toContain('Details');
+      expect(mounted.div.textContent).toContain('Loading…');
+      expect(mounted.div.textContent).not.toContain('Details');
       expect(mounted.div.textContent).not.toContain('$');
       await openHeroStatus(mounted);
-      expect(mounted.div.textContent).toContain('Price feed rate-limited');
+      expect(mounted.div.textContent).not.toContain('Price feed rate-limited');
+      expect(mounted.div.textContent).toContain('Loading the latest balances.');
     } finally {
       vi.unstubAllGlobals();
       await mounted.cleanup();
     }
   });
 
-  it('names the asset when the hero is Unavailable because no market price exists (I-18)', async () => {
+  it('shows Loading… when no market price exists, naming nothing negative (I-18)', async () => {
     // I-18: a funded holding no provider prices must not be blamed
     // on a transient feed failure — the feed settled fine, TRON
     // simply has no market price, so the hero says so instead of
@@ -2093,18 +2103,18 @@ describe('dashboard screen', () => {
       expect(heroAmount(mounted)).toBe('—');
       expect(mounted.div.textContent).not.toContain('No market price yet');
       await openHeroStatus(mounted);
-      expect(mounted.div.textContent).toContain(
-        'No market price yet for TRON',
-      );
+      expect(mounted.div.textContent).not.toContain('No market price yet');
+      expect(mounted.div.textContent).toContain('Loading the latest balances.');
       expect(mounted.div.textContent).not.toContain('No fresh prices');
-      expect(mounted.div.textContent).toContain('Details');
+      expect(mounted.div.textContent).toContain('Loading…');
+      expect(mounted.div.textContent).not.toContain('Details');
     } finally {
       vi.unstubAllGlobals();
       await mounted.cleanup();
     }
   });
 
-  it('keeps the No fresh prices copy when a funded holding is expired (I-18 boundary)', async () => {
+  it('shows Loading… when a funded holding price is expired (I-18 boundary)', async () => {
     // I-18 boundary: the missing-price note must never mislabel a
     // transient failure — an expired price keeps 'No fresh prices'.
     setWallet(
@@ -2126,7 +2136,8 @@ describe('dashboard screen', () => {
       await waitForHeroAmount(mounted, '—');
       expect(heroAmount(mounted)).toBe('—');
       await openHeroStatus(mounted);
-      expect(mounted.div.textContent).toContain('No fresh prices');
+      expect(mounted.div.textContent).not.toContain('No fresh prices');
+      expect(mounted.div.textContent).toContain('Loading the latest balances.');
       expect(mounted.div.textContent).not.toContain(
         'No market price yet',
       );
@@ -2136,7 +2147,7 @@ describe('dashboard screen', () => {
     }
   });
 
-  it('names the token when the hero is Unavailable because no market price exists for it (I-18)', async () => {
+  it('shows Loading… when no market price exists for a token (I-18)', async () => {
     // I-18, token side: 25 USDC with no price from any provider (the
     // stub payload carries no usd-coin quote) and zero natives — the
     // hero stays 'Unavailable' and names the token instead of
@@ -2163,9 +2174,8 @@ describe('dashboard screen', () => {
       await waitForHeroAmount(mounted, '—');
       expect(heroAmount(mounted)).toBe('—');
       await openHeroStatus(mounted);
-      expect(mounted.div.textContent).toContain(
-        'No market price yet for USD Coin (Ethereum)',
-      );
+      expect(mounted.div.textContent).not.toContain('No market price yet');
+      expect(mounted.div.textContent).toContain('Loading the latest balances.');
       expect(mounted.div.textContent).not.toContain('No fresh prices');
     } finally {
       vi.unstubAllGlobals();
@@ -2253,7 +2263,7 @@ describe('dashboard screen', () => {
     }
   });
 
-  it('shows the rate-limited line even when a balance has failed', async () => {
+  it('shows Loading… even when a balance and the price feed have failed', async () => {
     window.localStorage.clear();
     // Deep Audit 2 (A UG-3): clear() also wipes the hide-zero pin the suite sets — re-pin it off so these tests keep the old default-off behaviour they were written against.
     window.localStorage.setItem('bawa:hide-zero:v1', 'false');
@@ -2272,11 +2282,11 @@ describe('dashboard screen', () => {
       await act(async () => {
         await new Promise<void>((resolve) => setTimeout(resolve, 4_000));
       });
-      expect(mounted.div.textContent).toContain('Details');
+      expect(mounted.div.textContent).toContain('Loading…');
+      expect(mounted.div.textContent).not.toContain('Details');
       await openHeroStatus(mounted);
-      expect(mounted.div.textContent).toContain(
-        'Price feed rate-limited — try again shortly.',
-      );
+      expect(mounted.div.textContent).not.toContain('rate-limited');
+      expect(mounted.div.textContent).toContain('Loading the latest balances.');
     } finally {
       vi.unstubAllGlobals();
       await mounted.cleanup();
@@ -2508,7 +2518,8 @@ describe('dashboard screen', () => {
     );
     const mounted = await mountScreen();
     try {
-      expect(mounted.div.textContent).toContain('Could not load balance');
+      expect(mounted.div.textContent).not.toContain('Could not load balance');
+      expect(mounted.div.textContent).toContain('Loading…');
       // Diet: no failure banner and no Retry until Details is opened.
       expect(mounted.div.textContent).not.toContain('Ethereum balance failed');
       expect(

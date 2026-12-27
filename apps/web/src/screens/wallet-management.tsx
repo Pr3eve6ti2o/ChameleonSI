@@ -117,30 +117,21 @@ function WatchOnlyBalance({
       cancelled = true;
     };
   }, [chain, address, attempt]);
-  if (balance === 'loading') {
+  // Owner 2026-12-28: no negative balance text or Retry button —
+  // a failed read stays Loading… while it silently retries.
+  useEffect(() => {
+    if (balance !== 'error') return;
+    const timer = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      setAttempt((count) => count + 1);
+    }, 20_000);
+    return () => clearInterval(timer);
+  }, [balance]);
+  if (balance === 'loading' || balance === 'error') {
     return <p className="text-sm text-muted-foreground">Loading balance…</p>;
   }
   if (balance === 'unavailable') {
-    return (
-      <p className="text-sm text-muted-foreground">
-        No balance source for this chain yet.
-      </p>
-    );
-  }
-  if (balance === 'error') {
-    return (
-      <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-        <span>Could not load balance.</span>
-        <Button
-          type="button"
-          variant="secondary"
-          size="sm"
-          onClick={() => setAttempt((count) => count + 1)}
-        >
-          Retry
-        </Button>
-      </p>
-    );
+    return <p className="text-sm text-muted-foreground">Balance: —</p>;
   }
   // Watch-only display programme: the fiat value beside the balance
   // (audit F8 — the rows showed balances with no fiat values). A

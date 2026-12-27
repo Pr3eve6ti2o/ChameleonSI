@@ -12,7 +12,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { Link } from 'react-router';
 import { BawaIcon } from '../ui/components/icons';
 import { useOverlayBackToClose } from '../ui/components/overlay-history';
-import { humanReasonMessage, useWallet, type BalanceState } from '../state/wallet-context';
+import { useWallet, type BalanceState } from '../state/wallet-context';
 import { isTemplateActionEnabled } from '../wallet/template';
 import { anyBuyProviderUsable } from '../wallet/buy-providers';
 import { availableFor, chainConfig } from '../wallet/chains';
@@ -32,7 +32,6 @@ import { Button } from '../ui/components/button';
 import { Badge } from '../ui/components/badge';
 import { NumberTicker } from '../ui/components/number-ticker';
 import { AssetRows } from './asset-rows';
-import { usePartialBalances } from './asset-list';
 import { RecentActivity } from './recent-activity';
 import { TokensNftsSwitch, type AssetTab } from './tokens-nfts-switch';
 import { NftPanel } from './nft-grid';
@@ -68,17 +67,6 @@ function isNeverFetchable(balance: BalanceState | undefined): boolean {
       balance.reason === 'disabled' ||
       balance.reason === 'devnet-no-tokens')
   );
-}
-
-// I-18: join the names of holdings with no market price for the hero
-// note ('No market price is available for TRON, ...'). At most three
-// names print in full; the rest count as 'and N more'.
-function formatNoMarketPriceNames(names: readonly string[]): string {
-  const shown = names.slice(0, 3);
-  const rest = names.length - shown.length;
-  return rest > 0
-    ? shown.join(', ') + ', and ' + rest + ' more'
-    : shown.join(', ');
 }
 
 // Hero-switcher fix (D1): the token fiat for one wallet side — the
@@ -166,8 +154,6 @@ export function DashboardScreen() {
   const {
     balances,
     watchBalances,
-    refreshBalances,
-    refreshTokenBalances,
     vaultState,
     tokenBalances,
     watchTokenBalances,
@@ -1095,217 +1081,6 @@ export function DashboardScreen() {
     }
     return covered > 0 ? weighted / covered : null;
   })();
-  // What the total is missing, named (F1/F10): failed balances and
-  // unpriced funded holdings, vault and watched alike — the answer to
-  // "what's missing?" that "(Partial)" never gave.
-  const missingHoldings = useMemo(() => {
-    if (devnetEnabled) return [] as string[];
-    const names: string[] = [];
-    const pushNative = (
-      map: Partial<Record<string, BalanceState>> | Record<string, BalanceState>,
-      chains: readonly string[],
-      watchOnly: boolean,
-    ) => {
-      const nowMs = Date.now();
-      for (const chain of chains) {
-        const balance = (map as Record<string, BalanceState>)[chain];
-        if (balance === undefined || isNeverFetchable(balance)) continue;
-        const suffix = watchOnly ? ' (watch-only)' : '';
-        // A balance still loading counts toward the hero's partial
-        // (portfolioTotal marks it failed, tokenContribution too),
-        // but the old code skipped it here — so a partial hero during
-        // a poll refresh named nothing at all. The note renders only
-        // for a settled partial hero, so this names the straggler
-        // instead of leaving "(Partial)" unanswered.
-        if (balance.status === 'loading') {
-          names.push(`${chainConfig(chain as (typeof heroChains)[number]).displayName}${suffix} balance (still loading)`);
-          continue;
-        }
-        if (balance.status === 'unavailable' || balance.status === 'error') {
-          names.push(`${chainConfig(chain as (typeof heroChains)[number]).displayName}${suffix} balance`);
-        } else if (
-          balance.status === 'available' &&
-          balance.value !== undefined &&
-          balance.value !== '0'
-        ) {
-          const fiat = fiatValueForBalance(
-            chain as (typeof heroChains)[number],
-            balance,
-            pricesState.entries[chain as (typeof heroChains)[number]],
-            nowMs,
-          );
-          if (fiat.kind !== 'fiat' && fiat.kind !== 'zero') {
-            names.push(`${chainConfig(chain as (typeof heroChains)[number]).displayName}${suffix} price`);
-          }
-        }
-      }
-    };
-    const pushTokens = (
-      map: Record<string, BalanceState> | undefined,
-      watchOnly: boolean,
-      // Hero-switcher fix (D1): null totals every chain (the All
-      // view); a chain list names only that wallet's tokens.
-      chains: readonly ChainId[] | null,
-    ) => {
-      const nowMs = Date.now();
-      for (const token of tokenList) {
-        if (chains !== null && !chains.includes(token.chain)) continue;
-        const balance = (map ?? {})[tokenKey(token.chain, token.contract)];
-        if (balance === undefined || isNeverFetchable(balance)) continue;
-        const suffix = watchOnly ? ' (watch-only)' : '';
-        // Same loading rule as the natives above: a token still
-        // loading makes the hero partial but was never named.
-        if (balance.status === 'loading') {
-          names.push(`${token.name} (${chainConfig(token.chain).displayName})${suffix} balance (still loading)`);
-          continue;
-        }
-        if (balance.status === 'unavailable' || balance.status === 'error') {
-          names.push(`${token.name} (${chainConfig(token.chain).displayName})${suffix} balance`);
-        } else if (
-          balance.status === 'available' &&
-          balance.value !== undefined &&
-          balance.value !== '0'
-        ) {
-          const entry = tokenPricesState.entries[tokenKey(token.chain, token.contract)];
-          const fiat = fiatValueForTokenBalance(balance, token.decimals, entry, nowMs);
-          if (fiat.kind !== 'fiat' && fiat.kind !== 'zero') {
-            names.push(`${token.name} (${chainConfig(token.chain).displayName})${suffix} price`);
-          }
-        }
-      }
-    };
-    // Hero-switcher fix (D1): the note names only the VIEWED
-    // wallet's gaps — a partial watched view must not blame the
-    // vault's chains, and a partial vault view must not blame a
-    // watched wallet's.
-    if (viewingVaultOnly) {
-      pushNative(balances, heroChains, false);
-      pushTokens(tokenBalances, false, heroChains);
-    } else if (selectedWatchAddress !== undefined) {
-      pushNative(selectedWatchNativeMap, selectedWatchHeroChains, true);
-      pushTokens(selectedWatchTokenMap, true, selectedWatchChains);
-    } else {
-      pushNative(balances, heroChains, false);
-      pushNative(watchBalances ?? {}, watchHeroChains, true);
-      pushTokens(tokenBalances, false, null);
-      pushTokens(watchTokenBalances, true, null);
-    }
-    return names;
-  }, [devnetEnabled, balances, watchBalances, watchHeroChains, heroChains, pricesState.entries, tokenList, tokenBalances, watchTokenBalances, tokenPricesState.entries, viewingVaultOnly, selectedWatchAddress, selectedWatchNativeMap, selectedWatchHeroChains, selectedWatchTokenMap, selectedWatchChains]);
-
-  // I-18: the viewed wallet's funded holdings whose price no provider
-  // returns at all. The hero figure stays 'Unavailable' whenever
-  // nothing is priced (the three pinned tests plus the standing
-  // never-$0.00-for-a-funded-wallet rule), but the note underneath
-  // must not blame a transient feed failure when the feed itself
-  // settled fine: a chain or token no provider lists has no market
-  // price to retry for, and 'No fresh prices' tells the owner to
-  // wait for a refresh that will never price it. This memo names
-  // those holdings — and only fires when missing prices are the SOLE
-  // cause: any funded holding with a fresh, expired or errored price,
-  // any failed or still-loading balance, or an unsettled feed vetoes
-  // it, so the transient copy below is never mislabelled. Devnet
-  // never fires it (idle entries are 'unavailable' by construction,
-  // and devnet has its own note). Returns null unless at least one
-  // funded holding is missing-priced.
-  const noMarketPriceNames = useMemo((): string[] | null => {
-    if (devnetEnabled) return null;
-    if (pricesState.status !== 'ready') return null;
-    const names: string[] = [];
-    let veto = false;
-    const scanNative = (
-      map: Partial<Record<string, BalanceState>> | Record<string, BalanceState>,
-      chains: readonly string[],
-      watchOnly: boolean,
-    ) => {
-      for (const chain of chains) {
-        if (veto) return;
-        const balance = (map as Record<string, BalanceState>)[chain];
-        if (balance === undefined || isNeverFetchable(balance)) continue;
-        const suffix = watchOnly ? ' (watch-only)' : '';
-        if (
-          balance.status === 'loading' ||
-          balance.status === 'unavailable' ||
-          balance.status === 'error'
-        ) {
-          veto = true;
-          return;
-        }
-        if (balance.status === 'zero') continue;
-        if (balance.value === undefined) {
-          veto = true;
-          return;
-        }
-        if (balance.value === '0') continue;
-        const entry = pricesState.entries[chain as (typeof heroChains)[number]];
-        if (entry === undefined || entry.status !== 'unavailable') {
-          veto = true;
-          return;
-        }
-        names.push(
-          chainConfig(chain as (typeof heroChains)[number]).displayName + suffix,
-        );
-      }
-    };
-    const scanTokens = (
-      map: Record<string, BalanceState> | undefined,
-      watchOnly: boolean,
-      chains: readonly ChainId[] | null,
-    ) => {
-      for (const token of tokenList) {
-        if (veto) return;
-        if (chains !== null && !chains.includes(token.chain)) continue;
-        const balance = (map ?? {})[tokenKey(token.chain, token.contract)];
-        if (balance === undefined || isNeverFetchable(balance)) continue;
-        const suffix = watchOnly ? ' (watch-only)' : '';
-        if (
-          balance.status === 'loading' ||
-          balance.status === 'unavailable' ||
-          balance.status === 'error'
-        ) {
-          veto = true;
-          return;
-        }
-        if (balance.status === 'zero') continue;
-        if (balance.value === undefined) {
-          veto = true;
-          return;
-        }
-        if (balance.value === '0') continue;
-        // A token price the feed has not settled yet is undecidable,
-        // not missing — the token feed settles separately from the
-        // native feed.
-        if (tokenPricesState.status !== 'ready') {
-          veto = true;
-          return;
-        }
-        const entry =
-          tokenPricesState.entries[tokenKey(token.chain, token.contract)];
-        if (entry === undefined || entry.status !== 'unavailable') {
-          veto = true;
-          return;
-        }
-        names.push(
-          token.name + ' (' + chainConfig(token.chain).displayName + ')' + suffix,
-        );
-      }
-    };
-    if (viewingVaultOnly) {
-      scanNative(balances, heroChains, false);
-      scanTokens(tokenBalances, false, heroChains);
-    } else if (selectedWatchAddress !== undefined) {
-      scanNative(selectedWatchNativeMap, selectedWatchHeroChains, true);
-      scanTokens(selectedWatchTokenMap, true, selectedWatchChains);
-    } else {
-      scanNative(balances, heroChains, false);
-      scanNative(watchBalances ?? {}, watchHeroChains, true);
-      scanTokens(tokenBalances, false, null);
-      scanTokens(watchTokenBalances, true, null);
-    }
-    if (veto || names.length === 0) return null;
-    return names;
-  }, [devnetEnabled, balances, watchBalances, watchHeroChains, heroChains, pricesState, tokenList, tokenBalances, watchTokenBalances, tokenPricesState, viewingVaultOnly, selectedWatchAddress, selectedWatchNativeMap, selectedWatchHeroChains, selectedWatchTokenMap, selectedWatchChains]);
-
   // Hero-switcher fix (D1/D8): the hero settles on the VIEWED
   // wallet's loading state, and the first paint never says
   // "Unavailable" — while nothing has settled yet, nextHero stays
@@ -1799,58 +1574,25 @@ export function DashboardScreen() {
   // Priority: Unavailable (nothing honest to show) over Partial
   // (incomplete) over Loading… (settled figure, refresh in flight).
   const [heroStatusOpen, setHeroStatusOpen] = useState(false);
-  const partialBalances = usePartialBalances();
-  const heroStatus: { label: string; detail: string; retry: boolean } | null =
+  // Owner 2026-12-28: no negative balance/price text or Retry button
+  // anywhere — failures stay behind the scenes as Loading… while
+  // the balance/price polls silently retry. The devnet note is
+  // informational (test tokens have no market value), not a failure.
+  const heroStatus: { label: string; detail: string } | null =
     showHeroSkeleton || isLocked
       ? null
-      : hero.priceError !== null
+      : hero.noPriceFeed && devnetEnabled
         ? {
             label: 'Details',
-            detail: humanReasonMessage(hero.priceError, 'price'),
-            retry: true,
+            detail:
+              'Devnet test mode — test tokens have no market value, so there is no portfolio total. Live market prices show on each asset below.',
           }
-        : hero.noPriceFeed && devnetEnabled
+        : hero.noPriceFeed || hero.stale === true || hero.updating === true
           ? {
-              label: 'Details',
-              detail:
-                'Devnet test mode — test tokens have no market value, so there is no portfolio total. Live market prices show on each asset below.',
-              retry: false,
+              label: 'Loading…',
+              detail: 'Loading the latest balances.',
             }
-          : hero.noPriceFeed && pricesLoading
-            ? {
-                label: 'Loading…',
-                detail: 'Loading prices.',
-                retry: false,
-              }
-            : hero.noPriceFeed
-              ? {
-                  label: 'Details',
-              detail: hero.balancesFailed
-                ? 'Balances could not be loaded, so no portfolio total is shown yet.'
-                : pricesState.status === 'idle'
-                  ? 'No prices loaded yet. Balances below are the exact amounts on each network.'
-                  : noMarketPriceNames !== null
-                    ? 'No market price yet for ' +
-                      formatNoMarketPriceNames(noMarketPriceNames) +
-                      ', so no portfolio total is shown yet. Balances below are the exact amounts on each network.'
-                      : 'No fresh prices, so no portfolio total is shown yet. Balances below are the exact amounts on each network.',
-                  retry: true,
-                }
-          : hero.isPartial || hero.partialNote || hero.quietNote
-            ? // Owner order 2026-12-23: no Partial chip on the
-              // homepage — background token/chain loading stays
-              // behind the scenes, with loading/retry unchanged.
-              null
-            : hero.stale === true || hero.updating === true
-              ? {
-                  label: 'Loading…',
-                  detail:
-                    hero.stale === true
-                      ? 'Last known total — loading the latest balances.'
-                      : 'Loading the latest balances.',
-                  retry: false,
-                }
-              : null;
+          : null;
 
   // Deep Audit 5 (Lane F1, E-N1/A-N7): the Assets toolbar — the "Add
   // token / Hide zero balances" row and the Tokens/NFTs switch — sat
@@ -2129,32 +1871,6 @@ export function DashboardScreen() {
             {heroStatus !== null && heroStatusOpen ? (
               <div className="mt-1 max-w-md space-y-2 rounded-flat-lg border border-border bg-paper p-3">
                 <p className="text-sm leading-5 text-ink">{heroStatus.detail}</p>
-                {partialBalances.count > 0 ? (
-                  <p className="max-h-40 overflow-y-auto text-sm leading-5 text-ink">
-                    {`${partialBalances.count} balance${partialBalances.count === 1 ? '' : 's'} couldn't be checked.${partialBalances.labels.length > 0 ? ` Affected: ${partialBalances.labels.slice(0, 12).join(', ')}${partialBalances.labels.length > 12 ? ` and ${partialBalances.labels.length - 12} more` : ''}.` : ''}`}
-                  </p>
-                ) : missingHoldings.length > 0 ? (
-                  <p className="max-h-40 overflow-y-auto text-sm leading-5 text-ink">
-                    {`Missing: ${missingHoldings.join('; ')}.`}
-                  </p>
-                ) : null}
-                {heroStatus.retry ? (
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="sm"
-                    onClick={() =>
-                      void (async () => {
-                        await refreshPrices();
-                        await refreshTokenPrices();
-                        await refreshBalances({ force: true });
-                        await refreshTokenBalances?.({ force: true });
-                      })()
-                    }
-                  >
-                    Retry
-                  </Button>
-                ) : null}
               </div>
             ) : null}
           </>

@@ -179,17 +179,6 @@ async function waitForText(mounted: { div: HTMLDivElement }, text: string): Prom
   }
 }
 
-// Diet: failure detail lives behind the Partial chip — open it.
-async function openPartial(mounted: { div: HTMLDivElement }): Promise<void> {
-  const chip = mounted.div.querySelector(
-    'button[aria-label="Show details"]',
-  ) as HTMLButtonElement | null;
-  expect(chip).not.toBeNull();
-  await act(async () => {
-    chip?.click();
-  });
-}
-
 beforeEach(() => {
   vi.clearAllMocks();
   // Mount-fetch freshness guard (fix-everything-remaining, Lane B,
@@ -221,7 +210,7 @@ afterEach(() => {
 });
 
 describe('asset list screen', () => {
-  it('shows unavailable balances with real unit prices, never a fabricated total', async () => {
+  it('shows Loading… balances with real unit prices, never a fabricated total', async () => {
     stubPriceFetch({
       ok: true,
       status: 200,
@@ -230,7 +219,8 @@ describe('asset list screen', () => {
     const mounted = await mountScreen();
     try {
       await waitForText(mounted, '$62,683.00');
-      expect(mounted.div.textContent).toContain('Could not load balance');
+      expect(mounted.div.textContent).not.toContain('Could not load balance');
+      expect(mounted.div.textContent).toContain('Loading…');
       // The live market price per unit IS real public data, not a
       // balance value: each row shows it in the Price column (the
       // column header says Price, so no "per <symbol>" label —
@@ -272,7 +262,7 @@ describe('asset list screen', () => {
     }
   });
 
-  it('keeps a failed price quiet behind Partial, never a fabricated price, when the feed is rate-limited (diet)', async () => {
+  it('keeps a failed price silent, never a fabricated price, when the feed is rate-limited', async () => {
     // No Retry-After header, so the hook's back-off is 1000 ms then
     // 2000 ms and the auto-fetch settles within the 4 s wait below.
     stubPriceFetch({
@@ -285,11 +275,11 @@ describe('asset list screen', () => {
       await act(async () => {
         await new Promise<void>((resolve) => setTimeout(resolve, 4_000));
       });
-      // Diet: no banner; the Partial chip is the only signal until
-      // opened, then the price failure is named with a Retry.
+      // Owner 2026-12-28: no negative price text, no Details
+      // disclosure, no Retry — silent retry behind the scenes.
       expect(mounted.div.textContent).not.toContain("Prices couldn't be loaded");
-      await openPartial(mounted);
-      expect(mounted.div.textContent).toContain("Prices couldn't be loaded");
+      expect(mounted.div.textContent).not.toContain('Details');
+      expect([...mounted.div.querySelectorAll('button')].some((b) => b.textContent === 'Retry')).toBe(false);
       expect(mounted.div.textContent).not.toContain('Price error');
       expect(mounted.div.textContent).not.toContain('$62,683.00');
       expect(mounted.div.textContent).not.toContain('$0.00');
@@ -379,7 +369,7 @@ describe('asset list screen', () => {
     }
   });
 
-  it('shows no per-row Retry and no manual Refresh; failures get the list Retry', async () => {
+  it('shows no Retry and no manual Refresh; failures silently retry', async () => {
     // Lane J (MetaMask pattern: unavailable data is standardised in
     // the token list, with one list-level refresh — a per-row Retry on
     // a rate-limited provider only fails again, e.g. the Dogecoin row
@@ -400,7 +390,8 @@ describe('asset list screen', () => {
     const mounted = await mountScreen();
     try {
       await waitForText(mounted, '$62,683.00');
-      expect(mounted.div.textContent).toContain('Could not load balance');
+      expect(mounted.div.textContent).not.toContain('Could not load balance');
+      expect(mounted.div.textContent).toContain('Loading…');
       const retryButtons = [...mounted.div.querySelectorAll('button')].filter(
         (candidate) => candidate.textContent === 'Retry',
       );
@@ -417,12 +408,7 @@ describe('asset list screen', () => {
     }
   });
 
-  it('shows no failure banner; Partial disclosure names count and chains with Retry (diet)', async () => {
-    // P1 (Lane S4, P0-C follow-up): the deferred list-level retry —
-    // one line naming how many balances failed, with a Retry that
-    // re-fetches them. Only real fetch failures count: a chain with
-    // no adapter is never a failure (its rows stay 'Balance
-    // unavailable' with no retry, as in the test above).
+  it('shows no failure banner, no Details disclosure and no Retry; failures silently retry', async () => {
     stubPriceFetch({
       ok: true,
       status: 200,
@@ -448,42 +434,29 @@ describe('asset list screen', () => {
     const mounted = await mountScreen();
     try {
       await waitForText(mounted, '$62,683.00');
-      // Diet: no 'N balances failed' banner on the surface.
       expect(mounted.div.textContent).not.toMatch(/\d+ balances failed/);
-      expect(mounted.div.textContent).toContain('Details');
-      await openPartial(mounted);
-      expect(mounted.div.textContent).toContain("3 balances couldn't be checked");
-      expect(mounted.div.textContent).toContain('Ethereum');
-      expect(mounted.div.textContent).toContain('Bitcoin');
+      expect(mounted.div.textContent).not.toContain("couldn't be checked");
+      expect(mounted.div.textContent).not.toContain('Could not load balance');
+      expect(mounted.div.textContent).not.toContain('Details');
+      expect(mounted.div.textContent).toContain('Loading…');
       const retry = [...mounted.div.querySelectorAll('button')].find(
         (candidate) => candidate.textContent === 'Retry',
-      ) as HTMLButtonElement;
-      expect(retry).not.toBeUndefined();
-      await act(async () => {
-        retry.click();
-      });
+      );
+      expect(retry).toBeUndefined();
+      // The 45 s live poll is the silent retry (mount tick already ran).
       expect(mockRefreshBalances).toHaveBeenCalled();
-      expect(mockRefreshTokens).toHaveBeenCalled();
     } finally {
       await mounted.cleanup();
     }
   });
 
-  it('shows a busy Retry while the refetch is in flight', async () => {
-    // Aceternity Stateful Button pattern (structure only): an async
-    // action shows its loading state, then settles — no fake success,
-    // the rows settle visibly when the refetch lands. The button is
-    // disabled while busy so it cannot be double-clicked.
+  it('silently retries failed balances on the live poll, with no Retry button', async () => {
     stubPriceFetch({
       ok: true,
       status: 200,
       json: async () => freshPayload(),
     });
-    let resolveRefresh!: () => void;
-    const refreshGate = new Promise<void>((resolve) => {
-      resolveRefresh = resolve;
-    });
-    const mockRefreshBalances = vi.fn(() => refreshGate);
+    const mockRefreshBalances = vi.fn().mockResolvedValue(undefined);
     const mockRefreshTokens = vi.fn().mockResolvedValue(undefined);
     vi.mocked(useWallet).mockReturnValue({
       balances: balancesFor({ eth: { status: 'error', reason: 'timeout' } }),
@@ -494,28 +467,15 @@ describe('asset list screen', () => {
     const mounted = await mountScreen();
     try {
       await waitForText(mounted, '$62,683.00');
-      await openPartial(mounted);
-      const refresh = [...mounted.div.querySelectorAll('button')].find(
+      expect(mounted.div.textContent).toContain('Loading…');
+      expect(mounted.div.textContent).not.toContain('Could not load balance');
+      const retry = [...mounted.div.querySelectorAll('button')].find(
         (candidate) => candidate.textContent === 'Retry',
-      ) as HTMLButtonElement;
-      expect(refresh).not.toBeUndefined();
-      await act(async () => {
-        refresh.click();
-      });
+      );
+      expect(retry).toBeUndefined();
+      // Mount tick of the silent live poll already re-read balances.
       expect(mockRefreshBalances).toHaveBeenCalled();
-      const busy = [...mounted.div.querySelectorAll('button')].find(
-        (candidate) => candidate.textContent === 'Loading…',
-      ) as HTMLButtonElement;
-      expect(busy).not.toBeUndefined();
-      expect(busy.disabled).toBe(true);
-      await act(async () => {
-        resolveRefresh();
-      });
-      const done = [...mounted.div.querySelectorAll('button')].find(
-        (candidate) => candidate.textContent === 'Retry',
-      ) as HTMLButtonElement;
-      expect(done).not.toBeUndefined();
-      expect(done.disabled).toBe(false);
+      expect(mockRefreshTokens).toHaveBeenCalled();
     } finally {
       await mounted.cleanup();
     }
@@ -758,7 +718,8 @@ describe('asset list screen', () => {
       expect(indexOf('TRON')).toBeGreaterThan(indexOf('Bitcoin'));
       expect(indexOf('Litecoin')).toBeGreaterThan(indexOf('TRON'));
       const ltc = rows[indexOf('Litecoin')];
-      expect(ltc?.textContent).toContain('Could not load balance');
+      expect(ltc?.textContent).not.toContain('Could not load balance');
+      expect(ltc?.textContent).toContain('Loading…');
     } finally {
       await mounted.cleanup();
     }
@@ -1012,7 +973,7 @@ describe('asset list screen', () => {
     } as unknown as ReturnType<typeof useWallet>);
     const mounted = await mountScreen();
     try {
-      await waitForText(mounted, 'Could not load balance');
+      await waitForText(mounted, 'Loading…');
       const row = [...mounted.div.querySelectorAll('li')].find((li) =>
         li.textContent?.includes('USDC'),
       );
@@ -1049,7 +1010,7 @@ describe('asset list screen', () => {
     } as unknown as ReturnType<typeof useWallet>);
     const mounted = await mountScreen();
     try {
-      await waitForText(mounted, 'Could not load balance');
+      await waitForText(mounted, 'Loading…');
       const links = [...mounted.div.querySelectorAll('ul.divide-y a[href^="/assets/"]')];
       expect(links).toHaveLength(11);
       // The failed row links to its detail page (which shows the same

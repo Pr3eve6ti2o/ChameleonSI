@@ -150,6 +150,8 @@ export function SendImportedKeyScreen() {
   const [password, setPassword] = useState('');
   const [result, setResult] = useState<Result | null>(null);
   const [balanceText, setBalanceText] = useState<string>('Loading…');
+  const [balanceFailed, setBalanceFailed] = useState(false);
+  const [balanceAttempt, setBalanceAttempt] = useState(0);
 
   // Claim T9a: a review previewed in one mode must never be signed
   // in the other. Flipping devnet mode clears the preview, intent
@@ -179,11 +181,12 @@ export function SendImportedKeyScreen() {
         else await ensureAdapters();
         const adapter = getAdapterForMode(effectiveChain, devnetEnabled);
         if (!adapter) {
-          if (!cancelled) setBalanceText('No balance source for this network yet.');
+          if (!cancelled) { setBalanceFailed(false); setBalanceText('—'); }
           return;
         }
         const balance = await adapter.getBalance(sealed.address);
         if (cancelled) return;
+        setBalanceFailed(balance.status !== 'ok');
         setBalanceText(
           balance.status === 'ok'
             ? formatNativeWithSymbol(
@@ -191,16 +194,25 @@ export function SendImportedKeyScreen() {
                 CHAIN_DECIMALS[effectiveChain],
                 config.symbol,
               )
-            : `Could not load balance: ${balance.reason}`,
+            : 'Loading…',
         );
       } catch {
-        if (!cancelled) setBalanceText('Could not load balance right now.');
+        if (!cancelled) { setBalanceFailed(true); setBalanceText('Loading…'); }
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [sealed, effectiveChain, devnetEnabled]);
+  }, [sealed, effectiveChain, devnetEnabled, balanceAttempt]);
+  // Owner 2026-12-28: silent retry, no negative text or Retry button.
+  useEffect(() => {
+    if (!balanceFailed) return;
+    const timer = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      setBalanceAttempt((count) => count + 1);
+    }, 20_000);
+    return () => clearInterval(timer);
+  }, [balanceFailed]);
 
   if (keys.length === 0 || sealed === null) {
     return (

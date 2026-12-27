@@ -281,7 +281,7 @@ describe('app routing — deep-link aliases (Batch 9)', () => {
   it.each([
     ['/activity', 'Activity'],
     ['/whats-new', "What's new"],
-    ['/settings', 'Security & backup'],
+    ['/settings', 'Settings'],
   ])('%s redirects instead of Page not found', async (path, heading) => {
     const mounted = await mountApp(path);
     try {
