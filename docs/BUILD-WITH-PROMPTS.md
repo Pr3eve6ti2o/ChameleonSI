@@ -1,24 +1,6 @@
 # Build with prompts — the ordered sequence
 
-> **Android — 2026-12-24 merge (canonical, supersedes starter text):**
-> `apps/android` is now the full Bawa Android wallet — native
-> Kotlin/Compose, package `com.bawa.wallet`, app name **Bawa wallet**,
-> 0.11.0 / versionCode 66, self-custodial (create/import, vault, send,
-> swap, history, prices, NFTs, approvals, watch-only; Light/Dark/Night
-> themes; certificate pins enforced for mainnet.base.org and
-> arb1.arbitrum.io), no backend, no
-> embedded keys. It replaced the watch-only starter; starter-era
-> claims below (watch-only, no on-device creation, SDK 35, bundled
-> 95-chain registry copy, 381 tests) are history. Android counts are
-> its own: 29 EVM built-ins + custom networks, the non-EVM set in
-> `apps/android/README.md`, 377 main Kotlin, 3,863 unit `@Test`,
-> 1,358 androidTest `@Test`, 49 files in `ui/screens/`. Limits: ZEC receive-only,
-> BTC broadcast unproven, no funded mainnet proof claimed for the
-> merge. Build: JDK 17 + SDK 36, `cd apps/android && ./gradlew
-> :app:testDebugUnitTest :app:lintDebug :app:assembleDebug` or
-> `bash scripts/verify.sh`. Canonical skill:
-> `.agents/skills/perfect-android-wallet/SKILL.md`. Map:
-> `apps/android/CODEBASE-GUIDE.md`; state: `apps/android/README.md`.
+> **Android:** `apps/android` is the full Bawa Android wallet. State: [apps/android/README.md](../apps/android/README.md); map: [apps/android/CODEBASE-GUIDE.md](../apps/android/CODEBASE-GUIDE.md).
 
 The copy-paste prompt sequence for the web and Android wallets, in order, with per-step inputs, expected outputs and gates; the Android first decisions; and the complete republish procedure. Before choosing any provider or key, check [FREE-PAID-GUIDE.md](FREE-PAID-GUIDE.md) — the free and paid paths side by side for every chain and service.
 
