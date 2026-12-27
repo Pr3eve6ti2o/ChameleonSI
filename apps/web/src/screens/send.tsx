@@ -21,7 +21,6 @@ import {
   savePendingInput,
 } from './pending-input';
 import { useWakeLock } from './use-wake-lock';
-import { AddressIdenticon } from '../ui/components/address-identicon';
 import { Button } from '../ui/components/button';
 import { copyTextToClipboard } from '../ui/components/copy-text';
 import { ScanIcon } from '../ui/components/icons';
@@ -299,7 +298,7 @@ function readSendDraft(): {
 }
 
 export function SendScreen() {
-  const { vaultState, vaultAddresses, vaultAccount, vaultAccounts: vaultAccountsRaw, vaultAccountNames: vaultAccountNamesRaw, selectVaultAccount, balances, selectedChain, customTokens, tokenBalances, tokenBalancesSettled: tokenBalancesSettledRaw, devnetEnabled, refreshBalances, refreshTokenBalances, history, discoveredReceiveAddresses: discoveredReceiveAddressesRaw, receiveIndexForAddress: receiveIndexForAddressRaw, xpubs: xpubsRaw, setChainEnabled, enabledChains } = useWallet();
+  const { vaultState, vaultAddresses, vaultAccount, vaultAccounts: vaultAccountsRaw, vaultAccountNames: vaultAccountNamesRaw, selectVaultAccount, balances, selectedChain, customTokens, tokenBalances, tokenBalancesSettled: tokenBalancesSettledRaw, devnetEnabled, refreshTokenBalances, history, discoveredReceiveAddresses: discoveredReceiveAddressesRaw, receiveIndexForAddress: receiveIndexForAddressRaw, xpubs: xpubsRaw, setChainEnabled, enabledChains } = useWallet();
   // Deep Audit 3 (B-N3): older mocked contexts may not provide the
   // token-pass settled flag; default to unsettled (loading), never
   // to a zero balance.
@@ -841,7 +840,7 @@ export function SendScreen() {
   // the user retries a failed balance.
   const [fromLiveNative, setFromLiveNative] = useState<BalanceState | null>(null);
   const [fromLiveToken, setFromLiveToken] = useState<BalanceState | null>(null);
-  const [fromLiveNonce, setFromLiveNonce] = useState(0);
+  const [fromLiveNonce] = useState(0);
   const devnetName = devnetEnabled
     ? devnetChainConfigOrUndefined(chain)?.devnetName
     : undefined;
@@ -979,18 +978,6 @@ export function SendScreen() {
   // that refetches the balance. Gated: no Retry when the reason is
   // no-adapter — no balance adapter exists for the chain, so a
   // refetch cannot succeed.
-  const failedBalance =
-    selectedToken !== null
-      ? tokenBalance !== undefined &&
-        (tokenBalance.status === 'unavailable' || tokenBalance.status === 'error')
-        ? tokenBalance
-        : null
-      : balance.status === 'unavailable' || balance.status === 'error'
-        ? balance
-        : null;
-  const balanceRetryable =
-    failedBalance !== null && failedBalance.reason !== 'no-adapter';
-
   // Redesign Lane 3 (Send): the chain picker, the error summary, the
   // paste fallback note and the recipient re-check sequence. The
   // summary/paste notes clear whenever the step changes (see the effect
@@ -3395,95 +3382,28 @@ export function SendScreen() {
               </ul>
             </div>
           )}
-          {/* Redesign Lane 3: the From/To/Balance list duplicated the
-              recipient field ("To" mirrored the input, "—" when empty).
-              The summary card keeps only what the form does not already
-              say — where it is sent from, and what is available. The
-              address wraps in full: truncating it would need a copy
-              button to stay useful, and the copy lives on the
-              Receive/account screens already. */}
-          {/* Deep Audit 5 (F2): the From/Balance card is a disclosure
-              now — the summary names the funding address and the
-              balance, the full address, the picker and the Retry live
-              inside. The card cost ~100 px with the address wrapping
-              over two lines; the summary is one line. The full
-              address stays mounted inside, so the From-address
-              picker test and the "sender shown below" check still
-              read it. A failed balance opens the disclosure by
-              itself, so the Retry is never one tap away when it is
-              the thing the user needs. */}
-          <details
-            className="rounded-flat-sm border border-ink/15 bg-paper p-3 text-base"
-            
-          >
-            <summary className="min-h-11 cursor-pointer py-1 text-base font-medium text-ink">
-              From · {shortAddress(from)} · {balanceText}
-            </summary>
-            <div className="space-y-1 pt-2">
-            {/* W-03 (receive discovery): when this chain has discovered
-                receive addresses, the send can spend from any of them —
-                the picker chooses which address funds the send, and the
-                balance below is that address's own (not the dashboard
-                total). One address funds one send. */}
-            {fromOptions.length > 1 && (
-              <div className="space-y-2 border-b border-panel-border pb-2">
-                <Label htmlFor="send-from-address" className="sr-only">
-                  From address
-                </Label>
-                <select
-                  id="send-from-address"
-                  value={signingIndex}
-                  onChange={(event) => setFromIndex(Number(event.target.value))}
-                  className="w-full rounded-flat-lg border border-ink/15 bg-paper px-3 py-2 text-base text-ink min-h-11"
-                >
-                  {fromOptions.map((entry) => (
-                    <option key={entry.index} value={entry.index}>
-                      {`Receiving address ${entry.index + 1}${entry.index === 0 ? ' (main)' : ''} — ${shortAddress(entry.address)}`}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
-            <div className="flex min-w-0 items-start gap-2">
-              {/* Lane P2-C (M6): the sending address pairs with its
-                  identicon, like every other address display. */}
-              <AddressIdenticon address={from} size={20} />
-              <span className="min-w-0 break-all font-mono">{from}</span>
+          {/* Owner 2026-12-28: no own-address / balance line in Send.
+              The funding-address picker remains only when discovered
+              receiving addresses exist, labelled by number only. */}
+          {fromOptions.length > 1 && (
+            <div className="space-y-2">
+              <Label htmlFor="send-from-address" className="sr-only">
+                From account
+              </Label>
+              <select
+                id="send-from-address"
+                value={signingIndex}
+                onChange={(event) => setFromIndex(Number(event.target.value))}
+                className="w-full rounded-flat-lg border border-ink/15 bg-paper px-3 py-2 text-base text-ink min-h-11"
+              >
+                {fromOptions.map((entry) => (
+                  <option key={entry.index} value={entry.index}>
+                    {`Receiving address ${entry.index + 1}${entry.index === 0 ? ' (main)' : ''}`}
+                  </option>
+                ))}
+              </select>
             </div>
-            {/* P0-6: one line + the reason + a gated Retry (see
-                failedBalance above). The flow is not blocked by a
-                failed balance: Review re-reads it live through the
-                adapters (handleAmountNext), so this Retry restores
-                the check — it does not gate the flow. */}
-            {failedBalance !== null && (
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-panel-border pt-2">
-                <p className="text-sm text-muted-foreground">
-                  {failedBalance.reason
-                    ? humanReasonMessage(failedBalance.reason, 'balance')
-                    : 'Loading…'}
-                </p>
-                {balanceRetryable && (
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => {
-                      // W-03: a send from a discovered address reads
-                      // that address live (see the effect above), so
-                      // its Retry re-runs the live read too.
-                      setFromLiveNonce((nonce) => nonce + 1);
-                      void (selectedToken !== null
-                        ? refreshTokenBalances({ force: true })
-                        : refreshBalances({ force: true }));
-                    }}
-                  >
-                    Retry
-                  </Button>
-                )}
-              </div>
-            )}
-            </div>
-          </details>
+          )}
           {/* Deep Audit 5 (F2): the "Check the address. Sent funds
               can't come back." line is gone — the Review screen
               repeats the same warning before anything signs, so this

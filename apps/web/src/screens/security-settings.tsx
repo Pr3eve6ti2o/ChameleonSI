@@ -466,7 +466,6 @@ export function SecuritySettingsScreen() {
       {hasVault && (
         <div id="settings-backup"><SettingsSection title="Backup">
           <LinkRow to="/mnemonic-backup" title="Recovery phrase" />
-          <LinkRow to="/backup-shares" title="Backup shares" />
         </SettingsSection></div>
       )}
 

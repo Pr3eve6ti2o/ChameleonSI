@@ -1407,7 +1407,7 @@ describe('send screen', () => {
     }
   });
 
-  it('offers a Retry next to a failed balance, and none for no-adapter', async () => {
+  it('shows no own address or Balance unavailable for a failed balance', async () => {
     // P0-6: a failed balance sat there as "Balance unavailable" with
     // no way back. The Retry refetches the balance; a chain with no
     // adapter gets none, since a refetch cannot succeed there.
@@ -1425,18 +1425,15 @@ describe('send screen', () => {
     try {
       await pickChain(mounted.div, 'Ethereum');
       await clickContaining(mounted.div, 'Ethereum · ETH');
-      expect(mounted.div.textContent).toContain('Balance unavailable');
-      const retry = findButton(mounted.div, 'Retry');
-      await act(async () => {
-        retry.click();
-      });
-      expect(refreshBalances).toHaveBeenCalledTimes(1);
+      expect(mounted.div.textContent).not.toContain('Balance unavailable');
+      expect(mounted.div.textContent).not.toContain(FROM);
+      expect(refreshBalances).not.toHaveBeenCalled();
     } finally {
       await mounted.cleanup();
     }
   });
 
-  it('shows a failed balance with no Retry when the chain has no adapter', async () => {
+  it('shows no Balance unavailable when the chain has no adapter', async () => {
     setWallet({
       balances: {
         btc: { status: 'unavailable', reason: 'no-adapter' },
@@ -1449,12 +1446,8 @@ describe('send screen', () => {
     try {
       await pickChain(mounted.div, 'Ethereum');
       await clickContaining(mounted.div, 'Ethereum · ETH');
-      expect(mounted.div.textContent).toContain('Balance unavailable');
-      expect(
-        [...mounted.div.querySelectorAll('button')].find(
-          (candidate) => candidate.textContent === 'Retry',
-        ),
-      ).toBeUndefined();
+      expect(mounted.div.textContent).not.toContain('Balance unavailable');
+      expect(mounted.div.textContent).not.toContain(FROM);
     } finally {
       await mounted.cleanup();
     }
@@ -1551,7 +1544,7 @@ describe('send screen', () => {
         setter?.call(picker, '2');
         picker?.dispatchEvent(new Event('change', { bubbles: true }));
       });
-      expect(mounted.div.textContent).toContain(DISCOVERED);
+      expect(mounted.div.textContent).not.toContain(DISCOVERED);
     } finally {
       await mounted.cleanup();
     }
@@ -1564,7 +1557,7 @@ describe('send screen', () => {
       await pickChain(mounted.div, 'Ethereum');
       await clickContaining(mounted.div, 'Ethereum · ETH');
       expect(mounted.div.querySelector('#send-from-address')).toBeNull();
-      expect(mounted.div.textContent).toContain(FROM);
+      expect(mounted.div.textContent).not.toContain(FROM);
     } finally {
       await mounted.cleanup();
     }
@@ -2100,7 +2093,7 @@ describe('send screen', () => {
       // with its identicon.
       expect(
         mounted.div.querySelectorAll('svg[data-testid="address-identicon"]'),
-      ).toHaveLength(1);
+      ).toHaveLength(0);
     } finally {
       await mounted.cleanup();
     }
@@ -2297,7 +2290,7 @@ describe('send screen', () => {
     }
   });
 
-  it('shows "0 USDC" on the amount step for a settled token with no entry (Deep Audit 3, B-N3)', async () => {
+  it('shows no balance line on the amount step for a settled token with no entry', async () => {
     // The same no-entry rule applies to the selected token's balance
     // line (balanceText), not just the picker rows.
     setWallet({
@@ -2316,7 +2309,7 @@ describe('send screen', () => {
         usdcButton?.click();
       });
       expect(mounted.div.textContent).not.toContain('3/6 · Address & amount');
-      expect(mounted.div.textContent).toContain('0 USDC');
+      expect(mounted.div.textContent).not.toContain('0 USDC');
       expect(mounted.div.textContent).not.toContain('Balance unavailable');
     } finally {
       await mounted.cleanup();
@@ -2426,7 +2419,7 @@ describe('send screen', () => {
         '#send-recipient',
       ) as HTMLInputElement;
       expect(recipient.value).toBe(RECIPIENT);
-      expect(mounted.div.textContent).toContain(account2);
+      expect(mounted.div.textContent).not.toContain(account2);
     } finally {
       await mounted.cleanup();
     }
@@ -2890,7 +2883,7 @@ describe('send screen details staging (Deep Audit 5, F2)', () => {
     }
   }, 20000);
 
-  it('keeps the From address behind a disclosure, closed by default', async () => {
+  it('shows no From address or balance line', async () => {
     // B-N6: the From/Balance card cost ~102px. The summary line
     // ("From · 0x… · 0 ETH") stays visible; the full address, the
     // identicon, the Balance row and the From-address picker sit
@@ -2902,15 +2895,8 @@ describe('send screen details staging (Deep Audit 5, F2)', () => {
       await pickChain(mounted.div, 'Ethereum');
       await clickContaining(mounted.div, 'Ethereum · ETH');
       await waitForText(mounted.div, 'Fee ≈ 0.00042 ETH');
-      const details = [...mounted.div.querySelectorAll('details')].find(
-        (candidate) =>
-          candidate
-            .querySelector('summary')
-            ?.textContent?.includes('From ·') ?? false,
-      ) as HTMLDetailsElement | undefined;
-      expect(details).not.toBeUndefined();
-      expect(details?.textContent).toContain(FROM);
-      expect(details?.open).toBe(false);
+      expect(mounted.div.textContent).not.toContain('From ·');
+      expect(mounted.div.textContent).not.toContain(FROM);
     } finally {
       await mounted.cleanup();
     }
