@@ -259,7 +259,7 @@ export function AssetListScreen() {
       {/* Search bar (owner 2026-12-27: Watch-only section and the
           Add token / Hide zero / Hide small buttons removed). */}
       <div
-        className="flex flex-wrap items-center gap-2 rounded-flat-lg border border-ink bg-paper p-2"
+        className="flex flex-wrap items-center gap-2 rounded-flat-lg border border-ink/15 bg-paper p-2"
         role="search"
         aria-label="Filter assets"
       >

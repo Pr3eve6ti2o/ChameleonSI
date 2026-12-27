@@ -13,13 +13,10 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
 import { QRCodeSVG } from 'qrcode.react';
-import { amountPasteHandler } from './amount-paste';
 import { copyTextToClipboard } from '../ui/components/copy-text';
-import { humanReasonMessage, useWallet } from '../state/wallet-context';
-import { FRESH_ADDRESS_DEVICE_WARNING } from '../wallet/fresh-address-warning';
+import { useWallet } from '../state/wallet-context';
 import {
   availableFor,
-  canRotateReceiveAddress,
   chainConfig,
   type ChainId,
 } from '../wallet/chains';
@@ -74,7 +71,6 @@ import { Label } from '../ui/components/label';
 import {
   EmptyState,
   PageHeader,
-  SegmentedControl,
   copyFullValue,
   middleTruncate,
 } from '../ui/components/patterns';
@@ -95,12 +91,8 @@ export function ReceiveScreen() {
     customTokens,
     devnetEnabled,
     receiveAddresses: receiveAddressesRaw,
-    nextReceiveAddress,
-    discoveredReceiveAddresses: discoveredReceiveAddressesRaw,
-    discoverReceiveAddresses,
   } = useWallet();
   const receiveAddresses = receiveAddressesRaw ?? {};
-  const discoveredReceiveAddresses = discoveredReceiveAddressesRaw ?? {};
   const [copyStatus, setCopyStatus] = useState('');
   const [amount, setAmount] = useState('');
   const allTokens = [...DEFAULT_TOKENS, ...(customTokens ?? [])];
@@ -135,9 +127,6 @@ export function ReceiveScreen() {
   const [addTokenOpen, setAddTokenOpen] = useState(false);
   const [tokenPickerOpen, setTokenPickerOpen] = useState(false);
   const [template, setTemplate] = useState<QrTemplate | null>(null);
-  const [isRotating, setIsRotating] = useState(false);
-  const [isScanning, setIsScanning] = useState(false);
-  const [scanMessage, setScanMessage] = useState<string | null>(null);
   const qrRef = useRef<HTMLDivElement | null>(null);
 
   const chains = filterAllowedChains(availableFor('receive'));
@@ -250,57 +239,8 @@ export function ReceiveScreen() {
   const hdAddress = chain ? receiveAddresses[chain] ?? null : null;
   const address = hdAddress ?? vaultAddress ?? watchAddress;
   const isWatchOnly = address !== undefined && vaultAddress === undefined;
-  const canRotate =
-    chain !== undefined &&
-    vaultAddress !== undefined &&
-    !isWatchOnly &&
-    canRotateReceiveAddress(chain);
 
-  async function newReceiveAddress(): Promise<void> {
-    if (!chain || !nextReceiveAddress || isRotating) return;
-    setIsRotating(true);
-    setCopyStatus('');
-    try {
-      await nextReceiveAddress(chain);
-      setCopyStatus('New receiving address ready.');
-    } catch (cause) {
-      setCopyStatus(
-        cause instanceof Error
-          ? humanReasonMessage(cause.message, 'general')
-          : 'Unable to make a new address.',
-      );
-    } finally {
-      setIsRotating(false);
-    }
-  }
 
-  async function scanForOlderPayments(): Promise<void> {
-    if (!chain || !discoverReceiveAddresses || isScanning) return;
-    setIsScanning(true);
-    setScanMessage(null);
-    try {
-      const result = await discoverReceiveAddresses(chain);
-      if (result.found.length > 0) {
-        setScanMessage(
-          result.stopped === 'error'
-            ? `Found ${result.found.length} older address${result.found.length === 1 ? '' : 'es'} before the check stopped: ${result.error === undefined ? 'unknown error' : humanReasonMessage(result.error, 'general')}. Try again to look further.`
-            : `Found ${result.found.length} older address${result.found.length === 1 ? '' : 'es'}. Their balances are now in the dashboard total.`,
-        );
-      } else if (result.stopped === 'error') {
-        setScanMessage(
-          `The check stopped early: ${result.error === undefined ? 'unknown error' : humanReasonMessage(result.error, 'general')}. No older addresses were found before it — try again.`,
-        );
-      } else {
-        setScanMessage('No payments to older addresses found.');
-      }
-    } catch (cause) {
-      setScanMessage(
-        cause instanceof Error ? cause.message : 'Could not check for older payments.',
-      );
-    } finally {
-      setIsScanning(false);
-    }
-  }
 
   // Iter37: zero is not a request — payment-create, Send, Swap and
   // alerts all reject it, and a share link carrying amount=0 is
@@ -379,10 +319,6 @@ export function ReceiveScreen() {
     await copyText(address, 'Address copied.');
   }
 
-  async function copyLink() {
-    if (!shareLink) return;
-    await copyText(shareLink, 'Payment link copied.');
-  }
 
   async function sharePayment() {
     if (!address || !shareLink) return;
@@ -513,19 +449,6 @@ export function ReceiveScreen() {
     window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
   }
 
-  async function downloadQr() {
-    const file = await qrPngFile();
-    if (!file) {
-      setCopyStatus('Download failed.');
-      return;
-    }
-    try {
-      downloadBlob(file, file.name);
-      setCopyStatus('Card downloaded.');
-    } catch {
-      setCopyStatus('Download failed.');
-    }
-  }
 
   // Old Buy deep link: Buy lives at /buy now.
   if (searchParams.get('buy') === '1') {
@@ -835,123 +758,6 @@ export function ReceiveScreen() {
             </p>
           )}
 
-          <div className="w-full space-y-3 rounded-flat-sm border border-border bg-paper p-4">
-              <div className="space-y-1">
-                <Label htmlFor="receive-amount" className="text-base font-medium">
-                  Amount ({assetSymbol})
-                  <span className="sr-only"> (optional)</span>
-                </Label>
-                <Input
-                  id="receive-amount"
-                  type="text"
-                  inputMode="decimal"
-                  value={amount}
-                  onChange={(event) => setAmount(event.target.value)}
-                  onPaste={amountPasteHandler(setAmount)}
-                  placeholder={`0.0 ${assetSymbol}`}
-                />
-                {amountError ? (
-                  <p role="alert" className="text-base text-error">
-                    {amountError}
-                  </p>
-                ) : null}
-              </div>
-              {paymentUri !== null && paymentUri !== address && (
-                <div className="space-y-1">
-                  <SegmentedControl
-                    ariaLabel="QR type"
-                    value={effectiveTemplate}
-                    onChange={(value) => setTemplate(value)}
-                    options={[
-                      { value: 'address', label: 'Address' },
-                      { value: 'payment', label: 'Payment' },
-                    ]}
-                  />
-                </div>
-              )}
-              {/* Iter16: wrap at 200% text instead of overflowing. */}
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="md"
-                  className="min-w-0 flex-1 basis-40"
-                  onClick={() => void downloadQr()}
-                >
-                  Download card
-                </Button>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="md"
-                  className="min-w-0 flex-1 basis-40"
-                  onClick={() => void copyLink()}
-                >
-                  Copy link
-                </Button>
-              </div>
-              <p>
-                <Link
-                  to={`/pay/create?chain=${chain}${effectiveToken === null ? '' : `&token=${effectiveToken.contract}`}`}
-                  className="inline-flex min-h-11 items-center text-base font-semibold text-link underline"
-                >
-                  Create payment page
-                </Link>
-              </p>
-              {canRotate && (
-                <div className="space-y-2">
-                  {/* A002: same unpaid-reissue warning as payment
-                      creation — rotating here and creating a link
-                      on another device draw on separate counters. */}
-                  <p className="text-sm text-muted-foreground">
-                    {FRESH_ADDRESS_DEVICE_WARNING}
-                  </p>
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    onClick={() => void newReceiveAddress()}
-                    disabled={isRotating || !nextReceiveAddress}
-                  >
-                    {isRotating ? 'Making address…' : 'New address'}
-                  </Button>
-                  <p className="text-sm text-muted-foreground">
-                    Old addresses still work.
-                  </p>
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    onClick={() => void scanForOlderPayments()}
-                    disabled={isScanning || !discoverReceiveAddresses}
-                  >
-                    {isScanning
-                      ? 'Checking…'
-                      : 'Check older addresses'}
-                  </Button>
-                  {scanMessage !== null && (
-                    <p
-                      data-testid="receive-scan-message"
-                      role="status"
-                      className="text-sm text-muted-foreground"
-                    >
-                      {scanMessage}
-                    </p>
-                  )}
-                  {(discoveredReceiveAddresses[chain] ?? []).length > 0 && (
-                    <ul className="space-y-1">
-                      {(discoveredReceiveAddresses[chain] ?? []).map((entry) => (
-                        <li
-                          key={entry.index}
-                          className="w-full truncate font-mono text-sm text-ink"
-                          title={entry.address}
-                        >
-                          {`Receiving address ${entry.index + 1} — ${entry.address}`}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              )}
-          </div>
         </>
       ) : isLockedVault ? (
         <EmptyState

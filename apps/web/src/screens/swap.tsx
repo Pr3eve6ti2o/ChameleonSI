@@ -332,7 +332,7 @@ function TokenChips({
             disabled={isFromToken}
             aria-label={isFromToken ? `${choice.symbol} — same token as From, pick a different token or network` : undefined}
             onClick={() => onSelect(choice)}
-            className={`flex min-h-11 shrink-0 items-center gap-2 rounded-flat-sm border border-ink px-3 py-2 text-sm font-medium ${
+            className={`flex min-h-11 shrink-0 items-center gap-2 rounded-flat-sm border border-ink/15 px-3 py-2 text-sm font-medium ${
               isSelected ? 'bg-sun' : 'bg-paper'
             }${isFromToken ? ' opacity-40' : ''}`}
           >
@@ -460,13 +460,13 @@ function RouteVisual({
     <section
       aria-label="Route"
       data-swap-route={state}
-      className="space-y-2 rounded-flat-sm border border-ink bg-paper p-3"
+      className="space-y-2 rounded-flat-sm border border-ink/15 bg-paper p-3"
     >
       <div className="flex items-start justify-between gap-2">
         {node(fromChain, fromToken)}
         {connector}
         <span className="flex min-w-0 flex-col items-center gap-1 pt-1 text-center">
-          <span className="rounded-full border border-ink bg-sun px-3 py-1 text-sm font-semibold leading-4 text-ink">
+          <span className="rounded-full border border-ink/15 bg-sun px-3 py-1 text-sm font-semibold leading-4 text-ink">
             {providerLabel}
           </span>
           {providerDetail !== null && (
@@ -4274,7 +4274,7 @@ export function SwapScreen() {
             aria-expanded={slippageOpen}
             aria-controls="swap-slippage-body"
             onClick={() => setSlippageOpen(!slippageOpen)}
-            className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1 rounded-full border border-ink bg-paper px-3 text-sm font-semibold text-ink"
+            className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1 rounded-full border border-ink/15 bg-paper px-3 text-sm font-semibold text-ink"
           >
             <span>Slippage · {formatSlippagePct(slippagePct)}%</span>
             <span aria-hidden="true">{slippageOpen ? '\u25be' : '\u25b8'}</span>
@@ -4283,7 +4283,7 @@ export function SwapScreen() {
       </header>
 
       {isWatchOnlyOnly && (
-        <p role="note" className="rounded-flat-lg border border-ink bg-paper px-4 py-3 text-base">
+        <p role="note" className="rounded-flat-lg border border-ink/15 bg-paper px-4 py-3 text-base">
           Watch-only — quotes only. This address cannot sign, so a
           swap or refuel cannot be completed from it.
         </p>
@@ -4294,7 +4294,7 @@ export function SwapScreen() {
         aria-labelledby="swap-slippage-heading"
         hidden={!slippageOpen}
         inert={!slippageOpen}
-        className="rounded-flat-sm border border-ink bg-paper p-3"
+        className="rounded-flat-sm border border-ink/15 bg-paper p-3"
       >
         <h2 id="swap-slippage-heading" className="sr-only">Slippage</h2>
         <div
@@ -4312,7 +4312,7 @@ export function SwapScreen() {
               type="button"
               aria-pressed={slippagePct === pct && customSlippage === ''}
               onClick={() => handleSlippagePreset(pct)}
-              className={`flex min-h-11 items-center rounded-flat-sm border border-ink px-3 py-2 text-sm font-medium ${
+              className={`flex min-h-11 items-center rounded-flat-sm border border-ink/15 px-3 py-2 text-sm font-medium ${
                 slippagePct === pct && customSlippage === '' ? 'bg-sun' : 'bg-paper'
               }`}
             >
@@ -4405,7 +4405,7 @@ export function SwapScreen() {
             className={`h-full min-w-0 flex-1 rounded-flat-lg border ${amountError !== null ? 'border-error' : 'border-transparent'} bg-transparent px-1 text-[28px] font-semibold tabular-nums outline-none placeholder:font-normal placeholder:text-muted-foreground selection:bg-sun selection:text-ink focus:ring-2 focus:ring-ink`}
           />
           <Button type="button" variant="secondary" size="sm" disabled={!maxInfo.enabled} aria-label={maxInfo.enabled ? 'Max \u2014 use the full balance' : `Max unavailable \u2014 ${maxInfo.reason}`} onClick={handleMax}>Max</Button>
-          <button type="button" aria-haspopup="dialog" aria-expanded={pickerSide === 'from'} aria-label={`${fromToken.symbol} \u00b7 ${fromConfig.displayName} \u2014 Choose From token`} ref={(element) => { pickerTriggerRefs.current.from = element; }} onClick={() => setPickerSide('from')} className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full border border-ink bg-paper px-3 text-sm font-semibold text-ink">
+          <button type="button" aria-haspopup="dialog" aria-expanded={pickerSide === 'from'} aria-label={`${fromToken.symbol} \u00b7 ${fromConfig.displayName} \u2014 Choose From token`} ref={(element) => { pickerTriggerRefs.current.from = element; }} onClick={() => setPickerSide('from')} className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full border border-ink/15 bg-paper px-3 text-sm font-semibold text-ink">
             {fromToken.kind === 'native' ? <ChainLogo chain={fromChain} size={24} /> : <TokenLogo symbol={fromToken.symbol} size={24} />}
             {/* px cap, not rem: at 200% text a 9rem cap doubles
                 and pushes the pill off a 412 px screen. */}
@@ -4444,7 +4444,7 @@ export function SwapScreen() {
         </div>
         <div className="flex items-center gap-2">
           <p className="min-w-0 flex-1 truncate px-1 text-[28px] font-semibold tabular-nums text-ink"><span className="sr-only">Amount you receive: </span>{!isRefuelMode && quoteState.status === 'ok' ? formatDisplayAmount(quoteState.quote.toAmountBaseUnits, toToken.decimals, toToken.symbol).replace(` ${toToken.symbol}`, '') : '\u2014'}</p>
-          <button type="button" aria-haspopup="dialog" aria-expanded={pickerSide === 'to'} aria-label={`${toToken.symbol} \u00b7 ${toConfig.displayName} \u2014 Choose To token`} ref={(element) => { pickerTriggerRefs.current.to = element; }} onClick={() => setPickerSide('to')} className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full border border-ink bg-paper px-3 text-sm font-semibold text-ink">
+          <button type="button" aria-haspopup="dialog" aria-expanded={pickerSide === 'to'} aria-label={`${toToken.symbol} \u00b7 ${toConfig.displayName} \u2014 Choose To token`} ref={(element) => { pickerTriggerRefs.current.to = element; }} onClick={() => setPickerSide('to')} className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full border border-ink/15 bg-paper px-3 text-sm font-semibold text-ink">
             {toToken.kind === 'native' ? <ChainLogo chain={toChain} size={24} /> : <TokenLogo symbol={toToken.symbol} size={24} />}
             <span className="max-w-[144px] truncate">{toToken.symbol} · {toConfig.displayName}</span>
             <span aria-hidden="true">▾</span>
@@ -4470,7 +4470,7 @@ export function SwapScreen() {
       </div>
 
       <div className="space-y-2">
-        <div className="flex min-h-11 items-center gap-2 rounded-flat-lg border border-ink bg-paper px-3">
+        <div className="flex min-h-11 items-center gap-2 rounded-flat-lg border border-ink/15 bg-paper px-3">
           <span className="shrink-0 text-sm font-semibold text-ink">To</span>
           <span className="min-w-0 flex-1 truncate font-mono text-sm text-ink">{recipient === '' ? `${toConfig.displayName} address` : `${recipient === toAddressDefault && !recipientTouched ? 'Your wallet · ' : ''}${recipient.length > 18 ? `${recipient.slice(0, 10)}\u2026${recipient.slice(-8)}` : recipient}`}</span>
           <button type="button" aria-expanded={recipientEditing} aria-controls="swap-recipient-field" onClick={() => setRecipientEditing(!recipientEditing)} className="inline-flex min-h-11 shrink-0 cursor-pointer items-center px-2 text-sm font-semibold text-link underline underline-offset-4">{recipientEditing ? 'Done' : 'Edit'}</button>
@@ -4490,7 +4490,7 @@ export function SwapScreen() {
       </div>
 
       <div hidden={pickerSide === null} inert={pickerSide === null} onClick={(event) => { if (event.target === event.currentTarget) setPickerSide(null); }} className={pickerSide === null ? undefined : 'fixed inset-0 z-50 flex items-end justify-center bg-ink/40 p-3 pb-24 desktop:items-center desktop:p-3'}>
-        <div ref={pickerRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={pickerSide === 'to' ? 'Choose To token' : 'Choose From token'} className="max-h-[85dvh] w-full max-w-[480px] space-y-3 overflow-y-auto overscroll-contain rounded-flat-lg border border-ink bg-paper p-4">
+        <div ref={pickerRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={pickerSide === 'to' ? 'Choose To token' : 'Choose From token'} className="max-h-[85dvh] w-full max-w-[480px] space-y-3 overflow-y-auto overscroll-contain rounded-flat-lg border border-ink/15 bg-paper p-4">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-base font-semibold">{pickerSide === 'to' ? 'To token' : 'From token'}</h2>
             <button type="button" onClick={() => setPickerSide(null)} className="inline-flex min-h-11 cursor-pointer items-center px-2 text-sm font-semibold text-link underline underline-offset-4">Close</button>
@@ -4578,7 +4578,7 @@ export function SwapScreen() {
       {refuelQuoteState.status === 'ok' && (
         <section
           aria-labelledby="refuel-quote-heading"
-          className="space-y-1 rounded-flat-sm border border-ink bg-paper p-3 text-base"
+          className="space-y-1 rounded-flat-sm border border-ink/15 bg-paper p-3 text-base"
         >
           <h3
             id="refuel-quote-heading"
@@ -4748,7 +4748,7 @@ export function SwapScreen() {
         <section
           aria-label="Quote loading"
           aria-live="polite"
-          className="space-y-2 rounded-flat-sm border border-ink bg-paper p-4 text-base"
+          className="space-y-2 rounded-flat-sm border border-ink/15 bg-paper p-4 text-base"
         >
           <SkeletonBar className="h-5 w-16" />
           <div className="flex justify-between gap-3">
@@ -4794,7 +4794,7 @@ export function SwapScreen() {
       {!isRefuelMode && quoteState.status === 'ok' && !isSamePair && (
         <section
           aria-labelledby="swap-quote-heading"
-          className="space-y-2 rounded-flat-sm border border-ink bg-paper p-4 text-base"
+          className="space-y-2 rounded-flat-sm border border-ink/15 bg-paper p-4 text-base"
         >
           <h2 id="swap-quote-heading" className="font-semibold">
             Quote
@@ -4943,7 +4943,7 @@ export function SwapScreen() {
         executableProvider !== null && (
         <section
           aria-labelledby="swap-execute-heading"
-          className="space-y-2 rounded-flat-sm border border-ink bg-paper p-4 text-base"
+          className="space-y-2 rounded-flat-sm border border-ink/15 bg-paper p-4 text-base"
         >
           <h2 id="swap-execute-heading" className="font-semibold">
             Swap with {PROVIDER_INFO[executableProvider].name}
@@ -5299,7 +5299,7 @@ export function SwapScreen() {
         bestProvider !== null && (
         <section
           aria-labelledby="swap-execute-heading"
-          className="space-y-2 rounded-flat-sm border border-ink bg-paper p-3 text-base"
+          className="space-y-2 rounded-flat-sm border border-ink/15 bg-paper p-3 text-base"
         >
           <h2 id="swap-execute-heading" className="font-semibold">
             Swap
@@ -5339,7 +5339,7 @@ export function SwapScreen() {
         // keeps working exactly as before.
         <details
           aria-labelledby="swap-compare-heading"
-          className="rounded-flat-sm border border-ink bg-paper p-3 text-base"
+          className="rounded-flat-sm border border-ink/15 bg-paper p-3 text-base"
           open={compareOpen}
           onToggle={(event) => setCompareOpen(event.currentTarget.open)}
         >
