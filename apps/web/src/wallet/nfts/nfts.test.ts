@@ -166,9 +166,10 @@ describe('safeNftImageUrl', () => {
 
   it('pins exactly the hosts the CSP allows for NFT art', () => {
     expect(ALLOWED_NFT_IMAGE_HOSTS).toContain('cache.tonapi.io');
+    expect(ALLOWED_NFT_IMAGE_HOSTS).toContain('cache.tonkeeper.com');
     expect(ALLOWED_NFT_IMAGE_HOSTS).toContain('ipfs.io');
     expect(ALLOWED_NFT_IMAGE_HOSTS).toContain('arweave.net');
-    expect(ALLOWED_NFT_IMAGE_HOSTS).toHaveLength(8);
+    expect(ALLOWED_NFT_IMAGE_HOSTS).toHaveLength(9);
   });
 });
 

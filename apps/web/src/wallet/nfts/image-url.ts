@@ -20,6 +20,7 @@
     CSP img-src (app/security-headers.ts) and its test. */
 export const ALLOWED_NFT_IMAGE_HOSTS: readonly string[] = [
   'cache.tonapi.io',
+  'cache.tonkeeper.com',
   'ipfs.io',
   'arweave.net',
   'raw.githubusercontent.com',

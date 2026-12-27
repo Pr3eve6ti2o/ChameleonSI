@@ -49,7 +49,7 @@
 //   stateInit. That exact message is the fixture in
 //   stonfi-signing.test.ts.
 import { TW } from '@trustwallet/wallet-core';
-import { Cell } from '@ton/core';
+import { BitReader, base64ToBytes, bocRootHashHex, parseBoc } from './ton-boc';
 import type { TonTransaction } from '@ston-fi/omniston-sdk';
 import { loadCore } from '../engine/boundary';
 import { assertValidMnemonic, deriveAddressesAt, requireWalletCore } from './core';
@@ -223,18 +223,18 @@ export function decodeStonfiOrderPayload(
 ): DecodedStonfiPayload | null {
   if (payloadHex === '') return { opcode: 0 };
   try {
-    const cell = Cell.fromHex(
-      payloadHex.startsWith('0x') ? payloadHex.slice(2) : payloadHex,
-    );
-    const slice = cell.beginParse();
+    const boc = parseBoc(hexToBytes(payloadHex));
+    const rootCell = boc.cells[boc.rootIndex];
+    if (rootCell === undefined) return null;
+    const slice = new BitReader(rootCell);
     if (slice.remainingBits < 32) return null;
-    const opcode = slice.loadUint(32);
+    const opcode = Number(slice.uint(32));
     if (opcode !== STONFI_JETTON_TRANSFER_OPCODE) {
       return { opcode };
     }
-    slice.loadUintBig(64); // query_id
-    const amount = slice.loadCoins();
-    const destination = slice.loadAddress();
+    slice.uint(64); // query_id
+    const amount = slice.coins();
+    const destination = slice.address();
     // A033 wave 2: decode the rest of the TEP-74 head —
     // response destination, custom payload presence and
     // the forward TON amount — so the review can name
@@ -244,10 +244,9 @@ export function decodeStonfiOrderPayload(
     let responseDestination: string | undefined;
     let forwardTonNano: string | undefined;
     try {
-      const response = slice.loadMaybeAddress();
-      responseDestination = response?.toString();
-      slice.loadMaybeRef(); // custom_payload
-      forwardTonNano = slice.loadCoins().toString();
+      responseDestination = slice.maybeAddress();
+      slice.maybeRef(); // custom_payload
+      forwardTonNano = slice.coins().toString();
     } catch {
       // A truncated tail keeps the amount/destination decode;
       // the fields above stay undefined rather than guessed.
@@ -255,7 +254,7 @@ export function decodeStonfiOrderPayload(
     return {
       opcode,
       jettonAmountBaseUnits: amount.toString(),
-      jettonDestination: destination.toString(),
+      jettonDestination: destination,
       jettonResponseDestination: responseDestination,
       jettonForwardTonNano: forwardTonNano,
     };
@@ -825,7 +824,7 @@ export async function broadcastStonfiOrderTon(
   if (deps.expectedMessageHash !== undefined) {
     let rootHash: string | null = null;
     try {
-      rootHash = `0x${Cell.fromBase64(signedBocBase64).hash().toString('hex')}`;
+      rootHash = '0x' + bocRootHashHex(base64ToBytes(signedBocBase64));
     } catch {
       rootHash = null;
     }
