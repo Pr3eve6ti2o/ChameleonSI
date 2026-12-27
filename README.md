@@ -1,28 +1,10 @@
 # Bawa
 
-> **Android — 2026-12-24 merge (canonical, supersedes starter text):**
-> `apps/android` is now the full Bawa Android wallet — native
-> Kotlin/Compose, package `com.bawa.wallet`, app name **Bawa wallet**,
-> 0.11.0 / versionCode 66, self-custodial (create/import, vault, send,
-> swap, history, prices, NFTs, approvals, watch-only; Light/Dark/Night
-> themes; certificate pins enforced for mainnet.base.org and
-> arb1.arbitrum.io), no backend, no
-> embedded keys. It replaced the watch-only starter; starter-era
-> claims below (watch-only, no on-device creation, SDK 35, bundled
-> 95-chain registry copy, 381 tests) are history. Android counts are
-> its own: 29 EVM built-ins + custom networks, the non-EVM set in
-> `apps/android/README.md`, 377 main Kotlin, 3,863 unit `@Test`,
-> 1,358 androidTest `@Test`, 49 files in `ui/screens/`. Limits: ZEC receive-only,
-> BTC broadcast unproven, no funded mainnet proof claimed for the
-> merge. Build: JDK 17 + SDK 36, `cd apps/android && ./gradlew
-> :app:testDebugUnitTest :app:lintDebug :app:assembleDebug` or
-> `bash scripts/verify.sh`. Canonical skill:
-> `.agents/skills/perfect-android-wallet/SKILL.md`. Map:
-> `apps/android/CODEBASE-GUIDE.md`; state: `apps/android/README.md`.
+> **Android:** `apps/android` is the full Bawa Android wallet (native Kotlin/Compose, `com.bawa.wallet`). State, counts and build commands: [apps/android/README.md](apps/android/README.md); codebase map: [apps/android/CODEBASE-GUIDE.md](apps/android/CODEBASE-GUIDE.md); canonical skill: `.agents/skills/perfect-android-wallet/SKILL.md`.
 
 [![CI build status for main](https://github.com/Pr3eve6ti2o/bawa/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Pr3eve6ti2o/bawa/actions/workflows/ci.yml?query=branch%3Amain) [![MIT licence](https://img.shields.io/github/license/Pr3eve6ti2o/bawa)](LICENSE) [![Live demo](https://img.shields.io/badge/demo-live-brightgreen)](https://pr3eve6ti2o.github.io/bawa/)
 
-Bawa is an open-source kit for building a self-custodial, multi-chain HD wallet. Self-custodial means the keys stay with you. HD means one recovery phrase creates many addresses.
+Bawa is an open-source AI Wallet Builder guide and kit for building a self-custodial, multi-chain HD wallet.
 
 It contains a build guide, an example web wallet, an Android wallet and scripts that generate a new project from one plain request.
 
@@ -76,20 +58,32 @@ It contains a build guide, an example web wallet, an Android wallet and scripts 
 
 ## Who it is for
 
-- Developers who are building a wallet.
-- People who use an AI agent to build one.
-- Anyone who wants to learn how a self-custodial wallet works.
+| Reader | Start here |
+| --- | --- |
+| Building with an AI agent | [Build with prompts](docs/BUILD-WITH-PROMPTS.md) |
+| Building manually | [How Bawa works](docs/HOW-IT-WORKS.md), then the [specification](docs/CREATE-THIS-SPEC.md) |
+| Evaluating chain/feature support | [Capability map](docs/CAPABILITY-MAP.md) and [Free and Paid guide](docs/FREE-PAID-GUIDE.md) |
+| Experienced crypto user checking behaviour | [Live example wallet](https://pr3eve6ti2o.github.io/bawa/) and [security policy](SECURITY.md) |
 
 | Part | What it is |
 | --- | --- |
 | Guide (`docs/`) | How to build the wallet, step by step |
 | Web wallet (`apps/web`) | Working example that runs in the browser. Create, import, watch, receive, send, swap and payment pages |
-| Android wallet (`apps/android`) | Full self-custodial wallet (`com.bawa.wallet`); see the canonical merge note above |
+| Android wallet (`apps/android`) | Full self-custodial wallet (`com.bawa.wallet`); see its README |
 | Builder (`scripts/build-wallet.mjs`) | Turns a request such as "Create a Web wallet" into a project |
 
 ## Chain support
 
 The web wallet lists 95 chains: 22 enabled by default and 73 expanded, reachable through Networks and Add Token. Verification is per operation, not one number: 94 chains are balance-verified as declared, 34 are history-verified, 33 are payable and 69 support offline signing as defined in the [capability map](docs/CAPABILITY-MAP.md). What works differs by chain, so check that map before you rely on one.
+
+| Capability | Count |
+| --- | ---: |
+| Chains listed | 95 (22 default, 73 expanded) |
+| Balance-verified as declared | 94 |
+| History-verified | 34 |
+| Payable payment pages | 33 |
+| Offline signing | 69 |
+| EVM sign and broadcast | 65 |
 
 The web registry export is 95 chains, 190 RPC endpoints, 56 testnets and 23 default tokens. The Android wallet carries its own chain set (29 EVM built-ins + custom networks + non-EVM; `apps/android/README.md`) and does not bundle that export.
 
@@ -128,9 +122,33 @@ The project is written to `generated/<profile-id>`, with a JSON report. See [WAL
 
 For Android, run `node scripts/generate-project.mjs android-wallet`. You need JDK 17 and Android SDK 36 to build it.
 
-Payment pages work on the **33 payable chains** — the chains the payer page can actually check. Other chains can receive, but a page that cannot be checked would leave the payer staring at an error, so they are named as unavailable instead of listed. Token payments are watched by token history on EVM chains and Starknet, by confirmed balance for SPL / Jetton / TRC-20 tokens (a weaker proof than a confirmed transaction — the guide says never to call it confirmation). Balance-detected token payments (SPL, Jetton and TRC-20) are never marked complete: detection from a balance is not confirmation, so the payer page shows "Detected — verify on-chain" (never Paid, and no return redirect) and you verify those on-chain yourself before fulfilling. Native-only on BTC, LTC, DOGE, Aptos, Sui and Provenance. In devnet, pages are limited to BTC, Ethereum Sepolia, TRON Nile and TON testnet, and are labelled test pages — never share one as a real payment.
+Payment pages: 33 payable chains, fresh address per page, signed links never expire, legacy unsigned links expire after 30 minutes and on back-navigation. Full rules: [specification](docs/CREATE-THIS-SPEC.md) and [capability map](docs/CAPABILITY-MAP.md).
 
 If you use an AI agent, give it the prompts in [Build with prompts](docs/BUILD-WITH-PROMPTS.md).
+
+### Commands
+
+Run web commands from `apps/web`; root commands from the repository root.
+
+| Task | Command |
+| --- | --- |
+| Web development | `npm run dev` |
+| Web production build | `npm run build` |
+| Preview the build | `npm run preview` |
+| Web tests | `npm test` |
+| Web lint / typecheck | `npm run lint` / `npm run typecheck` |
+| Repository checks | `npm run check` (root) |
+| Android unit tests, lint, debug build | `cd apps/android && ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug` |
+
+```mermaid
+flowchart LR
+  Guide[Builder guide] --> Agent[AI agent or developer]
+  Agent --> Web[Example web wallet]
+  Agent --> Android[Example Android wallet]
+  Guide --> Registry[Chain and capability registry]
+  Registry --> Web
+  Registry --> Android
+```
 
 ## Free vs Paid
 
