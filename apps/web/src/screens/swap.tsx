@@ -205,7 +205,6 @@ import {
 import {
   COMPARE_CHAINS,
   PROVIDER_INFO,
-  UNCOVERED_CHAINS,
   providersForPair,
   selectBestRoute,
   type ComparableQuote,
@@ -4253,7 +4252,10 @@ export function SwapScreen() {
       // Launch-loop-again iter11: the empty-amount reason shows like
       // every other disabled reason; a silent disabled button reads
       // as broken.
-      reason: amount.trim() === '' ? null : quoteDisabledReason,
+      reason:
+        quoteDisabledReason === 'Enter an amount to get a quote.'
+          ? null
+          : quoteDisabledReason,
       action: () => void handleGetQuote(),
     };
   })();

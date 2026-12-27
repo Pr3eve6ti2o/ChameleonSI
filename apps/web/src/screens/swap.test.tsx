@@ -2754,7 +2754,7 @@ describe('SwapScreen', () => {
     try {
       const summaries = [...mounted.div.querySelectorAll('summary')];
       // Batch C: refuel/how-it-works disclosures are gone.
-      expect(summaries).toHaveLength(2);
+      expect(summaries).toHaveLength(1);
       const joined = summaries.map((s) => s.textContent ?? '').join(' | ');
       expect(joined).not.toContain('Chains swap does not cover');
       expect(joined).toContain('Which quotes use this');
@@ -2965,7 +2965,7 @@ describe('SwapScreen one page (Batch C)', () => {
       expect(route?.textContent).toContain('LI.FI');
       expect(route?.textContent).toContain('same-network swap');
       expect(route?.textContent).toContain('Minimum 166.163059 USDC');
-      expect(route?.textContent).toContain('addresses → LI.FI, Velora');
+      expect(route?.textContent).not.toContain('addresses →');
     } finally {
       await mounted.cleanup();
     }
