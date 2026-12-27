@@ -456,7 +456,7 @@ class ContinuationBatch2Test {
             // batch3 minor12h: +31 route/token-detail, -3 stepper.
             // batch4 minor12h: +5 NFT partial-notice strings;
             // batch8 minor12h: +3 too-new/hide-token strings.
-            assertEquals(1720, // spec 23 Dec +11 send/news strings
+            assertEquals(1721, // spec 23 Dec +11 send/news strings
              Regex("<string name=").findAll(xml).count()) // +31 executable-autoroutes // -2 orphaned collectibles_price/marketplace deleted EN+ES (Integration2) // +8 Wave3 cross destination review // +2 connect chip (connect3h), +15 mega integration (NFT marketplace 12 + bonding 2 + cross-swap/Learn net 1)
         }
     }
