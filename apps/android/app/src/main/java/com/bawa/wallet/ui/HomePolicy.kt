@@ -81,7 +81,7 @@ object HeroPolicy {
     /**
      * What the total slot may claim. Masking wins first (S1).
      * A wallet holding something nonzero that has no price at all
-     * must not render a fabricated $0 — it renders Unavailable.
+     * must not render a fabricated $0 — it renders —.
      * A total that hasn't loaded yet is the neutral placeholder.
      */
     fun totalState(
@@ -150,11 +150,7 @@ object HeroPolicy {
             // still be partial; never certify it "Updated".
             return if (detailed) "Updating…" else null
         }
-        val at = lastSuccessAtMillis ?: return when {
-            !lastAttemptFailed -> null
-            detailed -> "Refresh failed"
-            else -> null // the banner+Retry names it
-        }
+        val at = lastSuccessAtMillis ?: return null
         val stale = nowMillis != null &&
             HomeTotalPolicy.isStale(at, nowMillis)
         if (!detailed) {
@@ -165,8 +161,9 @@ object HeroPolicy {
             }
         }
         return when {
-            lastAttemptFailed -> "Refresh failed · as of ${clockTime(at)}"
-            unpricedCount > 0 -> "$unpricedCount unpriced · as of ${clockTime(at)}"
+            lastAttemptFailed -> "as of ${clockTime(at)}"
+            unpricedCount > 0 ->
+                "Some holdings have no price yet · as of ${clockTime(at)}"
             stale -> "Updated ${clockTime(at)} · may be out of date"
             else -> "Updated ${clockTime(at)}"
         }
@@ -509,7 +506,7 @@ object HomeStripPolicy {
 
     /** The approvals wording — shared by the strip cell and Data details. */
     fun approvalsText(approvals: ApprovalsCheck, nowMillis: Long): String = when (approvals) {
-        ApprovalsCheck.NotChecked -> "Not checked"
+        ApprovalsCheck.NotChecked -> "—"
         ApprovalsCheck.Checking -> "Checking…"
         is ApprovalsCheck.Result -> when {
             approvals.unlimitedCount > 0 -> "${approvals.unlimitedCount} unlimited detected"

@@ -1126,7 +1126,7 @@ describe('price chart', () => {
       expect(div.textContent).toContain('24h Volume');
       expect(div.textContent).toContain('Market cap');
       expect(div.textContent).toContain('Not available');
-      expect(div.textContent).toContain('24h figures unavailable');
+      expect(div.textContent).toContain('24h figures could not load');
       expect(div.querySelectorAll('dl dd')).toHaveLength(4);
     } finally {
       await cleanup();

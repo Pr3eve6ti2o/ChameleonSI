@@ -666,7 +666,7 @@ export function newPaymentId(): string {
       .join('');
     return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
   }
-  throw new Error('Secure randomness is unavailable: cannot generate a payment id.');
+  throw new Error('Secure randomness failed: cannot generate a payment id.');
 }
 
 /** UUID shape (v4 or any version): what newPaymentId produces. Kept for
@@ -2064,7 +2064,7 @@ export function formatLastChecked(lastCheckedMs: number | null, nowMs: number): 
     !Number.isFinite(lastCheckedMs) ||
     !Number.isFinite(nowMs)
   ) {
-    return 'Not checked yet';
+    return 'Waiting to check';
   }
   const seconds = Math.floor((nowMs - lastCheckedMs) / 1000);
   // Iter61: a stamp well in the future read "Checked just

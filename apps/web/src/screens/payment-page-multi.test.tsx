@@ -613,7 +613,7 @@ describe('multi-token payer page', () => {
     const { cleanup } = await mount(multiLink(multiParams()));
     try {
       await selectToken('ETH · Ethereum');
-      expect(document.body.textContent).toContain('Not checked yet');
+      expect(document.body.textContent).toContain('Waiting to check');
       expect(document.body.textContent).not.toContain('Checked just now');
     } finally {
       await cleanup();
@@ -1092,7 +1092,7 @@ describe('A2/A3/A9/B-01 watcher integrity (iter7)', () => {
       // though the feed dropped — that is the lock doing its job.
       expect(document.body.textContent).toContain('0.01 ETH');
       expect(document.body.textContent).not.toContain(
-        'Amount unavailable in ETH',
+        'No amount in ETH yet',
       );
       // No payment observed: switching back to the pricing token
       // is still allowed.
@@ -1106,7 +1106,7 @@ describe('A2/A3/A9/B-01 watcher integrity (iter7)', () => {
         await vi.advanceTimersByTimeAsync(5 * 60_000);
       });
       expect(document.body.textContent).toContain(
-        'Amount unavailable in ETH',
+        'No amount in ETH yet',
       );
     } finally {
       ethPriceAvailable = true;

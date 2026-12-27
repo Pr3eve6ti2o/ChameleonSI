@@ -108,14 +108,14 @@ export function PartialBalancesDisclosure({
       <button
         type="button"
         aria-expanded={open}
-        aria-label="Partial. Show details"
+        aria-label="Show details"
         onClick={() => setOpen((current) => !current)}
         onKeyDown={(event) => {
           if (event.key === 'Escape') setOpen(false);
         }}
         className="inline-flex min-h-11 items-center rounded-full"
       >
-        <StatusChip tone="warning">Partial</StatusChip>
+        <StatusChip tone="neutral">Details</StatusChip>
       </button>
       {open ? (
         <div className="mt-1 max-w-md space-y-2 rounded-flat-lg border border-border bg-paper p-3">

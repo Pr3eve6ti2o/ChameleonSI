@@ -845,7 +845,7 @@ export function TransactionHistoryScreen() {
                 </div>
                 {failedChains.length > 0 && (
                   <p className="text-sm text-panel-text-muted">
-                    Partial — couldn&apos;t check{' '}
+                    Couldn&apos;t check{' '}
                     {failedChains.map((chain) => chainConfig(chain).displayName).join(', ')}.
                   </p>
                 )}
@@ -873,7 +873,7 @@ export function TransactionHistoryScreen() {
               // not repeated — the filter above already shows which
               // chain is selected.
               <div className="space-y-2 rounded-flat-lg border border-ink bg-paper p-4">
-                <p className="text-base">History unavailable.</p>
+                <p className="text-base">Could not load history.</p>
                 <Button
                   type="button"
                   variant="secondary"
@@ -959,7 +959,7 @@ export function TransactionHistoryScreen() {
                   per-chain reasons and last-known times are detail
                   on demand, never deleted. */}
               <p className="text-base">
-                {`Partial — couldn't check ${failedChains
+                {`Couldn't check ${failedChains
                   .map((chain) => chainConfig(chain).displayName)
                   .join(', ')}.`}
               </p>
@@ -973,7 +973,7 @@ export function TransactionHistoryScreen() {
                       {`${chainConfig(chain).displayName}: ${
                         source[chain]?.reason
                           ? humanReasonMessage(source[chain].reason, 'history')
-                          : 'History unavailable.'
+                          : 'Could not load history.'
                       }`}
                     </p>
                   ))}

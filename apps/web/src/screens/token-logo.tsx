@@ -504,7 +504,7 @@ export function ChainLogo({ chain, size = 40 }: { chain: ChainId; size?: number 
   if (chain === 'btc' || chain === 'eth' || chain === 'trx' || chain === 'ton') {
     return <TokenLogo symbol={chainConfig(chain).symbol} size={size} />;
   }
-  return <FallbackMark label={`${chainConfig(chain).displayName} logo unavailable`} size={size} />;
+  return <FallbackMark label={`${chainConfig(chain).displayName} logo`} size={size} />;
 }
 
 /**
@@ -651,7 +651,7 @@ export function TokenLogo({ symbol, size = 40, iconUrl, allowSymbolLogo = true }
   // a different token with the same symbol).
   return (
     <FallbackMark
-      label={`${symbol} logo unavailable`}
+      label={`${symbol} logo`}
       size={size}
       initials={firstDisplayCharacters(symbol.trim(), 2).toUpperCase() || '?'}
     />

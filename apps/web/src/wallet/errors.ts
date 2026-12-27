@@ -56,7 +56,7 @@ export const ERROR_MESSAGES: Readonly<Record<WalletErrorCode, string>> = {
   [WalletErrorCodes.PROVIDER_NETWORK_MISMATCH]: 'Network identity mismatch.',
   [WalletErrorCodes.PROVIDER_NOT_FOUND]:
     'Provider could not find the requested item.',
-  [WalletErrorCodes.PROVIDER_UNAVAILABLE]: 'Provider unavailable.',
+  [WalletErrorCodes.PROVIDER_UNAVAILABLE]: 'Provider could not be reached.',
   [WalletErrorCodes.INVALID_ADDRESS]: 'Invalid address.',
   [WalletErrorCodes.INVALID_INPUT]: 'Invalid input.',
   [WalletErrorCodes.CONFIRMATION_VALIDITY_EXPIRED]:

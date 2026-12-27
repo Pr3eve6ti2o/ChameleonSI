@@ -645,7 +645,7 @@ export function PriceAlertsScreen() {
                 <p className="text-sm text-muted-foreground">
                   {selectedPrice !== undefined
                     ? `Now ${formatUsdAmount(selectedPrice)}`
-                    : 'Unavailable — alert still saves.'}
+                    : 'No price yet — alert still saves.'}
                   {/* S8-02c (S6-04 pattern): a duration, never a clock time. */}
                   {lastCheckMs !== null &&
                     ` · ${formatLastChecked(lastCheckMs, nowMs).replace(/^Checked /, '')}.`}
@@ -802,7 +802,7 @@ export function PriceAlertsScreen() {
                         {priceAlertConditionText(entry)}
                         {current !== undefined
                           ? ` · now ${formatUsdAmount(current)}`
-                          : ' · price unavailable'}
+                          : ' · no price yet'}
                         {current !== undefined &&
                         ((entry.direction === 'above' &&
                           current >= entry.thresholdUsd) ||

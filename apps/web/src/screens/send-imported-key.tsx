@@ -179,7 +179,7 @@ export function SendImportedKeyScreen() {
         else await ensureAdapters();
         const adapter = getAdapterForMode(effectiveChain, devnetEnabled);
         if (!adapter) {
-          if (!cancelled) setBalanceText('Balance unavailable for this network.');
+          if (!cancelled) setBalanceText('No balance source for this network yet.');
           return;
         }
         const balance = await adapter.getBalance(sealed.address);
@@ -191,10 +191,10 @@ export function SendImportedKeyScreen() {
                 CHAIN_DECIMALS[effectiveChain],
                 config.symbol,
               )
-            : `Balance unavailable: ${balance.reason}`,
+            : `Could not load balance: ${balance.reason}`,
         );
       } catch {
-        if (!cancelled) setBalanceText('Balance unavailable right now.');
+        if (!cancelled) setBalanceText('Could not load balance right now.');
       }
     })();
     return () => {

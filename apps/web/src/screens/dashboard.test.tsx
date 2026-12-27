@@ -328,7 +328,7 @@ describe('dashboard screen', () => {
     setWallet(balancesFor({ btc: { status: 'error', reason: 'boom' } }));
     const mounted = await mountScreen();
     try {
-      expect(mounted.div.textContent).toContain('Unavailable');
+      expect(mounted.div.textContent).toContain('Details');
       expect(mounted.div.textContent).not.toContain('0 BTC');
     } finally {
       await mounted.cleanup();
@@ -1377,7 +1377,7 @@ describe('dashboard screen', () => {
       await clickRefreshPrices(mounted);
       // Failed balances must not be blamed on the price feed and no
       // fiat total may be fabricated: the hero stays Unavailable.
-      expect(mounted.div.textContent).toContain('Unavailable');
+      expect(mounted.div.textContent).toContain('Details');
       expect(mounted.div.textContent).not.toContain('No prices loaded yet');
       expect(mounted.div.textContent).not.toContain('No fresh prices');
       expect(mounted.div.textContent).not.toContain('$0.00');
@@ -1530,7 +1530,7 @@ describe('dashboard screen', () => {
         await new Promise<void>((resolve) => setTimeout(resolve, 4_000));
       });
       expect(mounted.div.textContent).not.toContain("Prices couldn't be loaded");
-      expect(mounted.div.textContent).toContain('Unavailable');
+      expect(mounted.div.textContent).toContain('Details');
       await openHeroStatus(mounted);
       expect(mounted.div.textContent).toContain('rate-limited');
       expect(mounted.div.textContent).not.toContain('Price error');
@@ -1749,7 +1749,7 @@ describe('dashboard screen', () => {
       expect(mounted.div.textContent).not.toContain('Failed balances count as 0');
       expect(mounted.div.textContent).toContain('Powered by CoinGecko');
       // Only the failed chain is marked; the hero itself is a total.
-      expect(mounted.div.textContent).toContain('Unavailable');
+      expect(mounted.div.textContent).toContain('Could not load balance');
       expect(mounted.div.textContent).not.toContain('Balances could not be loaded');
     } finally {
       vi.unstubAllGlobals();
@@ -1941,8 +1941,8 @@ describe('dashboard screen', () => {
     const mounted = await mountScreen();
     try {
       await clickRefreshPrices(mounted);
-      expect(mounted.div.textContent).toContain('Unavailable');
-      expect(mounted.div.textContent).toContain('Unavailable');
+      expect(mounted.div.textContent).toContain('Details');
+      expect(mounted.div.textContent).toContain('Details');
       expect(mounted.div.textContent).not.toContain('$62,683.00');
     } finally {
       vi.unstubAllGlobals();
@@ -2005,7 +2005,7 @@ describe('dashboard screen', () => {
       // The fetch settles with the quote still expired: the label
       // returns — it is a settled state now.
       for (let round = 0; round < 20; round += 1) {
-        if (mounted.div.textContent?.includes('Unavailable')) break;
+        if (mounted.div.textContent?.includes('Details')) break;
         await act(async () => {
           for (const resolveFetch of pendingFetches.splice(0)) {
             resolveFetch({
@@ -2018,7 +2018,7 @@ describe('dashboard screen', () => {
           await new Promise((resolve) => setTimeout(resolve, 0));
         });
       }
-      expect(mounted.div.textContent).toContain('Unavailable');
+      expect(mounted.div.textContent).toContain('Details');
       expect(mounted.div.textContent).not.toContain('$62,683.00');
     } finally {
       vi.unstubAllGlobals();
@@ -2053,7 +2053,7 @@ describe('dashboard screen', () => {
       await act(async () => {
         await new Promise<void>((resolve) => setTimeout(resolve, 4_000));
       });
-      expect(mounted.div.textContent).toContain('Unavailable');
+      expect(mounted.div.textContent).toContain('Details');
       expect(mounted.div.textContent).not.toContain('$');
       await openHeroStatus(mounted);
       expect(mounted.div.textContent).toContain('Price feed rate-limited');
@@ -2089,15 +2089,15 @@ describe('dashboard screen', () => {
     const mounted = await mountScreen();
     try {
       await clickRefreshPrices(mounted);
-      await waitForHeroAmount(mounted, 'Unavailable');
-      expect(heroAmount(mounted)).toBe('Unavailable');
-      expect(mounted.div.textContent).not.toContain('No market price is available');
+      await waitForHeroAmount(mounted, '—');
+      expect(heroAmount(mounted)).toBe('—');
+      expect(mounted.div.textContent).not.toContain('No market price yet');
       await openHeroStatus(mounted);
       expect(mounted.div.textContent).toContain(
-        'No market price is available for TRON',
+        'No market price yet for TRON',
       );
       expect(mounted.div.textContent).not.toContain('No fresh prices');
-      expect(mounted.div.textContent).toContain('Unavailable');
+      expect(mounted.div.textContent).toContain('Details');
     } finally {
       vi.unstubAllGlobals();
       await mounted.cleanup();
@@ -2123,12 +2123,12 @@ describe('dashboard screen', () => {
     const mounted = await mountScreen();
     try {
       await clickRefreshPrices(mounted);
-      await waitForHeroAmount(mounted, 'Unavailable');
-      expect(heroAmount(mounted)).toBe('Unavailable');
+      await waitForHeroAmount(mounted, '—');
+      expect(heroAmount(mounted)).toBe('—');
       await openHeroStatus(mounted);
       expect(mounted.div.textContent).toContain('No fresh prices');
       expect(mounted.div.textContent).not.toContain(
-        'No market price is available',
+        'No market price yet',
       );
     } finally {
       vi.unstubAllGlobals();
@@ -2160,11 +2160,11 @@ describe('dashboard screen', () => {
     const mounted = await mountScreen();
     try {
       await clickRefreshPrices(mounted);
-      await waitForHeroAmount(mounted, 'Unavailable');
-      expect(heroAmount(mounted)).toBe('Unavailable');
+      await waitForHeroAmount(mounted, '—');
+      expect(heroAmount(mounted)).toBe('—');
       await openHeroStatus(mounted);
       expect(mounted.div.textContent).toContain(
-        'No market price is available for USD Coin (Ethereum)',
+        'No market price yet for USD Coin (Ethereum)',
       );
       expect(mounted.div.textContent).not.toContain('No fresh prices');
     } finally {
@@ -2272,7 +2272,7 @@ describe('dashboard screen', () => {
       await act(async () => {
         await new Promise<void>((resolve) => setTimeout(resolve, 4_000));
       });
-      expect(mounted.div.textContent).toContain('Unavailable');
+      expect(mounted.div.textContent).toContain('Details');
       await openHeroStatus(mounted);
       expect(mounted.div.textContent).toContain(
         'Price feed rate-limited — try again shortly.',
@@ -2508,8 +2508,8 @@ describe('dashboard screen', () => {
     );
     const mounted = await mountScreen();
     try {
-      expect(mounted.div.textContent).toContain('Unavailable');
-      // Diet: no failure banner and no Retry until Partial is opened.
+      expect(mounted.div.textContent).toContain('Could not load balance');
+      // Diet: no failure banner and no Retry until Details is opened.
       expect(mounted.div.textContent).not.toContain('Ethereum balance failed');
       expect(
         [...mounted.div.querySelectorAll('button')].filter(
@@ -2873,7 +2873,7 @@ describe('dashboard screen', () => {
       // ...but the test balance is never valued: no fiat value for the
       // 1.5 ETH row, and no dollar total in the hero.
       expect(text).not.toContain('$2,662.40');
-      expect(heroAmount(mounted)).toBe('Unavailable');
+      expect(heroAmount(mounted)).toBe('—');
       // Diet: short devnet banner; full meaning behind the chip.
       expect(text).toContain('Devnet — test tokens, no value.');
       await openHeroStatus(mounted);

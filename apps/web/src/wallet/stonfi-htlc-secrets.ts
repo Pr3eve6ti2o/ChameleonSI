@@ -189,7 +189,7 @@ function isExpired(entry: StoredHtlcSecretEntry): boolean {
 function writeFile(file: StoredHtlcSecretsFile): void {
   const storage = getStorage();
   if (storage === null) {
-    throw new Error('Storage is unavailable.');
+    throw new Error('Storage could not be opened.');
   }
   storage.setItem(
     STONFI_HTLC_SECRETS_STORAGE_KEY,

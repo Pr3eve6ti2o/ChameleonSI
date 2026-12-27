@@ -78,7 +78,7 @@ class Wave21CaptureTest {
             )
             Spacer(Modifier.height(Spacing.sm))
             HouseStatusPill(
-                text = "Not loaded yet", tone = ChipTone.NEUTRAL,
+                text = "—", tone = ChipTone.NEUTRAL,
                 wrapLabel = true,
             )
             Spacer(Modifier.height(Spacing.lg))

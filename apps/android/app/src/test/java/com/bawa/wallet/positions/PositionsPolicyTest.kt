@@ -401,11 +401,11 @@ class PositionsPolicyTest {
         )
         assertEquals(
             // FIX-ALL BH-S04: state in words, not amber alone.
-            "What's included · some unpriced",
+            "What's included",
             PositionsPolicy.coverageChipLabel(PositionsPolicy.CoverageChip.PARTIAL),
         )
         assertEquals(
-            "What's included · couldn't check all",
+            "What's included",
             PositionsPolicy.coverageChipLabel(PositionsPolicy.CoverageChip.INCOMPLETE),
         )
     }

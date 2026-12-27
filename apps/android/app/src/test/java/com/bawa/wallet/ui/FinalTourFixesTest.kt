@@ -71,7 +71,7 @@ class FinalTourFixesTest {
     fun incompleteCheckWithFindingsKeepsActionableChip() {
         val chips = MoneyScreensPolicy.homeChips("Check incomplete", 0, approvalsFound = 2)
         assertEquals(1, chips.size)
-        assertEquals("Approval check unfinished — tap to review", chips[0].label)
+        assertEquals("Approvals: review details", chips[0].label)
         // Unknown count (fixtures) keeps the chip too.
         assertEquals(1, MoneyScreensPolicy.homeChips("Check incomplete", 0).size)
         // Unlimited always shows, whatever the found count says.

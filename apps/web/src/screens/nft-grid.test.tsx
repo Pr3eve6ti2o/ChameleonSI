@@ -121,6 +121,18 @@ describe('NftPanelView', () => {
     expect(div.querySelector('[aria-busy="true"]')).not.toBeNull();
   });
 
+  it('loading with partial items shows them plus Loading, no coverage', async () => {
+    const div = await mount(
+      <NftPanelView
+        state={{ kind: 'loading', partial: result({ items: [realItem] }) }}
+      />,
+    );
+    expect(div.textContent).toContain('Loading NFTs');
+    expect(div.textContent).toContain('Bored Ape #1');
+    expect(div.textContent).not.toContain('Checked 2 chains');
+    expect(div.textContent).not.toContain('No NFTs found');
+  });
+
   it('owned grid replaces display: no label, no remove, no placeholder', async () => {
     const div = await mount(
       <NftPanelView
@@ -149,8 +161,9 @@ describe('NftPanelView', () => {
       />,
     );
     expect(div.textContent).toContain('No NFTs found in your wallet.');
-    expect(div.textContent).toContain('Checked 2 · Not checked 2');
-    expect(div.textContent).toContain('Not checked: Solana, Sui.');
+    expect(div.textContent).toContain('Checked 2 chains');
+    expect(div.textContent).not.toContain('Not checked');
+    expect(div.textContent).toContain('Not included: Solana, Sui.');
     expect(div.textContent).toContain('DISPLAY-SECTION');
     expect(div.textContent).not.toContain('Preview Kite');
   });
@@ -202,7 +215,7 @@ describe('NftPanelView', () => {
       />,
     );
     expect(div.textContent).toContain('not set up in this build');
-    expect(div.textContent).toContain('Not checked: Solana, Sui.');
+    expect(div.textContent).toContain('Not included: Solana, Sui.');
   });
 
   it('suspected spam is hidden behind a toggle with a warning', async () => {

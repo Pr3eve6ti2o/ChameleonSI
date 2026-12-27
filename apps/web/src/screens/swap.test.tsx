@@ -1693,12 +1693,12 @@ describe('SwapScreen', () => {
     });
     const mounted = await mountScreen();
     try {
-      await waitForText(mounted.div, 'Balance: unavailable');
+      await waitForText(mounted.div, 'Balance: could not load');
       // Deep Audit 3 (B-N2): the label and the value must not both
       // say "Balance" — the old text read "Balance: Balance
       // unavailable".
       expect(mounted.div.textContent).not.toContain(
-        'Balance: Balance unavailable',
+        'Balance: Could not load balance',
       );
       const retry = findButton(mounted.div, 'Retry');
       expect(retry).not.toBeUndefined();
@@ -2570,9 +2570,9 @@ describe('SwapScreen', () => {
       await pickToken(mounted.div, 'Token on Ethereum', 'USDC');
       // Deep Audit 3 (B-N2): the failed balance reads
       // "Balance: unavailable", never "Balance: Balance unavailable".
-      await waitForText(mounted.div, 'Balance: unavailable');
+      await waitForText(mounted.div, 'Balance: could not load');
       expect(mounted.div.textContent).not.toContain(
-        'Balance: Balance unavailable',
+        'Balance: Could not load balance',
       );
       await click(mounted.div, 'Retry');
       expect(refreshTokenBalances).toHaveBeenCalled();
@@ -2809,9 +2809,9 @@ describe('SwapScreen', () => {
     stubGasZipFetchFresh();
     const mounted = await mountScreen();
     try {
-      await waitForText(mounted.div, 'Balance: unavailable');
+      await waitForText(mounted.div, 'Balance: could not load');
       expect(mounted.div.textContent).not.toContain(
-        'Balance: Balance unavailable',
+        'Balance: Could not load balance',
       );
       const retry = findButton(mounted.div, 'Retry');
       expect(retry).not.toBeUndefined();

@@ -7,16 +7,15 @@ object CoverageHonestyPolicy {
     fun state(loading:Boolean, complete:Boolean, hasData:Boolean):State=when{
         complete->State.COMPLETE; loading&&!hasData->State.LOADING
         !hasData->State.FAILED_EMPTY; else->State.INCOMPLETE }
-    // Spec 23 Dec: no ≥ on price numbers; quiet line + Details carry it.
+    // Owner 2026-12-27: no Partial/Unavailable/Not checked visual.
+    // Loading… only while loading; settled states omit the quiet
+    // line and carry facts behind Details / — / No price.
     fun figurePrefix(state:State):String=""
     fun quietLine(state:State):String?=when(state){
-        State.LOADING->"Updating…"; State.COMPLETE->null
-        State.INCOMPLETE->"Some networks couldn't load"
-        State.FAILED_EMPTY->"Couldn't load" }
+        State.LOADING->"Loading…"; else->null }
     fun isAmbientNarration(text:String):Boolean{
         val t=text.lowercase()
         return listOf("still checking","can't check","networks checked so far",
             "couldn't load ","checking delegations","loading validators").any{t.contains(it)} }
-    fun spokenTotal(figure:String,state:State):String=
-        if(state==State.INCOMPLETE)"$figure or more, total incomplete" else figure
+    fun spokenTotal(figure:String,state:State):String=figure
 }

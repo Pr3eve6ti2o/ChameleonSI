@@ -1234,7 +1234,7 @@ describe('formatAmountNumberForDisplay (S6-08)', () => {
 describe('formatLastChecked (S6-04)', () => {
   it('shows a duration, never a clock time', () => {
     const now = 1_797_000_000_000;
-    expect(formatLastChecked(null, now)).toBe('Not checked yet');
+    expect(formatLastChecked(null, now)).toBe('Waiting to check');
     expect(formatLastChecked(now, now)).toBe('Checked just now');
     expect(formatLastChecked(now - 4_000, now)).toBe('Checked just now');
     expect(formatLastChecked(now - 30_000, now)).toBe('Checked 30 seconds ago');
@@ -1252,7 +1252,7 @@ describe('formatLastChecked (S6-04)', () => {
     expect(formatLastChecked(now - 60 * 60_000, now)).toBe('Checked 1 hour ago');
     expect(formatLastChecked(now - 3 * 60 * 60_000, now)).toBe('Checked 3 hours ago');
     // Iter59: non-finite is unknown; days past 48 hours.
-    expect(formatLastChecked(Number.NaN, now)).toBe('Not checked yet');
+    expect(formatLastChecked(Number.NaN, now)).toBe('Waiting to check');
     expect(formatLastChecked(now - 30 * 24 * 60 * 60_000, now)).toBe(
       'Checked 30 days ago',
     );

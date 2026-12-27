@@ -526,7 +526,7 @@ class NftBatch4Test {
         )!!
         // REDO C7: one quiet line open; every name in Details.
         assertEquals(
-            listOf(NftNoticePart.Text(R.string.collectibles_notice_some_couldnt_load)), notice)
+            listOf(NftNoticePart.Text(R.string.collectibles_notice_saved_updating_more)), notice)
         val details = nftCoverageDetails(
             listOf("Ethereum"), listOf("Abstract"), emptyList(), listOf("Base"))
         assertTrue(listOf("Ethereum", "Abstract", "Base").all { n -> details.any { it.contains(n) } })

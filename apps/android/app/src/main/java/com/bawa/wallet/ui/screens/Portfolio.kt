@@ -652,8 +652,7 @@ fun PortfolioScreen(
     ) {
         com.bawa.wallet.ui.HeroPolicy.TotalState.MASKED ->
             com.bawa.wallet.ui.BalancePrivacy.MASK
-        com.bawa.wallet.ui.HeroPolicy.TotalState.UNAVAILABLE ->
-            stringResource(R.string.portfolio_unavailable)
+        com.bawa.wallet.ui.HeroPolicy.TotalState.UNAVAILABLE -> "—"
         com.bawa.wallet.ui.HeroPolicy.TotalState.LOADING -> "—"
         com.bawa.wallet.ui.HeroPolicy.TotalState.VALUE ->
             animatedTotal?.let {
@@ -1980,10 +1979,10 @@ fun PortfolioScreen(
                 balancesText = com.bawa.wallet.ui.HeroPolicy.freshnessText(
                     lastRefreshAt, lastRefreshFailed, unpricedCount,
                     detailed = true,
-                ) ?: stringResource(R.string.portfolio_not_refreshed_yet),
+                ) ?: "—",
                 feesText = stripModel.feesText?.let { band ->
                     "$band · ${feeSample?.chainName ?: com.bawa.wallet.chains.Chain.ETHEREUM.name}"
-                } ?: stringResource(R.string.portfolio_unavailable),
+                } ?: "—",
                 approvalsText = stripModel.approvalsText,
                 pendingCount = pendingCount,
                 totalBasisText = com.bawa.wallet.ui.HeroPolicy.captionDetail(
@@ -2971,7 +2970,7 @@ fun UnifiedRowContent(
                     R.plurals.portfolio_chains_count, group.chainCount, group.chainCount,
                 ),
                 // Batch7: spoken row must carry the same
-                // incompleteness the visible "Partial" chip
+                // incompleteness a visible chip
                 // states — it was silently omitted.
                 if (!group.pricedComplete && group.heldCount > 0 && !hideBalances) {
                     stringResource(R.string.family_total_incomplete_spoken)
@@ -3501,7 +3500,7 @@ fun UnifiedTokenScreen(
                                 com.bawa.wallet.ui.AssetFamily.Variant.CANONICAL -> null
                             },
                             if (!member.known) {
-                                unifiedContext.getString(R.string.family_couldnt_check)
+                                null
                             } else if (!hideBalances &&
                                 member.amount.signum() > 0
                             ) {

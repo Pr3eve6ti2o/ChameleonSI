@@ -270,7 +270,7 @@ export function DashboardScreen() {
     // a zero cached total is a clean $0.00, as a live zero would be.
     cachedHero === null
       ? {
-          text: 'Unavailable',
+          text: '—',
           noPriceFeed: false,
           partialNote: false,
           quietNote: false,
@@ -605,7 +605,7 @@ export function DashboardScreen() {
   const combineTotals = (a: HeroTotal | null, b: HeroTotal | null): HeroTotal => {
     const parts = [a, b].filter((part): part is HeroTotal => part !== null);
     if (parts.length === 0) {
-      return { status: 'unavailable', text: 'Unavailable', partial: false, minorUnits: 0 };
+      return { status: 'unavailable', text: '—', partial: false, minorUnits: 0 };
     }
     const minorUnits = parts.reduce((sum, part) => sum + part.minorUnits, 0);
     const partial = parts.some((part) => part.partial);
@@ -626,7 +626,7 @@ export function DashboardScreen() {
       sideHasUnpricedNonzero(balances, heroChains, tokenContribution.unpricedNonzero) ||
       sideHasUnpricedNonzero(watchBalances ?? {}, watchHeroChains, watchTokenContribution.unpricedNonzero)
     ) {
-      return { status: 'unavailable', text: 'Unavailable', partial: false, minorUnits: 0 };
+      return { status: 'unavailable', text: '—', partial: false, minorUnits: 0 };
     }
     if (parts.every((part) => part.status === 'zero')) {
       return { status: 'zero', text: '$0.00', partial, minorUnits: 0 };
@@ -637,7 +637,7 @@ export function DashboardScreen() {
       // the two sides.
       return { status: 'zero', text: '$0.00', partial: true, minorUnits: 0 };
     }
-    return { status: 'unavailable', text: 'Unavailable', partial: false, minorUnits: 0 };
+    return { status: 'unavailable', text: '—', partial: false, minorUnits: 0 };
   };
   const combinedTotal = combineTotals(vaultPart, watchPart);
   // Hero-switcher fix (D1): REAL per-wallet totals for watched
@@ -697,7 +697,7 @@ export function DashboardScreen() {
   const displayTotal: HeroTotal = viewingVaultOnly
     ? (vaultPart ?? {
         status: 'unavailable',
-        text: 'Unavailable',
+        text: '—',
         partial: false,
         minorUnits: 0,
       })
@@ -705,7 +705,7 @@ export function DashboardScreen() {
       ? (watchedWalletTotals.get(watchIdentity(selectedWatchAddress)) ??
         watchPart ?? {
           status: 'unavailable',
-          text: 'Unavailable',
+          text: '—',
           partial: false,
           minorUnits: 0,
         })
@@ -794,7 +794,7 @@ export function DashboardScreen() {
   const progressiveTotal: HeroTotal = viewingVaultOnly
     ? (progressiveVaultPart ?? {
         status: 'unavailable',
-        text: 'Unavailable',
+        text: '—',
         partial: false,
         minorUnits: 0,
       })
@@ -802,7 +802,7 @@ export function DashboardScreen() {
       ? (progressiveWatchedWalletTotal ??
         progressiveWatchPart ?? {
           status: 'unavailable',
-          text: 'Unavailable',
+          text: '—',
           partial: false,
           minorUnits: 0,
         })
@@ -862,7 +862,7 @@ export function DashboardScreen() {
       ? sumFiatUSD([part.minorUnits])
       : part.status === 'zero'
         ? '$0.00'
-        : 'Unavailable';
+        : '—';
 
   // H1 (fix-everything-remaining, Lane B): the split line holds its
   // last settled text across re-polls, like the figure holds
@@ -1468,7 +1468,7 @@ export function DashboardScreen() {
             };
           case 'unavailable':
             return {
-              text: 'Unavailable',
+              text: '—',
               noPriceFeed: true,
               partialNote: false,
               quietNote: false,
@@ -1581,7 +1581,7 @@ export function DashboardScreen() {
   // the settled text goes straight to the ticker.
   // The toggle masks a real total only; "Unavailable" stays visible so
   // a missing total is never disguised as a hidden one.
-  const heroText = isLocked ? 'Locked' : hideBalance && hero.text !== 'Unavailable' ? '••••••' : hero.text;
+  const heroText = isLocked ? 'Locked' : hideBalance && hero.text !== '—' ? '••••••' : hero.text;
   // Deep Audit 4 (A-N5): the hero figure wraps mid-number at 390 px
   // once the formatted total passes ~12 digits ($58,223,251,379.56
   // wrapped across 3 lines, splitting the cents). Shrink the figure
@@ -1700,7 +1700,7 @@ export function DashboardScreen() {
     );
   };
   const menuTotalText = (loading: boolean, total: HeroTotal | null | undefined): string =>
-    loading ? 'Loading…' : total !== null && total !== undefined ? partText(total) : 'Unavailable';
+    loading ? 'Loading…' : total !== null && total !== undefined ? partText(total) : '—';
   const heroOptions: HeroWalletOption[] = (() => {
     const options: HeroWalletOption[] = [];
     const multiple = walletCount > 1;
@@ -1805,13 +1805,13 @@ export function DashboardScreen() {
       ? null
       : hero.priceError !== null
         ? {
-            label: 'Unavailable',
+            label: 'Details',
             detail: humanReasonMessage(hero.priceError, 'price'),
             retry: true,
           }
         : hero.noPriceFeed && devnetEnabled
           ? {
-              label: 'Unavailable',
+              label: 'Details',
               detail:
                 'Devnet test mode — test tokens have no market value, so there is no portfolio total. Live market prices show on each asset below.',
               retry: false,
@@ -1824,16 +1824,16 @@ export function DashboardScreen() {
               }
             : hero.noPriceFeed
               ? {
-                  label: 'Unavailable',
+                  label: 'Details',
               detail: hero.balancesFailed
-                ? 'Balances could not be loaded, so the portfolio total is unavailable.'
+                ? 'Balances could not be loaded, so no portfolio total is shown yet.'
                 : pricesState.status === 'idle'
                   ? 'No prices loaded yet. Balances below are the exact amounts on each network.'
                   : noMarketPriceNames !== null
-                    ? 'No market price is available for ' +
+                    ? 'No market price yet for ' +
                       formatNoMarketPriceNames(noMarketPriceNames) +
-                      ', so the portfolio total is unavailable. Balances below are the exact amounts on each network.'
-                      : 'No fresh prices, so the portfolio total is unavailable. Balances below are the exact amounts on each network.',
+                      ', so no portfolio total is shown yet. Balances below are the exact amounts on each network.'
+                      : 'No fresh prices, so no portfolio total is shown yet. Balances below are the exact amounts on each network.',
                   retry: true,
                 }
           : hero.isPartial || hero.partialNote || hero.quietNote
@@ -2119,7 +2119,7 @@ export function DashboardScreen() {
                     }}
                     className="inline-flex min-h-11 items-center rounded-full"
                   >
-                    <StatusChip tone={heroStatus.label === 'Unavailable' ? 'danger' : 'warning'}>
+                    <StatusChip tone="neutral">
                       {heroStatus.label}
                     </StatusChip>
                   </button>
@@ -2334,8 +2334,8 @@ export function DashboardScreen() {
               key={to}
               type="button"
               disabled
-              title="Unavailable for watch-only wallets"
-              aria-label={`${label} (unavailable for watch-only wallets)`}
+              title="Watch-only wallets cannot do this"
+              aria-label={`${label} (watch-only wallets cannot do this)`}
               className={`${tileClassName} disabled:cursor-not-allowed`}
             >
               {inner}

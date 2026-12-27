@@ -125,7 +125,7 @@ function amountLabel(
   amount: Parameters<typeof formatNativeWithSymbol>[0] | null,
   chain: ChainId,
 ): string {
-  if (amount === null) return 'Unavailable';
+  if (amount === null) return '—';
   return formatNativeWithSymbol(amount, CHAIN_DECIMALS[chain], chainConfig(chain).symbol);
 }
 
@@ -726,7 +726,7 @@ export function TrackTransactionScreen() {
                   Show activity
                 </Button>
               ) : (
-                <p>Unavailable for {lookup.label} addresses.</p>
+                <p>Activity lookup is not connected for {lookup.label} addresses yet.</p>
               )}
             </AlertDescription>
           </Alert>
@@ -845,7 +845,7 @@ export function TrackTransactionScreen() {
         {activity.kind === 'result' && (activity.result.status === 'unavailable' || activity.result.status === 'error') && (
           <Alert variant='destructive'>
             <AlertDescription className='space-y-2'>
-              <p>Unavailable. {humanReasonMessage(activity.result.reason, 'track')}</p>
+              <p>Could not load. {humanReasonMessage(activity.result.reason, 'track')}</p>
               {/* Item 7 (c): a transient failure was already retried
                   automatically (up to 3 attempts with backoff) before
                   this error showed — say so, so the user knows the
