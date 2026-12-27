@@ -121,7 +121,7 @@ In this section you will learn the capability of the mainnet transaction tooling
  **Tests/CI:** The unsigned/signing suites above are outside CI; specific stub-test coverage is not supplied.
  Launcher relevance: Must remain unavailable as a direct action; future implementation requires AI-guided work and external authorisation.
 
-## 3. Web starter (apps/web)
+## 3. Web example wallet (apps/web)
 
 *Scope: `Pr3eve6ti2o/bawa`, working copy at `e493720` (2026-11-20 refresh; the `85b8d47` pin was the 2026-11-14 audit). Tested labels below refer to recorded, limited verification—not tests run in this lane.*
 
