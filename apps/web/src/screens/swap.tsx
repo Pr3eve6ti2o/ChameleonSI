@@ -4487,7 +4487,7 @@ export function SwapScreen() {
         {toAddressDefault === '' && (<p className="text-sm text-muted-foreground">{`This wallet has no ${toConfig.displayName} address yet.`}</p>)}
       </div>
 
-      <div hidden={pickerSide === null} inert={pickerSide === null} onClick={(event) => { if (event.target === event.currentTarget) setPickerSide(null); }} className={pickerSide === null ? undefined : 'fixed inset-0 z-50 flex items-end justify-center bg-ink/40 p-3 pb-24 desktop:items-center desktop:pb-3'}>
+      <div hidden={pickerSide === null} inert={pickerSide === null} onClick={(event) => { if (event.target === event.currentTarget) setPickerSide(null); }} className={pickerSide === null ? undefined : 'fixed inset-0 z-50 flex items-end justify-center bg-ink/40 p-3 pb-24 desktop:items-center desktop:p-3'}>
         <div ref={pickerRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={pickerSide === 'to' ? 'Choose To token' : 'Choose From token'} className="max-h-[85dvh] w-full max-w-[480px] space-y-3 overflow-y-auto overscroll-contain rounded-flat-lg border border-ink bg-paper p-4">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-base font-semibold">{pickerSide === 'to' ? 'To token' : 'From token'}</h2>
