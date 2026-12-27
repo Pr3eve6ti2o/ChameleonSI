@@ -454,7 +454,7 @@ npm --prefix tools/hdwallet-gen ls @trustwallet/wallet-core@4.9.3 --depth=0
 
 **Step 3 — syntax check**
 
-Use `npm run check` for syntax ONLY. It checks `generate.js`, `derive.js`, `derive_daemon.js` and `compare.js` in `tools/hdwallet-gen`; it does not validate runtime behaviour.
+Use `npm run check` for syntax ONLY. It checks `generate.js`, `derive.js`, `derive-daemon.js` and `compare.js` in `tools/hdwallet-gen`; it does not validate runtime behaviour.
 
 At e3b65fb832db287fdc8d54794980dd0b3456cc12, the syntax check passes on all four files (verified 2026-11-08). The repository has no root dependency lockfile; at that commit, the tools lockfile existed at `tools/hdwallet-gen/package-lock.json` (Core 4.8.4 exact). The missing root lockfile is an acknowledged release blocker.
 
@@ -709,7 +709,7 @@ The mnemonic and data key now exist in exactly three places — your offline rec
 
 ## 9. Watch-only derivation
 
-**At `e3b65fb832db287fdc8d54794980dd0b3456cc12`, both `derive.js` and `derive_daemon.js` pass `node --check`, and the derivation tools run at this pin (verified 2026-11-08).** The interfaces below describe their behaviour; at the former pin `082f7915` they failed `node --check` and could not run.
+**At `e3b65fb832db287fdc8d54794980dd0b3456cc12`, both `derive.js` and `derive-daemon.js` pass `node --check`, and the derivation tools run at this pin (verified 2026-11-08).** The interfaces below describe their behaviour; at the former pin `082f7915` they failed `node --check` and could not run.
 
 Run this section’s commands from `tools/hdwallet-gen`.
 
@@ -722,7 +722,7 @@ node --check derive.js
 > The syntax check passes with exit status 0 (verified 2026-11-08).
 
 ```sh
-node --check derive_daemon.js
+node --check derive-daemon.js
 ```
 
 > **Expected result**
@@ -771,7 +771,7 @@ Account 0 and receiving branch 0 only are Bawa’s pinned policy, not a BIP-44 r
 
 For derivation, Core runs `getPublicKeyFromExtended` and then `deriveAddressFromPublicKey`.
 
-The path's purpose, coin and account levels remain the caller's responsibility: Core derives from the supplied key using only the trailing change/index levels. Supply the correct account public key for the requested chain. `derive.js`, `compare.js` and `derive_daemon.js` use the shared `extended-key.js` validator before any WASM call.
+The path's purpose, coin and account levels remain the caller's responsibility: Core derives from the supplied key using only the trailing change/index levels. Supply the correct account public key for the requested chain. `derive.js`, `compare.js` and `derive-daemon.js` use the shared `extended-key.js` validator before any WASM call.
 
 The public-version allow-lists are:
 
@@ -804,7 +804,7 @@ For `btc`, testnet `vpub` and `tpub` inputs are rejected before WASM with exit s
 
 **Daemon protocol**
 
-`derive_daemon.js` uses JSONL and stays in the foreground. From the repository root, run `node tools/hdwallet-gen/derive_daemon.js`.
+`derive-daemon.js` uses JSONL and stays in the foreground. From the repository root, run `node tools/hdwallet-gen/derive-daemon.js`.
 
 Wait for its startup JSONL record, `{"ready":true}`, before sending requests. Send one JSON request per stdin line. The request shape is `{"chain":"btc","xpub":"<xpub>","index":5}`; a successful response has the shape `{"ok":true,"address":"..."}`. Replace `<xpub>` with the account public key when constructing a request.
 
@@ -1219,7 +1219,7 @@ npm --prefix tools/hdwallet-gen run check
 
 > **Expected result**
 >
-> The baseline at `e3b65fb832db287fdc8d54794980dd0b3456cc12` is that the syntax check passes on all four files (see §6); record the result at the new commit and compare it with your pre-update records. At the former pin `082f7915` it failed on `derive.js`, `derive_daemon.js` and `compare.js`. A check that newly passes or newly fails after an update is a stop signal — follow §13.
+> The baseline at `e3b65fb832db287fdc8d54794980dd0b3456cc12` is that the syntax check passes on all four files (see §6); record the result at the new commit and compare it with your pre-update records. At the former pin `082f7915` it failed on `derive.js`, `derive-daemon.js` and `compare.js`. A check that newly passes or newly fails after an update is a stop signal — follow §13.
 
 Follow §10 to re-run the `compare.js` comparison inside the pinned worktree — at `e3b65fb832db287fdc8d54794980dd0b3456cc12` it runs (see §6); record its output and compare with your pre-update records — then §11 to re-run the differential test. Compare the results with your pre-update records.
 
@@ -1320,7 +1320,7 @@ Readiness gates (repo):
 | Prerequisites | PASS | Repository suite re-run on Node v22.23.4 on 2026-11-08 with identical results (D22); Python 3.12.3, cryptography==50.0.2, bip-utils==2.12.2 observed during verification (see §19). No separate reader's-machine prerequisites check was run. |
 | Python setup | PASS | venv + pip install -r requirements.txt; cryptography==50.0.2 and bip-utils==2.12.2 verified (see §7) |
 | Differential test | PASS, with a boundary | Published-vector reference check passed against bip-utils==2.12.2 for BTC BIP-84 index 0 and ETH BIP-44 index 0 only; the smoke suite asserts BTC/ETH/TRX indices 0–1, and only index 2 is uncovered (see §11) |
-| Node setup | PASS at e3b65fb832db287fdc8d54794980dd0b3456cc12 (verified 2026-11-08) | The syntax check passes on all four files; `npm run check` exits 0 (Node v22.23.4 re-run, D22). At the former pin 082f7915 it failed on derive.js, derive_daemon.js and compare.js (backslash-escaped template literals); only generate.js passed |
+| Node setup | PASS at e3b65fb832db287fdc8d54794980dd0b3456cc12 (verified 2026-11-08) | The syntax check passes on all four files; `npm run check` exits 0 (Node v22.23.4 re-run, D22). At the former pin 082f7915 it failed on derive.js, derive-daemon.js and compare.js (backslash-escaped template literals); only generate.js passed |
 | Generation | DEMONSTRATED 2026-11-08, Node 22 re-run complete (D22) | Live wallet creation and restore were performed on the pushed head under a real pty on 2026-11-08 (completion message, four public values, seed.enc.json 0600, dirs 0700, backup byte-identical; decrypt round trip byte-identical, 24 words). That run used Node v24.22.2, outside the repository's declared Node >=22 <23 range — the suite was re-run on Node v22.23.4 on 2026-11-08 with identical results (D22). No live testnet spend has been made from this wallet. |
 | Public derivations | PASS at e3b65fb832db287fdc8d54794980dd0b3456cc12 (verified 2026-11-08) | derive.js 9/9 and compare.js 9/9 against an independent bip_utils re-derivation; daemon BTC index-5 match (see Node setup above). At the former pin 082f7915 compare.js could not run at the pin |
 | Recovery rehearsal | FAIL | No rehearsal has been executed on a clean install with disposable test fixtures, expected addresses, a testnet signing check, pass criteria and a sanitised record. A decrypt round trip is not the rehearsal. Unexecuted = FAIL. |

@@ -8,6 +8,15 @@ Evidence labels used in the guides: `DOCUMENTED_NOT_TESTED` means written down, 
 
 ## Start here
 
+| Reader | Route |
+| --- | --- |
+| AI agent building a wallet | [Build with prompts](BUILD-WITH-PROMPTS.md) |
+| Developer building manually | [How Bawa works](HOW-IT-WORKS.md) → [specification](CREATE-THIS-SPEC.md) |
+| Developer evaluating support/cost | [Capability map](CAPABILITY-MAP.md) → [Free or Paid guide](FREE-PAID-GUIDE.md) |
+| Maintainer | [Documentation system](DOCUMENTATION.md) → [style guide](STYLE-GUIDE.md) |
+
+Documentation follows four purposes: tutorials (learn by building), how-to guides (complete a task), reference (look up exact facts) and explanation (understand design choices).
+
 Agents and readers in a hurry: read [AGENTS.md](../AGENTS.md) (repository rules), [llms.txt](../apps/web/public/llms.txt) (agent-readable map), then the six documents below. Detail just-in-time, never the whole corpus up front. Builder routing is [WALLET_BUILDER.md](../WALLET_BUILDER.md); the code map is [ARCHITECTURE.md](../ARCHITECTURE.md); build rules are [CONSTRAINTS.md](../CONSTRAINTS.md).
 
 | Document | What it covers |
