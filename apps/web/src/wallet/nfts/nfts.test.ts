@@ -91,13 +91,15 @@ describe('display items (watch address)', () => {
       mk('spam', 'Alpha', { suspectedSpam: true }),
       mk('noimg', 'Beta', { imageUrl: null }),
     ]);
+    // Artwork partition first (spam has artwork, so it precedes
+    // the no-artwork row); no-artwork rows come last.
     expect(sorted.map((i) => i.id)).toEqual([
       'a1',
       'b1',
       'a2',
-      'noimg',
       'a3',
       'spam',
+      'noimg',
     ]);
     const trusted = sortDisplayItems([
       mk('none1', 'Alpha'),
