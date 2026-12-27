@@ -960,7 +960,7 @@ function RpcEndpointManager() {
                         : '') +
                       ' · '}
                   {historySource === null
-                    ? 'History unavailable.'
+                    ? 'No history source yet.'
                     : `History: ${historySource}` +
                       (HISTORY_KEY_GATED[chain] !== undefined
                         ? ` · needs ${HISTORY_KEY_GATED[chain]} API key`

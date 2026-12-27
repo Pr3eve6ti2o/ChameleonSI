@@ -360,7 +360,7 @@ describe('fetchSwapQuote', () => {
     });
     expect(result.status).toBe('unavailable');
     if (result.status === 'unavailable') {
-      expect(result.reason).toContain('unavailable');
+      expect(result.reason).toContain('could not be loaded');
     }
   });
 

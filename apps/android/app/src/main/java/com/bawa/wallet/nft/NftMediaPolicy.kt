@@ -83,8 +83,8 @@ object NftMediaPolicy {
     fun label(state: NftMediaState): String = when (state) {
         NftMediaState.NO_IMAGE -> "No image"
         NftMediaState.UNSUPPORTED -> "Unsupported media"
-        NftMediaState.REMOTE -> "Couldn’t load"
-        NftMediaState.DATA_IMAGE -> "Couldn’t load"
+        NftMediaState.REMOTE -> "No image"
+        NftMediaState.DATA_IMAGE -> "No image"
     }
 
     /** A passive "Video" badge shows when an animation exists

@@ -262,7 +262,7 @@ export async function createWallet(passphrase = ''): Promise<string> {
     !cryptoProvider ||
     typeof cryptoProvider.getRandomValues !== 'function'
   ) {
-    throw new Error('Secure random number generation is unavailable.');
+    throw new Error('Secure random number generation failed.');
   }
 
   const core = await loadCore();

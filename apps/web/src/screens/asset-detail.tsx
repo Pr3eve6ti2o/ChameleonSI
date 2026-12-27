@@ -47,7 +47,6 @@ import { sameContract, watchIdentity } from '../wallet/identity';
 import { canonicalTokenSymbol, compareSummedAmounts, formatSummedAmount } from './token-groups';
 import { watchOnlyOnlyFundedChains } from './asset-rows';
 import { Alert, AlertDescription } from '../ui/components/alert';
-import { Badge } from '../ui/components/badge';
 import { Button } from '../ui/components/button';
 import { isDoubleTap } from '../ui/components/double-tap';
 import { useArmedDisarm } from '../ui/components/use-armed-disarm';
@@ -109,7 +108,7 @@ function MarketChangeRow({
       <dt className="text-muted-foreground">{label}</dt>
       <dd className="font-semibold">
         {pct === undefined ? (
-          'Not available'
+          '—'
         ) : (
           <span
             className={
@@ -837,7 +836,7 @@ export function AssetDetailScreen() {
               displayDecimals,
               displaySymbol,
             )
-          : 'Unavailable';
+          : '—';
   const detailsBalanceFull =
     effectiveBalance.status === 'available'
       ? formatNativeWithSymbol(
@@ -1164,7 +1163,7 @@ export function AssetDetailScreen() {
           </>
         ) : (
           <>
-            <p className="text-base font-semibold text-panel-text">{vaultState === 'locked' ? 'Locked' : 'Unavailable'}</p>
+            <p className="text-base font-semibold text-panel-text">{vaultState === 'locked' ? 'Locked' : '—'}</p>
             <p className="text-sm text-panel-text-muted">
               {vaultState === 'locked'
                 ? 'Your address and balance are hidden until you unlock.'
@@ -1201,7 +1200,7 @@ export function AssetDetailScreen() {
             <span className={Math.round(Math.abs(change24hPct) * 100) === 0 ? undefined : change24hPct > 0 ? 'text-success' : 'text-error'}>
               {`24h ${formatChangePct(change24hPct)}`}
             </span>
-            {change24hStale ? ' · Partial' : ''}
+            {change24hStale ? ' · Earlier price' : ''}
           </p>
         ) : null}
         {(effectiveBalance.status === 'available' || effectiveBalance.status === 'zero') && effectiveBalance.stale === true ? (
@@ -1248,7 +1247,7 @@ export function AssetDetailScreen() {
             Send
           </Button>
         ) : viewingWatchOnly ? (
-          <Button type="button" size="sm" disabled aria-label="Send — unavailable for watch-only wallets">
+          <Button type="button" size="sm" disabled aria-label="Send — watch-only wallets cannot send">
             Send
           </Button>
         ) : !sendWired && devnetEnabled !== true ? (
@@ -1313,7 +1312,7 @@ export function AssetDetailScreen() {
           </Button>
         )}
         {viewingWatchOnly ? (
-          <Button type="button" variant="secondary" size="sm" disabled aria-label="Swap — unavailable for watch-only wallets">
+          <Button type="button" variant="secondary" size="sm" disabled aria-label="Swap — watch-only wallets cannot swap">
             Swap
           </Button>
         ) : swapCovered ? (
@@ -1432,7 +1431,7 @@ export function AssetDetailScreen() {
                       </span>
                     </>
                   ) : (
-                    'Unavailable'
+                    'No price'
                   )}
                 </dd>
               </div>
@@ -1521,7 +1520,7 @@ export function AssetDetailScreen() {
                   <dd className="font-semibold">
                     {marketStats.stats.athUsd !== undefined
                       ? formatUnitPriceUsd(String(marketStats.stats.athUsd))
-                      : 'Not available'}
+                      : '—'}
                   </dd>
                 </div>
                 <div className="flex items-center justify-between gap-3">
@@ -1529,7 +1528,7 @@ export function AssetDetailScreen() {
                   <dd className="font-semibold">
                     {marketStats.stats.atlUsd !== undefined
                       ? formatUnitPriceUsd(String(marketStats.stats.atlUsd))
-                      : 'Not available'}
+                      : '—'}
                   </dd>
                 </div>
                 <div className="flex items-center justify-between gap-3">
@@ -1538,7 +1537,7 @@ export function AssetDetailScreen() {
                     {marketStats.stats.circulatingSupply !== undefined &&
                     formatSupplyAmount(marketStats.stats.circulatingSupply) !== null
                       ? `${formatSupplyAmount(marketStats.stats.circulatingSupply)} ${displaySymbol}`
-                      : 'Not available'}
+                      : '—'}
                   </dd>
                 </div>
                 <div className="flex items-center justify-between gap-3">
@@ -1547,7 +1546,7 @@ export function AssetDetailScreen() {
                     {marketStats.stats.totalSupply !== undefined &&
                     formatSupplyAmount(marketStats.stats.totalSupply) !== null
                       ? `${formatSupplyAmount(marketStats.stats.totalSupply)} ${displaySymbol}`
-                      : 'Not available'}
+                      : '—'}
                   </dd>
                 </div>
               </dl>
@@ -1563,7 +1562,7 @@ export function AssetDetailScreen() {
         ) : (
           <div className="space-y-2 rounded-flat-lg border border-ink bg-paper p-4">
             <p className="text-base">
-              {`Market figures unavailable — ${marketStatsErrorText(marketStats.reason)}`}
+              {`Market figures could not be loaded — ${marketStatsErrorText(marketStats.reason)}`}
             </p>
             <Button
               type="button"
@@ -1653,7 +1652,7 @@ No address yet.
             <p className="text-base">
               {tokenHistory.status === 'error'
                 ? 'Could not load.'
-                : 'History unavailable for this chain.'}
+                : 'No history source for this chain.'}
               {/* F5 (polish, D6): the raw reason ("HTTP 429") never
                   reaches the user — the same humanReasonMessage the
                   native history branch already uses, per the Lane G
@@ -1727,7 +1726,7 @@ No address yet.
             <p className="text-base">
               {watchHistory.status === 'error'
                 ? 'Could not load.'
-                : 'History unavailable for this chain.'}
+                : 'No history source for this chain.'}
               {watchHistory.reason
                 ? ` ${humanReasonMessage(watchHistory.reason, 'history')}`
                 : ''}
@@ -1780,7 +1779,7 @@ No address yet.
                 ? 'History is hidden while the wallet is locked.'
                 : chainHistory.status === 'error'
                   ? 'Could not load.'
-                  : 'History unavailable for this chain.'}
+                  : 'No history source for this chain.'}
               {vaultState !== 'locked' && chainHistory.reason ? ` ${humanReasonMessage(chainHistory.reason, 'history')}` : ''}
             </p>
             <LockedOrRetry
@@ -2426,9 +2425,11 @@ function GroupedAssetDetailScreen({ symbol }: { symbol: string }) {
     if (fiat.kind === 'fiat') return fiat.text;
     if (fiat.kind === 'zero') return '$0.00';
     if (fiat.kind === 'balance-unavailable') {
-      return state.status === 'loading' ? 'Loading…' : 'Value unavailable';
+      if (state.status === 'loading') return 'Loading…';
+      // No source for this chain is not a load failure.
+      return state.status === 'unavailable' ? '—' : 'Could not load balance';
     }
-    return pricesLoading ? 'Loading…' : 'Value unavailable';
+    return pricesLoading ? 'Loading…' : 'No price';
   };
 
   return (
@@ -2482,7 +2483,7 @@ function GroupedAssetDetailScreen({ symbol }: { symbol: string }) {
                   ? '$0.00'
                   : anyMemberBalanceLoading || pricesLoading
                     ? 'Loading…'
-                    : 'Value unavailable'}
+                    : 'No price'}
           </p>
           {/* Deep Audit 4 (A-N4): once every member has settled, a
               sum that excludes an unpriced member is partial — the
@@ -2492,15 +2493,13 @@ function GroupedAssetDetailScreen({ symbol }: { symbol: string }) {
           {!pricedTotal.anyUnsettled &&
           pricedTotal.minorUnits !== null &&
           pricedTotal.anyUnpriced ? (
-            <p className="pt-1">
-              <Badge size="sm" variant="secondary">
-                Partial
-              </Badge>
+            <p className="pt-1 text-sm text-muted-foreground">
+              Some holdings have no price yet, so they are not in this total.
             </p>
           ) : null}
           {failedMembers.length > 0 ? (
             <p className="text-sm text-muted-foreground">
-              {`· ${failedMembers.length} balance${failedMembers.length === 1 ? '' : 's'} unavailable — ${failedMembers.map((member) => chainConfig(member.chain).displayName).join(', ')} not included.`}
+              {`· ${failedMembers.length} balance${failedMembers.length === 1 ? '' : 's'} could not be checked — ${failedMembers.map((member) => chainConfig(member.chain).displayName).join(', ')} not included.`}
             </p>
           ) : null}
         </CardContent>
@@ -2655,7 +2654,7 @@ function GroupedAssetDetailScreen({ symbol }: { symbol: string }) {
                           // unavailable, not failed — the list already
                           // says 'Balance unavailable' for it, so the
                           // card must say the same honest thing.
-                          'Unavailable'
+                          '—'
                         ) : (
                           'Could not load balance'
                         )}

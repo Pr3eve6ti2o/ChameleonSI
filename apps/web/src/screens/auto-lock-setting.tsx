@@ -50,7 +50,7 @@ export function AutoLockSetting() {
   }
 
   const hint = !hasVault
-    ? 'Unavailable until a wallet is created or imported.'
+    ? 'Create or import a wallet first.'
     : !vaultHasPassword
       ? 'Set a password above to enable locking.'
       : isLocked || autoLockEnabled
@@ -81,11 +81,11 @@ export function AutoLockSetting() {
           disabled={controlsDisabled}
           aria-label={
             !hasVault
-              ? 'Auto-lock unavailable: no wallet yet'
+              ? 'Auto-lock: no wallet yet'
               : !vaultHasPassword
-                ? 'Auto-lock unavailable: set a password first'
+                ? 'Auto-lock: set a password first'
                 : isLocked
-                  ? 'Auto-lock unavailable: wallet locked'
+                  ? 'Auto-lock: wallet locked'
                   : 'Auto-lock'
           }
         />

@@ -453,7 +453,7 @@ export function SendReview({
         <h2 className="font-semibold">Simulation</h2>
         {simulation === undefined ? (
           <p className="text-sm text-muted-foreground">
-            Unavailable on this chain.
+            No simulation for this chain.
           </p>
         ) : simulation.status === 'ok' ? (
           <>
@@ -484,7 +484,7 @@ export function SendReview({
             className="space-y-2 rounded-flat-lg border border-warning-border bg-warning-surface p-3 text-warning-text"
           >
             <p className="break-words text-base">
-              Unavailable: {simulation.reason} You can still send — unchecked.
+              Could not simulate: {simulation.reason} You can still send — unchecked.
             </p>
           </div>
         )}

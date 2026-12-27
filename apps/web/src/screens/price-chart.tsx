@@ -231,10 +231,10 @@ function chartErrorText(reason: string): string {
   // never sees, so "try again in a minute" would be an invented
   // number. The state is named, the wait is not.
   if (reason === 'rate-limited') {
-    return 'Chart unavailable — CoinGecko is rate-limiting charts right now.';
+    return 'Chart could not load — CoinGecko is rate-limiting charts right now.';
   }
   if (reason === 'timeout') {
-    return 'Chart unavailable — the price-history request timed out.';
+    return 'Chart could not load — the price-history request timed out.';
   }
   if (reason === 'network') {
     // S4-02: this only surfaces when every provider failed at the
@@ -245,9 +245,9 @@ function chartErrorText(reason: string): string {
     // transport failure, and the fallback legs serve the chart
     // instead (see fetchPriceHistory). Say what happened; the
     // connection check is the action, not the diagnosis.
-    return 'Chart unavailable — no price provider could be reached. Check your connection and try again.';
+    return 'Chart could not load — no price provider could be reached. Check your connection and try again.';
   }
-  return 'Chart unavailable — the price-history feed could not be read.';
+  return 'Chart could not load — the price-history feed could not be read.';
 }
 
 /**
@@ -1073,7 +1073,7 @@ export function PriceChart({
               {statsState.status === 'error' ||
               statsState.status === 'unavailable' ? (
                 <p className="mt-2 text-sm text-panel-text-muted">
-                  {`24h figures unavailable — ${windowTitle} range shown.`}
+                  {`24h figures could not load — ${windowTitle} range shown.`}
                 </p>
               ) : null}
             </div>

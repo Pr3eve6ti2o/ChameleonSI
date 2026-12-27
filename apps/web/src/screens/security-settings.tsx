@@ -560,7 +560,7 @@ export function SecuritySettingsScreen() {
                     disabled={deleteConfirmText !== "DELETE"}
                     aria-label={
                       deleteConfirmText !== "DELETE"
-                        ? "Delete wallet unavailable: type DELETE to confirm"
+                        ? "Delete wallet: type DELETE to confirm"
                         : "Delete wallet"
                     }
                     onClick={() => void handleDeleteVault()}

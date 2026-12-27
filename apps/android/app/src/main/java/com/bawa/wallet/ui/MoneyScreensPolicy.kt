@@ -27,8 +27,7 @@ object MoneyScreensPolicy {
         // FINAL-TOUR-1 defect 2: the chip is tappable (it
         // opens Token approvals, which rescans) — say so,
         // instead of an unexplained banner with no next step.
-        text == "Check incomplete" -> "Approval check unfinished — tap to review"
-        text == "Not checked" -> "Approvals not checked — tap to check"
+        text == "Check incomplete" -> "Approvals: review details"
         text == "Checking…" -> "Approvals: checking…"
         text == "None in checked pairs" -> "Approvals: none found"
         text.endsWith(" unlimited detected") ->
@@ -167,7 +166,7 @@ object MoneyScreensPolicy {
     ): List<HomeChip> = buildList {
         // Unlimited approvals and an unfinished check that
         // found approvals are actionable (safety, untouched).
-        // Anatomy B (RT2): "Not checked" is NOT — the check
+        // Anatomy B (RT2): the unchecked state earns no banner — the check
         // auto-runs, and its transient banner pushed Home
         // +60dp then vanished. The fact stays in Data
         // details and Token approvals; "checking…" and the

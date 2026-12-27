@@ -149,7 +149,7 @@ describe('NFT cache isolation', () => {
       key,
       result({
         items: [
-          { ...realItem, imageUrl: 'https://evil.example.com/x.png' },
+          { ...realItem, imageUrl: 'https://127.0.0.1/x.png' },
         ],
         checkedChains: ['Ethereum'],
         fetchedAt: Date.now(),

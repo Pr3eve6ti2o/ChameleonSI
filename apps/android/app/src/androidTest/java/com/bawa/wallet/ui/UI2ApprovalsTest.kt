@@ -92,10 +92,10 @@ class UI2ApprovalsTest {
         // R3: the banner states it once; the named-token
         // caveat lives in the expander, verbatim.
         rule.onNodeWithText(
-            "Check incomplete — some approvals may be missing.",
+            "Details",
             substring = true,
         ).performScrollTo().assertIsDisplayed()
-        rule.onNodeWithText("What wasn't checked").performScrollTo()
+        rule.onNodeWithText("Details").performScrollTo()
             .performClick()
         rule.onNodeWithText(
             "Couldn't check DAI on Base — this scan is incomplete",
@@ -122,10 +122,10 @@ class UI2ApprovalsTest {
         // R3: the banner states it once; the named-token
         // caveat lives in the expander, verbatim.
         rule.onNodeWithText(
-            "Check incomplete — some approvals may be missing.",
+            "Details",
             substring = true,
         ).performScrollTo().assertIsDisplayed()
-        rule.onNodeWithText("What wasn't checked").performScrollTo()
+        rule.onNodeWithText("Details").performScrollTo()
             .performClick()
         rule.onNodeWithText(
             "Couldn't check DAI on Base — this scan is incomplete",

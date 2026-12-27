@@ -300,7 +300,7 @@ describe('wallet context — reason messages (Lane G)', () => {
       'This feature is not available yet.',
     );
     expect(humanReasonMessage('unavailable-chain-data', 'general')).toBe(
-      'Data for this chain is unavailable right now.',
+      'Data for this chain could not be loaded right now.',
     );
   });
 

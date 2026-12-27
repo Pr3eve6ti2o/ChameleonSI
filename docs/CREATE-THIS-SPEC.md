@@ -1242,6 +1242,8 @@ A removed token can be added again later from Add token.
 
 ## §7. Prices — CoinGecko first, never CoinGecko only
 
+**Display rule (owner, 2026-12-27).** Totals and coverage use **Details / — / No price / Loading…**: a loaded total stands on its own, a funded holding without a price reads **No price**, a figure with nothing to show reads **—**, and while data loads the line reads **Loading…**. Chain names and counts live behind **Details**. NFT coverage reads **Checked n chains**, with the other chain names behind Details. NFT artwork loads from https hosts (`img-src 'self' data: https:`), with a placeholder tile when artwork is absent. Safety warnings and failed-payment states keep their explicit wording and next step.
+
 - The price stack in order (CoinGecko, CoinLore, DexScreener, TonAPI/Coinbase) and what each covers.
 - The DexScreener trap (`priceUsd` is the base token's price, not the quote) and the liquidity gate that keeps thin pairs out of the portfolio total.
 - Which sources were rejected live and why, and the production caveat on the keyless CoinGecko rate limit.
@@ -1268,7 +1270,7 @@ alternatives too." Price stack (`apps/web/src/wallet/prices.ts`,
  (audit W-09, 2026-11-30): at least $50,000 USD liquidity and, when
  `pairCreatedAt` is present, at least 1 hour old; a token whose only
  pairs fail the gate is `unavailable` (`thin-liquidity`) — shown as
- "Unavailable" and excluded from the portfolio total.
+ "No price" on a funded row and excluded from the portfolio total.
 4. **TonAPI rates for TON, Coinbase Exchange ticker for LTC** — the two
  chains CoinLore cannot cover.
 5. **Rejected live, do not re-add without fresh evidence:** Binance
@@ -1296,19 +1298,20 @@ from the total — never priced from a thin pair.
 
 **What a stale price looks like to the user.** The row never shows a
 stale price as current: a quote past its 10-minute freshness
-(`MAX_QUOTE_AGE_MS`) reads **"Unavailable"** with the Partial
-freshness fact in detail text, a failed or missing quote reads
-**"Unavailable"**, and the row label shows the
+(`MAX_QUOTE_AGE_MS`) reads **"No price"** on a funded row (— where
+there is no figure to show), with freshness facts behind Details,
+and the row label shows the
 quote's real source — CoinGecko, CoinLore, DexScreener, TonAPI or
 Coinbase — never a hardcoded provider. A fallback quote is fresh
 from the moment it was fetched (no fallback source returns a
 timestamp) and expires on the same 10-minute rule. A chain whose
 only price is a low-liquidity DEX pair is treated as unverified: the
 pair can feed a token row, but it must not dominate the total, and a
-token with no verified price shows "Unavailable" and
-contributes nothing to the total. The dashboard hero total marks
-itself **"Partial"** when any holding is unpriced, and reads
-**"Unavailable"** — never `$0.00` — when nothing is priced. The
+token with no verified price shows "No price" and
+contributes nothing to the total. The dashboard hero shows the
+loaded total on its own, with chain names and counts behind
+**Details**, and reads **—** — never `$0.00` — when nothing is
+priced. While data loads the line reads **Loading…**. The
 seven CoinGecko-only chains (Fraxtal, Velas, Telos, Songbird,
 Rootstock, PulseChain, XDC) say so in the UI when they have no fresh
 quote; the gap is not hidden behind another chain's price. For the
@@ -1622,10 +1625,8 @@ Implementation: `apps/web/src/screens/qr-card.tsx`,
  contract through PublicNode at 390/1280 px.
 - **Failed rows stay visible, never vanish (fix programme,
  2026-11-28, `e6a2727`).** A chain whose balance check fails keeps
- its row with an honest error — "Balance unavailable" / "Could not
- load balance" (`screens/asset-rows.tsx:477-478`) — plus the
- `FailedBalancesRetry` control (`screens/dashboard.tsx:326`); only
- the failed row is ever marked, a failure never blanks the rest of
+ its row reading —, with chain names and one Retry behind
+ Details; a failure never blanks the rest of
  the list. The one exception is a balance that can never be
  fetched: a no-address / devnet-no-tokens row renders as zero,
  because a Retry for it could only fail again
@@ -1671,9 +1672,8 @@ Implementation: `apps/web/src/screens/qr-card.tsx`,
  listing every wallet with its own real total, then Add wallet
  and Manage wallets rows (`dashboard.tsx:1530`, `:1542`).
  Before the first settle the figure is a loading skeleton with
- "Loading balances…", never "Unavailable" (`:1558-1560`).
- "Partial" is a badge on its own line under the figure, never a
- suffix inside the 36 px number, so the figure stays one line.
+ "Loading…". The loaded total stands on its own, so the figure
+ stays one line; chain names and counts live behind Details.
  On "All wallets" with both sides the split line reads "Your
  wallets $X · Watched $Y" (`dashboard.tsx:1606-1607`) so watched
  money is never silently
@@ -1705,11 +1705,10 @@ Implementation: `apps/web/src/screens/qr-card.tsx`,
  as $0 (`use-live-balances.ts:22-86`). "Balances updated HH:MM"
  sits beside "Prices updated HH:MM" (`dashboard.tsx:1657-1662`;
  stamp set in `state/wallet-context.tsx:2044`, `wallet-context.tsx:2523`, and `wallet-context.tsx:3127` (`balancesUpdatedAtMs`); the prices stamp is `pricesState.lastFetchedAtMs` (`wallet/prices.ts:223`)). A failed
- or unpriced holding is named in the hero's Missing note
- ("Missing: Dogecoin balance.", `dashboard.tsx:1682`) — never just
- "(Partial)"; a balance that can never be fetched (no address / no
- adapter / disabled / devnet-no-tokens) no longer forces Partial
- forever (`dashboard.tsx:51-56`).
+ or unpriced holding is named behind Details ("Some holdings
+ have no price yet, so they are not in this total."); a balance
+ that can never be fetched (no address / no adapter / disabled /
+ devnet-no-tokens) simply has no figure to show.
 - **Watch-only display programme — Activity default, add flow, asset
  detail, /track (same order, `4728ff1`; decisions §51).**
  **Activity default:** with no stored choice, if the vault's
@@ -2871,7 +2870,7 @@ Balances and prices refresh live (`screens/use-live-balances.ts`, `screens/use-l
 
 **Status: IMPLEMENTED.** The asset list (`/assets`, `screens/asset-list.tsx`) lists holdings as **grouped rows — one row per token per chain**, so "USDC on Base" and "USDC on Ethereum" are separate rows with their own names, never merged into one ambiguous line. The grouping rule lives in `screens/token-groups.ts`. The filter bar offers, in order: **search** (by name, symbol, chain, or contract address), **Refresh balances**, **Add token**, and **Hide zero balances**. Hiding zero balances removes the rows that show $0.00 rather than presenting them as money the user holds. With no wallet the list is hidden entirely (§15 intro): the empty state says why and offers Create / Import, with live prices one tap away on the asset page. Keep the search filter bar in a restyle; restructure around it — it is the wallet's filter rail.
 
-Above the list sits the **Tokens / NFTs / Activity switch** (`screens/tokens-nfts-switch.tsx`): same row, same level. The Tokens view is the list above. The **NFTs view** (`screens/nft-grid.tsx`, `wallet/nfts/`, DECISIONS §104 + §123) lists real holdings as marketplace-pattern tiles: square 1:1 artwork bleeding to the card edge, hairline border, caption band with collection then name, chain chip, quantity chip when > 1, two columns on mobile and auto-fill (min 200 px, cap 240 px) on desktop, initial render capped at 24 with Show more. Coverage is 40 of 95 chains (2026-12-14): Ankr `ankr_getNFTsByOwner` on the existing build-time key checks 15 EVM chains; keyless public Blockscout instances check 19 more EVM chains (Celo, Aurora, Cronos, Filecoin, Unichain, Ink, Soneium, ApeChain, Ronin, Fuse, Syscoin, Astar, Songbird, Rootstock, Ethereum Classic, ZetaChain, Flow EVM, Hemi, Arbitrum Nova). Origins must be the final hosts: the cronos/ronin/zetachain/flow blockscout.com aliases 301-redirect cross-origin and browsers refuse them under CORS, so Cronos uses blockscout.cronos.com, Ronin explorer.roninchain.com, ZetaChain zetascan.com and Flow EVM evm.flow.com (root-caused and fixed 2026-12-14; each NFT source also retries once), one GET per chain so one slow instance fails only its own chain; TonAPI keyless checks TON; TzKT (Tezos FA2), the Hedera mirror node, XRPL `account_nfts`, the Aptos indexer GraphQL and FastNear plus NEAR RPC check Tezos, Hedera, XRP Ledger, Aptos and NEAR, all keyless with CORS probed live before pinning. The other 55 chains are not checked. Hedera is wired but unavailable for a fresh wallet address: the mirror node rejects the fresh 0.0 alias form, so the panel names it unavailable with that reason, not failed and not none held. The surface shows one quiet line, "Checked 38 · Not checked 55" in the last live check (40 wired; one further source did not answer); the chain names sit behind that disclosure in a height-capped scroll box, never as a wall of text on the page. "None held" is claimed only for checked chains, and a failed source is named as failed, not folded into none held. Solana DAS is wired but key-gated: on 2026-12-14 fifteen keyless DAS endpoints were probed again and none worked from a browser (403, 429, method-not-found, or no CORS; Magic Eden answers server-side but sends no CORS header), and no free key is obtainable without an account identity or payment, so Solana stays unchecked with one short line in the panel and the exact reason here. Tapping a tile opens the NFT detail dialog beside the grid on desktop and as a sheet on mobile, with traits, collection, contract and token id, copy controls, Previous/Next, and no invented floor, last-sale or activity figures. When a lookup finds none, is unavailable, or fails, the section shows **display items**: real on-chain NFTs held by a public watch address (default a public TON wallet; EVM or TON address changeable in the section), every card and the detail labelled "You do not hold this NFT", removable per item (persisted, with Undo and Restore removed items) and as a whole section (with Restore), no Send/List actions, no floor price or fiat value. Owned real NFTs replace display items outright; display never enters totals, counts, search or activity, and never shows during owned loading (skeleton first). One model with mandatory `provenance: onchain | display` renders both; the bundled preview placeholders were removed 2026-12-13. Suspected-spam items hide behind a Show hidden toggle; artwork loads only from pinned CSP img-src origins (TonAPI thumbnails, ipfs.io/arweave.net gateways; `data:` URLs refused) with placeholder tiles otherwise, metadata is sanitised text that is never linkified, and tokenURI is never fetched.
+Above the list sits the **Tokens / NFTs / Activity switch** (`screens/tokens-nfts-switch.tsx`): same row, same level. The Tokens view is the list above. The **NFTs view** (`screens/nft-grid.tsx`, `wallet/nfts/`, DECISIONS §104 + §123) lists real holdings as marketplace-pattern tiles: square 1:1 artwork bleeding to the card edge, hairline border, caption band with collection then name, chain chip, quantity chip when > 1, two columns on mobile and auto-fill (min 200 px, cap 240 px) on desktop, initial render capped at 24 with Show more. Coverage is 40 of 95 chains (2026-12-14): Ankr `ankr_getNFTsByOwner` on the existing build-time key checks 15 EVM chains; keyless public Blockscout instances check 19 more EVM chains (Celo, Aurora, Cronos, Filecoin, Unichain, Ink, Soneium, ApeChain, Ronin, Fuse, Syscoin, Astar, Songbird, Rootstock, Ethereum Classic, ZetaChain, Flow EVM, Hemi, Arbitrum Nova). Origins must be the final hosts: the cronos/ronin/zetachain/flow blockscout.com aliases 301-redirect cross-origin and browsers refuse them under CORS, so Cronos uses blockscout.cronos.com, Ronin explorer.roninchain.com, ZetaChain zetascan.com and Flow EVM evm.flow.com (root-caused and fixed 2026-12-14; each NFT source also retries once), one GET per chain so one slow instance fails only its own chain; TonAPI keyless checks TON; TzKT (Tezos FA2), the Hedera mirror node, XRPL `account_nfts`, the Aptos indexer GraphQL and FastNear plus NEAR RPC check Tezos, Hedera, XRP Ledger, Aptos and NEAR, all keyless with CORS probed live before pinning. The surface shows one quiet line, "Checked 38 chains" in the last live check (40 wired); the other chain names sit behind Details in a height-capped scroll box, never as a wall of text on the page. "None held" is claimed only for checked chains, and a failed source is named as failed, not folded into none held. Solana DAS is wired but key-gated: on 2026-12-14 fifteen keyless DAS endpoints were probed again and none worked from a browser (403, 429, method-not-found, or no CORS; Magic Eden answers server-side but sends no CORS header), and no free key is obtainable without an account identity or payment, so Solana stays unchecked with one short line in the panel and the exact reason here. Tapping a tile opens the NFT detail dialog beside the grid on desktop and as a sheet on mobile, with traits, collection, contract and token id, copy controls, Previous/Next, and no invented floor, last-sale or activity figures. When a lookup finds none, the section shows **display items**: real on-chain NFTs held by a public watch address (default a public TON wallet; EVM or TON address changeable in the section), every card and the detail labelled "You do not hold this NFT", removable per item (persisted, with Undo and Restore removed items) and as a whole section (with Restore), no Send/List actions, no floor price or fiat value. Owned real NFTs replace display items outright; display never enters totals, counts, search or activity, and never shows during owned loading (skeleton first). One model with mandatory `provenance: onchain | display` renders both; the bundled preview placeholders were removed 2026-12-13. Suspected-spam items hide behind a Show hidden toggle; artwork loads from https hosts (`img-src 'self' data: https:`) with placeholder tiles when artwork is absent, metadata is sanitised text that is never linkified, and tokenURI is never fetched.
 
 The **asset detail** page (`/assets/:chain` and `/assets/:chain/:token`, `screens/asset-detail.tsx`) is one chain's, or one token's, page. It shows: **asset details**, the chain and token identity, with copyable addresses (each derived address has its own copy button); **market data**, the price and chart (`screens/price-chart.tsx`); **recent transactions** — the token's own history rows, linking into `/transactions/:id`; **derived addresses**, the addresses this wallet derives for the chain, with a copy button for the vault address; and **swap availability**, whether any swap provider covers this asset, and if not, a plain statement that it does not cover it yet. Unknown chains and unknown tokens get their own **"Unknown chain" / "Unknown token"** states rather than a crash. An added token can be removed again from its asset detail (two taps, §6.8).
 
@@ -2899,7 +2898,7 @@ These rules are requirements on the wallet's behaviour. Where the wallet does no
 - **The API key has no expiry.** The per-phrase `bwk_` key carries no expiration validity; it stays valid until regenerated. Do not add an expires-after control.
 - **Swap fits one page.** Swap is one compact page that fits one screen at phone width: From, To, recipient, visual route, one primary button, no explanatory filler. Sections that zoom past one page get compacted the same way.
 - **Motion and testing floor.** Motion uses Material 3 motion tokens as CSS variables and stops under `prefers-reduced-motion`; monetary digits never animate. Route checks run in Chromium, Firefox and WebKit with axe, because a Chromium-only pass misses real defects.
-- **Partial-total honesty.** The headline total must never present a partial sum as final: show "Checking balances…" until the first full pass completes, and carry a visible "Partial" badge next to the number, not small print. A missing fact is OPEN, not a number — the same honesty rule as prices. (Live deep check, 2026-12-11: a funded wallet showed $20,499 while the split line still read "Watched $0.00", settling at $22,573.27 about 7 s later.) The loading rules that enforce this live in `docs/wallet-build-skill/prices-loading.md`.
+- **Total honesty.** The loaded total stands on its own; while data loads the line reads Loading…, a funded holding without a price reads No price, a figure with nothing to show reads —, and chain names/counts live behind Details. A missing fact is OPEN, not a number — the same honesty rule as prices. (owner, 2026-12-27)
 - **Failure banners.** Hide per-chain failure banners on an empty ($0) vault. A permanently blocked source must say so plainly — Manta Pacific history is CORS-blocked on every load, so it reads "isn't available in this version", never "temporarily". (Done 2026-12-11: empty-vault banners suppressed in the price lane; Lane G removed the "temporarily unreachable" claim from history copy.)
 - **Bulk actions confirm, search labels name their scope, disclosures carry counts (Lane G + Fix 1, 2026-12-11).** The pattern behind the 2026-12-11 simplification lane, stated as rules so a builder copies the behaviour, not just the screens: a bulk action that rewrites many settings at once ("Switch all to backup", "Reset all to defaults" on Networks) arms on the first tap and executes on the second, with Cancel beside it — one stray tap changes nothing. Two searches over different universes label their universes: Assets search reads "Search your assets" and names its held-only scope, with Add token signposted as the search-everything route (discovery by name or ticker, not only by contract address). Long lists fold behind a disclosure that states its count, never silently: Wallets keeps addresses and public keys behind "Advanced — addresses and public keys" (8 / 7 / 7 visible buttons at 1280 / 390 / 412, against 108 in the DOM), and Networks shows the enabled-plus-default chains first (22 on a fresh wallet) with the rest behind "More chains (73)" — visible buttons 106 → 33 at 1280, every toggle still reachable, search results never folded. A quote a user cannot execute still teaches: Swap fetches and shows the quote at $0 balance with a "checking only — you cannot swap it yet" note, while execution gates stay shut. A limitation is one line, not a paragraph: price alerts state their foreground-only limit in one line and prefill the threshold placeholder near the current price. A tracked transaction row shows a short hash (`slice(0,8)…slice(-6)`) and the list footer names its source ("Data: public indexers"); the Track address field wraps (a growing textarea) instead of clipping a long address. Send Review is disabled with its reason on a known-invalid amount or recipient, instead of looking enabled and explaining after the click. A cold start with an expired price cache shows a loading state until the first fetch settles — "Price expired" appears only after a settled fetch returns an expired quote, never during the first fetch (Fix 1, the G10 cold-start case in `docs/wallet-build-skill/prices-loading.md`). Root lint is part of the bar: `npm run lint` at the repo root (scripts and tools, not only `apps/web`) is 0 errors, so an "ESLint 0" claim needs no scope caveat.
 

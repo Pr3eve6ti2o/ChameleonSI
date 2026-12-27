@@ -123,14 +123,14 @@ function WatchOnlyBalance({
   if (balance === 'unavailable') {
     return (
       <p className="text-sm text-muted-foreground">
-        Balance unavailable for this chain.
+        No balance source for this chain yet.
       </p>
     );
   }
   if (balance === 'error') {
     return (
       <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-        <span>Balance unavailable.</span>
+        <span>Could not load balance.</span>
         <Button
           type="button"
           variant="secondary"
