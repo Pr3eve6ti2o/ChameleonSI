@@ -1137,7 +1137,7 @@ describe('send screen', () => {
       });
       await waitForText(
         mounted.div,
-        'New address — not in your address book or history.',
+        'New address — check it in full.',
       );
       const amount = await waitForInput(mounted.div, '#send-amount');
       await act(async () => {
@@ -1388,7 +1388,7 @@ describe('send screen', () => {
         setInputValue(recipient, 'not-an-address');
       });
       await click(mounted.div, 'Review');
-      await waitForText(mounted.div, 'Check before you review');
+      await waitForText(mounted.div, 'Invalid Ethereum address.');
       const summary = mounted.div.querySelector(
         'div[role="alert"]',
       ) as HTMLDivElement | null;
@@ -1611,7 +1611,7 @@ describe('send screen', () => {
       expect(mounted.div.textContent).toContain(
         'No Bitcoin wallet here yet. Create or import one first.',
       );
-      expect(mounted.div.textContent).toContain('1/6 · Chain');
+      expect(mounted.div.textContent).not.toContain('1/6');
       expect(mounted.div.querySelector('#send-recipient')).toBeNull();
     } finally {
       await mounted.cleanup();
@@ -2164,11 +2164,11 @@ describe('send screen', () => {
       expect(mounted.div.querySelector('#send-recipient')).not.toBeNull();
       expect(mounted.div.querySelector('#send-amount')).not.toBeNull();
       await click(mounted.div, 'Change token');
-      expect(mounted.div.textContent).toContain('2/6 · Token');
+      expect(mounted.div.textContent).not.toContain('2/6');
       await click(mounted.div, 'Change network');
-      expect(mounted.div.textContent).toContain('1/6 · Chain');
+      expect(mounted.div.textContent).not.toContain('1/6');
       await pickChain(mounted.div, 'Ethereum');
-      expect(mounted.div.textContent).toContain('2/6 · Token');
+      expect(mounted.div.textContent).not.toContain('2/6');
       await clickContaining(mounted.div, 'Ethereum · ETH');
       expect(mounted.div.textContent).not.toContain('3/6 · Address & amount');
       expect(mounted.div.querySelector('#send-recipient')).not.toBeNull();

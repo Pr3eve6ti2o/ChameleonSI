@@ -97,7 +97,7 @@ describe('RouteSkeleton', () => {
     const div = await mount(<RouteSkeleton routeKey="security" />);
     const skeleton = div.querySelector('[data-testid="route-skeleton"]');
     expect(skeleton?.getAttribute('data-route')).toBe('security');
-    expect(div.textContent).toContain('Settings');
+    expect(div.textContent).toContain('Security & backup');
   });
 
   it('falls back to the generic loader for other routes', async () => {
