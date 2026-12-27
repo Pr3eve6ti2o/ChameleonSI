@@ -174,11 +174,15 @@ describe('safeNftImageUrl', () => {
     ).toEqual([
       'https://dweb.link/ipfs/bafy123/1.png',
       'https://nftstorage.link/ipfs/bafy123/1.png',
+      'https://ipfs.filebase.io/ipfs/bafy123/1.png',
     ]);
-    // A fallback gateway URL still falls back to the other one.
+    // A fallback gateway URL still falls back to the others.
     expect(
       nftImageFallbackUrls('https://dweb.link/ipfs/bafy123/1.png'),
-    ).toEqual(['https://nftstorage.link/ipfs/bafy123/1.png']);
+    ).toEqual([
+      'https://nftstorage.link/ipfs/bafy123/1.png',
+      'https://ipfs.filebase.io/ipfs/bafy123/1.png',
+    ]);
     // Non-IPFS art has no gateway fallback.
     expect(
       nftImageFallbackUrls('https://cache.tonapi.io/imgproxy/x.webp'),
@@ -193,8 +197,9 @@ describe('safeNftImageUrl', () => {
     expect(ALLOWED_NFT_IMAGE_HOSTS).toContain('ipfs.io');
     expect(ALLOWED_NFT_IMAGE_HOSTS).toContain('dweb.link');
     expect(ALLOWED_NFT_IMAGE_HOSTS).toContain('nftstorage.link');
+    expect(ALLOWED_NFT_IMAGE_HOSTS).toContain('ipfs.filebase.io');
     expect(ALLOWED_NFT_IMAGE_HOSTS).toContain('arweave.net');
-    expect(ALLOWED_NFT_IMAGE_HOSTS).toHaveLength(11);
+    expect(ALLOWED_NFT_IMAGE_HOSTS).toHaveLength(12);
   });
 });
 
