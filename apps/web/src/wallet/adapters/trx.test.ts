@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createTronAdapter, getLatestBlockHeader } from './trx';
+import {
+  createTronAdapter,
+  getLatestBlockHeader,
+  resetTronScanBreakerForTests,
+} from './trx';
 import { BROADCAST_DISABLED_MESSAGE } from './types';
 
 const ADDRESS = 'TJ9VWHMsmZLeA5Xp6WmDLiN4as1eySgB9c';
@@ -102,6 +106,7 @@ const NOW_BLOCK = {
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+  resetTronScanBreakerForTests();
 });
 
 describe('trx adapter — balance', () => {
@@ -710,5 +715,36 @@ describe('trx adapter — RPC failover (UI/UX fixes, item 19)', () => {
     const adapter = createTronAdapter({ baseUrls: [PRIMARY, SECONDARY] });
     const result = await adapter.getBalance(ADDRESS);
     expect(result.status).toBe('error');
+  });
+});
+
+describe('trx adapter — TronScan circuit breaker (deep-test 2026-12-27)', () => {
+  it('skips TronScan inside the backoff window after a CORS-style failure', async () => {
+    // Trongrid identity 429s, PublicNode fails, TronScan fails
+    // (CORS in the browser): balance reports the primary error.
+    const fetchMock = mockFetchRawSequence([
+      http429(),
+      http503(),
+      http503(),
+      http503(),
+      http503(),
+    ]);
+    const adapter = createTronAdapter();
+    const first = await adapter.getBalance(ADDRESS);
+    expect(first.status).toBe('error');
+    const callsAfterFirst = fetchMock.mock.calls.length;
+    const tronscanCalls = fetchMock.mock.calls.filter((call) =>
+      String(call[0]).includes('tronscanapi'),
+    ).length;
+    // Single attempt, no retry storm.
+    expect(tronscanCalls).toBe(1);
+    // Second refresh inside the window: TronScan is not asked again.
+    const second = await adapter.getBalance(ADDRESS);
+    expect(second.status).toBe('error');
+    const tronscanCallsAfter = fetchMock.mock.calls.filter((call) =>
+      String(call[0]).includes('tronscanapi'),
+    ).length;
+    expect(tronscanCallsAfter).toBe(1);
+    expect(fetchMock.mock.calls.length).toBeGreaterThan(callsAfterFirst);
   });
 });

@@ -338,6 +338,24 @@ interface WalletState {
   // vault addresses rehydrated). Screens render a loading state, not an
   // error, while this is true (Rabby's pending-guard pattern).
   hydrating: boolean;
+  // Deep-test 2026-12-27: set when payment issuance could not
+  // probe one or more candidate addresses (provider down / timed
+  // out / unverifiable) and created the page anyway. The payment
+  // create screen shows it on the ready step. Null when the last
+  // issuance probed clean. Optional so older test mocks that build
+  // a context value by hand stay valid.
+  receiveProbeWarning?: string | null;
+}
+
+/** Warning shown when a payment candidate could not be probed. */
+export function receiveProbeWarningText(networkCount: number): string {
+  return (
+    `Could not check whether the new payment address was already ` +
+    `used on ${networkCount} network${networkCount === 1 ? '' : 's'} — ` +
+    `a provider did not answer. The payment page was still created. ` +
+    `If you use this wallet on another device, check there for an ` +
+    `older unpaid payment link before sharing this one.`
+  );
 }
 
 /** Skip the background balance/history refresh after a vault
@@ -457,10 +475,11 @@ export interface WalletContextValue extends WalletState {
   /**
    * Advance one chain's receive index and derive its fresh address.
    * The candidate is probed on-chain first (H3): an already-used
-   * index is skipped, a probe error fails closed. With
-   * requireVerifiableProbe (payment issuance) a chain whose use
-   * cannot be checked at all also fails closed; plain Receive
-   * rotation issues then, with that residual named in the code.
+   * index is skipped. Plain Receive rotation fails closed on a
+   * probe error; payment issuance (requireVerifiableProbe) warns
+   * and continues instead (deep-test 2026-12-27: one sick
+   * explorer must not veto payment creation), setting
+   * receiveProbeWarning for the create screen.
    */
   nextReceiveAddress(
     chain: ChainId,
@@ -1944,6 +1963,7 @@ function initialWalletState(): WalletState {
         : [...(templateDefaultChains() ?? DEFAULT_ENABLED_CHAINS)];
     })(),
     customTokens: readCustomTokens(),
+    receiveProbeWarning: null,
     hydrating: true,
   };
 }
@@ -4920,14 +4940,14 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     // H3 cross-device reuse: probe the candidate before issuing,
     // on Receive rotation as well as payment creation (the first
     // version probed only the batched payment path and failed
-    // open on adapter errors). Used indices are skipped; a probe
-    // error fails closed with the index rolled back, so the
-    // unchecked address is never issued as a link. 'unverifiable'
-    // (no history capability for this chain) issues for plain
+    // open on adapter errors). Used indices are skipped. Plain
+    // rotation fails closed on a probe error, index rolled back.
+    // 'unverifiable' (no history capability) issues for plain
     // rotation — most chains have no history read and rotation
     // must not break permanently; the balance read still ran.
-    // Payment issuance passes requireVerifiableProbe and fails
-    // closed there too. Devnet skips the probe.
+    // Payment issuance (requireVerifiableProbe) warns and
+    // continues on unknown/unverifiable (deep-test 2026-12-27).
+    // Devnet skips the probe.
     //
     // A002: a plain rotation candidate is published to state and
     // shown on the Receive screen before the probe answers, so it
@@ -5002,17 +5022,34 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         skippedUsed.push({ index: indices[chain] as number, address });
         continue;
       }
-      if (probe === 'unknown') {
+      if (probe === 'unknown' && !options?.requireVerifiableProbe) {
+        // Plain Receive rotation still fails closed: the candidate
+        // was already shown and recorded, so its index stays burned
+        // and a retry allocates past it.
         await rollback();
         throw new Error(
           'Could not check whether the new address was already used. Check your connection and retry.',
         );
       }
-      if (probe === 'unverifiable' && options?.requireVerifiableProbe) {
-        await rollback();
-        throw new Error(
-          'Whether the new payment address was already used cannot be checked on this network yet, so it was not issued.',
-        );
+      if (probe === 'unknown' || probe === 'unverifiable') {
+        if (options?.requireVerifiableProbe) {
+          // Deep-test 2026-12-27: payment issuance warns and
+          // continues. Failing closed here let one sick explorer
+          // make payment creation impossible for everyone; the
+          // candidate is still recorded in the issued registry
+          // below, so this device never reissues it.
+          update((previous) => ({
+            ...previous,
+            receiveProbeWarning: receiveProbeWarningText(1),
+          }));
+        }
+        // Plain rotation with an unverifiable probe issues as
+        // before (most chains have no history read).
+      } else if (options?.requireVerifiableProbe) {
+        update((previous) => ({
+          ...previous,
+          receiveProbeWarning: null,
+        }));
       }
       break;
     }
@@ -5176,11 +5213,10 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     // the same index/address. Probe each candidate on-chain
     // before issuing and skip indices already used (bounded by
     // the discovery gap limit); skipped addresses join the
-    // discovered record below. Payment issuance fails closed: a
-    // probe error ('unknown') or a chain whose use cannot be
-    // checked ('unverifiable') rolls the indices back and throws
-    // instead of issuing a possibly-used payment address — the
-    // first version failed open here. Devnet skips the probe
+    // discovered record below. A probe error ('unknown') or an
+    // uncheckable chain ('unverifiable') warns and continues
+    // (deep-test 2026-12-27; the fail-closed version let one sick
+    // explorer veto all-mode creation). Devnet skips the probe
     // (test addresses are expected to repeat).
     //
     // A002: candidates this device already issued (registry hit,
@@ -5266,7 +5302,17 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       }
       const { resolveAdapter } = await loadAdapters();
       const usedChains: ChainId[] = [];
-      let probeFailure: 'unknown' | 'unverifiable' | null = null;
+      // Deep-test 2026-12-27: probe failures warn and continue.
+      // Each probe read is timeout-bounded (probeCandidateAddress),
+      // so a hung or down explorer skips its chain instead of
+      // vetoing the whole creation after 15-30 s — with "all
+      // payable tokens" the old fail-closed rule gave ~33 sick
+      // explorers a veto each. Used candidates still skip to the
+      // next index, and every issued candidate is recorded in the
+      // registry below, so this device never reissues it; the
+      // residual (another device's unpaid link) is named in the
+      // warning the create screen shows.
+      const probeWarningChains: ChainId[] = [];
       await Promise.all(
         unique.map(async (chain) => {
           const address = out[chain];
@@ -5276,27 +5322,18 @@ export function WalletProvider({ children }: { children: ReactNode }) {
             address,
           );
           if (probe === 'used') usedChains.push(chain);
-          else if (probe === 'unknown') probeFailure = 'unknown';
-          else if (probe === 'unverifiable' && probeFailure === null) {
-            probeFailure = 'unverifiable';
+          else if (probe === 'unknown' || probe === 'unverifiable') {
+            probeWarningChains.push(chain);
           }
         }),
       );
-      if (probeFailure !== null) {
-        // A002: undo only this batch's candidates; another tab's
-        // issued index is never rolled back with them.
-        const rolledBack = rollbackReceiveIndices(previousIndices, indices);
-        update(previous => ({
-          ...previous,
-          receiveIndices: { ...rolledBack },
-        }));
-        await refreshReceiveAddresses();
-        throw new Error(
-          probeFailure === 'unknown'
-            ? 'Could not check whether the new payment address was already used. Check your connection and retry.'
-            : 'Whether the new payment address was already used cannot be checked on one of these networks yet, so it was not issued.',
-        );
-      }
+      update((previous) => ({
+        ...previous,
+        receiveProbeWarning:
+          probeWarningChains.length > 0
+            ? receiveProbeWarningText(probeWarningChains.length)
+            : null,
+      }));
       if (usedChains.length === 0) break;
       if (attempt >= RECEIVE_DISCOVERY_GAP_LIMIT) {
         const rolledBack = rollbackReceiveIndices(previousIndices, indices);

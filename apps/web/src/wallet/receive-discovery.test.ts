@@ -420,6 +420,13 @@ describe('probeCandidateAddress (H3 fail-closed outcomes)', () => {
       await probeCandidateAddress(adapter(zero, { status: 'unavailable' }), 'a'),
     ).toBe('unverifiable');
     expect(await probeCandidateAddress(null, 'a')).toBe('unverifiable');
+    // Deep-test 2026-12-27: a hung read times out as 'unknown'
+    // instead of holding payment creation hostage.
+    const hung = {
+      getBalance: () => new Promise<never>(() => {}),
+      getHistory: async () => empty,
+    };
+    expect(await probeCandidateAddress(hung, 'a', 20)).toBe('unknown');
     // Definitive use wins even when the other read errors.
     expect(
       await probeCandidateAddress(

@@ -36,6 +36,7 @@
 // activity is an honest empty state and the explorer link (owned
 // items only, never display items) is the history route.
 import { useEffect, useState, type ReactNode } from 'react';
+import { nftImageFallbackUrls } from '../wallet/nfts/image-url';
 import { Button } from '../ui/components/button';
 import { copyTextToClipboard } from '../ui/components/copy-text';
 import { firstDisplayCharacters } from '../ui/components/display-text';
@@ -145,7 +146,16 @@ function NftArtwork({
   item: NftItem;
   contain?: boolean;
 }): ReactNode {
-  const sources = [item.imageUrl, item.imageFallbackUrl ?? null].filter(
+  // Deep-test 2026-12-27: an ipfs.io artwork URL that fails to load
+  // retries the same CID on the pinned fallback gateways before
+  // giving up to the placeholder tile.
+  const expanded = [
+    item.imageUrl,
+    ...nftImageFallbackUrls(item.imageUrl),
+    item.imageFallbackUrl ?? null,
+    ...nftImageFallbackUrls(item.imageFallbackUrl ?? null),
+  ];
+  const sources = expanded.filter(
     (url, index, all): url is string =>
       url !== null && all.indexOf(url) === index,
   );

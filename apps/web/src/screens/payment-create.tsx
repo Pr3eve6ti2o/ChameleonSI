@@ -205,6 +205,7 @@ export function PaymentCreateScreen() {
     customTokens,
     createFreshReceiveAddresses,
     setChainEnabled,
+    receiveProbeWarning,
   } = useWallet();
   const [searchParams] = useSearchParams();
 
@@ -1939,6 +1940,11 @@ Devnet: native coins + your Sepolia tokens only.
               <AlertDescription>{modeChangeNote}</AlertDescription>
             </Alert>
           )}
+          {receiveProbeWarning ? (
+            <Alert>
+              <AlertDescription>{receiveProbeWarning}</AlertDescription>
+            </Alert>
+          ) : null}
           <section aria-label="Payment link" className="pay-card space-y-3 p-5">
             <Label htmlFor="payment-page-link">Payment link</Label>
             <div className="flex items-center gap-2">

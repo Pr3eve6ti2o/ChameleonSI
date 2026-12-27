@@ -166,3 +166,45 @@ describe("ErrorBoundary", () => {
     expect(container.querySelector("button")?.textContent).toBe("Retry");
   });
 });
+
+describe("ErrorBoundary resetKey (deep-test 2026-12-27)", () => {
+  it("clears a caught error when the route key changes, without remounting children", () => {
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container, { onCaughtError: () => {} });
+    const previous = actEnvironment.IS_REACT_ACT_ENVIRONMENT;
+    actEnvironment.IS_REACT_ACT_ENVIRONMENT = true;
+    try {
+      act(() => {
+        root.render(
+          <ErrorBoundary resetKey="/swap">
+            <ThrowingChild message="Buffer is not defined" />
+          </ErrorBoundary>,
+        );
+      });
+      expect(container.textContent).toContain("Retry");
+      // Same route: still the fallback.
+      act(() => {
+        root.render(
+          <ErrorBoundary resetKey="/swap">
+            <p>Buy page</p>
+          </ErrorBoundary>,
+        );
+      });
+      expect(container.textContent).toContain("Retry");
+      // Route change: the error clears and the new screen shows.
+      act(() => {
+        root.render(
+          <ErrorBoundary resetKey="/buy">
+            <p>Buy page</p>
+          </ErrorBoundary>,
+        );
+      });
+      expect(container.textContent).toBe("Buy page");
+    } finally {
+      act(() => root.unmount());
+      container.remove();
+      actEnvironment.IS_REACT_ACT_ENVIRONMENT = previous;
+    }
+  });
+});

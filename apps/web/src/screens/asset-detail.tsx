@@ -356,6 +356,17 @@ export function AssetDetailScreen() {
   // user-added one (see tokenSlug; iteration 54 keeps Solana/TON
   // case). A raw contract in the route also resolves. An unknown
   // slug is "Unknown token".
+  // Deep-test 2026-12-27 (Lane B B4): /assets/eth/eth names the
+  // chain's native asset as a token slug and read "Unknown token",
+  // while ERC-20s resolve as /assets/eth/<symbol>. The native slug
+  // renders the native detail in place (no redirect: an early
+  // return here would change the hook count on navigation).
+  const isNativeSlug =
+    tokenParam !== undefined &&
+    config !== undefined &&
+    typeof config.symbol === "string" &&
+    tokenParam.toLowerCase() === config.symbol.toLowerCase();
+
   const tokenRecord: TokenRecord | undefined = useMemo(() => {
     if (tokenParam === undefined || config === undefined) return undefined;
     return [...DEFAULT_TOKENS, ...(customTokens ?? [])].find(
@@ -615,7 +626,11 @@ export function AssetDetailScreen() {
     );
   }
 
-  if (tokenParam !== undefined && tokenRecord === undefined) {
+  if (
+    tokenParam !== undefined &&
+    tokenRecord === undefined &&
+    !isNativeSlug
+  ) {
     return (
       <div className="space-y-4 px-4 py-8">
         <h1 className="text-2xl font-bold leading-8 text-ink">Unknown token</h1>
@@ -1223,7 +1238,16 @@ export function AssetDetailScreen() {
             holds exactly 0 of this asset, with the reason. Receive
             stays, since receiving into a watched address is the point
             of watching it. */}
-        {viewingWatchOnly ? (
+        {vaultState === 'locked' && !viewingWatchOnly ? (
+          // Deep-test 2026-12-27 (Lane B B5): a locked vault showed
+          // an enabled-looking coral Send (the zero-balance disable
+          // never fires while the balance is hidden). Disabled,
+          // with the reason, like the watch-only state; Unlock sits
+          // beside it in this same action row.
+          <Button type="button" size="sm" disabled aria-label="Send — unlock your wallet first">
+            Send
+          </Button>
+        ) : viewingWatchOnly ? (
           <Button type="button" size="sm" disabled aria-label="Send — unavailable for watch-only wallets">
             Send
           </Button>

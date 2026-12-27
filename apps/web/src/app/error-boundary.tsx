@@ -12,6 +12,12 @@ interface ErrorBoundaryProps {
   children: ReactNode;
   fallbackTitle?: string;
   onError?: (error: { message: string }) => void;
+  // Deep-test 2026-12-27: when this key changes (the route), a
+  // caught error clears so navigating away from a crashed screen
+  // recovers instead of showing the same fallback on every route.
+  // The children are NOT remounted (no key= on the boundary), so
+  // wallet state survives ordinary navigation.
+  resetKey?: string;
 }
 
 interface ErrorBoundaryState {
@@ -54,6 +60,12 @@ export class ErrorBoundary extends Component<
 
   static getDerivedStateFromError(error: unknown): ErrorBoundaryState {
     return { hasError: true, chunkError: isChunkLoadError(error) };
+  }
+
+  override componentDidUpdate(previous: ErrorBoundaryProps): void {
+    if (this.state.hasError && previous.resetKey !== this.props.resetKey) {
+      this.setState({ hasError: false, chunkError: false });
+    }
   }
 
   override componentDidCatch(_error: Error): void {
