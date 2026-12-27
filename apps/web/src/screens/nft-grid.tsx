@@ -688,7 +688,14 @@ export function NftGrid({
   const [cap, setCap] = useState(NFT_GRID_INITIAL_CAP);
   const nonSpam = items.filter((item) => !item.suspectedSpam);
   const hiddenCount = items.length - nonSpam.length;
-  const pool = showHidden ? items : nonSpam;
+  // Artwork first (stable): owned/watch aggregation order can put
+  // provider rows with no image at all (e.g. Celo Blockscout rows
+  // with null metadata) on the first screen while real artwork
+  // sits below the cap — reads as "no NFTs" (2026-12-28).
+  const pool = [...(showHidden ? items : nonSpam)].sort(
+    (a, b) =>
+      (a.imageUrl === null ? 1 : 0) - (b.imageUrl === null ? 1 : 0),
+  );
   const visible = pool.slice(0, cap);
   const selectedIndex = pool.findIndex((item) => item.id === selectedId);
   const selected = selectedIndex >= 0 ? (pool[selectedIndex] ?? null) : null;
