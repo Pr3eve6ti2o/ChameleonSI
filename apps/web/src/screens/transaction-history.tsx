@@ -664,7 +664,7 @@ export function TransactionHistoryScreen() {
             disabled={vaultState === 'locked' && !isWatchOnly}
             value={selectedId}
             onChange={(event) => changeWallet(event.target.value)}
-            className="w-full rounded-flat-lg border border-ink bg-paper px-3 py-2 text-base text-panel-text min-h-11"
+            className="w-full rounded-flat-lg border border-ink/15 bg-paper px-3 py-2 text-base text-panel-text min-h-11"
           >
             {walletOptions.map((wallet) => (
               <option key={wallet.id} value={wallet.id}>
@@ -761,7 +761,7 @@ export function TransactionHistoryScreen() {
           {anyLoaded && staleChains.length > 0 && failedChains.length === 0 && (
             <p>
               <span
-                className="inline-flex items-center rounded-full border border-ink bg-paper px-2 py-0.5 text-sm font-semibold text-panel-text"
+                className="inline-flex items-center rounded-full border border-ink/15 bg-paper px-2 py-0.5 text-sm font-semibold text-panel-text"
                 title={
                   oldestStaleAt !== undefined
                     ? `Saved activity from ${formatLastOk(oldestStaleAt)}`
@@ -836,7 +836,7 @@ export function TransactionHistoryScreen() {
               // (and its Retry) stays withheld while the wallet has
               // no activity at all — the Lane C merged rule, pinned
               // by test — so a fresh wallet never sees a dead Retry.
-              <div className="space-y-3 rounded-flat-lg border border-ink bg-paper p-6 text-panel-text">
+              <div className="space-y-3 rounded-flat-lg border border-ink/15 bg-paper p-6 text-panel-text">
                 <h2 className="font-semibold text-panel-text">{needle !== '' ? 'No loaded activity matches your search' : 'No transactions yet'}</h2>
                 <div className="flex flex-wrap gap-3 pt-1">
                   <Button type="button" size="sm" asChild>

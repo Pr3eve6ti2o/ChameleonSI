@@ -1180,8 +1180,9 @@
      tabs/filters, warm strips and rows. Existing tokens only; no
      fake Track/Limit/support surfaces, no decorative art. */
   .bawa-polish-panel {
-    border-color: color-mix(in srgb, var(--bawa-ink) 14%, transparent);
-    box-shadow: 0 12px 32px color-mix(in srgb, var(--bawa-ink) 7%, transparent);
+    background-image: linear-gradient(180deg, var(--bawa-paper), color-mix(in srgb, var(--bawa-sun) 6%, var(--bawa-paper)));
+    border-color: color-mix(in srgb, var(--bawa-ink) 12%, transparent);
+    box-shadow: 0 14px 36px color-mix(in srgb, var(--bawa-ink) 8%, transparent);
   }
   .bawa-polish-pill {
     border-color: color-mix(in srgb, var(--bawa-ink) 14%, transparent);

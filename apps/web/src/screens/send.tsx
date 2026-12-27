@@ -3039,7 +3039,7 @@ export function SendScreen() {
                   type="button"
                   disabled={switchingAccount}
                   onClick={() => void chooseAccountForLink(account)}
-                  className="flex w-full flex-col gap-1 rounded-flat-sm border border-ink bg-paper p-3 text-left text-ink disabled:opacity-60"
+                  className="flex w-full flex-col gap-1 rounded-flat-sm border border-ink/15 bg-paper p-3 text-left text-ink disabled:opacity-60"
                 >
                   <span className="text-base font-semibold">
                     {displayAccountName(account, vaultAccountNames)}
@@ -3090,7 +3090,7 @@ export function SendScreen() {
         {modeChangeNote !== '' && (
           <p
             role="alert"
-            className="rounded-flat-lg border border-ink bg-sun p-4 text-base text-ink"
+            className="rounded-flat-lg border border-ink/15 bg-sun p-4 text-base text-ink"
           >
             {modeChangeNote}
           </p>
@@ -3098,7 +3098,7 @@ export function SendScreen() {
         {step === entryStep && devnetEnabled && (
         <p
           role="note"
-          className="rounded-flat-lg border border-ink bg-sun p-4 text-base text-ink"
+          className="rounded-flat-lg border border-ink/15 bg-sun p-4 text-base text-ink"
         >
           {tonDevnetOff
             ? 'Devnet — TON testnet signing is switched off in this build (unverified path). Test tokens have no value.'
@@ -3169,7 +3169,7 @@ export function SendScreen() {
               aria-valuemax={steps.length}
               aria-valuenow={activeIndex + 1}
               aria-valuetext={steps[activeIndex]}
-              className="h-1.5 overflow-hidden rounded-flat-sm border border-ink bg-paper"
+              className="h-1.5 overflow-hidden rounded-flat-sm border border-ink/15 bg-paper"
             >
               <div
                 aria-hidden="true"
@@ -3193,7 +3193,7 @@ export function SendScreen() {
           the network, token, amount and address by itself, so the
           scanner lives here too — not only on the recipient step,
           after the network and token were already picked by hand. */}
-      <div className="flex flex-wrap items-center gap-3 rounded-flat-sm border border-ink bg-paper p-3">
+      <div className="flex flex-wrap items-center gap-3 rounded-flat-sm border border-ink/15 bg-paper p-3">
         <button
           type="button"
           aria-label="Scan QR code"
@@ -3322,7 +3322,7 @@ export function SendScreen() {
           and on result the screen speaks for itself — the bar would
           eat ~60 px on both. */}
       {(step === 'token' || step === 'details') && (
-        <p className="flex flex-wrap items-center justify-between gap-3 rounded-flat-sm border border-ink bg-paper p-2 text-base text-ink">
+        <p className="bawa-polish-strip flex flex-wrap items-center justify-between gap-3 rounded-flat-lg border p-3 text-base text-ink">
           <span>
             <span className="font-semibold">
               {selectedToken === null
@@ -3344,7 +3344,7 @@ export function SendScreen() {
       )}
 
       {step === 'details' && (
-        <section aria-labelledby="send-details-heading" className="space-y-3">
+        <section aria-labelledby="send-details-heading" className="bawa-polish-panel space-y-4 rounded-flat-lg border bg-paper p-4 desktop:p-6">
           {/* Round 2, item 8: the step label above ("Step 3 of 6:
               Address & amount") is the visible title; the heading stays
               for screen readers so the section keeps its name. */}
@@ -3360,7 +3360,7 @@ export function SendScreen() {
               ref={errorSummaryRef}
               role="alert"
               tabIndex={-1}
-              className="space-y-1 rounded-flat-lg border border-ink bg-paper p-3 outline-none"
+              className="space-y-1 rounded-flat-lg border border-ink/15 bg-paper p-3 outline-none"
             >
               
               <ul className="list-inside list-disc space-y-1 text-base">
@@ -3413,7 +3413,7 @@ export function SendScreen() {
               itself, so the Retry is never one tap away when it is
               the thing the user needs. */}
           <details
-            className="rounded-flat-sm border border-ink bg-paper p-3 text-base"
+            className="rounded-flat-sm border border-ink/15 bg-paper p-3 text-base"
             
           >
             <summary className="min-h-11 cursor-pointer py-1 text-base font-medium text-ink">
@@ -3434,7 +3434,7 @@ export function SendScreen() {
                   id="send-from-address"
                   value={signingIndex}
                   onChange={(event) => setFromIndex(Number(event.target.value))}
-                  className="w-full rounded-flat-lg border border-ink bg-paper px-3 py-2 text-base text-ink min-h-11"
+                  className="w-full rounded-flat-lg border border-ink/15 bg-paper px-3 py-2 text-base text-ink min-h-11"
                 >
                   {fromOptions.map((entry) => (
                     <option key={entry.index} value={entry.index}>
@@ -3523,7 +3523,7 @@ export function SendScreen() {
                 visible side by side in the group, so neither way in
                 needs discovering. The scan button keeps its
                 aria-label, so the existing scan tests still find it. */}
-            <div className="flex h-14 items-center gap-2 rounded-flat-lg border border-ink bg-paper pl-4 pr-2 focus-within:outline-none focus-within:ring-2 focus-within:ring-ink">
+            <div className="flex h-14 items-center gap-2 rounded-flat-lg border border-ink/15 bg-paper pl-4 pr-2 focus-within:outline-none focus-within:ring-2 focus-within:ring-ink">
               <input
                 id="send-recipient"
                 type="text"
@@ -3766,7 +3766,7 @@ New address — check it in full.
                     handleRecipientChange(event.target.value);
                   }
                 }}
-                className="w-full rounded-flat-lg border border-ink bg-paper px-3 py-2 text-base text-ink min-h-11"
+                className="w-full rounded-flat-lg border border-ink/15 bg-paper px-3 py-2 text-base text-ink min-h-11"
               >
                 <option value="">Saved address</option>
                 {bookForChain.map((entry) => (
@@ -3797,7 +3797,7 @@ New address — check it in full.
                 is gone under style B); an invalid amount turns the
                 group's border red, and the error text below it is red
                 too. */}
-            <div className={`flex h-14 items-center gap-2 rounded-flat-lg border ${amountError !== null ? 'border-error' : 'border-ink'} bg-paper pl-4 pr-2 focus-within:outline-none focus-within:ring-2 focus-within:ring-ink`}>
+            <div className={`flex h-16 items-center gap-2 rounded-flat-lg border ${amountError !== null ? 'border-error' : 'border-ink/15'} bg-paper pl-4 pr-2 focus-within:outline-none focus-within:ring-2 focus-within:ring-ink`}>
               <input
                 id="send-amount"
                 type="text"
@@ -3812,7 +3812,7 @@ New address — check it in full.
                 autoCorrect="off"
                 aria-invalid={amountError !== null}
                 aria-describedby={amountError !== null ? 'send-amount-error' : undefined}
-                className="h-full min-w-0 flex-1 bg-transparent text-xl font-semibold tabular-nums outline-none placeholder:font-normal placeholder:text-muted-foreground selection:bg-sun selection:text-ink"
+                className="h-full min-w-0 flex-1 bg-transparent text-3xl font-bold tracking-tight tabular-nums outline-none placeholder:font-normal placeholder:text-muted-foreground selection:bg-sun selection:text-ink"
               />
               <Button
                 type="button"
@@ -3886,13 +3886,14 @@ New address — check it in full.
               </p>
             )}
           </div>
-          <div className="flex flex-wrap gap-3">
-            <Button type="button" variant="secondary" size="md" onClick={() => setStep('token')}>
+          <div className="flex gap-3 pt-1">
+            <Button type="button" variant="secondary" size="md" className="min-h-14 rounded-full px-6" onClick={() => setStep('token')}>
               Back
             </Button>
             <Button
               type="button"
               size="md"
+              className="min-h-14 flex-1 rounded-full text-base font-semibold"
               disabled={previewBusy || amountError !== null || recipientError !== null}
               onClick={() => void handleDetailsNext()}
             >
