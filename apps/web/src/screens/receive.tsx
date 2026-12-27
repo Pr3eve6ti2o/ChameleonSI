@@ -736,7 +736,7 @@ export function ReceiveScreen() {
         <>
           <div
             data-testid="qr-card"
-            className="flex flex-col items-center gap-3 rounded-flat-lg border border-border bg-white px-4 py-5 text-ink"
+            className="bawa-polish-panel flex flex-col items-center gap-3 rounded-flat-lg border bg-white px-4 py-5 text-ink"
           >
             <p className="flex items-center gap-2 text-base font-semibold">
               <ChainLogo chain={chain} size={24} />
@@ -795,7 +795,7 @@ export function ReceiveScreen() {
             </Button>
           </div>
 
-          <p className="text-sm font-medium text-ink">
+          <p className="bawa-polish-strip rounded-flat-lg border px-3 py-2 text-center text-sm font-medium text-ink">
             {devnetEnabled
               ? `Devnet only — ${networkName}. Other networks can't be recovered.`
               : `${networkName} only. Other networks can't be recovered.`}

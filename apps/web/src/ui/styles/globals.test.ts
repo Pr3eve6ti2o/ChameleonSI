@@ -141,7 +141,7 @@ describe('globals.css', () => {
     // soft card/button elevation and hero gradient — existing tokens
     // via color-mix only, pinned to these selectors. No rgb/hsl or
     // text-shadow anywhere in the shell.
-    const allowed = /^(body|\[data-slot='card'\](\.border-link)?|\.btn-flat|\.bawa-hero-polish|\.bawa-action-tile)$/;
+    const allowed = /^(body|\[data-slot='card'\](\.border-link)?|\.btn-flat|\.bawa-hero-polish|\.bawa-action-tile|\.bawa-polish-panel|\.bawa-polish-pill|\.bawa-polish-strip|\.bawa-polish-row)$/;
     const effectRules = shellRules.filter((rule) =>
       /gradient|box-shadow/i.test(rule.body),
     );

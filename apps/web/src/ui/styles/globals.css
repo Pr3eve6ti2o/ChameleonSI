@@ -1175,6 +1175,25 @@
     border-color: color-mix(in srgb, var(--bawa-ink) 14%, transparent);
     box-shadow: 0 10px 26px color-mix(in srgb, var(--bawa-ink) 7%, transparent);
   }
+  /* Additional polish 2026-12-28 (owner Settings/Swap/Activity/Send/
+     Receive ideas; Help & support excluded): soft panels, pill
+     tabs/filters, warm strips and rows. Existing tokens only; no
+     fake Track/Limit/support surfaces, no decorative art. */
+  .bawa-polish-panel {
+    border-color: color-mix(in srgb, var(--bawa-ink) 14%, transparent);
+    box-shadow: 0 12px 32px color-mix(in srgb, var(--bawa-ink) 7%, transparent);
+  }
+  .bawa-polish-pill {
+    border-color: color-mix(in srgb, var(--bawa-ink) 14%, transparent);
+    box-shadow: 0 4px 14px color-mix(in srgb, var(--bawa-ink) 6%, transparent);
+  }
+  .bawa-polish-strip {
+    background-image: linear-gradient(120deg, color-mix(in srgb, var(--bawa-sun) 22%, var(--bawa-paper)), var(--bawa-paper));
+    border-color: color-mix(in srgb, var(--bawa-ink) 12%, transparent);
+  }
+  .bawa-polish-row {
+    border-color: color-mix(in srgb, var(--bawa-ink) 10%, transparent);
+  }
 }
 
 /* Batch B (16h programme, DECISIONS §130): M3 standard motion

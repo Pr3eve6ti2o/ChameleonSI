@@ -500,7 +500,7 @@ Sources: a research note kept outside this repository, not included here
  (`4px 4px 0 var(--bawa-ink)`, Tailwind `shadow-bawa`). The Popular
  chains cards use it, with a press state (translate + shadow off, the
  OJO 8-state active state). No new colours: the 4-colour cap holds. [Superseded 2026-11-27: the owner picked style B (polished financial style), which restores semantic colours and retires the 4-colour cap — see docs/DECISIONS.md §34.]
-  Visual polish 2026-12-27 (owner dashboard ideas, branch preview): warm sun wash over paper, rounder cards/buttons (20/14px), soft card/button elevation and a sun-gradient balance hero with pill action tiles — existing tokens via `color-mix` only, no new colours, no decorative art; gradient/shadow selectors pinned in `globals.test.ts`.
+  Visual polish 2026-12-27 (owner dashboard ideas, branch preview): warm sun wash over paper, rounder cards/buttons (20/14px), soft card/button elevation and a sun-gradient balance hero with pill action tiles — existing tokens via `color-mix` only, no new colours, no decorative art; gradient/shadow selectors pinned in `globals.test.ts`. Additional polish 2026-12-28 (owner Settings/Swap/Activity/Send/Receive ideas; Help & support excluded): soft panels, pill tabs/filters/fee tiers, warm strips and hover rows on those screens — no fake Track/Limit/support surfaces, no decorative art.
 - **Row anatomy** — Ivy Wallet `feature/accounts` (patterns only;
  Kotlin/Compose, GPL-3.0, no code copied): icon + name + balance, no
  Retry. Bawa's no-wallet rows follow it (zero balance, real logo, real
