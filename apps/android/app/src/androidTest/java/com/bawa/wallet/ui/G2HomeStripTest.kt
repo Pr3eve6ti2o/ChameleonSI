@@ -131,8 +131,8 @@ class G2HomeStripTest {
                 }
             }
         }
-        rule.onNodeWithText("Not checked").assertExists()
-        rule.onNodeWithText("Check incomplete").assertExists()
+        rule.onNodeWithText("Approvals: —").assertExists()
+        rule.onNodeWithText("Approvals: review details").assertExists()
         save("g2-strip-microstates.png")
     }
 

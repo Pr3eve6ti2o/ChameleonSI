@@ -1492,13 +1492,13 @@ export function portfolioTotal(
       (tokenContribution.minorUnits.length === 0 &&
         !tokenContribution.loadedZero))
   ) {
-    return { status: 'unavailable', text: 'Unavailable', partial: false, minorUnits: 0 };
+    return { status: 'unavailable', text: '—', partial: false, minorUnits: 0 };
   }
   // A chain still loading means the total is not decidable yet; the
   // dashboard holds the previous hero text in that case. Loading is not
   // a failure, so it is the one status that still yields 'unavailable'.
   if (list.some((balance) => balance?.status === 'loading')) {
-    return { status: 'unavailable', text: 'Unavailable', partial: false, minorUnits: 0 };
+    return { status: 'unavailable', text: '—', partial: false, minorUnits: 0 };
   }
   const tokensSettledZero =
     tokenContribution === undefined ||
@@ -1585,7 +1585,7 @@ export function portfolioTotal(
     // alarming "$0.00 (Partial)" a fresh wallet used to see). Nothing
     // loaded at all stays 'unavailable'.
     if (hasUnpricedNonzero || !loadedZero) {
-      return { status: 'unavailable', text: 'Unavailable', partial: false, minorUnits: 0 };
+      return { status: 'unavailable', text: '—', partial: false, minorUnits: 0 };
     }
     return { status: 'zero', text: '$0.00', partial: true, minorUnits: 0 };
   }

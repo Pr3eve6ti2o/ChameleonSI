@@ -1960,7 +1960,7 @@ describe('AddTokenDialog — pre-add preview (Lane 4)', () => {
       await submitContract(SHIB_CONTRACT);
       const region = previewRegion();
       expect(region).not.toBeNull();
-      expect(region?.textContent).toContain('Unavailable');
+      expect(region?.textContent).toContain('No price');
       expect(region?.textContent).toContain('0 SHIB');
       expect(region?.textContent).toContain('0 SHIB');
       // A missing price never blocks the preview or the add.
@@ -2138,7 +2138,7 @@ describe('AddTokenDialog — search timeout (Deep Audit 3, D-N1)', () => {
         // 'timeout', which searchFailureMessage maps here.
         const alert = document.querySelector('[role="alert"]');
         expect(alert?.textContent).toContain(
-          'Search is unavailable right now — check your connection and try again shortly.',
+          'Search could not be loaded right now — check your connection and try again shortly.',
         );
         expect(document.body.textContent).not.toContain('Searching…');
         // Retry re-runs the search for the same query: with a
@@ -2232,7 +2232,7 @@ describe('AddTokenDialog — search timeout (Deep Audit 3, D-N1)', () => {
         });
         const alert = document.querySelector('[role="alert"]');
         expect(alert?.textContent).toContain(
-          'Search is unavailable right now — check your connection and try again shortly.',
+          'Search could not be loaded right now — check your connection and try again shortly.',
         );
         expect(document.body.textContent).not.toContain('Checking…');
       } finally {
@@ -2261,7 +2261,7 @@ describe('AddTokenDialog — search timeout (Deep Audit 3, D-N1)', () => {
         });
         const alert = document.querySelector('[role="alert"]');
         expect(alert?.textContent).toContain(
-          'Search is unavailable right now — check your connection and try again shortly.',
+          'Search could not be loaded right now — check your connection and try again shortly.',
         );
         expect(document.body.textContent).not.toContain('Checking…');
       } finally {

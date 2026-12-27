@@ -106,7 +106,7 @@ const RELAY_EVM_CHAINS: ReadonlySet<ChainId> = new Set<ChainId>([
 const RELAY_NOT_CONFIGURED_MESSAGE =
   'Relay quotes need a proxy or access-token endpoint — not set up yet';
 const RELAY_UNAVAILABLE_MESSAGE =
-  'Relay quotes are unavailable right now. Check your connection and try again.';
+  'Relay quotes could not be loaded right now. Check your connection and try again.';
 const RELAY_RATE_LIMITED_MESSAGE =
   'Relay quotes are rate-limited right now. Try again in a little while.';
 const RELAY_UNAUTHORISED_MESSAGE =

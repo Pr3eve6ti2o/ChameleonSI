@@ -88,7 +88,7 @@ class G28ContentTest {
         // the row figure itself carries the ≥ floor.
         assertEquals(
             1,
-            rule.onAllNodesWithText("Excludes 1 unpriced holding", substring = true)
+            rule.onAllNodesWithText("1 holding has no price yet", substring = true)
                 .fetchSemanticsNodes().size,
         )
         rule.onNodeWithText("BTC/SOL: current account only", substring = true)

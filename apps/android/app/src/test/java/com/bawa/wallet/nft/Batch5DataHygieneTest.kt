@@ -183,8 +183,7 @@ class Batch5DataHygieneTest {
     fun partialNoticeNamesUncheckedChains() {
         // REDO C7: open surface one quiet line; names in Details.
         val names = NftService.unreadableChains(Chain.BUILT_INS).map { it.name }
-        assertEquals(
-            listOf(NftNoticePart.Text(R.string.collectibles_notice_some_couldnt_load)),
+        assertNull(
             nftPartialNotice(pending = 0, failed = 0, unavailable = names.size,
                 truncated = false, unavailableNames = names),
         )

@@ -693,7 +693,7 @@ export function humanReasonMessage(
     case 'version-not-allowed':
       return 'This is not supported for this chain yet.';
     case 'unavailable-chain-data':
-      return 'Data for this chain is unavailable right now.';
+      return 'Data for this chain could not be loaded right now.';
     case 'stub':
       return 'This feature is not available yet.';
     case 'invalid-length':
@@ -812,7 +812,7 @@ export function humanReasonMessage(
   // activity tests use it for the non-transient failure path.
   // Exact match only; no provider wording can enter through it.
   if (normalized === 'history service unavailable' || normalized === 'indexer unavailable') {
-    return 'History service unavailable';
+    return 'History service could not be reached';
   }
 
   return 'Please try again later.';

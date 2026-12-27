@@ -4,8 +4,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   safeNftImageUrl,
+  safeNftImagePair,
   nftImageFallbackUrls,
-  ALLOWED_NFT_IMAGE_HOSTS,
+  NFT_IMAGE_GATEWAY_HOSTS,
 } from './image-url';
 import {
   DEFAULT_DISPLAY_WATCH,
@@ -129,15 +130,53 @@ describe('display items (watch address)', () => {
 });
 
 describe('safeNftImageUrl', () => {
-  it('allows pinned provider/gateway hosts only', () => {
+  it('allows any public https artwork host (2026-12-27)', () => {
     expect(safeNftImageUrl('https://cache.tonapi.io/imgproxy/x.webp')).toContain(
       'cache.tonapi.io',
     );
     expect(safeNftImageUrl('https://ipfs.io/ipfs/bafy123/1.png')).toContain(
       'ipfs.io',
     );
-    expect(safeNftImageUrl('https://evil.example/track.png')).toBeNull();
-    expect(safeNftImageUrl('https://ipfs.io.evil.example/x.png')).toBeNull();
+    // Collection/CDN hosts are where real artwork lives.
+    expect(safeNftImageUrl('https://cdn.collection.example/art/1.png')).toBe(
+      'https://cdn.collection.example/art/1.png',
+    );
+    expect(safeNftImageUrl('https://arweave.net/abc')).toContain('arweave.net');
+  });
+
+  it('refuses loopback, private and intranet artwork hosts', () => {
+    for (const url of [
+      'https://localhost/x.png',
+      'https://printer.local/x.png',
+      'https://intranet/x.png',
+      'https://127.0.0.1/x.png',
+      'https://10.0.0.5/x.png',
+      'https://172.16.1.1/x.png',
+      'https://192.168.1.1/x.png',
+      'https://169.254.1.1/x.png',
+      'https://[::1]/x.png',
+      'https://[fd00::1]/x.png',
+    ]) {
+      expect(safeNftImageUrl(url), url).toBeNull();
+    }
+  });
+
+  it('safeNftImagePair takes thumbnail first, next distinct as fallback', () => {
+    expect(
+      safeNftImagePair([
+        'http://insecure.example/thumb.png',
+        'https://cdn.example/thumb.png',
+        'https://cdn.example/thumb.png',
+        'https://cdn.example/full.png',
+      ]),
+    ).toEqual({
+      imageUrl: 'https://cdn.example/thumb.png',
+      imageFallbackUrl: 'https://cdn.example/full.png',
+    });
+    expect(safeNftImagePair([null, ''])).toEqual({
+      imageUrl: null,
+      imageFallbackUrl: null,
+    });
   });
 
   it('rewrites ipfs:// and ar:// onto pinned gateways', () => {
@@ -191,15 +230,15 @@ describe('safeNftImageUrl', () => {
     expect(nftImageFallbackUrls('not a url')).toEqual([]);
   });
 
-  it('pins exactly the hosts the CSP allows for NFT art', () => {
-    expect(ALLOWED_NFT_IMAGE_HOSTS).toContain('cache.tonapi.io');
-    expect(ALLOWED_NFT_IMAGE_HOSTS).toContain('cache.tonkeeper.com');
-    expect(ALLOWED_NFT_IMAGE_HOSTS).toContain('ipfs.io');
-    expect(ALLOWED_NFT_IMAGE_HOSTS).toContain('dweb.link');
-    expect(ALLOWED_NFT_IMAGE_HOSTS).toContain('nftstorage.link');
-    expect(ALLOWED_NFT_IMAGE_HOSTS).toContain('ipfs.filebase.io');
-    expect(ALLOWED_NFT_IMAGE_HOSTS).toContain('arweave.net');
-    expect(ALLOWED_NFT_IMAGE_HOSTS).toHaveLength(12);
+  it('names the known gateway/thumbnail hosts', () => {
+    expect(NFT_IMAGE_GATEWAY_HOSTS).toContain('cache.tonapi.io');
+    expect(NFT_IMAGE_GATEWAY_HOSTS).toContain('cache.tonkeeper.com');
+    expect(NFT_IMAGE_GATEWAY_HOSTS).toContain('ipfs.io');
+    expect(NFT_IMAGE_GATEWAY_HOSTS).toContain('dweb.link');
+    expect(NFT_IMAGE_GATEWAY_HOSTS).toContain('nftstorage.link');
+    expect(NFT_IMAGE_GATEWAY_HOSTS).toContain('ipfs.filebase.io');
+    expect(NFT_IMAGE_GATEWAY_HOSTS).toContain('arweave.net');
+    expect(NFT_IMAGE_GATEWAY_HOSTS).toHaveLength(12);
   });
 });
 
@@ -305,7 +344,8 @@ describe('Ankr parser', () => {
     expect(base?.standard).toBe('erc1155');
     expect(base?.amount).toBe('3');
     expect(base?.name).toBe('Base Things #7');
-    expect(base?.imageUrl).toBeNull(); // arbitrary host → placeholder
+    // Arbitrary https collection host renders (2026-12-27).
+    expect(base?.imageUrl).toBe('https://arbitrary.example/art.png');
   });
 
   it('rejects a malformed envelope', () => {
@@ -524,6 +564,29 @@ describe('lookupNfts coverage', () => {
     // Ankr plus each failed Blockscout chain is named.
     expect(result.failedSources).toHaveLength(20);
     expect(result.checkedChains).toEqual(['TON']);
+  });
+
+  it('reports progressive snapshots as sources land (2026-12-27)', async () => {
+    const transport: FetchTransport = {
+      request: async (url: string) => {
+        if (url.includes('tonapi.io')) return tonFixture;
+        return new Promise(() => {});
+      },
+    };
+    const snapshots: number[] = [];
+    const result = await lookupNfts(
+      { evmAddress: '0xabc', tonAddress: 'UQabc' },
+      {
+        transport,
+        apiKey: 'test-key',
+        timeoutMs: 50,
+        onProgress: (partial) => snapshots.push(partial.items.length),
+      },
+    );
+    // TON items were reported before the hanging sources settled.
+    expect(snapshots.some((count) => count > 0)).toBe(true);
+    expect(result.items.length).toBeGreaterThan(0);
+    expect(result.failedSources.join(' ')).toMatch(/timed out/);
   });
 
   it('settles honestly at the overall deadline when a source hangs', async () => {

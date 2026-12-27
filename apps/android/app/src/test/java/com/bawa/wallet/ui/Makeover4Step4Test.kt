@@ -97,7 +97,7 @@ class Makeover4Step4Test {
 
     @Test fun approvalsChipPlainVerb() {
         assertEquals(
-            "Approval check unfinished — tap to review",
+            "Approvals: review details",
             MoneyScreensPolicy.approvalsStatus("Check incomplete"),
         )
     }

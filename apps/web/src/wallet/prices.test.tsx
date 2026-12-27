@@ -1079,7 +1079,7 @@ describe('portfolioTotal', () => {
     // vacuously true, so a funded watched wallet painted a settled
     // $0.00 for one frame. No chains is undecidable, never zero.
     expect(portfolioTotal(zeros, fresh, NOW_MS, [])).toEqual({
-      status: 'unavailable', text: 'Unavailable', partial: false,
+      status: 'unavailable', text: '—', partial: false,
       minorUnits: 0,
     });
   });
@@ -1114,7 +1114,7 @@ describe('portfolioTotal', () => {
       ton: { status: 'available', value: '1000000000' },
     } as const;
     expect(portfolioTotal(balances, expired, NOW_MS)).toMatchObject({
-      status: 'unavailable', text: 'Unavailable',
+      status: 'unavailable', text: '—',
     });
   });
 
@@ -1171,7 +1171,7 @@ describe('portfolioTotal', () => {
     ) as Record<string, { status: 'unavailable' }>;
     expect(portfolioTotal(failed as never, fresh, NOW_MS)).toEqual({
       status: 'unavailable',
-      text: 'Unavailable',
+      text: '—',
       partial: false,
       minorUnits: 0,
     });
@@ -1206,7 +1206,7 @@ describe('portfolioTotal', () => {
     const tokens = { minorUnits: [], partial: true, loadedZero: false, unpricedNonzero: true };
     expect(portfolioTotal(zeros, fresh, NOW_MS, undefined, tokens)).toEqual({
       status: 'unavailable',
-      text: 'Unavailable',
+      text: '—',
       partial: false,
       minorUnits: 0,
     });

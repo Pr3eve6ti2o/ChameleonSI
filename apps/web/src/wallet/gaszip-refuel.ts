@@ -191,7 +191,7 @@ const GASZIP_NOT_COVERED_SOLANA_MESSAGE =
   'Solana is listed by gas.zip but live quotes fail there right now ' +
   '(“Chain Limit Exceeded”), so it is not offered as a refuel destination.';
 const GASZIP_UNAVAILABLE_MESSAGE =
-  'Refuel quotes are unavailable right now. Check your connection and try again.';
+  'Refuel quotes could not be loaded right now. Check your connection and try again.';
 const GASZIP_RATE_LIMITED_MESSAGE =
   'Refuel quotes are rate-limited right now. Try again in a little while.';
 

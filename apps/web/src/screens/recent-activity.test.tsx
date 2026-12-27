@@ -141,8 +141,8 @@ describe('recent activity', () => {
     );
     const mounted = await mountComponent();
     try {
-      expect(mounted.div.textContent).toContain('Partial —');
-      expect(mounted.div.textContent).toContain("Partial — couldn't check Bitcoin");
+      expect(mounted.div.textContent).not.toContain('Partial');
+      expect(mounted.div.textContent).toContain("Couldn't check Bitcoin");
       expect(mounted.div.textContent).toContain('Bitcoin, Ethereum');
       expect(mounted.div.textContent).not.toContain('TRON');
       expect(retryButtons(mounted.div)).toHaveLength(1);
@@ -164,7 +164,7 @@ describe('recent activity', () => {
     );
     const mounted = await mountComponent();
     try {
-      expect(mounted.div.textContent).toContain("Partial — couldn't check Bitcoin");
+      expect(mounted.div.textContent).toContain("Couldn't check Bitcoin");
       expect(mounted.div.textContent).not.toContain('Ethereum');
       expect(retryButtons(mounted.div)).toHaveLength(1);
     } finally {

@@ -273,7 +273,7 @@ function parseVeloraQuote(
 const RATE_LIMITED_MESSAGE =
   'Velora quotes are rate-limited right now. Try again in a little while.';
 const UNAVAILABLE_MESSAGE =
-  'Velora quotes are unavailable right now. Check your connection and try again.';
+  'Velora quotes could not be loaded right now. Check your connection and try again.';
 
 function mapVeloraError(error: unknown): VeloraQuoteResult {
   const message = error instanceof Error ? error.message : '';

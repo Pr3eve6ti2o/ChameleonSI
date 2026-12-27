@@ -589,8 +589,7 @@ fun PositionsContent(
             val verdict = when (
                 PositionsPolicy.verdict(failedCount, snapshot.allEmpty)
             ) {
-                PositionsPolicy.Verdict.COULDNT_CHECK ->
-                    stringResource(R.string.positions_couldnt_check_everything)
+                PositionsPolicy.Verdict.COULDNT_CHECK -> null
                 PositionsPolicy.Verdict.NO_POSITIONS,
                 PositionsPolicy.Verdict.NONE -> null
             }
@@ -969,7 +968,7 @@ private fun PositionsSnapshotContent(
         )
         Spacer(Modifier.height(Spacing.xs))
         if (totals.withheld) {
-            Text(stringResource(R.string.positions_total_unavailable_aave_v3_couldn_t_be_checked_so_debt_may_be),
+            Text("—",
 // Wave25: explicit full ink.
                 color = MaterialTheme.colorScheme.onSurface,
                                 style = MaterialTheme.typography.bodyMedium,
@@ -1285,7 +1284,7 @@ private fun IncludedChipRow(
                 // FIX-ALL BH-S04: no yellow partial; the
                 // label words carry the state.
                 PositionsPolicy.CoverageChip.PARTIAL -> ChipTone.NEUTRAL
-                PositionsPolicy.CoverageChip.INCOMPLETE -> ChipTone.FAILED
+                PositionsPolicy.CoverageChip.INCOMPLETE -> ChipTone.NEUTRAL
             },
             modifier = Modifier.testTag("positions-coverage-chip"),
             wrapLabel = true,
@@ -1918,17 +1917,6 @@ private fun CosmosStakingSection(
                     color = MaterialTheme.colorScheme.outlineVariant,
                 )
             }
-        }
-        if (failed.isNotEmpty()) {
-            Text(
-                stringResource(R.string.positions_couldnt_check_everything), // names in Details
-                // Wave9: failed staking read is an error
-                // fact — bodyMedium, not metadata size.
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                // REDO C7 neutral
-                maxLines = Int.MAX_VALUE,
-            )
         }
     }
 }

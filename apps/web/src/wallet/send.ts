@@ -1183,7 +1183,7 @@ export async function previewSendAmount(
     ).toString();
     const estimateNote = gas.estimated
       ? 'gas estimated from the network'
-      : 'gas estimate unavailable, standard 21,000 gas limit';
+      : 'no gas estimate yet, standard 21,000 gas limit';
     const contractNote = gas.contractRecipient
       ? '; recipient is a contract'
       : '';
@@ -1415,7 +1415,7 @@ export async function simulateSend(
               chain,
               feeEstimate,
               'fee-unavailable',
-              'The live BTC sat/vB fee rate is unavailable.',
+              'The live BTC sat/vB fee rate could not be loaded.',
             );
           }
           feeRateSatPerVB = feeEstimate.data.feeBaseUnits;
@@ -5938,7 +5938,7 @@ export async function estimateTokenSendFee(
   const maxFeePerGasWei =
     tier !== undefined ? tier.maxFeePerGasWei : gasPrice.toString();
   let gasLimit = ERC20_GAS_LIMIT;
-  let estimateNote = 'gas estimate unavailable, standard 100,000 gas limit';
+  let estimateNote = 'no gas estimate yet, standard 100,000 gas limit';
   let contractNote = '';
   if (
     fromAddress !== undefined &&
@@ -5974,7 +5974,7 @@ export async function estimateTokenSendFee(
     gasLimit = BigInt(gas.gasLimitBaseUnits);
     estimateNote = gas.estimated
       ? 'gas estimated from the network'
-      : 'gas estimate unavailable, standard 100,000 gas limit';
+      : 'no gas estimate yet, standard 100,000 gas limit';
     contractNote = gas.contractRecipient ? '; recipient is a contract' : '';
   }
   return {

@@ -380,7 +380,7 @@ describe('text spacing', () => {
       '/transactions',
     );
     try {
-      expect(mounted.div.textContent).toContain("Partial — couldn't check TON.");
+      expect(mounted.div.textContent).toContain("Couldn't check TON.");
       expect(mounted.div.textContent).not.toContain("checkTON");
     } finally {
       await mounted.cleanup();
@@ -412,7 +412,7 @@ describe('text spacing', () => {
     });
     const mounted = await mountScreen(<RecentActivity />);
     try {
-      expect(mounted.div.textContent).toContain("Partial — couldn't check TON.");
+      expect(mounted.div.textContent).toContain("Couldn't check TON.");
       expect(mounted.div.textContent).not.toContain("checkTON");
     } finally {
       await mounted.cleanup();
@@ -449,7 +449,7 @@ describe('text spacing', () => {
     const mounted = await mountScreen(<RecentActivity />);
     try {
       expect(mounted.div.textContent).not.toContain('No activity yet');
-      expect(mounted.div.textContent).toContain('Partial —');
+      expect(mounted.div.textContent).toContain("Couldn't check");
       expect(mounted.div.textContent).toContain('Retry');
     } finally {
       await mounted.cleanup();
@@ -498,8 +498,8 @@ describe('text spacing', () => {
       '/assets',
     );
     try {
-      expect(mounted.div.textContent).toContain('TON Unavailable');
-      expect(mounted.div.textContent).not.toContain('TONUnavailable');
+      expect(mounted.div.textContent).toContain('TON Could not load balance');
+      expect(mounted.div.textContent).not.toContain('TONCould');
     } finally {
       await mounted.cleanup();
     }

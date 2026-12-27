@@ -203,22 +203,10 @@ describe('T47 security headers', () => {
     // access-control-allow-origin). rpc.ankr.com was already pinned
     // (Base history, same lane).
     const httpsOrigins = CONTENT_SECURITY_POLICY.match(/https:\/\/[^\s;]+/g) ?? [];
+    // img-src is 'self' data: https: (NFT artwork hosts, 2026-12-27),
+    // so the https:// origins below are connect-src only.
+    expect(CONTENT_SECURITY_POLICY).toContain("img-src 'self' data: https:");
     expect(httpsOrigins).toEqual([
-      // Lane A img-src token-icon origins (img-src precedes connect-src
-      // in the policy, so they come first in the match order).
-      'https://raw.githubusercontent.com',
-      'https://assets.coingecko.com',
-      'https://coin-images.coingecko.com',
-      'https://tokens.1inch.io',
-      'https://tokens.pancakeswap.finance',
-      // Batch 6 NFT artwork origins (DECISIONS §104).
-      'https://cache.tonapi.io',
-      'https://cache.tonkeeper.com',
-      'https://ipfs.io',
-      'https://dweb.link',
-      'https://nftstorage.link',
-      'https://ipfs.filebase.io',
-      'https://arweave.net',
       'https://mempool.space',
       'https://ethereum-rpc.publicnode.com',
       'https://eth.drpc.org',

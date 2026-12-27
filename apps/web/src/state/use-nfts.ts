@@ -31,7 +31,10 @@ const NFT_CACHE_MAX_BYTES = 512 * 1024;
 export type NftNoneReason = 'empty' | 'unavailable' | 'error';
 
 export type NftPanelState =
-  | { kind: 'loading' }
+  // partial: items landed so far while sources still run. The
+  // panel shows them with Loading… and withholds any empty or
+  // coverage claim until the lookup settles.
+  | { kind: 'loading'; partial?: NftLookupResult }
   | { kind: 'real'; result: NftLookupResult; stale: boolean }
   | {
       kind: 'none';
@@ -242,6 +245,8 @@ export function useNfts(
   const abortRef = useRef<AbortController | null>(null);
   const addressesRef = useRef(addresses);
   addressesRef.current = addresses;
+  const entryRef = useRef(entry);
+  entryRef.current = entry;
 
   const run = useCallback(
     async (force: boolean): Promise<void> => {
@@ -270,6 +275,21 @@ export function useNfts(
       try {
         const result = await lookupNfts(addressesRef.current, {
           signal: controller.signal,
+          onProgress: (partial) => {
+            if (controller.signal.aborted || partial.items.length === 0) {
+              return;
+            }
+            // A real grid already on screen (stale cache or a
+            // refresh) is never replaced by a smaller partial.
+            const current = entryRef.current;
+            if (current.key === currentKey && current.state.kind === 'real') {
+              return;
+            }
+            setEntry({
+              key: currentKey,
+              state: { kind: 'loading', partial },
+            });
+          },
         });
         if (controller.signal.aborted) return;
         // A total failure with a stale real cache keeps the stale
@@ -318,7 +338,7 @@ export function useNfts(
 }
 
 export type DisplayNftState =
-  | { kind: 'loading' }
+  | { kind: 'loading'; partial?: NftLookupResult }
   | { kind: 'ready'; result: NftLookupResult }
   | { kind: 'error'; reason: string };
 
@@ -340,6 +360,8 @@ export function useDisplayNfts(
   const abortRef = useRef<AbortController | null>(null);
   const watchRef = useRef(watch);
   watchRef.current = watch;
+  const entryRef = useRef(entry);
+  entryRef.current = entry;
 
   const run = useCallback(async (): Promise<void> => {
     if (!enabled) return;
@@ -351,6 +373,19 @@ export function useDisplayNfts(
     try {
       const result = await lookupDisplayNfts(current, {
         signal: controller.signal,
+        onProgress: (partial) => {
+          if (controller.signal.aborted || partial.items.length === 0) {
+            return;
+          }
+          const shown = entryRef.current;
+          if (shown.key === currentKey && shown.state.kind === 'ready') {
+            return;
+          }
+          setEntry({
+            key: currentKey,
+            state: { kind: 'loading', partial },
+          });
+        },
       });
       if (controller.signal.aborted) return;
       if (
