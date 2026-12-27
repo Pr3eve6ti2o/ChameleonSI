@@ -97,23 +97,45 @@ export function sortDisplayItems(items: readonly NftItem[]): NftItem[] {
     trustRank(item) +
     (item.imageUrl === null ? 2 : 0) +
     (item.collectionName.trim() === '' ? 1 : 0);
-  const sorted = [...items].sort((a, b) => rank(a) - rank(b));
+  // Artwork first as a hard partition: round-robin below would
+  // otherwise interleave no-artwork rows (each its own bucket)
+  // onto the first screen ahead of real artwork (2026-12-28).
+  const sorted = [...items].sort((a, b) => {
+    const artA = a.imageUrl === null ? 1 : 0;
+    const artB = b.imageUrl === null ? 1 : 0;
+    return artA - artB || rank(a) - rank(b);
+  });
   const byCollection = new Map<string, NftItem[]>();
   for (const item of sorted) {
-    const key = item.collectionName.trim().toLowerCase() || item.id;
+    const key =
+      (item.imageUrl === null ? 'noart:' : 'art:') +
+      (item.collectionName.trim().toLowerCase() || item.id);
     const bucket = byCollection.get(key);
     if (bucket === undefined) byCollection.set(key, [item]);
     else bucket.push(item);
   }
-  const buckets = [...byCollection.values()];
+  const buckets = [...byCollection.entries()];
   const out: NftItem[] = [];
-  let round = 0;
-  while (out.length < sorted.length) {
-    for (const bucket of buckets) {
-      const item = bucket[round];
-      if (item !== undefined) out.push(item);
+  // Two phases: artwork buckets round-robin first, then
+  // no-artwork buckets, so placeholders never fill page one
+  // while real artwork exists further down the list.
+  for (const phase of ['art:', 'noart:']) {
+    const phaseBuckets = buckets
+      .filter(([key]) => key.startsWith(phase))
+      .map(([, bucket]) => bucket);
+    const phaseCount = phaseBuckets.reduce((n, b) => n + b.length, 0);
+    let placed = 0;
+    let round = 0;
+    while (placed < phaseCount) {
+      for (const bucket of phaseBuckets) {
+        const item = bucket[round];
+        if (item !== undefined) {
+          out.push(item);
+          placed += 1;
+        }
+      }
+      round += 1;
     }
-    round += 1;
   }
   return out;
 }
