@@ -464,7 +464,7 @@ function parseQuote(
 const RATE_LIMITED_MESSAGE =
   'Swap quotes are rate-limited right now. Try again in a little while.';
 const UNAVAILABLE_MESSAGE =
-  'Swap quotes are unavailable right now. Check your connection and try again.';
+  'Swap quotes could not be loaded right now. Check your connection and try again.';
 
 /**
  * True when a LI.FI quote is older than the staleness bar — the screen

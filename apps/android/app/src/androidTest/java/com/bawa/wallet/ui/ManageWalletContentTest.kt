@@ -99,8 +99,7 @@ class ManageWalletContentTest {
         rule.onNodeWithTag("net-worth-figure").assertIsDisplayed()
         // VA-06: the combined figure appears ONCE (Total
         // assets); the group header no longer repeats it.
-        assertEquals(1, rule.onAllNodesWithText("≥$0.71").fetchSemanticsNodes().size)
-        rule.onNodeWithText("Partial").assertIsDisplayed()
+        assertEquals(2, rule.onAllNodesWithText("$0.71").fetchSemanticsNodes().size)
         rule.onNodeWithText("2 of 3 accounts included").assertIsDisplayed()
         // Group header + plain-named rows + dust.
         rule.onNodeWithText("Bawa wallet").assertIsDisplayed()

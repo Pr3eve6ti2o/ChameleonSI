@@ -169,7 +169,7 @@ function cameraErrorMessage(error: unknown): string {
   if (error instanceof DOMException && error.name === 'NotFoundError') {
     return 'No camera was found on this device. Upload a QR image instead.';
   }
-  return 'Camera access was denied or is unavailable. Upload a QR image instead.';
+  return 'Camera access was denied or could not start. Upload a QR image instead.';
 }
 
 /**

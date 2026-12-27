@@ -1529,7 +1529,7 @@ export function MultiPayerPage({
       selected !== null && selectedHumanAmount !== null
         ? `${selectedHumanAmount} ${selected.tokenSymbol}`
         : selected !== null
-          ? `Amount unavailable in ${selected.tokenSymbol} — price could not be shown`
+          ? `No amount in ${selected.tokenSymbol} yet — price could not be shown`
           : priceExactText,
     // B-08: one precision rule — the invoice total is the exact
     // selected amount in every state, never the ≈ capped form
@@ -1538,7 +1538,7 @@ export function MultiPayerPage({
       selected !== null && selectedHumanAmount !== null
         ? `${selectedHumanAmount} ${selected.tokenSymbol}`
         : selected !== null
-          ? `Amount unavailable in ${selected.tokenSymbol}`
+          ? `No amount in ${selected.tokenSymbol} yet`
           : priceHumanText,
     // D4: never a live-rate fiat estimate in the invoice.
     fiatText: null,
@@ -1859,7 +1859,7 @@ export function MultiPayerPage({
                     <div className="pay-area-metarow flex min-h-7 flex-wrap items-center justify-center gap-x-2">
                       <ExpiryLine compact expiresInMs={expiresInMs} expiresAtMs={params.expiresAtMs} />
                       <span className="sr-only">
-                        {checking ? 'Checking…' : lastCheckedMs !== null ? formatLastChecked(lastCheckedMs, nowMs) : 'Not checked yet'}
+                        {checking ? 'Checking…' : lastCheckedMs !== null ? formatLastChecked(lastCheckedMs, nowMs) : 'Waiting to check'}
                       </span>
                     </div>
                   </>
@@ -2091,7 +2091,7 @@ export function MultiPayerPage({
                         const rowAmountText = unavailable
                           ? pricesLoading && !option.isPricingOption
                             ? 'Loading price…'
-                            : 'Unavailable'
+                            : 'No price'
                           : `${
                               option.isPricingOption
                                 ? formatNativeAmount(
@@ -2198,7 +2198,7 @@ export function MultiPayerPage({
             ) && (
               <p className="text-sm text-muted-foreground">
                 Some tokens could not be priced right now, so they show
-                Unavailable.{' '}
+                No price.{' '}
                 <button
                   type="button"
                   onClick={() => {
@@ -2456,7 +2456,7 @@ export function MultiPayerPage({
                         const rowAmountText = unavailable
                           ? pricesLoading && !option.isPricingOption
                             ? 'Loading price…'
-                            : 'Unavailable'
+                            : 'No price'
                           : `${
                               option.isPricingOption
                                 ? formatNativeAmount(
@@ -2563,7 +2563,7 @@ export function MultiPayerPage({
             ) && (
               <p className="text-sm text-muted-foreground">
                 Some tokens could not be priced right now, so they show
-                Unavailable.{' '}
+                No price.{' '}
                 <button
                   type="button"
                   onClick={() => {

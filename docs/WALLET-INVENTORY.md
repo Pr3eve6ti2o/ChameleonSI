@@ -29,6 +29,8 @@
 
 ## Prerequisites and scope
 
+**Display rule (owner, 2026-12-27).** Totals and coverage use **Details / — / No price / Loading…**: a loaded total stands on its own, a funded holding without a price reads **No price**, a figure with nothing to show reads **—**, and while data loads the line reads **Loading…**. Chain names and counts live behind **Details**. NFT coverage reads **Checked n chains**, with the other chain names behind Details. NFT artwork loads from https hosts (`img-src 'self' data: https:`), with a placeholder tile when artwork is absent. Safety warnings and failed-payment states keep their explicit wording and next step.
+
 In this document you will learn what the live web wallet contains today: every route, every screen, every major feature and flow, and the key file behind each one.
 
 This document assumes you can read the repository and know what a self-custodial wallet is. It does not teach you how to build a wallet from scratch — that is `docs/CREATE-THIS-SPEC.md` — and it does not cover the Android starter in `apps/android/`, the builder scripts in `scripts/`, or the registry files in `registry/`, except where the web wallet reads them. It covers the web wallet only.
@@ -180,9 +182,9 @@ The next section covers the asset list and the detail pages behind it.
 
 ### 5.1 Asset list — `/assets`
 
-`apps/web/src/screens/asset-list.tsx` lists the user's holdings as grouped rows — one row per token per chain, so "USDC on Base" and "USDC on Ethereum" are separate rows with their own names, never merged into one ambiguous line. The filter bar offers search only (placeholder Search; by name, symbol, chain, or contract address); the Watch-only section and Add token / Hide zero / Hide small buttons were removed 2026-12-27. Failures are quiet: a Partial chip beside the Assets heading opens the failed count/names and one Retry on demand. Hiding zero balances removes the rows that show $0.00 rather than presenting them as money the user holds. The list is grouped by the rules in `screens/token-groups.ts`.
+`apps/web/src/screens/asset-list.tsx` lists the user's holdings as grouped rows — one row per token per chain, so "USDC on Base" and "USDC on Ethereum" are separate rows with their own names, never merged into one ambiguous line. The filter bar offers search only (placeholder Search; by name, symbol, chain, or contract address); the Watch-only section and Add token / Hide zero / Hide small buttons were removed 2026-12-27. Coverage sits behind Details beside the Assets heading: the count, chain names and one Retry open on demand. Hiding zero balances removes the rows that show $0.00 rather than presenting them as money the user holds. The list is grouped by the rules in `screens/token-groups.ts`.
 
-Above the list sits the **Tokens / NFTs switch** (`screens/tokens-nfts-switch.tsx`): two buttons, Tokens and NFTs, side by side at the same level. The Tokens view is the list above. The NFTs view lists real holdings on 40 wired chains (38 checked in the 2026-12-14 live check; Hedera unavailable for a fresh address), with a quiet "Checked 38 · Not checked 55" line and labelled display items when none are held.
+Above the list sits the **Tokens / NFTs switch** (`screens/tokens-nfts-switch.tsx`): two buttons, Tokens and NFTs, side by side at the same level. The Tokens view is the list above. The NFTs view lists real holdings on 40 wired chains (Checked 38 chains in the 2026-12-14 live check), with a quiet "Checked 38 chains" line and other chain names behind Details and labelled display items when none are held.
 
 ### 5.2 Asset detail — `/assets/:chain` and `/assets/:chain/:token`
 
@@ -417,7 +419,7 @@ The next section states plainly what the wallet does not do, so the inventory is
 
 ## 17. What is deliberately not in the wallet
 
-- **NFTs.** The Tokens/NFTs switch exists (§5.1); the NFTs view checked 38 chains live on 2026-12-14 (40 wired, 55 not checked, Solana DAS key-gated) and shows labelled display items when none are held.
+- **NFTs.** The Tokens/NFTs switch exists (§5.1); the NFTs view reads Checked 38 chains live on 2026-12-14 (40 wired, other chain names behind Details, Solana DAS key-gated) and shows labelled display items when none are held.
 - **WalletConnect.** Removed in the providers programme (2026-11-26). The wallet does not connect to dapps through WalletConnect.
 - **History blocked on 65 chains.** Only 30 of the 95 chains have verified history. The other 65 can receive and show balances where an adapter exists, but their past transfers are not listed. Five chains stay blocked for want of a keyless history source: opBNB, Fantom, Metis, Mode, and Hemi.
 - **Fee quotes on most chains.** Only btc, eth, and trx have a verified fee quote; other chains show the fee the adapter returns at send time, not a pre-quoted one.

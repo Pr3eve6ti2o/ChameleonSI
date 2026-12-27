@@ -99,6 +99,15 @@ export async function lookupNfts(
     now?: () => number;
     /** Injectable for tests; defaults to NFT_LOOKUP_TIMEOUT_MS. */
     timeoutMs?: number;
+    /**
+     * Progressive render: called with a snapshot each time a source
+     * (or an Ankr page / Blockscout chain) lands, before the whole
+     * lookup settles. Snapshots are copies; the final result is
+     * still the returned promise. Coverage in a snapshot is
+     * incomplete by definition — callers show items + Loading… and
+     * withhold empty/coverage claims until settle.
+     */
+    onProgress?: (partial: NftLookupResult) => void;
   } = {},
 ): Promise<NftLookupResult> {
   const transport = options.transport ?? httpFetchTransport;
@@ -117,8 +126,43 @@ export async function lookupNfts(
   const unavailableSources: string[] = [];
   const items: NftItem[] = [];
   let truncated = false;
+  // Incremental buckets for the two multi-page/multi-chain sources;
+  // cleared when their final result lands so nothing double-counts.
+  let ankrPartial: NftItem[] = [];
+  let blockscoutPartial: NftItem[] = [];
+  let blockscoutPartialChains: string[] = [];
+  let settled = false;
+
+  const snapshot = (): NftLookupResult => {
+    const seenIds = new Set<string>();
+    const merged = [...items, ...ankrPartial, ...blockscoutPartial].filter(
+      (item) => {
+        if (seenIds.has(item.id)) return false;
+        seenIds.add(item.id);
+        return true;
+      },
+    );
+    const checked = [...new Set([...checkedChains, ...blockscoutPartialChains])];
+    return {
+      items: merged,
+      checkedChains: checked,
+      uncheckedChains: NFT_UNCHECKED_CHAINS.filter(
+        (chain) => !checked.includes(chain),
+      ),
+      failedSources: [...failedSources],
+      unavailableSources: [...unavailableSources],
+      truncated,
+      fetchedAt: now(),
+    };
+  };
+  const emitProgress = (): void => {
+    if (!settled) options.onProgress?.(snapshot());
+  };
 
   const jobs: Promise<void>[] = [];
+  const track = (job: Promise<void>): void => {
+    jobs.push(job.then(emitProgress));
+  };
 
   if (addresses.evmAddress !== null && addresses.evmAddress !== '') {
     if (apiKey === null || apiKey === '') {
@@ -127,14 +171,19 @@ export async function lookupNfts(
       );
     } else {
       const evmAddress = addresses.evmAddress;
-      jobs.push(
+      track(
         fetchAnkrNfts({
           apiKey,
           address: evmAddress,
           transport,
           signal,
           now,
+          onPage: (pageItems) => {
+            ankrPartial = pageItems;
+            emitProgress();
+          },
         }).then((result) => {
+          ankrPartial = [];
           if (result.status === 'ok') {
             checkedChains.push(...ANKR_NFT_CHAIN_LABELS);
             items.push(...result.items);
@@ -149,7 +198,7 @@ export async function lookupNfts(
 
   if (addresses.tonAddress !== null && addresses.tonAddress !== '') {
     const tonAddress = addresses.tonAddress;
-    jobs.push(
+    track(
       fetchTonNfts({
         address: tonAddress,
         transport,
@@ -169,7 +218,7 @@ export async function lookupNfts(
 
   if (addresses.solanaAddress !== null && addresses.solanaAddress !== undefined && addresses.solanaAddress !== '') {
     const solanaAddress = addresses.solanaAddress;
-    jobs.push(
+    track(
       fetchSolanaNfts({
         address: solanaAddress,
         transport,
@@ -191,13 +240,20 @@ export async function lookupNfts(
 
   if (addresses.evmAddress !== null && addresses.evmAddress !== '') {
     const evmAddress = addresses.evmAddress;
-    jobs.push(
+    track(
       fetchBlockscoutNfts({
         address: evmAddress,
         transport,
         signal,
         now,
+        onProgress: (partial) => {
+          blockscoutPartial = partial.items;
+          blockscoutPartialChains = partial.checkedChains;
+          emitProgress();
+        },
       }).then((result) => {
+        blockscoutPartial = [];
+        blockscoutPartialChains = [];
         checkedChains.push(...result.checkedChains);
         items.push(...result.items);
         truncated = truncated || result.truncated;
@@ -245,7 +301,7 @@ export async function lookupNfts(
       continue;
     }
     const address = job.address;
-    jobs.push(
+    track(
       job.run(address).then((result) => {
         if (result.status === 'ok') {
           checkedChains.push(job.label);
@@ -281,32 +337,15 @@ export async function lookupNfts(
   if (timer !== undefined) clearTimeout(timer);
   options.signal?.removeEventListener('abort', onCallerAbort);
   if (timedOut && !options.signal?.aborted) {
-    failedSources.push(
-      'NFT lookup timed out — some chains were not checked. Retry.',
-    );
+    failedSources.push('NFT lookup timed out. Retry.');
   }
+  settled = true;
 
-  // Dedupe by id (a source could repeat a row across pages).
-  // Arrays are copied into the result below: a source that lands
-  // after the deadline must not mutate a settled result.
-  const seen = new Set<string>();
-  const deduped = items.filter((item) => {
-    if (seen.has(item.id)) return false;
-    seen.add(item.id);
-    return true;
-  });
-
-  return {
-    items: deduped,
-    checkedChains: [...checkedChains],
-    uncheckedChains: NFT_UNCHECKED_CHAINS.filter(
-      (chain) => !checkedChains.includes(chain),
-    ),
-    failedSources: [...failedSources],
-    unavailableSources: [...unavailableSources],
-    truncated,
-    fetchedAt: now(),
-  };
+  // Snapshot copies every array: a source that lands after the
+  // deadline must not mutate a settled result. On timeout the
+  // incremental buckets still hold what landed, so the settled
+  // result keeps those items instead of dropping them.
+  return snapshot();
 }
 
 /**
@@ -323,13 +362,25 @@ export async function lookupDisplayNfts(
     signal?: AbortSignal;
     apiKey?: string | null;
     now?: () => number;
+    onProgress?: (partial: NftLookupResult) => void;
   } = {},
 ): Promise<NftLookupResult> {
+  const { onProgress, ...rest } = options;
   const result = await lookupNfts(
     watch.kind === 'evm'
       ? { evmAddress: watch.address, tonAddress: null }
       : { evmAddress: null, tonAddress: watch.address },
-    options,
+    {
+      ...rest,
+      onProgress:
+        onProgress === undefined
+          ? undefined
+          : (partial) =>
+              onProgress({
+                ...partial,
+                items: sortDisplayItems(toDisplayItems(partial.items)),
+              }),
+    },
   );
   return { ...result, items: sortDisplayItems(toDisplayItems(result.items)) };
 }

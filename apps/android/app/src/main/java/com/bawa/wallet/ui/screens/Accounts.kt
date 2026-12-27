@@ -140,7 +140,7 @@ fun AccountsScreen(vm: WalletViewModel, onBack: () -> Unit) {
     // lands while this screen is open — a just-added account
     // has no balance rows until its first refresh writes
     // them, and entry-only loading left Total assets at
-    // "Not loaded yet" for the whole visit.
+    // a loading pill for the whole visit.
     androidx.compose.runtime.LaunchedEffect(accounts, selected, lastRefreshAt) {
         vm.loadNetWorth()
     }
@@ -188,7 +188,7 @@ fun AccountsContent(
     onRename: (Int, String) -> Unit,
     onBack: () -> Unit,
     // G28: the combined net worth + breakdown. Defaulted null —
-    // fixture hosts without a figure render "Not loaded yet",
+    // fixture hosts without a figure render —,
     // never a fabricated $0.
     netWorth: com.bawa.wallet.ui.NetWorthPolicy.Combined? = null,
     hideBalances: Boolean = false,
@@ -381,9 +381,6 @@ fun AccountsContent(
                             // Wave38: total title uncapped explicit.
                             maxLines = Int.MAX_VALUE,
                         )
-                        if (total.figureUsd == null) { // REDO C7 Partial pill deleted, >= + honesty lines
-                            HouseStatusPill(text = stringResource(R.string.accounts_not_loaded_yet), tone = ChipTone.NEUTRAL, wrapLabel = true)
-                        }
                     }
                     HouseMonoFigure(
                         totalText,
@@ -613,7 +610,7 @@ fun AccountsContent(
                                 ).let {
                                     stringResource(R.string.accounts_balance_last_known, it)
                                 }
-                            else -> stringResource(R.string.accounts_not_loaded_yet)
+                            else -> "—"
                         }
                         val rowDesc = if (isCurrent) {
                             stringResource(

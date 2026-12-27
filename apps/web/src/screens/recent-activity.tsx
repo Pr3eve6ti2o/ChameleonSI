@@ -290,7 +290,7 @@ export function RecentActivity({
             {showUnavailable && unavailableChains.length > 0 ? (
               <div className="flex items-center justify-between gap-3 rounded-flat-lg border border-ink bg-paper px-4 py-3">
                 <p className="text-sm text-panel-text-soft">
-                  {`Partial — couldn't check ${unavailableChains.map((chain) => chainConfig(chain).displayName).join(', ')}.`}
+                  {`Couldn't check ${unavailableChains.map((chain) => chainConfig(chain).displayName).join(', ')}.`}
                 </p>
                 {!isLocked && (
                   <Button

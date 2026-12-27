@@ -511,7 +511,7 @@ export function TransactionDetailScreen() {
           role="alert"
           className="mb-4 rounded-flat border border-warning-border bg-warning-surface p-4 text-base text-warning-text"
         >
-          Partial — loaded history only.
+          Loaded history only.
         </p>
       )}
 
@@ -643,7 +643,7 @@ export function TransactionDetailScreen() {
             )}
             {shownLookup !== null && shownLookup.status === 'error' && (
               <p role="alert" className="mt-4 text-base text-ink">
-                {`Unavailable: ${humanReasonMessage(shownLookup.reason, 'track')}`}
+                {`Could not load: ${humanReasonMessage(shownLookup.reason, 'track')}`}
               </p>
             )}
             {shownLookup !== null && shownLookup.status === 'unsupported' && (

@@ -208,7 +208,7 @@ class FixAllBatchATest {
         assertEquals("No positions", PositionsPolicy.emptyHeading(0))
         assertTrue(
             PositionsPolicy.coverageChipLabel(PositionsPolicy.CoverageChip.PARTIAL)
-                .contains("some unpriced"),
+                == "What's included",
         )
     }
 }

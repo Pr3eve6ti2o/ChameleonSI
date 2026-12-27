@@ -81,6 +81,8 @@ This guide is for a reader who builds a non-custodial Web wallet for Bitcoin tes
 
 ## A. Scope and starting points
 
+**Display rule (owner, 2026-12-27).** Totals and coverage use **Details / — / No price / Loading…**: a loaded total stands on its own, a funded holding without a price reads **No price**, a figure with nothing to show reads **—**, and while data loads the line reads **Loading…**. Chain names and counts live behind **Details**. NFT coverage reads **Checked n chains**, with the other chain names behind Details. NFT artwork loads from https hosts (`img-src 'self' data: https:`), with a placeholder tile when artwork is absent. Safety warnings and failed-payment states keep their explicit wording and next step.
+
 Use this guide to build a non-custodial Web wallet for Bitcoin testnet4, Ethereum Sepolia, TRON Nile and TON testnet from the Bawa repo, following the fourteen screens, the encrypted local vault and watch-only derivation, using Trust Wallet Core. Follow only Web-specific steps here; use the repo guide for the derivation contract, fixture vectors, test taxonomy, release gates, repo-level troubleshooting and FAQ. Repo guide sections **13 (troubleshooting)** and **14 (FAQ)** are the canonical home for repo-level questions; this guide's [Section K](#k-troubleshooting-by-symptom) covers only Web-specific recovery. Keep your build testnet-only; mainnet is absent from this guide set, and any mainnet work is a separate, reviewed change outside this set that passing the gates does not authorise.
 
 > **Scope note (2026-11-20):** Bawa's repository direction is mainnet-first (ADR-0003). This Web wallet guide's testnet-only scope is for demonstration/testing, not the repository default.
@@ -504,13 +506,13 @@ Use the keyless PublicNode endpoint by default; [Alchemy](https://www.alchemy.co
 ### Freshness is part of the result
 
 1. Record the outcome and last-success time for every refresh. Advance the last-success time only when that feed refreshes successfully. Track freshness separately for each balance, each token and each history feed; a successful update to one must not make the others look current.
-2. Surface every failed refresh as **Not refreshed** (`NotRefreshed` in code). Retain previous balances and history, visibly marked stale. If a feed has never loaded successfully, show unavailable data for that feed, not an invented balance. Never translate timeouts, rate limits, authentication errors, malformed responses or failed pagination into zero balances or empty history.
+2. Retain previous balances and history on a failed refresh, with the as-of time and chain names behind Details (`NotRefreshed` in code). If a feed has never loaded successfully, show — for that feed, not an invented balance. Never translate timeouts, rate limits, authentication errors, malformed responses or failed pagination into zero balances or empty history.
 3. Make address monitoring cancellable. Treat broadcast acceptance as submitted, not confirmed. Keep submission, pending observation, inclusion and execution outcome as distinct states, rather than a single success flag. Track inclusion and define the confirmation policy, including thresholds, separately for each chain and testnet network. Do not use one universal confirmation number. Allow confirmation state to move backwards after a reorganisation.
 4. Never treat Blockscout's `total_blocks` as the chain head: it is a stale cached counter. Checked 2026-11-08, it lagged the RPC head by 267 blocks at 11:32 and 323 blocks at 11:44. History from the indexer must be reconciled against the RPC. Never present a `total_blocks` figure as the current head.
 
 Repository docs 06, 07 and 13 confirm all of these requirements.
 
-**Failure mode.** A failed refresh shown as zero tells the user their funds are gone; show "Not refreshed" with the stale balance and never let a timeout become a number.
+**Failure mode.** A failed refresh shown as zero tells the user their funds are gone; keep the last-known balance with its as-of time behind Details and never let a timeout become a number.
 
 ### Token balances without guesswork
 
@@ -927,7 +929,7 @@ Do not treat phrase validation or address derivation alone as a recovery test. U
 
 ### Handle interruption without guessing
 
-Treat a broadcast timeout as unknown submission status (Section F). It does not tell you whether submission succeeded or failed. Report a failed refresh as "Not refreshed", never zero (Section E): a refresh failure does not establish a zero balance. Keep that uncertainty visible to the person using the app.
+Treat a broadcast timeout as unknown submission status (Section F). It does not tell you whether submission succeeded or failed. Keep the last-known balance on a failed refresh, never zero (Section E): a refresh failure does not establish a zero balance. Keep the as-of time and chain names behind Details for the person using the app.
 
 ### Respond to suspected compromise
 
@@ -1149,8 +1151,8 @@ See also Sections C and E.
 
 **Cause:** The app converted a failed refresh into zero. This guide forbids that conversion.
 
-1. **Fix:** Find where the refresh result becomes a number. Surface "Not refreshed" instead, retaining the previous balance marked stale. Keep a refresh failure distinct from a successfully refreshed zero balance.
-2. **Check:** Disconnect the network and refresh. Confirm that the app shows "Not refreshed", retains the stale balance and never substitutes zero for the failed result.
+1. **Fix:** Find where the refresh result becomes a number. Retain the previous balance with its as-of time behind Details instead. Keep a refresh failure distinct from a successfully refreshed zero balance.
+2. **Check:** Disconnect the network and refresh. Confirm that the app retains the last-known balance with its as-of time behind Details and never substitutes zero for the failed result.
 
 See also Section E.
 
@@ -1208,7 +1210,7 @@ Build price tracking as a read-only market-data layer. It never touches keys, ne
 2. **Map chains to native assets, never to governance tokens.** An EVM chain whose native asset is ETH maps to the `ethereum` id; opBNB maps to `binancecoin`; Gnosis maps to `xdai`; Polygon maps to `polygon-ecosystem-token` (the live POL listing; the older `matic-network` listing is stale and must not be used). The full id table lives in `apps/web/src/wallet/prices.ts` (`PRICE_IDS`).
 3. **Run keyless by default.** The keyless public API allows about 5 calls per minute from a shared IP pool; back off exponentially on a 429 and never retry a rate limit into a ban. An optional free Demo key goes in `VITE_COINGECKO_DEMO_KEY` and is sent as the `x-cg-demo-api-key` header. A build-time variable lands in the public bundle, so treat the key as public, never as a secret, and never commit a real key.
 4. **Show attribution wherever a price is displayed.** Display "Powered by CoinGecko" in a legible font whenever a CoinGecko quote is shown.
-5. **Enforce freshness.** A quote is fresh for at most 10 minutes from the provider's `last_updated_at` (`MAX_QUOTE_AGE_MS` in `apps/web/src/wallet/prices.ts`). A quote with no `last_updated_at` is unavailable, never fresh. An expired, failed or missing quote reads "Price expired", "Price unavailable" or the equivalent error state, never `$0.00`, never a fabricated price, never a stale price presented as current.
+5. **Enforce freshness.** A quote is fresh for at most 10 minutes from the provider's `last_updated_at` (`MAX_QUOTE_AGE_MS` in `apps/web/src/wallet/prices.ts`). A quote with no `last_updated_at` is unavailable, never fresh. An expired, failed or missing quote reads "No price" on a funded row and — where there is no figure to show, never `$0.00`, never a fabricated price, never a stale price presented as current; freshness facts live behind Details.
 6. **Label the real source on every row.** When a fallback supplies the quote, the row shows that source's name, not CoinGecko's.
 
 **Failure mode.** Mapping Polygon to the stale `matic-network` listing prices the wrong asset; map to `polygon-ecosystem-token` and label the real source on every row.
@@ -1235,8 +1237,8 @@ Price a token by its network + contract address, never by name or symbol. The DE
 ### L.4. The portfolio total
 
 1. **Sum only fresh-quoted balances.** The dashboard hero total adds a chain or token only when its price is fresh.
-2. **Mark the total "Partial" when any holding is unpriced.** A failed or expired feed contributes nothing and marks the total partial; it never contributes zero as if the holding were worthless. When nothing is priced, the total reads "Unavailable", not `$0.00`.
-3. **Track freshness separately per balance, per token and per history feed.** A successful refresh of one feed must not make the others look current. A failed refresh shows "Not refreshed", keeps the previous balance visibly marked stale, and never substitutes zero.
+2. **Show the loaded total on its own, with Details for chain names and counts.** A failed or expired feed contributes nothing; it never contributes zero as if the holding were worthless. A funded holding without a price reads "No price"; when nothing is priced, the total reads "—", not `$0.00`; while data loads the line reads Loading….
+3. **Track freshness separately per balance, per token and per history feed.** A successful refresh of one feed must not make the others look current. A failed refresh keeps the previous balance with its as-of time behind Details, and never substitutes zero.
 
 ### L.5. Charts
 
@@ -1387,7 +1389,7 @@ Use the repo's evidence vocabulary. **Implemented-and-verified** means implement
 | Security | Implemented-unverified | Strong CSP, vault auto-lock (optional, off by default), password-only unlock. No biometric or WebAuthn; clipboard handling is not reviewed. |
 | Hardware wallet signing | Missing | Documented in the repo guide; not implemented. |
 | dApp connection (WalletConnect / EIP-1193) | Missing | Removed; not available. |
-| NFTs | Implemented-unverified | Real holdings on 40 wired chains (38 checked in the 2026-12-14 live check; varies when a source does not answer: 15 EVM via Ankr, 19 EVM keyless via Blockscout final hosts incl. Hemi and Arbitrum Nova, TON, Tezos, XRP Ledger, Aptos, NEAR; Hedera wired but unavailable for a fresh address). Quiet "Checked 38 · Not checked 55" line; Solana unchecked, DAS key-gated. Display items labelled "You do not hold this NFT". |
+| NFTs | Implemented-unverified | Real holdings on 40 wired chains (38 checked in the 2026-12-14 live check; varies when a source does not answer: 15 EVM via Ankr, 19 EVM keyless via Blockscout final hosts incl. Hemi and Arbitrum Nova, TON, Tezos, XRP Ledger, Aptos, NEAR; Hedera wired). Quiet "Checked 38 chains" line, other chain names behind Details; Solana DAS key-gated. Display items labelled "You do not hold this NFT". |
 | Android | Implemented-unverified | Watch-only only: balances, prices, history, Receive QR and scanner. No on-device vault, signing or send. |
 
 **Failure mode.** Reading "implemented-unverified" as "done" turns an unverified behaviour into a release claim; use the vocabulary exactly.

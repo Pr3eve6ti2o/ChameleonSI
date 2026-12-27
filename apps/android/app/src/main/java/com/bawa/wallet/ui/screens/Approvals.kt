@@ -516,11 +516,7 @@ fun ApprovalsContent(
             }
         }
         if (caveats.isNotEmpty()) {
-            HouseBanner(
-                text = stringResource(R.string.approvals_check_incomplete),
-                tone = HouseBannerTone.CAUTION,
-            )
-            HouseDetailsExpander(title = stringResource(R.string.approvals_what_wasn_t_checked)) {
+            HouseDetailsExpander(title = stringResource(R.string.coverage_details)) {
                 caveats.forEachIndexed { index, notice ->
                     if (index > 0) Spacer(Modifier.height(Spacing.sm))
                     Text(

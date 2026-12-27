@@ -89,7 +89,7 @@ describe('TokenLogo', () => {
     expect(empty?.textContent).toBe('ZZ');
     expect(empty?.className).not.toContain('opacity-40');
     expect(empty?.querySelector('svg')).toBeNull();
-    expect(empty?.getAttribute('aria-label')).toBe('ZZZZ logo unavailable');
+    expect(empty?.getAttribute('aria-label')).toBe('ZZZZ logo');
   });
 
   it('replaces a failed token image with the initials identicon', () => {
@@ -108,7 +108,7 @@ describe('TokenLogo', () => {
     expect(empty).not.toBeNull();
     expect(empty?.textContent).toBe('US');
     expect(empty?.querySelector('svg')).toBeNull();
-    expect(empty?.getAttribute('aria-label')).toBe('USDC logo unavailable');
+    expect(empty?.getAttribute('aria-label')).toBe('USDC logo');
   });
 
   it('renders WETH and USDT0 as images, not ticker badges', () => {
@@ -162,7 +162,7 @@ describe('TokenLogo', () => {
     expect(div.querySelector('img')).toBeNull();
     const empty = div.querySelector('span[role="img"]');
     expect(empty).not.toBeNull();
-    expect(empty?.getAttribute('aria-label')).toBe('USDC logo unavailable');
+    expect(empty?.getAttribute('aria-label')).toBe('USDC logo');
     expect(empty?.textContent).toBe('US');
     expect(empty?.className).not.toContain('opacity-40');
     expect(empty?.querySelector('svg')).toBeNull();
@@ -391,7 +391,7 @@ describe('ChainLogo (Lane B, token-verify)', () => {
     expect(empty?.textContent).toBe('ZO');
     expect(empty?.className).not.toContain('opacity-40');
     expect(empty?.querySelector('svg')).toBeNull();
-    expect(empty?.getAttribute('aria-label')).toBe('Zora logo unavailable');
+    expect(empty?.getAttribute('aria-label')).toBe('Zora logo');
   });
 
   it('renders a failed non-ETH chain logo as initials', () => {
@@ -409,7 +409,7 @@ describe('ChainLogo (Lane B, token-verify)', () => {
     expect(empty).not.toBeNull();
     expect(empty?.textContent).toBe('VE');
     expect(empty?.querySelector('svg')).toBeNull();
-    expect(empty?.getAttribute('aria-label')).toBe('Velas logo unavailable');
+    expect(empty?.getAttribute('aria-label')).toBe('Velas logo');
   });
 
   it('still renders the Ethereum logo for the Ethereum chain itself', () => {

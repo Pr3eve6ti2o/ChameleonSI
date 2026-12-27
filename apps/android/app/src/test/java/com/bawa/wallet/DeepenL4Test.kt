@@ -43,8 +43,7 @@ class DeepenL4Test {
         )
         assertNull(HeroPolicy.freshnessText(null, false, 0))
         assertNull(HeroPolicy.freshnessText(null, true, 0, refreshing = true))
-        assertEquals(
-            "Refresh failed",
+        assertNull(
             HeroPolicy.freshnessText(null, true, 0, refreshing = true, detailed = true),
         )
     }

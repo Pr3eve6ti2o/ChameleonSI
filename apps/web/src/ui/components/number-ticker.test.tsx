@@ -173,7 +173,7 @@ describe('NumberTicker (Magic UI Number Ticker pattern, RESEARCH.md §12)', () =
     }
   });
 
-  it('keeps a " (Partial)" suffix outside the animated number', async () => {
+  it('drops a legacy " (Partial)" suffix, never shows it', async () => {
     vi.useFakeTimers();
     try {
       stubMatchMedia(false);
@@ -184,7 +184,7 @@ describe('NumberTicker (Magic UI Number Ticker pattern, RESEARCH.md §12)', () =
         await act(async () => {
           await vi.advanceTimersByTimeAsync(1000);
         });
-        expect(mounted.div.textContent).toBe('$62,683.00 (Partial)');
+        expect(mounted.div.textContent).toBe('$62,683.00');
       } finally {
         await mounted.cleanup();
       }

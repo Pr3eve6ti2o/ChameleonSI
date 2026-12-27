@@ -16,7 +16,7 @@
 import type { ChainId } from '../../engine/boundary';
 import { isRecord } from '../guards';
 import type { FetchTransport } from '../adapters/types';
-import { safeNftImageUrl } from './image-url';
+import { safeNftImagePair } from './image-url';
 import {
   NFT_TEXT_CAPS,
   isSuspectedSpamNft,
@@ -129,7 +129,13 @@ export function parseBlockscoutNftPage(
       metadata.description,
       NFT_TEXT_CAPS.description,
     );
-    const imageUrl = safeNftImageUrl(row.image_url ?? metadata.image);
+    const { imageUrl, imageFallbackUrl } = safeNftImagePair([
+      row.thumbnail_url,
+      metadata.thumbnail,
+      row.image_url,
+      metadata.image,
+      metadata.image_url,
+    ]);
     const tokenType =
       typeof row.token_type === 'string' ? row.token_type : '';
     const value =
@@ -152,6 +158,7 @@ export function parseBlockscoutNftPage(
       collectionName,
       description,
       imageUrl,
+      imageFallbackUrl,
       traits: sanitizeNftTraits(metadata.attributes),
       explorerUrl: `${info.origin}/token/${encodeURIComponent(contract)}/instance/${encodeURIComponent(tokenId)}`,
       suspectedSpam: isSuspectedSpamNft({
@@ -200,14 +207,34 @@ export async function fetchBlockscoutNfts(options: {
   transport: FetchTransport;
   signal?: AbortSignal;
   now?: () => number;
+  /** Settled-so-far aggregate, after each chain (progressive render). */
+  onProgress?: (partial: BlockscoutNftResult) => void;
 }): Promise<BlockscoutNftResult> {
   const now = options.now ?? Date.now;
   const entries = Object.entries(BLOCKSCOUT_NFT_CHAINS) as [
     ChainId,
     BlockscoutNftChain,
   ][];
+  type ChainResult = {
+    info: BlockscoutNftChain;
+    items: NftItem[];
+    ok: boolean;
+    truncated: boolean;
+    aborted: boolean;
+  };
+  const aggregate = (settled: ChainResult[]): BlockscoutNftResult => ({
+    items: settled.flatMap((entry) => entry.items),
+    checkedChains: settled
+      .filter((entry) => entry.ok)
+      .map((entry) => entry.info.label),
+    failedChains: settled
+      .filter((entry) => !entry.ok && !entry.aborted)
+      .map((entry) => entry.info.label),
+    truncated: settled.some((entry) => entry.truncated),
+  });
+  const settledChains: ChainResult[] = [];
   const perChain = await Promise.all(
-    entries.map(async ([chain, info]) => {
+    entries.map(async ([chain, info]): Promise<ChainResult> => {
       const items: NftItem[] = [];
       const seenIds = new Set<string>();
       const seenPageParams = new Set<string>();
@@ -274,16 +301,13 @@ export async function fetchBlockscoutNfts(options: {
         pageParams = parsed.nextPageParams;
       }
       return { info, items, ok: true, truncated: true, aborted: false };
-    }),
+    }).map((job) =>
+      job.then((entry) => {
+        settledChains.push(entry);
+        options.onProgress?.(aggregate(settledChains));
+        return entry;
+      }),
+    ),
   );
-  return {
-    items: perChain.flatMap((entry) => entry.items),
-    checkedChains: perChain
-      .filter((entry) => entry.ok)
-      .map((entry) => entry.info.label),
-    failedChains: perChain
-      .filter((entry) => !entry.ok && !entry.aborted)
-      .map((entry) => entry.info.label),
-    truncated: perChain.some((entry) => entry.truncated),
-  };
+  return aggregate(perChain);
 }

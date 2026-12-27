@@ -18,7 +18,7 @@
 // No key, no account, no metadata URI is ever fetched.
 import { isRecord } from '../guards';
 import type { FetchTransport } from '../adapters/types';
-import { safeNftImageUrl } from './image-url';
+import { safeNftImagePair, safeNftImageUrl } from './image-url';
 import {
   NFT_TEXT_CAPS,
   isSuspectedSpamNft,
@@ -140,9 +140,11 @@ export function parseTezosNfts(body: unknown, fetchedAt: number): NftItem[] | nu
             metadata.description,
             NFT_TEXT_CAPS.description,
           ),
-          imageUrl: safeNftImageUrl(
-            metadata.displayUri ?? metadata.thumbnailUri,
-          ),
+          ...safeNftImagePair([
+            metadata.thumbnailUri,
+            metadata.displayUri,
+            metadata.artifactUri,
+          ]),
           explorerUrl: `https://tzkt.io/${encodeURIComponent(contract)}/tokens/${encodeURIComponent(tokenId)}`,
           source: 'tzkt',
         },
@@ -432,7 +434,11 @@ export function parseNearTokens(
             metadata.description,
             NFT_TEXT_CAPS.description,
           ),
-          imageUrl: safeNftImageUrl(metadata.media),
+          ...safeNftImagePair([
+            metadata.media,
+            metadata.icon,
+            metadata.image,
+          ]),
           traits: sanitizeNftTraits(metadata.attributes),
           explorerUrl: `https://nearblocks.io/nft-token/${encodeURIComponent(contract)}/${encodeURIComponent(tokenId)}`,
           source: 'near-rpc',

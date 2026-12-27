@@ -56,7 +56,7 @@
 import { isRecord } from '../guards';
 import type { FetchTransport } from '../adapters/types';
 import { httpFetchTransport } from '../adapters/types';
-import { safeNftImageUrl } from './image-url';
+import { safeNftImagePair } from './image-url';
 import {
   NFT_TEXT_CAPS,
   isSuspectedSpamNft,
@@ -204,22 +204,22 @@ function collectionNameOf(asset: Record<string, unknown>): string {
   return sanitizeNftText(metadata.collection, NFT_TEXT_CAPS.collection);
 }
 
-function imageUrlOf(asset: Record<string, unknown>): string | null {
+function imagePairOf(asset: Record<string, unknown>): {
+  imageUrl: string | null;
+  imageFallbackUrl: string | null;
+} {
   const content = isRecord(asset.content) ? asset.content : {};
   const links = isRecord(content.links) ? content.links : {};
-  const fromLinks = safeNftImageUrl(links.image);
-  if (fromLinks !== null) return fromLinks;
+  const candidates: unknown[] = [links.image];
   if (Array.isArray(content.files)) {
-    // Iter47: files were walked whole per asset.
+    // Iter47: files were walked whole per asset. cdn_uri first
+    // (provider thumbnail), then the raw uri, per file.
     for (const file of content.files.slice(0, 32)) {
       if (!isRecord(file)) continue;
-      // cdn_uri first (provider thumbnail), then the raw uri. Both
-      // still have to land on a pinned host to render.
-      const candidate = safeNftImageUrl(file.cdn_uri) ?? safeNftImageUrl(file.uri);
-      if (candidate !== null) return candidate;
+      candidates.push(file.cdn_uri, file.uri);
     }
   }
-  return null;
+  return safeNftImagePair(candidates);
 }
 
 /**
@@ -276,7 +276,7 @@ export function parseSolanaDasPage(
       metadata.description,
       NFT_TEXT_CAPS.description,
     );
-    const imageUrl = imageUrlOf(asset);
+    const { imageUrl, imageFallbackUrl } = imagePairOf(asset);
     const traits = sanitizeNftTraits(metadata.attributes);
     const compression = isRecord(asset.compression) ? asset.compression : {};
     if (compression.compressed === true && traits.length < NFT_TEXT_CAPS.traits) {
@@ -296,6 +296,7 @@ export function parseSolanaDasPage(
       collectionName,
       description,
       imageUrl,
+      imageFallbackUrl,
       traits,
       explorerUrl: `https://explorer.solana.com/address/${encodeURIComponent(mint)}`,
       suspectedSpam: isSuspectedSpamNft({

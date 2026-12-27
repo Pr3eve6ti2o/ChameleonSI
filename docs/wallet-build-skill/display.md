@@ -4,6 +4,8 @@ Load this when building or changing any wallet screen, value cell, list or sort,
 
 ## Current state (2026-12-12, UI-upgrade batches 0-16)
 
+**Display rule (owner, 2026-12-27).** Totals and coverage use **Details / — / No price / Loading…**: a loaded total stands on its own, a funded holding without a price reads **No price**, a figure with nothing to show reads **—**, and while data loads the line reads **Loading…**. Chain names and counts live behind **Details**. NFT coverage reads **Checked n chains**, with the other chain names behind Details. NFT artwork loads from https hosts (`img-src 'self' data: https:`), with a placeholder tile when artwork is absent. Safety warnings and failed-payment states keep their explicit wording and next step.
+
 - Shared primitives (`patterns.tsx`): PageHeader one h1, SettingsSection/Row, StatusChip, EmptyState, ErrorState (Retry), SegmentedControl, AddressField, PasswordField, StatusLine, Stepper, Disclosure. Compose these; do not hand-roll.
 - Receive is network-first with one plain QR card (white quiet zone, no gradient or hand-drawn frame), token list and amount/QR-type/share/rotation under disclosures. The 7 card templates survive only in the PNG exporter (Paper default); there are no Receive tabs and no card-style picker on screen.
 - Buy is its own `/buy` route, hidden while unconfigured; configured it lists 7 providers with readiness chips and selected-chain destination. It is not a picker on Receive.
@@ -11,7 +13,7 @@ Load this when building or changing any wallet screen, value cell, list or sort,
 - Security/API grouped sections, collapsed password forms, type-DELETE, one API-key card with Advanced Verify/xpub. Creation calm stepper; Welcome equal Create/Import; private-key import is enabled.
 - Send/Swap/Activity/Track/Alerts: PageHeader, segmented direction filter (All/Received/Sent, self transfers under All only), quote card 6 rows plus Quote details, one status signal, destructive confirms with Keep.
 - Networks/Wallets: long lists mount only when opened (Networks DOM buttons ~37 default), green on-switches, one Wallets empty state, xpub tracking warning kept in the footnote.
-- NFTs: 38 checked live / 55 not checked (40 wired; Hedera unavailable for a fresh address), real display items from a watch address through the same grid when none owned, every card labelled “You do not hold this NFT” and removable, no Send/floor price, pinned image origins only.
+- NFTs: Checked 38 chains live (40 wired), other chain names behind Details, real display items from a watch address through the same grid when none owned, every card labelled “You do not hold this NFT” and removable, no Send/floor price, artwork from https hosts (`img-src 'self' data: https:`).
 
 Older rules below that contradict this section are superseded; they stay as the dated record.
 
@@ -26,7 +28,7 @@ Older rules below that contradict this section are superseded; they stay as the 
 - **A chain with no balance source shows no balance, never zero-as-balance, never a placeholder.** (CREATE-THIS-SPEC.md §0.4)
 - **A balance that can never be fetched no longer forces Partial forever.** A no-address, no-adapter, disabled or devnet-no-tokens balance is not a failure to mark. (CREATE-THIS-SPEC.md:1622-1682)
 - **First paint is loading, not "unavailable".** The `(no-adapter)` text is removed from all user-visible text. (DECISIONS.md §68)
-- **A DOGE row fails honestly.** It shows "Balance unavailable" and no fake zero. (DECISIONS.md §68)
+- **A DOGE row with no figure to show reads —.** No fake zero; chain names live behind Details. (owner, 2026-12-27)
 - **The dashboard never shows a balance it has not actually read.** (DECISIONS.md §68, WALLET-INVENTORY.md:185-205)
 - **Zero-amount transactions show 0 ETH and $0.00.** Non-zero rows keep no fiat. There is no historical-price source. Valuing past transactions at today's price would invent value. (bawa-detail-proportion/REPORT.md §8, MEMORY.md, detail-proportion, 2026-12-08)
 - **A fresh $0.00 wallet shows the quiet note "Nothing here yet, receive on any chain to get started".** Only when all balances loaded zero and nothing failed. A partial $0.00 shows the failure note instead. (DECISIONS.md §22)
@@ -48,26 +50,26 @@ Older rules below that contradict this section are superseded; they stay as the 
 - **A funded holding with no price feed shows "No price", not $0.00.** 72,286 PLS is not worth $0.00 and faking it would be wrong. Find real price sources for funded holdings with no price feed (frxETH, TLOS, SGB, PLS) instead of "No price". No fake values, no false $0.00. (SC | 2c39b8a3-99ba-4b83-bc41-63254d88b007 | 2026-12-08, bawa-token-sort/REPORT.md §2, code-verification.md §1(e): `unpricedValueLabel`, `apps/web/src/screens/asset-rows.tsx:1465-1476`)
 - **While a price is still loading it reads "Loading…", never a false 0.** Never a premature "No price" either. The correct signal is `price.kind === 'missing'`, exactly the first-fetch-in-flight state. (SC | 2c39b8a3-99ba-4b83-bc41-63254d88b007 | 2026-12-08, bawa-token-sort/REPORT.md §5, code-verification.md §1(f))
 - **A literal $0.00 on funded-unpriced rows needs the owner's explicit override.** It is left for the owner's word. (bawa-token-sort/REPORT.md §2, §9, DECISIONS.md §68)
-- **Grouped detail settled-unpriced members still read "Value unavailable".** That is pre-existing honest behaviour, not "—". Left as it is. (bawa-token-sort/REPORT.md §9)
+- **Grouped detail members without a price read "No price"** when funded, and — when there is no figure to show. (owner, 2026-12-27)
 - **The asset-list price cell on feed error is a quiet dash, and the failure is named once in the list banner.** Deliberately not changed. It is a different meaning from a nil token amount, not the same rule. (bawa-token-sort/REPORT.md §1)
 - **A failed history is named once in the list banner.** A quiet dash sits in the price cell and the failure is named once. (bawa-token-sort/REPORT.md §1)
 - **Devnet prices show mainnet per-unit values by design.** Only fiat valuation is suppressed. (DECISIONS.md §22)
 
-## Hero, totals and Partial
+## Hero and totals
 
-- **A failed or expired feed contributes nothing to the hero total and marks the total Partial, never zero.** When nothing is priced the hero reads Unavailable, never $0.00. (DECISIONS.md §68, CREATE-THIS-SPEC.md:1301-1320)
-- **There is no Partial chip on Home.** Background loading and failures are not displayed as a chip or banner on Home; the figure stays one line and no failure banner or failed-chain list is shown on Home. Assets keeps its existing disclosure. (Homepage Partial chip removed completely, 2026-12-23)
+- **A failed or expired feed contributes nothing to the hero total, never zero.** The loaded total stands on its own; when nothing is priced the hero reads —, never $0.00, and Details names the chains. (owner, 2026-12-27)
+- **Home and Assets show the loaded total on its own.** Background loading is not displayed as a chip or banner; the figure stays one line, and chain names/counts live behind Details. (owner, 2026-12-27)
 - **The hero ticker never counts from $0.00 on first load.** The hero must not jump when the live figure replaces the cached one. (bawa-perf-research/REPORT.md §0, DECISIONS.md §72)
 - **Hero and watch figures render through the same NumberTicker from the same target.** The fix plumbs the dashboard's already-computed watched-side total into AssetRows as a prop and switches the ticker from `useEffect` to `useLayoutEffect`. The hero was systematically one sample behind before this. Re-check: max $0.27 at 390 and $1.46 at 1280, settled agree. (bawa-deep-audit-4/REPORT.md, E-F4, bawa-deep-audit-5/REPORT.md §1)
 - **The hero total moves between loads.** Live prices move it. That is expected, not a defect. (code-verification.md §3)
 - **No hero meta line.** Attribution and freshness live in the Price sources disclosure above the asset list ("Updated just now · Powered by CoinGecko"); no Prices/Balances updated stamps under the hero. (Text/icon diet batch 1, 2026-12-12)
-- **The split line transiently reads "Your wallets Unavailable · Watched $…" while the vault side loads.** Gating it would flicker every 45 seconds on the Dogecoin re-poll retry. Recorded, not fixed. (CREATE-THIS-SPEC.md:1763-1800)
-- **A failed or unpriced holding is named in the Partial disclosure.** Never just "(Partial)" with no reachable detail. (Text/icon diet batch 1, 2026-12-12)
+- **The split line reads "Your wallets — · Watched $…" while the vault side loads**, then the loaded figure. (owner, 2026-12-27)
+- **Holdings without a price are named behind Details**, with "Some holdings have no price yet, so they are not in this total." (owner, 2026-12-27)
 - **The combined hero total is vault plus all watched wallets together.** The hero follows the wallet switcher. All wallets shows the combined total, one wallet shows that wallet's own total. A watch-only total is never mixed into the vault total. (DECISIONS.md §51, §68, CREATE-THIS-SPEC.md:1622-1682)
 - **On "All wallets" with both sides the split line reads "Your wallets $X · Watched $Y".** Watched money is never silently counted as the user's own. (CREATE-THIS-SPEC.md:1622-1682)
 - **The hero wallet-switcher is a borderless button, not a native select.** Width-to-content, 44 px tall, above the figure (no Portfolio balance caption). It always renders, even with one wallet. Tap opens a bottom sheet on mobile or a 26 rem dropdown on desktop listing every wallet with its own real total, then Add wallet and Manage wallets rows. (DECISIONS.md §62, §68, CREATE-THIS-SPEC.md:1622-1682)
 - **On the dashboard, the hero copies a watched address when no vault address exists, labelled Watch-only.** /assets shows a quiet "Watch-only" banner with a Manage link. A watched address is never a send source. With no vault but watched addresses, the root renders the Dashboard, not Welcome. (DECISIONS.md §46, CREATE-THIS-SPEC.md:1551-1565)
-- **Before the first settle the figure is a loading skeleton with "Loading balances…", never "Unavailable".** (CREATE-THIS-SPEC.md:1622-1682)
+- **Before the first settle the figure is a loading skeleton with "Loading…".** (owner, 2026-12-27)
 - **No updated-at stamps on the hero** (see Price sources disclosure above). (Text/icon diet batch 1, 2026-12-12)
 
 ## Locked-state visibility
