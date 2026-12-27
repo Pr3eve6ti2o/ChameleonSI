@@ -143,14 +143,12 @@ audit row named.
   through a channel the merchant controls, so a payer's first-seen
   pin can be checked against a published value; the forget-key
   recovery stays in the payer flow.
-- **Unsigned-link expiry — conflict flagged (A004).** An owner
-  decision sets a 30-minute maximum for unsigned legacy links,
-  with expiry counted back from creation. That conflicts with the
-  standing rule that payment pages do not expire (2026-12-13).
-  The conflict is flagged here rather than silently resolved:
-  signed links keep the never-expire rule in the guide, and the
-  unsigned-link expiry lands only once the two decisions are
-  reconciled in one recorded rule.
+- **Unsigned-link expiry — resolved (A004).** Signed payment
+  links never expire. Legacy unsigned links expire 30 minutes
+  after issue and when the payer navigates back. That is the
+  one recorded rule reconciling the 30-minute maximum with
+  the earlier payment-pages-do-not-expire rule (2026-12-13),
+  which applies to signed links.
 - **Captcha licensing (A092, A094).** A licence tag or package
   field alone is not sufficient for the captcha folder. The
   proper route is per-file licence and modification notices for
