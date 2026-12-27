@@ -261,7 +261,7 @@ describe('security settings screen', () => {
       expect(text.indexOf('Change password')).toBeLessThan(
         text.indexOf('Auto-lock'),
       );
-      expect(text.indexOf('Auto-lock')).toBeLessThan(text.lastIndexOf('Backup'));
+      expect(text.indexOf('Auto-lock')).toBeLessThan(text.lastIndexOf('Recovery'));
       expect(
         mounted.div.querySelector(
           '[role="switch"][aria-label="Auto-lock"]',
@@ -445,7 +445,8 @@ describe('security settings screen', () => {
       // place as the password controls, not its own Locking section.
       expect(headings).not.toContain('Locking');
       expect(headings).toContain('Password');
-      expect(headings).toContain('Backup');
+      expect(headings).toContain('Recovery');
+      expect(headings).not.toContain('Backup');
       expect(headings).toContain('API key');
       expect(headings).toContain('Danger zone');
       expect(headings).toContain('General');
