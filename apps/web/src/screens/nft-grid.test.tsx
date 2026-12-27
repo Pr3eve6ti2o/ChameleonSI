@@ -244,6 +244,29 @@ describe('NftPanelView', () => {
     expect(div.textContent).toContain('Suspected spam');
   });
 
+  it('artwork rows render before no-image provider rows', async () => {
+    const imageless: NftItem = {
+      ...realItem,
+      id: 'celo:0xnone:207699',
+      name: '#207699',
+      imageUrl: null,
+      imageFallbackUrl: null,
+    };
+    const div = await mount(
+      <NftPanelView
+        state={{
+          kind: 'real',
+          result: result({ items: [imageless, realItem] }),
+          stale: false,
+        }}
+      />,
+    );
+    const text = div.textContent ?? '';
+    expect(text.indexOf('Bored Ape #1')).toBeLessThan(
+      text.indexOf('#207699'),
+    );
+  });
+
   it('owned detail: explorer link only, metadata text never linkified', async () => {
     const div = await mount(
       <NftPanelView
