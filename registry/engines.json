@@ -123,13 +123,13 @@
       "notes": "Narrowly verified hands-on in M-39 (T1): local derivation from the published public key reproduces the fixture address exactly. Pinned 16.3.0 \u2014 re-verified first-hand by T24 on 2026-11-12 with @ton/ton 16.3.0 (npm): Wallet V4 R2, workchain 0, wallet ID 698983191 reproduces all three fixture address forms (raw, non-bounceable, bounceable); see docs/05-watch-only/ton-watch-only-testing.md section 6. An earlier cross-check used 15.4.0 (docs/mainnet/MAINNET-VECTORS.md:113). Derivation cross-check only \u2014 not a wallet, not a withdrawal route; @ton/ton is cross-check evidence, not a repo dependency. (Pinned 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1H-F73.)"
     },
     {
-      "id": "trust-wallet-core-4-11-1",
-      "name": "Trust Wallet Core 4.11.1",
+      "id": "trust-wallet-core-4-11-2",
+      "name": "Trust Wallet Core 4.11.2",
       "status": "IMPLEMENTED_AND_VERIFIED",
       "source": "trustwallet/wallet-core",
-      "revision": "4.11.1",
+      "revision": "4.11.2",
       "licence": "Apache-2.0",
-      "reviewed_at": "2026-12-16",
+      "reviewed_at": "2026-12-27",
       "chains": [
         "btc",
         "eth",
@@ -141,7 +141,7 @@
         "derive",
         "watch-only"
       ],
-      "notes": "Adopted for web and tools 2026-12-16 (launch-loop iteration 32, DECISIONS section 182) after iteration 31 scratch qualification: TypeScript clean, full unit suite green, WASM 10,360,198 bytes SHA-256 4e2a2cc295d43a7b07c31f556e1de8be7c97e51856ba20fad39de4876eecce95, tarball integrity sha512-nAjrTZQASbS5EUyZ8cd9iedJUzHJ7LC46PhfYMiiKBk4d0fiXfCj5Wk0Pmqr+rwr6Bn89P65XoHlSzEn4S1heA==. Supersedes 4.10.1 (iteration 29) and 4.10.0 (adopted 2026-12-13 after the 2026-12-12 qualification found runtime-compatible but nullable types, handled by requireWalletCore). Android AAR remains 4.8.4, untouched."
+      "notes": "Adopted for web and tools 2026-12-27 (pin records brought into agreement with the 4.11.2 manifests/lockfiles in the CI-fix lane; web typecheck and full web unit suite green against the installed 4.11.2 package): WASM 10,371,624 bytes SHA-256 5478f9b350191f39d662fe08e2f5bcb43c30f128eac25dafc0ec69acdc074549, tarball integrity sha512-+gCfHy5mA57CkqpvQhhlS3u11prY5AaO/W402A1lLyC+jjEEYgigIwmFcH7Ky5exE4VAYScO/uVnXOgtyYNoAw==. Supersedes 4.11.1 (adopted 2026-12-16, launch-loop iteration 32, DECISIONS section 182), 4.10.1 (iteration 29) and 4.10.0 (adopted 2026-12-13). Android AAR remains 4.8.4, untouched."
     }
   ]
 }
