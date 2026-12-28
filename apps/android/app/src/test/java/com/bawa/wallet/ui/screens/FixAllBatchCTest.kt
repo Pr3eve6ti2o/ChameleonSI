@@ -94,7 +94,7 @@ class FixAllBatchCTest {
             ),
             emptyList(),
         )
-        assertEquals(listOf(-2L, -3L), options.map { it.key.chainId })
+        assertEquals(listOf(-2L, -17L), options.map { it.key.chainId })
         assertTrue(options.all { it.verified })
         assertEquals(BigInteger("2601258000"), options[0].heldRaw)
     }
@@ -115,7 +115,7 @@ class FixAllBatchCTest {
         val ton = SwapCatalogueService.parseSton(
             """{"asset_list":[{"contract_address":"EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs","meta":{"symbol":"USDT","display_name":"Tether","decimals":6},"tags":[]}]}""",
         )
-        assertEquals(-3L, ton.single().key.chainId)
+        assertEquals(-17L, ton.single().key.chainId)
         assertEquals("USDT", ton.single().symbol)
     }
 
@@ -168,18 +168,19 @@ class FixAllBatchCTest {
 
     @Test
     fun nonEvmCtaNamesInvalidRecipient() {
+        // Fix1224 P3 reversal 24 Dec 2026: CTA always Next/Get quote; blocker is a reason line (null = ready).
         assertEquals(
             "Check recipient",
-            MoneyScreensPolicy.sendFormCtaLabel(
+            MoneyScreensPolicy.sendFormBlockerReason(
                 recipientBlank = false, amountValid = true,
-                readyLabel = "Review send", recipientInvalid = true,
+                recipientInvalid = true,
             ),
         )
         assertEquals(
             "Not enough balance",
-            MoneyScreensPolicy.sendFormCtaLabel(
+            MoneyScreensPolicy.sendFormBlockerReason(
                 recipientBlank = false, amountValid = true,
-                readyLabel = "Review send", overBalance = true,
+                overBalance = true,
             ),
         )
     }

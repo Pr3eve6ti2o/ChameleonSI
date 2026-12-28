@@ -227,7 +227,7 @@ object IntegratorFeePolicy {
     ): String = when (val d = disclosure(feeCosts)) {
         is Disclosure.Charged -> d.fees.joinToString("; ") { fc ->
             val amount = formatAmount(fc)
-            val netting = if (fc.included) "included in the quote" else "paid on top of the amount"
+            val netting = if (fc.included) "in quote" else "on top"
             if (amount != null) {
                 "Integrator fee: $amount · $netting"
             } else {
@@ -249,7 +249,7 @@ object IntegratorFeePolicy {
 object LifiClient {
     private const val BASE = "https://li.quest/v1"
     private val json = Json { ignoreUnknownKeys = true }
-    private val http = com.bawa.wallet.net.HouseHttp.client(10, 30)
+    private val http = com.bawa.wallet.net.HouseHttp.client(8, 12)
 
     /** B5 (R8): at most this many route steps are turned into
      *  executable quotes per fetch — LI.FI returned 5–7 routes

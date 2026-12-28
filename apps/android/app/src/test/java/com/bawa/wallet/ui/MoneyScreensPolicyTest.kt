@@ -17,7 +17,7 @@ class MoneyScreensPolicyTest {
         assertEquals("Network fees: high", MoneyScreensPolicy.feesStatus("High"))
         assertNull(MoneyScreensPolicy.feesStatus(null))
         assertEquals(
-            "Approvals: review details",
+            "Approval check unfinished — tap to review",
             MoneyScreensPolicy.approvalsStatus("Check incomplete"),
         )
         assertEquals(
@@ -32,10 +32,11 @@ class MoneyScreensPolicyTest {
 
     @Test
     fun sendCtaNamesMissingStep() {
-        assertEquals("Select asset", MoneyScreensPolicy.sendCtaLabel(false, false, false))
-        assertEquals("Enter recipient", MoneyScreensPolicy.sendCtaLabel(true, false, false))
-        assertEquals("Enter amount", MoneyScreensPolicy.sendCtaLabel(true, true, false))
-        assertEquals("Review", MoneyScreensPolicy.sendCtaLabel(true, true, true))
+        // Fix1224 P3 reversal 24 Dec 2026: CTA always Next/Get quote; blocker is a reason line (null = ready).
+        assertEquals("Select asset", MoneyScreensPolicy.sendBlockerReason(false, false, false))
+        assertEquals("Enter recipient", MoneyScreensPolicy.sendBlockerReason(true, false, false))
+        assertEquals("Enter amount", MoneyScreensPolicy.sendBlockerReason(true, true, false))
+        assertNull(MoneyScreensPolicy.sendBlockerReason(true, true, true))
         assertFalse(MoneyScreensPolicy.sendCtaEnabled(true, true, false, busy = false))
         assertFalse(MoneyScreensPolicy.sendCtaEnabled(true, true, true, busy = true))
         assertTrue(MoneyScreensPolicy.sendCtaEnabled(true, true, true, busy = false))

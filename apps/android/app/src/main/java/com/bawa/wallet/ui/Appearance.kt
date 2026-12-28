@@ -56,3 +56,26 @@ object Appearance {
         AppearanceMode.NIGHT -> "Night"
     }
 }
+
+/**
+ * 25 Dec token orders: chart style switch in Appearance —
+ * Smooth line (the 7D style, unified every token/range) or
+ * Candles. Per-token chart colour is untouched; only the
+ * drawing style is chosen. Token pages open in this style;
+ * the in-page Candles/Line pill still flips for the visit.
+ */
+enum class ChartStyle { SMOOTH, CANDLES }
+
+object ChartStylePolicy {
+    const val PREF_KEY = "chart_style"
+    fun storedValue(style: ChartStyle): String = when (style) {
+        ChartStyle.SMOOTH -> "smooth"
+        ChartStyle.CANDLES -> "candles"
+    }
+    fun fromStored(stored: String?): ChartStyle =
+        if (stored == "candles") ChartStyle.CANDLES else ChartStyle.SMOOTH
+    fun label(style: ChartStyle): String = when (style) {
+        ChartStyle.SMOOTH -> "Smooth"
+        ChartStyle.CANDLES -> "Candles"
+    }
+}

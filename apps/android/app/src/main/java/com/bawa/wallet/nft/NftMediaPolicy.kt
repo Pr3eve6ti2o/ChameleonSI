@@ -6,12 +6,10 @@ package com.bawa.wallet.nft
  * and identical on tiles and in the detail viewer.
  *
  * - [NO_IMAGE]: the item published no image URL at all.
- * - [UNSUPPORTED]: media this app will never render — `data:`
- *   URIs and `.svg` / `.html` targets. No WebView ever renders
- *   NFT media in this app, and no unrestricted SVG parser is
- *   bundled, so these are a state, not a load attempt. (GPT-05
- *   §1.2 allows restricted SVG rasterisation; Muse does not
- *   ship a parser it can bound, so the honest state wins.)
+ * - [UNSUPPORTED]: media this app will never render — unsafe
+ *   `data:` URIs and `.html` targets. Remote SVG renders via
+ *   Coil's bounded SvgDecoder (images071); no WebView ever
+ *   renders NFT media.
  * - [REMOTE]: a loadable remote URL. Whether it loads is a
  *   runtime question Coil answers; a load failure renders the
  *   "Couldn’t load" label in the same tile bounds.
@@ -34,7 +32,7 @@ object NftMediaPolicy {
             }
         }
         val path = url.substringBefore('?').substringBefore('#').lowercase()
-        if (path.endsWith(".svg") || path.endsWith(".html") || path.endsWith(".htm")) {
+        if (path.endsWith(".html") || path.endsWith(".htm")) {
             return NftMediaState.UNSUPPORTED
         }
         // DL-146: a percent-encoded extension (image%2Esvg)
@@ -43,7 +41,7 @@ object NftMediaPolicy {
         // and re-check the extension.
         if (path.contains("%2e")) {
             val decoded = path.replace("%2e", ".")
-            if (decoded.endsWith(".svg") || decoded.endsWith(".html") || decoded.endsWith(".htm")) {
+            if (decoded.endsWith(".html") || decoded.endsWith(".htm")) {
                 return NftMediaState.UNSUPPORTED
             }
         }

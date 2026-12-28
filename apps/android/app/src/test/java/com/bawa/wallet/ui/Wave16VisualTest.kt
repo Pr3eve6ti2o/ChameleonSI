@@ -26,7 +26,10 @@ class Wave16VisualTest {
     }
     @Test fun pickerChipsWrapPlaceholderStepsDown() {
         val s = screen("SwapPickerSheet.kt")
-        assertTrue(s.contains("horizontalScroll")) // C1 one chip row, tokens display
+        // nochips079: network chips row removed (chain has
+        // its own Swap section); picker fixed to that chain.
+        assertFalse(s.contains("swap-picker-chips"))
+        assertFalse(s.contains("horizontalScroll"))
         assertTrue(screen("HouseKit.kt").contains("placeholder steps down"))
     }
     @Test fun accountsSelectorFullInk() {
@@ -36,8 +39,11 @@ class Wave16VisualTest {
         assertTrue(screen("HouseKit.kt").contains("selector field identity body strength"))
     }
     @Test fun relaySymbolMetaFullInk() {
-        assertTrue(screen("Swap.kt").contains("relay money figure full ink"))
-        assertTrue(screen("NonEvm.kt").contains("symbol identity full ink"))
+        assertFalse(screen("Swap.kt").contains("swap-relay-comparison")) // route084 Relay display removed
+        // fix1224: identity anatomy extracted; symbol line
+        // carries explicit onSurface ink there.
+        assertTrue(screen("TokenPageAnatomy.kt").contains("if (deduped || chipText == null) symbol"))
+        assertTrue(screen("TokenPageAnatomy.kt").contains("color = MaterialTheme.colorScheme.onSurface"))
         assertTrue(screen("Discover.kt").contains("News"))
         assertFalse(screen("Discover.kt").contains("onSurfaceVariant"))
     }

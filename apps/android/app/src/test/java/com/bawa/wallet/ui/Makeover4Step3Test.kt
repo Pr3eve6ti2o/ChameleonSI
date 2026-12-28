@@ -81,9 +81,13 @@ class Makeover4Step3Test {
     }
 
     @Test fun sparseChartMarksRecordedPoints() {
+        // 25 Dec token orders supersede: one smooth solid
+        // line every token/range; sparse dots + dashed
+        // bridges read as a broken chart (CELO 24H).
         val c = read("ui/screens/PriceChart.kt")
-        assertTrue(c.contains("if (toExclusive - from <= 12)"))
-        assertTrue(c.contains("no smoothing inventing prices"))
+        assertTrue(c.contains("smoothLinePath"))
+        assertTrue(!c.contains("dashPathEffect"))
+        assertTrue(!c.contains("ChartPointRadius"))
     }
 
     @Test fun collectibleSendPinnedJumpHidesAtForm() {

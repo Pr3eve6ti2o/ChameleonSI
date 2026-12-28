@@ -52,6 +52,13 @@ object NonEvmRefreshPolicy {
      * presented — the UI renders the unknown state and the
      * send path stays closed because the figure is not real).
      */
+    /** remains078: seed unknown native rows only when
+     *  the account has no non-EVM entries yet — BTC
+     *  symbol present from first frame, figures honest
+     *  unknown, known entries never downgraded. */
+    fun shouldSeed(existing: List<WalletViewModel.NonEvmUi>): Boolean =
+        existing.none { it.mint == null }
+
     fun nativeEntry(
         previous: WalletViewModel.NonEvmUi?,
         kind: String,

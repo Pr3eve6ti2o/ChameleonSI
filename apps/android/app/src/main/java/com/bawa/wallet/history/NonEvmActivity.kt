@@ -11,11 +11,12 @@ import java.math.BigInteger
  * (AssetKeys / SinglesChains): BTC -1, SOL -2, UTXO -4..-8,
  * Cosmos -9..-16, TON -17, TRX -18, SUI -19, APT -20,
  * XRP -21, NEAR -22, XLM -23, ALGO -24, DOT -25, ADA -26.
- * Kinds with a keyless history reader load real rows;
- * kinds without one (NEAR/XLM/ALGO/DOT today) still appear
- * in the network filter and coverage sheet as unavailable
- * — named, never silently absent. SPL is a token on
- * Solana, not a network row.
+ * Kinds with a keyless history reader load real rows
+ * (XLM/DOT joined remains067; NEAR still has none —
+ * NearBlocks anonymous quota 429s, FastNEAR is keyed);
+ * still appear in the network filter and coverage sheet
+ * as unavailable — named, never silently absent. SPL
+ * is a token on Solana, not a network row.
  */
 object NonEvmActivity {
 
@@ -38,10 +39,20 @@ object NonEvmActivity {
         "SOL" to "https://solscan.io",
         "XRP" to "https://xrpscan.com",
         "LTC" to "https://litecoinspace.org",
-        "NEAR" to "https://nearblocks.io",
+        // remains066: allo.info/tx/<id> live 200.
+        "ALGO" to "https://allo.info",
+        // remains067: stellar.expert + Asset Hub
+        // Subscan both serve "<base>/tx/<hash>" (probed
+        // 200). NEAR has no reader and no such page.
+        "XLM" to "https://stellar.expert/explorer/public",
+        "DOT" to "https://assethub-polkadot.subscan.io",
     )
 
     fun chainIdFor(kind: String): Long? = SENTINELS[kind]
+
+    /** Explorer root for [kind], or null where none is
+     *  verified. Token About links here (ALGO allo.info). */
+    fun explorerFor(kind: String): String? = EXPLORERS[kind]
 
     /** True when a keyless history reader exists for [kind]. */
     fun hasReader(kind: String): Boolean = kind in NonEvmHistory.KINDS

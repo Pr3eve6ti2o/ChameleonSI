@@ -27,7 +27,8 @@ object MoneyScreensPolicy {
         // FINAL-TOUR-1 defect 2: the chip is tappable (it
         // opens Token approvals, which rescans) — say so,
         // instead of an unexplained banner with no next step.
-        text == "Check incomplete" -> "Approvals: review details"
+        text == "Check incomplete" -> "Approval check unfinished — tap to review"
+        text == "Not checked" -> "Approvals not checked — tap to check"
         text == "Checking…" -> "Approvals: checking…"
         text == "None in checked pairs" -> "Approvals: none found"
         text.endsWith(" unlimited detected") ->
@@ -39,11 +40,12 @@ object MoneyScreensPolicy {
     // ---- Send ----
 
     /**
-     * The pinned Review button's label: when it cannot run it
-     * names the missing step instead of inviting a tap into an
-     * error. Busy keeps "Review" (the spinner carries state).
+     * Fix1224 P3 (row 10, reversal 24 Dec 2026): the Send CTA
+     * always reads "Next"; this returns the blocker reason for
+     * the quiet line above it, or null when ready. Precedence
+     * unchanged from the old blocker-label policy.
      */
-    fun sendCtaLabel(
+    fun sendBlockerReason(
         hasAsset: Boolean,
         hasRecipient: Boolean,
         amountAboveZero: Boolean,
@@ -55,7 +57,7 @@ object MoneyScreensPolicy {
         // known (unknown balances never block here).
         shortfallSymbol: String? = null,
         recipientInvalid: Boolean = false,
-    ): String = when {
+    ): String? = when {
         !hasAsset -> "Select asset"
         // BH-011: a known shortfall outranks the missing
         // recipient — amount > balance must warn immediately,
@@ -66,7 +68,7 @@ object MoneyScreensPolicy {
         recipientInvalid -> "Check recipient"
         !amountAboveZero -> "Enter amount"
         shortfallSymbol != null -> "Not enough $shortfallSymbol"
-        else -> "Review"
+        else -> null
     }
 
     fun sendCtaEnabled(
@@ -78,6 +80,104 @@ object MoneyScreensPolicy {
         recipientInvalid: Boolean = false,
     ): Boolean = hasAsset && hasRecipient && amountAboveZero &&
         !busy && !hasShortfall && !recipientInvalid
+
+    // ---- FIX1226-C: Send asset-selector empty states ----
+
+    /**
+     * Why the Send asset sheet has no rows. The sheet used
+     * to render ONE message — "No assets loaded yet. Check
+     * your connection and try again." — for every empty
+     * outcome, including a search query that simply matched
+     * nothing while assets were loaded (crossverify050:
+     * the recipient text sat in the sheet search and the
+     * sheet blamed the connection). Each cause now carries
+     * its own honest state and next step.
+     */
+    enum class SendAssetEmpty {
+        /** Rows exist; no empty state. */
+        NONE,
+
+        /** Query present, nothing matches: clear the search. */
+        SEARCH_NO_MATCH,
+
+        /** No assets yet and a refresh is running: loading. */
+        LOADING,
+
+        /** No assets and no refresh: not loaded, retry. */
+        NOT_LOADED,
+    }
+
+    /** remains078: Send picker non-EVM visibility.
+     *  Held rows first, EVM next, zero/unknown
+     *  non-EVM last (partition in the sheet) — a
+     *  search that names SOL shows it at zero,
+     *  selecting it lands on the honest
+     *  insufficient-balance gate, never "No assets
+     *  match". Unknown balance shows as —. */
+    fun sendNonEvmVisible(
+        balanceKnown: Boolean,
+        held: Boolean,
+        queryMatches: Boolean,
+        queryBlank: Boolean,
+        selected: Boolean,
+    ): Boolean = queryBlank || queryMatches || selected
+
+    fun sendAssetEmpty(
+        query: String,
+        shownCount: Int,
+        totalCount: Int,
+        refreshing: Boolean,
+    ): SendAssetEmpty = when {
+        shownCount > 0 -> SendAssetEmpty.NONE
+        query.isNotBlank() && totalCount > 0 ->
+            SendAssetEmpty.SEARCH_NO_MATCH
+        totalCount == 0 && refreshing -> SendAssetEmpty.LOADING
+        totalCount == 0 -> SendAssetEmpty.NOT_LOADED
+        // Query blank, total > 0, shown 0 cannot happen
+        // (blank query shows all); treat as search state
+        // rather than blaming the connection.
+        else -> SendAssetEmpty.SEARCH_NO_MATCH
+    }
+
+    /**
+     * FIX1226-C: the selected asset is always selectable.
+     * The pill can name an asset (preselected / preserved)
+     * while the published list is still empty or has not
+     * re-published that row; the sheet then claimed no
+     * assets were loaded under a pill naming one. Merge
+     * the selection into the options, de-duplicated by
+     * chain + contract identity, selection first.
+     */
+    fun <T> withSelectedAsset(
+        options: List<T>,
+        selected: T?,
+        identity: (T) -> String,
+    ): List<T> {
+        if (selected == null) return options
+        val selectedId = identity(selected)
+        if (options.any { identity(it) == selectedId }) return options
+        return listOf(selected) + options
+    }
+
+    // ---- FIX1226-C: Send draft lifetime ----
+
+    /**
+     * The Send draft (recipient + amount) is preserved
+     * across a LOCK (BH-004: re-unlock returns to the form
+     * as left) but never across a deliberate visit change:
+     * leaving the Send tab while unlocked ends the visit,
+     * and the next visit starts blank (crossverify050:
+     * recipient persisted across visits — a stale recipient
+     * on a fresh send is a wrong-recipient hazard).
+     * Overlays (scan, Defense, contacts) do not change the
+     * tab, so an in-visit interruption keeps the draft.
+     */
+    fun clearSendDraftOnTabChange(
+        previousTab: String?,
+        currentTab: String,
+        gateUnlocked: Boolean,
+    ): Boolean = gateUnlocked &&
+        previousTab == "SEND" && currentTab != "SEND"
 
     /**
      * R1 (gap #3): the send form's fee line as ONE built
@@ -95,47 +195,42 @@ object MoneyScreensPolicy {
         }
 
     /**
-     * R1 (gap #5): the generic send-form CTA label — the
-     * blocker when it cannot run, the verb when it can.
-     * Shared by the non-EVM send forms and NFT transfer,
-     * whose buttons previously sat disabled under their
-     * ready label with no reason on the button itself.
+     * Fix1224 P3 (row 10, reversal 24 Dec 2026): non-EVM send
+     * forms share the EVM rule — CTA always "Next", blocker
+     * named on the quiet reason line above it. Null = ready.
+     * BH-512 precedence (invalid/over-balance named) kept.
      */
-    fun sendFormCtaLabel(
+    fun sendFormBlockerReason(
         recipientBlank: Boolean,
         amountValid: Boolean,
-        readyLabel: String,
-        // BH-512: an invalid recipient (or an amount over
-        // balance) must be named on the button — "Review
-        // send" over a disabled CTA read as a dead tap.
         recipientInvalid: Boolean = false,
         overBalance: Boolean = false,
-    ): String = when {
+    ): String? = when {
         recipientBlank -> "Enter recipient"
         recipientInvalid -> "Check recipient"
         !amountValid -> "Enter amount"
         overBalance -> "Not enough balance"
-        else -> readyLabel
+        else -> null
     }
 
     /**
-     * R1 (gap #5): Swap's Get-quote CTA names its blocker
-     * on the button (the reference/reference pattern), replacing
-     * the separate reason line above a grey button.
+     * Fix1224 P3 (row 11, reversal 24 Dec 2026): Swap CTA
+     * always reads "Get quote"; blocker goes on the quiet
+     * reason line above it. Null = ready.
      */
-    fun swapCtaLabel(
+    fun swapBlockerReason(
         hasFrom: Boolean,
         hasTo: Boolean,
         amountValid: Boolean,
         overBalance: Boolean,
-    ): String = when {
+    ): String? = when {
         !hasFrom || !hasTo -> "Select tokens"
         !amountValid -> "Enter amount"
         // RECHECK2 (Bawa: "Swap is not working"): a quote
         // is information, not a spend — over-balance must not
         // dead-end the CTA. The shortfall line still shows,
         // and Confirm stays blocked over balance.
-        else -> "Get quote"
+        else -> null
     }
 
     // ---- R1 home de-clutter (gap #1) ----
@@ -166,7 +261,7 @@ object MoneyScreensPolicy {
     ): List<HomeChip> = buildList {
         // Unlimited approvals and an unfinished check that
         // found approvals are actionable (safety, untouched).
-        // Anatomy B (RT2): the unchecked state earns no banner — the check
+        // Anatomy B (RT2): "Not checked" is NOT — the check
         // auto-runs, and its transient banner pushed Home
         // +60dp then vanished. The fact stays in Data
         // details and Token approvals; "checking…" and the
@@ -239,6 +334,7 @@ object MoneyScreensPolicy {
      * line already states charged / none / not stated), and
      * an unmeasurable impact is "Unknown", never 0%.
      */
+    @Suppress("LongParameterList") // swapquote082 optional minimum row
     fun feeTaxonomyRows(
         networkFeeUsdText: String?,
         networkFeeIsZero: Boolean,
@@ -246,7 +342,7 @@ object MoneyScreensPolicy {
         impactText: String?,
         toleranceText: String?,
         routeText: String,
-        minReceivedText: String,
+        minReceivedText: String? = null,
         // Batch 3 (minor12h item 3): the professional
         // breakdown — hop rows, gas split, rate, source,
         // est. time. All defaulted; absent = row omitted,
@@ -279,7 +375,9 @@ object MoneyScreensPolicy {
         add(FeeRow("Price impact", impactText ?: "Unknown"))
         if (toleranceText != null) add(FeeRow("Slippage", toleranceText))
         if (estTimeText != null) add(FeeRow("Est. time", estTimeText))
-        add(FeeRow("Minimum received", minReceivedText))
+        // swapquote082: minimum-received display removed
+        // (Bawa); row only when a caller still passes it.
+        if (minReceivedText != null) add(FeeRow("Minimum received", minReceivedText))
     }
 
     // ---- Swap ----

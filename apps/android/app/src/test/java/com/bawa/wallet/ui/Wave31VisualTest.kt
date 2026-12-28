@@ -57,13 +57,15 @@ class Wave31VisualTest {
         assertTrue(screen("Receive.kt")
             .contains("no ripple over QR"))
         assertTrue(screen("Send.kt")
-            .contains("SendFeeLine(")) // C1 fee pill
+            .contains("SendFeeLine(")) // Fix1224 P3 24 Dec 2026: fee component, review row
         assertTrue(screen("AddressBlock.kt")
             .contains("address panel ripple clipped"))
+        // fix1224 item 3: tile Column clip deleted, art
+        // Box clip stays (rectangular ripple accepted).
         assertTrue(screen("Collectibles.kt")
-            .contains("tile ripple clipped to panel"))
+            .contains("FIX1224 item 3 (24 Dec): no clip on the"))
         assertTrue(screen("NftMarketplace.kt")
-            .contains("market tile ripple clipped"))
+            .contains("FIX1224 item 3 (24 Dec): no clip on the"))
         assertTrue(screen("Onboarding.kt")
             .contains("word-cell ripple"))
     }

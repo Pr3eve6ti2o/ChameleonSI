@@ -7,7 +7,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -34,6 +38,16 @@ fun AdditionalFeaturesScreen(
     onBack: () -> Unit,
 ) {
     val features by vm.miniFeatures.collectAsState()
+    var confirmScreenshots by remember { mutableStateOf(false) }
+    if (confirmScreenshots) {
+        HouseDialog(
+            onDismissRequest = { confirmScreenshots = false },
+            title = stringResource(R.string.mini_allow_screenshots_title),
+            text = { Text(stringResource(R.string.mini_allow_screenshots_body)) },
+            confirmButton = { HouseTextButton(label = stringResource(R.string.common_allow), onClick = { confirmScreenshots = false; vm.setMiniAllowScreenshots(true) }) },
+            dismissButton = { HouseTextButton(label = stringResource(R.string.common_cancel), onClick = { confirmScreenshots = false }) },
+        )
+    }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -57,7 +71,7 @@ fun AdditionalFeaturesScreen(
                 iconColor = HubTintColors.baseFor(HubTint.INDIGO),
             ) { vm.setMiniSendToMany(it) }
             DefenseToggleRow(
-                title = stringResource(R.string.discover_learn),
+                title = stringResource(R.string.discover_news),
                 checked = features.news,
                 tag = "mini-news",
                 icon = AppIcons.ExploreOutline,
@@ -78,6 +92,22 @@ fun AdditionalFeaturesScreen(
                 icon = AppIcons.Collectibles,
                 iconColor = HubTintColors.baseFor(HubTint.VIOLET),
             ) { vm.setMiniNfts(it) }
+        }
+        Spacer(Modifier.height(Spacing.xl))
+        HouseSectionLabel(stringResource(R.string.settings_privacy))
+        Spacer(Modifier.height(Spacing.sm))
+        HouseGroupCard {
+            // Bawa 25 Dec 2026: secure-screen screenshot
+            // toggle, OFF by default. Recovery phrase and
+            // unlock stay blocked even when ON.
+            DefenseToggleRow(
+                title = stringResource(R.string.mini_allow_screenshots),
+                checked = features.allowScreenshots,
+                tag = "mini-allow-screenshots",
+                divider = false,
+                icon = AppIcons.Eye,
+                iconColor = HubTintColors.baseFor(HubTint.TEAL),
+            ) { if (it) confirmScreenshots = true else vm.setMiniAllowScreenshots(false) }
         }
         Spacer(Modifier.height(Spacing.xl))
     }

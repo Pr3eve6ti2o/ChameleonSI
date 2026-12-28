@@ -49,7 +49,7 @@ class Makeover3D11Test {
         // D11: disc + title + figure + Stake trailing on one
         // line; exactly one Stake door per chain (the old
         // indented own-line Stake is gone).
-        assertTrue(section.contains("TokenAvatar(chain.symbol"))
+        assertTrue(section.contains("TokenIcon(chain.symbol"))
         assertEquals(
             1,
             section.split("cosmos-stake-").size - 1,

@@ -83,7 +83,7 @@ class Wave10VisualTest {
         assertTrue(s.contains("step down at large font so"))
         assertTrue(
             s.split("maxLines = LEARN_HEADLINE_MAX_LINES")
-                .size - 1 == 2,
+                .size - 1 == 1 // regression065 bundled removed,
         )
     }
 }

@@ -10,7 +10,8 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import com.bawa.wallet.WalletApplication
@@ -27,8 +28,10 @@ import org.junit.Test
 /**
  * ClickTour Phase C2 harness: Mini features toggles flip the
  * real VM flow both ways (restored ON after), and the News
- * reader scrolls continuously from the opened article
- * through the next ones to the up-to-date end card.
+ * reader pager (fix1224 P4a rewrite of the continuous-scroll
+ * species) opens on the tapped article, swipes through the
+ * next ones by article id to the up-to-date end card, with
+ * the floating Source pill and no count/hint row.
  */
 class ClickTourC2HarnessTest {
     @get:Rule
@@ -121,7 +124,7 @@ class ClickTourC2HarnessTest {
     )
 
     @Test
-    fun newsReaderScrollsContinuouslyToEnd() {
+    fun newsReaderPagerSwipesToEnd() {
         val articles = (0 until 8).map { article(it) }
         var backed = false
         rule.setContent {
@@ -135,20 +138,32 @@ class ClickTourC2HarnessTest {
                 }
             }
         }
-        // Opens on the tapped article, source/time visible.
+        // Opens on the tapped article, source/time visible,
+        // floating Source pill present, no count/hint row.
         rule.onNodeWithText("News").assertIsDisplayed()
         rule.onNodeWithTag("learn-reader-title").assertIsDisplayed()
         rule.onNodeWithText("Headline number 1").assertIsDisplayed()
         rule.onNodeWithTag("learn-reader-source").assertIsDisplayed()
         rule.onNodeWithTag("learn-read-source").assertIsDisplayed()
-        // Scrolling continues into the next articles in order,
-        // growing the composed window past the first page.
-        rule.onNodeWithTag("news-reader-list").performScrollToIndex(4)
+        rule.onNodeWithTag("news-reels-count").assertDoesNotExist()
+        rule.onNodeWithTag("news-reels-hint").assertDoesNotExist()
+        // Swipe up pages to the next articles in order.
+        repeat(3) {
+            rule.onNodeWithTag("news-reels-pager")
+                .performTouchInput { swipeUp() }
+            rule.waitForIdle()
+        }
         rule.onNodeWithText("Headline number 4").assertIsDisplayed()
-        rule.onNodeWithTag("news-reader-list").performScrollToIndex(7)
+        repeat(3) {
+            rule.onNodeWithTag("news-reels-pager")
+                .performTouchInput { swipeUp() }
+            rule.waitForIdle()
+        }
         rule.onNodeWithText("Headline number 7").assertIsDisplayed()
         // End card, then Back to News.
-        rule.onNodeWithTag("news-reader-list").performScrollToIndex(8)
+        rule.onNodeWithTag("news-reels-pager")
+            .performTouchInput { swipeUp() }
+        rule.waitForIdle()
         rule.onNodeWithTag("news-reader-end").assertIsDisplayed()
         rule.onNodeWithText("You're up to date").assertIsDisplayed()
         rule.onNodeWithTag("news-reader-back").performClick()

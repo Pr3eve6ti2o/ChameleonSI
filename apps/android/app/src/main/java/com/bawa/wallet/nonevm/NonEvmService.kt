@@ -23,6 +23,13 @@ import java.math.BigInteger
  * Signing lives in NonEvmSigner (WalletCore); this file is network.
  */
 object NonEvmHttp {
+    // REMAINS053: typed 404 check. getText throws
+    // HttpStatusException (not IllegalStateException);
+    // message-prefix catches were dead (ADA dash bug).
+    fun isHttp404(e: Throwable): Boolean =
+        (e as? com.bawa.wallet.net.HttpStatusException)?.code == 404 ||
+            (e.message ?: "").startsWith("HTTP 404")
+
     private val client = com.bawa.wallet.net.HouseHttp.client(15, 20)
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -273,62 +280,7 @@ object BtcFees {
     }
 }
 
-/**
- * B15 wave 2: prevout verification, pure parse seam. A
- * claimed UTXO is verified only when its previous
- * transaction's id is the claimed txid, the claimed vout
- * exists, its value equals the claimed value and its
- * address is the sending address. Anything else is a
- * mismatch, never a pass.
- */
-object BtcPrevouts {
-    fun matches(
-        tx: kotlinx.serialization.json.JsonObject,
-        utxo: BtcUtxo,
-        fromAddress: String,
-    ): Boolean {
-        val txid = tx["txid"]?.jsonPrimitive?.content ?: return false
-        if (!txid.equals(utxo.txid, ignoreCase = true)) return false
-        val vouts = tx["vout"]?.let {
-            runCatching { it.jsonArray }.getOrNull()
-        } ?: return false
-        if (utxo.vout !in vouts.indices) return false
-        val prevout = runCatching { vouts[utxo.vout].jsonObject }
-            .getOrNull() ?: return false
-        val value = prevout["value"]?.jsonPrimitive?.content
-            ?.toLongOrNull() ?: return false
-        val address = prevout["scriptpubkey_address"]
-            ?.jsonPrimitive?.content ?: return false
-        return value == utxo.valueSats && address == fromAddress
-    }
-}
-
 class BtcService(private val baseUrl: String = "https://mempool.space/api") {
-
-    /**
-     * B15 wave 2: verify every spendable UTXO against its
-     * previous transaction before signing (the web wallet's
-     * verifyBtcPrevouts, same rule). Throws on any mismatch
-     * or unreadable source — the caller refuses the send
-     * rather than signing on indexer-trusted values.
-     */
-    suspend fun verifyPrevouts(fromAddress: String, utxos: List<BtcUtxo>) {
-        val spendable = BtcSpendPolicy.spendable(utxos)
-        require(spendable.isNotEmpty()) { "no spendable inputs to verify" }
-        val seen = mutableSetOf<String>()
-        for (utxo in spendable) {
-            require(seen.add(utxo.txid.lowercase() + ":" + utxo.vout)) {
-                "duplicate Bitcoin input"
-            }
-            val tx = NonEvmHttp.parse(
-                NonEvmHttp.getText("$baseUrl/tx/${utxo.txid.lowercase()}"),
-            ).jsonObject
-            require(BtcPrevouts.matches(tx, utxo, fromAddress)) {
-                "Bitcoin input could not be verified against its " +
-                    "previous transaction"
-            }
-        }
-    }
 
     /** Confirmed balance in satoshis (funded − spent from chain_stats). */
     suspend fun balanceSats(address: String): BigInteger {
@@ -474,11 +426,29 @@ class SolService(private val rpcUrl: String = "https://api.mainnet-beta.solana.c
             ?: throw IllegalStateException("Solana getBalance response carried no value")
     }
 
-    suspend fun latestBlockhash(): String {
-        val result = rpc("getLatestBlockhash", buildJsonArray {})
-        return result.jsonObject["value"]?.jsonObject
-            ?.get("blockhash")?.jsonPrimitive?.content
+    suspend fun latestBlockhash(): String =
+        latestBlockhashInfo().first
+
+    /**
+     * remains070: blockhash + lastValidBlockHeight —
+     * the expiry proof a journalled chunk needs before
+     * it may be re-signed (past this height the signed
+     * transaction can never land).
+     */
+    suspend fun latestBlockhashInfo(): Pair<String, Long> {
+        val result = rpc("getLatestBlockhash", buildJsonArray {
+            add(buildJsonObject { put("commitment", "confirmed") })
+        })
+        val value = result.jsonObject["value"]?.jsonObject
+        val hash = value?.get("blockhash")
+            ?.jsonPrimitive?.content
             ?: throw IllegalStateException("No blockhash returned")
+        val lastValid = value["lastValidBlockHeight"]
+            ?.jsonPrimitive?.content?.toLongOrNull()
+            ?: throw IllegalStateException(
+                "No lastValidBlockHeight returned",
+            )
+        return hash to lastValid
     }
 
     /** Broadcasts a base64-encoded signed transaction; returns the signature. */
@@ -495,25 +465,114 @@ class SolService(private val rpcUrl: String = "https://api.mainnet-beta.solana.c
     // lives in the test tree (androidTest SolTestAirdrop),
     // which is where all of its callers always were.
 
-    /** Polls until the signature confirms or the timeout passes. */
-    suspend fun awaitSignature(signature: String, timeoutMillis: Long = 60_000): Boolean {
-        val deadline = System.currentTimeMillis() + timeoutMillis
-        while (System.currentTimeMillis() < deadline) {
-            val result = rpc("getSignatureStatuses", buildJsonArray {
-                add(buildJsonArray { add(kotlinx.serialization.json.JsonPrimitive(signature)) })
+    /** news068: typed confirmation outcome. Timeout is
+     *  NOT failure — the transaction may still land, and
+     *  callers must never tell the user "the rest was not
+     *  sent" on a timeout (double-send trigger). */
+    sealed interface SignatureOutcome {
+        data object Confirmed : SignatureOutcome
+        data class FailedOnChain(val error: String) :
+            SignatureOutcome
+        data object Processed : SignatureOutcome
+        data object NotFound : SignatureOutcome
+        data object TimedOut : SignatureOutcome
+    }
+
+    /** Pure parse of one getSignatureStatuses value. */
+    internal fun parseSignatureStatus(
+        status: kotlinx.serialization.json.JsonElement?,
+    ): SignatureOutcome {
+        if (status == null ||
+            status is kotlinx.serialization.json.JsonNull
+        ) {
+            return SignatureOutcome.NotFound
+        }
+        val obj = runCatching { status.jsonObject }.getOrNull()
+            ?: return SignatureOutcome.NotFound
+        val err = obj["err"]
+        if (err != null &&
+            err !is kotlinx.serialization.json.JsonNull
+        ) {
+            return SignatureOutcome.FailedOnChain(err.toString())
+        }
+        return when (
+            obj["confirmationStatus"]?.jsonPrimitive?.content
+        ) {
+            "confirmed", "finalized" ->
+                SignatureOutcome.Confirmed
+            "processed" -> SignatureOutcome.Processed
+            else -> SignatureOutcome.NotFound
+        }
+    }
+
+    suspend fun signatureStatus(
+        signature: String,
+    ): SignatureOutcome {
+        val result = rpc("getSignatureStatuses", buildJsonArray {
+            add(buildJsonArray {
+                add(kotlinx.serialization.json
+                    .JsonPrimitive(signature))
             })
-            val status = result.jsonObject["value"]?.jsonArray?.firstOrNull()
-            if (status != null && !status.toString().equals("null")) {
-                val err = status.jsonObject["err"]
-                if (err != null && err.toString() != "null") {
-                    throw IllegalStateException("Transaction failed on-chain: $err")
+            add(buildJsonObject {
+                put("searchTransactionHistory", true)
+            })
+        })
+        return parseSignatureStatus(
+            result.jsonObject["value"]?.jsonArray?.firstOrNull(),
+        )
+    }
+
+    /** Polls to a typed outcome; transient RPC read
+     *  errors are tolerated until the deadline. */
+    suspend fun awaitSignatureOutcome(
+        signature: String,
+        timeoutMillis: Long = 60_000,
+    ): SignatureOutcome {
+        val deadline = System.currentTimeMillis() + timeoutMillis
+        var last: SignatureOutcome = SignatureOutcome.NotFound
+        while (System.currentTimeMillis() < deadline) {
+            try {
+                last = signatureStatus(signature)
+            } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+                if (e is kotlinx.coroutines
+                        .CancellationException
+                ) {
+                    throw e
                 }
-                val confirmation = status.jsonObject["confirmationStatus"]?.jsonPrimitive?.content
-                if (confirmation == "confirmed" || confirmation == "finalized") return true
+                // Transient read error: keep polling.
+            }
+            if (last is SignatureOutcome.Confirmed ||
+                last is SignatureOutcome.FailedOnChain
+            ) {
+                return last
             }
             kotlinx.coroutines.delay(1500)
         }
-        return false
+        return SignatureOutcome.TimedOut
+    }
+
+    /**
+     * Polls until the signature confirms. remains066: a
+     * timeout THROWS — every caller discarded the old
+     * false return, so an unconfirmed transaction was
+     * journalled and shown as confirmed. The wording
+     * names the signature and forbids a blind retry
+     * (the transaction may still land). news068: atop the
+     * typed outcome, same contract and wording.
+     */
+    suspend fun awaitSignature(signature: String, timeoutMillis: Long = 60_000): Boolean {
+        return when (val outcome =
+            awaitSignatureOutcome(signature, timeoutMillis)) {
+            SignatureOutcome.Confirmed -> true
+            is SignatureOutcome.FailedOnChain ->
+                throw IllegalStateException(
+                    "Transaction failed on-chain: ${outcome.error}",
+                )
+            else -> throw IllegalStateException(
+                "Sent, but confirmation timed out. Do not retry yet — " +
+                    "check Activity for $signature first.",
+            )
+        }
     }
 
     // ---------- G22/G23/G24 additions ----------
@@ -652,7 +711,9 @@ class SolService(private val rpcUrl: String = "https://api.mainnet-beta.solana.c
     }
 
     suspend fun blockHeight(): Long {
-        val result = rpc("getBlockHeight", buildJsonArray {})
+        val result = rpc("getBlockHeight", buildJsonArray {
+            add(buildJsonObject { put("commitment", "confirmed") })
+        })
         return result.jsonPrimitive.content.toLong()
     }
 
@@ -835,17 +896,329 @@ class SolService(private val rpcUrl: String = "https://api.mainnet-beta.solana.c
 
 }
 
-/** Keyless USD spot prices from Binance's public tickers. */
+/**
+ * Keyless USD spot prices for the non-EVM natives.
+ *
+ * FIX1226 Batch A (live 26 Dec 2026): Binance was the ONLY
+ * source, and api.binance.com answers HTTP 451 ("Service
+ * unavailable from a restricted location") from whole
+ * regions — every non-EVM Home row (BTC, ALGO, APT, BCH,
+ * TIA, ADA, …) published unpriced while the EVM rows
+ * (DexScreener) priced fine. The singles fallback hit the
+ * same host, so it could never rescue a host-level refusal.
+ * Sources now tier, each filling only what the tier above
+ * missed:
+ *  1. Binance batch, then Binance singles for the missing
+ *     pairs (skipped when the batch failure is host-level
+ *     403/451 — 24 singles against a geo-block are pure
+ *     latency, and a delisted-pair 400 still isolates);
+ *  2. CoinGecko `simple/price`, ids-only (names no address,
+ *     the WB-12 rule PriceService's corroboration leg uses),
+ *     with `include_24hr_change` so one call also backs
+ *     [changesH24];
+ *  3. DefiLlama `coins.llama.fi` by CoinGecko id (the OKB
+ *     precedent in PriceService), for when CoinGecko's
+ *     keyless budget is spent.
+ * Identity is the explicit pair→CoinGecko-id table below —
+ * never a symbol guess at a contract. A pair with no table
+ * entry simply has no tier-2/3 source and stays honestly
+ * unpriced if Binance misses it.
+ */
 object SpotPrices {
-    suspend fun usd(symbolPair: String): BigDecimal? = runCatching {
-        val root = NonEvmHttp.parse(
-            NonEvmHttp.getText("https://api.binance.com/api/v3/ticker/price?symbol=$symbolPair"),
-        ).jsonObject
-        root["price"]?.jsonPrimitive?.content?.toBigDecimalOrNull()
-    }.onFailure {
-        // Cancellation is not a price failure (house pattern).
-        if (it is kotlinx.coroutines.CancellationException) throw it
-    }.getOrNull()
+
+    // 26 Dec 2026 honest-remain fix: persisted spot
+    // cache. All-sources-down (Binance geo + CoinGecko
+    // budget + DefiLlama) used to blank every non-EVM
+    // row after process death — only a 5-minute
+    // in-memory CoinGecko snapshot survived. Live
+    // readings now persist (pair -> USD + timestamp,
+    // prices only, no addresses) and fill ONLY pairs
+    // no live tier priced, capped at 7 days; the
+    // refresh-failure banner ("Showing last known
+    // prices") is the honesty surface, never a silent
+    // live pose. Installed once from WalletApplication.
+    private var spotPrefs: android.content.SharedPreferences? = null
+    const val SPOT_CACHE_MAX_AGE_MS: Long = 7L * 24 * 60 * 60 * 1000
+    private const val SPOT_CACHE_KEY = "spot_price_cache_v1"
+    private const val SPOT_CACHE_AT_KEY = "spot_price_cache_at_ms"
+
+    fun install(prefs: android.content.SharedPreferences) {
+        spotPrefs = prefs
+    }
+
+    /** Pure encode: "BTCUSDT=50000;ETHUSDT=..." sorted. */
+    fun encodeSpotCache(prices: Map<String, BigDecimal>): String =
+        prices.entries.filter { it.value.signum() > 0 }
+            .sortedBy { it.key }
+            .joinToString(";") { "${it.key}=${it.value.toPlainString()}" }
+
+    /** Pure decode; corrupt entries contribute nothing. */
+    fun decodeSpotCache(raw: String?): Map<String, BigDecimal> =
+        raw?.split(";")?.mapNotNull { entry ->
+            val pair = entry.substringBefore("=", "")
+            val price = entry.substringAfter("=", "")
+                .toBigDecimalOrNull()?.takeIf { it.signum() > 0 }
+            if (pair.isBlank() || price == null) null else pair to price
+        }?.toMap() ?: emptyMap()
+
+    /** Pure freshness: inside (0, maxAge], never future. */
+    fun spotCacheFresh(savedAtMs: Long, nowMs: Long): Boolean =
+        savedAtMs > 0 && nowMs >= savedAtMs &&
+            nowMs - savedAtMs <= SPOT_CACHE_MAX_AGE_MS
+
+    private fun persistSpots(prices: Map<String, BigDecimal>) {
+        val prefs = spotPrefs ?: return
+        if (prices.isEmpty()) return
+        val merged = decodeSpotCache(
+            prefs.getString(SPOT_CACHE_KEY, null),
+        ) + prices
+        prefs.edit()
+            .putString(SPOT_CACHE_KEY, encodeSpotCache(merged))
+            .putLong(SPOT_CACHE_AT_KEY, System.currentTimeMillis())
+            .apply()
+    }
+
+    private fun persistedSpots(
+        pairs: Collection<String>,
+    ): Map<String, BigDecimal> {
+        val prefs = spotPrefs ?: return emptyMap()
+        if (!spotCacheFresh(
+                prefs.getLong(SPOT_CACHE_AT_KEY, 0L),
+                System.currentTimeMillis(),
+            )
+        ) return emptyMap()
+        return decodeSpotCache(prefs.getString(SPOT_CACHE_KEY, null))
+            .filterKeys { it in pairs }
+    }
+
+    /**
+     * Binance pair → canonical CoinGecko id for every pair
+     * the wallet asks about (WalletViewModel spotPairs +
+     * changes list). Cross-checked against
+     * CoinGeckoPolicy.idForNonEvmKind / LEXICON; USDC (Noble)
+     * is the dollar token itself.
+     */
+    val PAIR_COIN_GECKO_IDS: Map<String, String> = mapOf(
+        "BTCUSDT" to "bitcoin",
+        "SOLUSDT" to "solana",
+        "BCHUSDT" to "bitcoin-cash",
+        "LTCUSDT" to "litecoin",
+        "DOGEUSDT" to "dogecoin",
+        "DASHUSDT" to "dash",
+        "ZECUSDT" to "zcash",
+        "TONUSDT" to "the-open-network",
+        "TRXUSDT" to "tron",
+        "SUIUSDT" to "sui",
+        "APTUSDT" to "aptos",
+        "ATOMUSDT" to "cosmos",
+        "OSMOUSDT" to "osmosis",
+        "TIAUSDT" to "celestia",
+        "INJUSDT" to "injective-protocol",
+        "SEIUSDT" to "sei-network",
+        "RUNEUSDT" to "thorchain",
+        "USDCUSDT" to "usd-coin",
+        "XRPUSDT" to "ripple",
+        "NEARUSDT" to "near",
+        "XLMUSDT" to "stellar",
+        "ALGOUSDT" to "algorand",
+        "DOTUSDT" to "polkadot",
+        "ADAUSDT" to "cardano",
+    )
+
+    /**
+     * FIX1226: a host-level Binance refusal (403/451 geo or
+     * WAF block) dooms every single-pair call to the same
+     * host, so the singles tier is skipped and the
+     * CoinGecko tier runs at once. Other failures (a 400
+     * for one delisted pair in the batch, a timeout) keep
+     * the singles isolation.
+     */
+    fun binanceHostRefused(code: Int?): Boolean =
+        code == 403 || code == 451
+
+    /** Pure merge: [primary] wins; fallbacks fill gaps only. */
+    fun fillMissing(
+        primary: Map<String, BigDecimal>,
+        vararg fallbacks: Map<String, BigDecimal>,
+    ): Map<String, BigDecimal> {
+        val out = primary.toMutableMap()
+        for (fallback in fallbacks) {
+            for ((pair, price) in fallback) {
+                if (pair !in out && price.signum() > 0) out[pair] = price
+            }
+        }
+        return out
+    }
+
+    /** One CoinGecko reading: spot + 24h change percent. */
+    data class CgSpot(
+        val priceUsd: BigDecimal?,
+        val changeH24: BigDecimal?,
+    )
+
+    /**
+     * Pure parse: CoinGecko `simple/price` with
+     * `include_24hr_change=true`
+     * (`{id:{usd:…,usd_24h_change:…}}`) → pair → reading,
+     * for the requested [pairs] only. Non-positive prices
+     * and unparseable figures contribute nothing.
+     */
+    fun parseCoinGeckoSpots(
+        root: kotlinx.serialization.json.JsonObject,
+        pairs: Collection<String>,
+    ): Map<String, CgSpot> = pairs.mapNotNull { pair ->
+        val id = PAIR_COIN_GECKO_IDS[pair] ?: return@mapNotNull null
+        val obj = root[id] as? kotlinx.serialization.json.JsonObject
+            ?: return@mapNotNull null
+        val price = obj["usd"]?.jsonPrimitive?.content
+            ?.toBigDecimalOrNull()?.takeIf { it.signum() > 0 }
+        val change = obj["usd_24h_change"]?.jsonPrimitive?.content
+            ?.toBigDecimalOrNull()
+        if (price == null && change == null) {
+            null
+        } else {
+            pair to CgSpot(price, change)
+        }
+    }.toMap()
+
+    /**
+     * Pure parse: DefiLlama `prices/current/coingecko:{id},…`
+     * (`{coins:{"coingecko:{id}":{price:…}}}`) → pair → USD.
+     */
+    fun parseDefiLlamaSpots(
+        root: kotlinx.serialization.json.JsonObject,
+        pairs: Collection<String>,
+    ): Map<String, BigDecimal> {
+        val coins = root["coins"] as? kotlinx.serialization.json.JsonObject
+            ?: return emptyMap()
+        return pairs.mapNotNull { pair ->
+            val id = PAIR_COIN_GECKO_IDS[pair] ?: return@mapNotNull null
+            val price = (coins["coingecko:$id"] as?
+                kotlinx.serialization.json.JsonObject)
+                ?.get("price")?.jsonPrimitive?.content
+                ?.toBigDecimalOrNull()?.takeIf { it.signum() > 0 }
+                ?: return@mapNotNull null
+            pair to price
+        }.toMap()
+    }
+
+    // FIX1226: one CoinGecko snapshot serves the price and
+    // change legs of a refresh (and repeat refreshes inside
+    // the TTL) instead of two keyless calls; a failed fetch
+    // falls back to the last good snapshot for five minutes
+    // (the PriceService coinGeckoReferences discipline).
+    private var cgCache: Map<String, CgSpot> = emptyMap()
+    private var cgCacheAtMillis: Long = 0L
+
+    @Synchronized
+    private fun cgCached(
+        pairs: Collection<String>,
+        maxAgeMillis: Long,
+    ): Map<String, CgSpot>? {
+        val age = System.currentTimeMillis() - cgCacheAtMillis
+        if (age < 0 || age >= maxAgeMillis) return null
+        val hit = cgCache.filterKeys { it in pairs }
+        return hit.takeIf { it.isNotEmpty() }
+    }
+
+    private suspend fun coinGeckoSpots(
+        pairs: Collection<String>,
+    ): Map<String, CgSpot> {
+        val wanted = pairs.filter { it in PAIR_COIN_GECKO_IDS }.distinct()
+        if (wanted.isEmpty()) return emptyMap()
+        cgCached(wanted, 60_000L)?.let { cached ->
+            if (cached.keys.containsAll(wanted)) return cached
+        }
+        val ids = wanted.mapNotNull { PAIR_COIN_GECKO_IDS[it] }
+            .distinct().sorted()
+        val fetched = runCatching {
+            parseCoinGeckoSpots(
+                NonEvmHttp.parse(
+                    NonEvmHttp.getText(
+                        "https://api.coingecko.com/api/v3/simple/price" +
+                            "?ids=${ids.joinToString(",")}" +
+                            "&vs_currencies=usd&include_24hr_change=true",
+                    ),
+                ).jsonObject,
+                wanted,
+            )
+        }.onFailure {
+            if (it is kotlinx.coroutines.CancellationException) throw it
+        }.getOrNull()
+        if (!fetched.isNullOrEmpty()) {
+            synchronized(this) {
+                cgCache = cgCache + fetched
+                cgCacheAtMillis = System.currentTimeMillis()
+            }
+            return fetched
+        }
+        return cgCached(wanted, 300_000L) ?: emptyMap()
+    }
+
+    private suspend fun defiLlamaSpots(
+        pairs: Collection<String>,
+    ): Map<String, BigDecimal> {
+        val wanted = pairs.filter { it in PAIR_COIN_GECKO_IDS }.distinct()
+        if (wanted.isEmpty()) return emptyMap()
+        val keys = wanted.mapNotNull { PAIR_COIN_GECKO_IDS[it] }
+            .distinct().sorted().joinToString(",") { "coingecko:$it" }
+        return runCatching {
+            parseDefiLlamaSpots(
+                NonEvmHttp.parse(
+                    NonEvmHttp.getText(
+                        "https://coins.llama.fi/prices/current/$keys",
+                    ),
+                ).jsonObject,
+                wanted,
+            )
+        }.onFailure {
+            if (it is kotlinx.coroutines.CancellationException) throw it
+        }.getOrDefault(emptyMap())
+    }
+
+    /** Tier 2+3 prices for [pairs] Binance did not price. */
+    private suspend fun fallbackSpots(
+        pairs: Collection<String>,
+    ): Map<String, BigDecimal> {
+        if (pairs.isEmpty()) return emptyMap()
+        val cg = coinGeckoSpots(pairs)
+            .mapNotNull { (pair, spot) ->
+                spot.priceUsd?.let { pair to it }
+            }.toMap()
+        val stillMissing = pairs.filter { it !in cg }
+        if (stillMissing.isEmpty()) return cg
+        return fillMissing(cg, defiLlamaSpots(stillMissing))
+    }
+
+    private suspend fun binanceUsd(symbolPair: String): BigDecimal? =
+        runCatching {
+            val root = NonEvmHttp.parse(
+                NonEvmHttp.getText(
+                    "https://api.binance.com/api/v3/ticker/price?symbol=$symbolPair",
+                ),
+            ).jsonObject
+            root["price"]?.jsonPrimitive?.content
+                ?.toBigDecimalOrNull()?.takeIf { it.signum() > 0 }
+        }.onFailure {
+            // Cancellation is not a price failure (house pattern).
+            if (it is kotlinx.coroutines.CancellationException) throw it
+        }.getOrNull()
+
+    /**
+     * One pair's USD spot: Binance, then the CoinGecko /
+     * DefiLlama tiers — a geo-blocked Binance must not leave
+     * step-up pricing (and every other single-pair caller)
+     * blind while Home prices from the fallback.
+     */
+    suspend fun usd(symbolPair: String): BigDecimal? {
+        val live = binanceUsd(symbolPair)
+            ?: fallbackSpots(listOf(symbolPair))[symbolPair]
+        if (live != null) {
+            persistSpots(mapOf(symbolPair to live))
+            return live
+        }
+        return persistedSpots(listOf(symbolPair))[symbolPair]
+    }
 
     /** Pure parse of the batched ticker/price array shape. */
     fun parsePrices(
@@ -872,12 +1245,18 @@ object SpotPrices {
      * failure (one delisted pair 400s the whole array,
      * geo 451) falls back to gated-parallel singles, so
      * failure isolation is never worse than before.
+     *
+     * FIX1226: a PARTIAL batch no longer returns as-is
+     * (missing pairs stayed unpriced), a host-level refusal
+     * skips the doomed singles, and whatever Binance still
+     * misses is filled from CoinGecko, then DefiLlama.
      */
     suspend fun usdBatch(
         symbolPairs: List<String>,
     ): Map<String, BigDecimal> {
         val pairs = symbolPairs.distinct()
         if (pairs.isEmpty()) return emptyMap()
+        var batchFailureCode: Int? = null
         val batched = runCatching {
             val symbols = pairs.joinToString(",") { "\"$it\"" }
             val encoded = java.net.URLEncoder.encode(
@@ -893,28 +1272,46 @@ object SpotPrices {
             )
         }.onFailure {
             if (it is kotlinx.coroutines.CancellationException) throw it
+            batchFailureCode =
+                (it as? com.bawa.wallet.net.HttpStatusException)?.code
         }.getOrDefault(emptyMap())
-        if (batched.isNotEmpty()) return batched
-        val gate = kotlinx.coroutines.sync.Semaphore(
-            com.bawa.wallet.net.PrivacySplitting.MAX_CONCURRENT,
-        )
-        return kotlinx.coroutines.coroutineScope {
-            val deferreds = pairs.map { pair ->
-                async {
-                    gate.acquire()
-                    try {
-                        pair to usd(pair)
-                    } finally {
-                        gate.release()
+        var result = batched.filterKeys { it in pairs }
+        val missingAfterBatch = pairs.filter { it !in result }
+        if (missingAfterBatch.isNotEmpty() &&
+            !binanceHostRefused(batchFailureCode)
+        ) {
+            val gate = kotlinx.coroutines.sync.Semaphore(
+                com.bawa.wallet.net.PrivacySplitting.MAX_CONCURRENT,
+            )
+            val singles = kotlinx.coroutines.coroutineScope {
+                val deferreds = missingAfterBatch.map { pair ->
+                    async {
+                        gate.acquire()
+                        try {
+                            pair to binanceUsd(pair)
+                        } finally {
+                            gate.release()
+                        }
                     }
                 }
+                val outcomes: List<Pair<String, BigDecimal?>> =
+                    deferreds.map { it.await() }
+                outcomes.mapNotNull { (pair, price) ->
+                    price?.let { pair to it }
+                }.toMap()
             }
-            val results: List<Pair<String, BigDecimal?>> =
-                deferreds.map { it.await() }
-            results.mapNotNull { (pair, price) ->
-                price?.let { pair to it }
-            }.toMap()
+            result = fillMissing(result, singles)
         }
+        val missing = pairs.filter { it !in result }
+        if (missing.isNotEmpty()) {
+            result = fillMissing(result, fallbackSpots(missing))
+        }
+        if (result.isNotEmpty()) persistSpots(result)
+        val stillMissing = pairs.filter { it !in result }
+        if (stillMissing.isNotEmpty()) {
+            result = fillMissing(result, persistedSpots(stillMissing))
+        }
+        return result
     }
 
     // ---- S8: 24h changes, one batched call for all pairs ----
@@ -942,13 +1339,20 @@ object SpotPrices {
      * memory under the same 5-minute discipline as the EVM changes
      * (see ChangeCache). Failure yields an empty map — the caller
      * shows no figure rather than a stale one.
+     *
+     * FIX1226: pairs Binance misses (the whole list under a
+     * 451 geo-block — ADA rendered "— | —") fill from the
+     * same CoinGecko snapshot the price leg uses. Only a
+     * COMPLETE answer is cached: caching a partial map
+     * stamped the missing pairs figureless for the TTL.
      */
     suspend fun changesH24(symbolPairs: List<String>): Map<String, BigDecimal> {
         if (symbolPairs.isEmpty()) return emptyMap()
-        val key = symbolPairs.toSet()
+        val pairs = symbolPairs.distinct()
+        val key = pairs.toSet()
         changeCache.get(key)?.let { return it }
-        val result = runCatching {
-            val symbols = symbolPairs.joinToString(",") { "\"$it\"" }
+        val binance = runCatching {
+            val symbols = pairs.joinToString(",") { "\"$it\"" }
             val encoded = java.net.URLEncoder.encode("[$symbols]", "UTF-8")
             val root = NonEvmHttp.parse(
                 NonEvmHttp.getText("https://api.binance.com/api/v3/ticker/24hr?symbols=$encoded"),
@@ -957,7 +1361,21 @@ object SpotPrices {
         }.onFailure {
             if (it is kotlinx.coroutines.CancellationException) throw it
         }.getOrDefault(emptyMap())
-        if (result.isNotEmpty()) changeCache.put(key, result)
+        var result = binance.filterKeys { it in pairs }
+        val missing = pairs.filter { it !in result }
+        if (missing.isNotEmpty()) {
+            val cgChanges = coinGeckoSpots(missing)
+                .mapNotNull { (pair, spot) ->
+                    spot.changeH24?.let { pair to it }
+                }.toMap()
+            // fillMissing drops non-positive values; a change
+            // percent is legitimately negative/zero, so merge
+            // directly — Binance still wins where it answered.
+            result = result + cgChanges.filterKeys { it !in result }
+        }
+        if (result.keys.containsAll(pairs)) {
+            changeCache.put(key, result)
+        }
         return result
     }
 }

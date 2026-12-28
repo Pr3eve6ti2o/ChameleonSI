@@ -31,7 +31,7 @@ import java.math.RoundingMode
  *   a percentage of nothing is undefined, not infinite.
  *
  * Everything here is a pure function of (points, current, now),
- * in the ChangeCache/AutoLock style, so the boundaries are
+ * in the ChangeCache/lock-watch style, so the boundaries are
  * unit-testable without a clock or a database.
  */
 object PortfolioSnapshotPolicy {

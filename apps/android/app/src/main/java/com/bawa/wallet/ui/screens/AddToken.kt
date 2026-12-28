@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -78,6 +79,35 @@ internal fun addTokenInputError(
             AddTokenInputError.INVALID_CONTRACT
         }
     }
+}
+
+/**
+ * Remains batch C: generation guard for AddToken's async
+ * legs. Fetch and save launch coroutines that outlive the
+ * input they started from: editing the contract/chain (or
+ * pasting) while a fetch was in flight cleared the preview,
+ * then the stale fetch completed and repopulated it — the
+ * old token's preview (and Add button) under the new input,
+ * labelled with the newly selected chain. A stale save
+ * likewise navigated away after the user had moved on, and
+ * a stale finally{} cleared the busy/saving flag of the
+ * newer leg. Every input change invalidates; every leg
+ * captures its generation at launch and applies its result
+ * (preview, error, busy/saving, navigation) only while that
+ * generation is still current.
+ */
+internal class AddTokenGeneration {
+    private var current: Int = 0
+
+    /** Start a leg; returns its generation token. */
+    fun begin(): Int = ++current
+
+    /** The input a leg was started from no longer stands. */
+    fun invalidate() {
+        current++
+    }
+
+    fun isCurrent(generation: Int): Boolean = generation == current
 }
 
 /**
@@ -153,12 +183,37 @@ fun AddTokenScreen(
     // already-added state — re-adding a saved contract said
     // "Add PEPE" again with no hint it was already in the
     // wallet. Same strings, same disabled grammar as SPL.
-    var alreadyAddedEvm by remember { mutableStateOf(false) }
-    LaunchedEffect(preview) {
-        alreadyAddedEvm = preview?.let { p ->
-            runCatching { vm.isCustomToken(p.info.chainId, p.info.contract) }
-                .getOrDefault(false)
-        } ?: false
+    // 0.10.65 B4: null = unknown (check in flight). The
+    // preview suppresses Verified and disables Add while
+    // unknown — no Verified/Add flash before the verdict.
+    // Added = custom-saved OR held (unified definition).
+    var alreadyAddedEvm by remember { mutableStateOf<Boolean?>(null) }
+    val heldAssets by vm.assets.collectAsState()
+    val heldNonEvm by vm.nonEvm.collectAsState()
+    LaunchedEffect(preview, heldAssets) {
+        // Remains batch C: runCatching swallowed the
+        // CancellationException LaunchedEffect delivers when
+        // the preview changes, so a slow check for token A
+        // could land after token B's and label B already
+        // added (or not). Cancellation rethrows; the identity
+        // re-check covers a non-cancellable read.
+        val target = preview
+        alreadyAddedEvm = null
+        if (target != null) {
+            val held = heldAssets.any { row ->
+                row.chain.chainId == target.info.chainId &&
+                    row.contract?.equals(target.info.contract, true) == true &&
+                    row.rawBalance.signum() > 0
+            }
+            val added = held || try {
+                vm.isCustomToken(target.info.chainId, target.info.contract)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                false
+            }
+            if (preview == target) alreadyAddedEvm = added
+        }
     }
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
@@ -168,6 +223,25 @@ fun AddTokenScreen(
     var saving by remember { mutableStateOf(false) }
     var saveError by remember { mutableStateOf<String?>(null) }
     var ackScreenFailure by remember { mutableStateOf(false) }
+    // Remains batch C: see AddTokenGeneration. Fetch and save
+    // have separate generations (a fetch must not stale a
+    // save that is legitimately completing for the preview
+    // still on screen, and vice versa); any input change
+    // invalidates both.
+    val fetchGeneration = remember { AddTokenGeneration() }
+    val saveGeneration = remember { AddTokenGeneration() }
+    fun inputChanged() {
+        fetchGeneration.invalidate()
+        saveGeneration.invalidate()
+        preview = null
+        splPreview = null
+        error = null
+        saveError = null
+        ackScreenFailure = false
+        alreadyAddedEvm = null
+        busy = false
+        saving = false
+    }
     // B17: the Defense screening toggle governs whether the screen runs.
     val screeningOn = app.prefs.getBoolean(com.bawa.wallet.send.DefenseSettings.KEY_SCREENING, true)
     val chain = Chain.ALL[chainIndex.coerceAtMost(Chain.ALL.lastIndex)]
@@ -183,15 +257,17 @@ fun AddTokenScreen(
             backContentDescription = stringResource(R.string.common_portfolio),
         )
         HousePickerField(
+            showChevron = false,
             strongMenuOption = true,
             label = stringResource(R.string.addtoken_chain),
             value = if (isSolana) "Solana" else chain.name,
             options = Chain.ALL.map { it.name } + "Solana",
+            selectedIndex = chainIndex.coerceIn(
+                0, Chain.ALL.size,
+            ),
             onSelect = {
                 chainIndex = it
-                preview = null
-                splPreview = null
-                error = null
+                inputChanged()
             },
         )
         // DS-3 (X6): the contract read's failure renders in the
@@ -200,10 +276,10 @@ fun AddTokenScreen(
         HouseField(
             value = contract,
             onValueChange = {
-                contract = it.trim(); preview = null; splPreview = null
+                contract = it.trim()
                 // BH-713: a stale diagnosis never outlives
-                // the input it diagnosed.
-                error = null
+                // the input it diagnosed (inputChanged).
+                inputChanged()
             },
             label = if (isSolana) stringResource(R.string.addtoken_mint_address) else stringResource(R.string.common_contract_address),
             error = error,
@@ -216,9 +292,7 @@ fun AddTokenScreen(
                     onClick = {
                         clipboard.getText()?.text?.trim()?.let {
                             contract = it
-                            preview = null
-                            splPreview = null
-                            error = null
+                            inputChanged()
                         }
                     },
                 )
@@ -232,7 +306,7 @@ fun AddTokenScreen(
         HousePrimaryButton(
             label = stringResource(R.string.addtoken_fetch_token_details),
             blockerLabel = if (isSolana) stringResource(R.string.addtoken_enter_mint) else stringResource(R.string.addtoken_enter_contract),
-            enabled = contract.isNotBlank() && !busy,
+            enabled = contract.isNotBlank() && !busy && !saving,
             working = busy,
             testTag = "addtoken-fetch",
             onClick = {
@@ -249,37 +323,61 @@ fun AddTokenScreen(
                             invalidMintText
                     }
                 } else {
+                // Remains batch C: snapshot the input this leg
+                // is for and capture its generation — the
+                // result applies only while both still stand.
+                val generation = fetchGeneration.begin()
+                val fetchSolana = isSolana
+                val fetchChain = chain
+                val fetchContract = contract
                 busy = true
                 error = null
+                saveError = null
+                ackScreenFailure = false
                 scope.launch {
                     try {
-                        ackScreenFailure = false
-                        if (isSolana) {
-                            splPreview = vm.previewSplCustomToken(contract)
+                        if (fetchSolana) {
+                            val result = vm.previewSplCustomToken(fetchContract)
+                            if (fetchGeneration.isCurrent(generation)) {
+                                splPreview = result
+                                preview = null
+                            }
                         } else {
-                            preview = vm.previewCustomToken(chain, contract, screen = screeningOn)
+                            val result = vm.previewCustomToken(
+                                fetchChain, fetchContract, screen = screeningOn,
+                            )
+                            if (fetchGeneration.isCurrent(generation)) {
+                                preview = result
+                                splPreview = null
+                            }
                         }
                     } catch (e: CancellationException) {
                         // JOB5-WAVE2H (F-05): cancellation is
                         // the lifecycle signal, not a read error.
                         throw e
                     } catch (e: Exception) {
-                        preview = null
-                        splPreview = null
-                        // DEEPTEST: mint-validation reasons are
-                        // wallet-authored and specific — show
-                        // them; transport failures stay clean.
-                        // RETEST10H: allowlist the exact authored
-                        // lines — exception TYPE alone also
-                        // admitted parser IAEs carrying raw
-                        // node/JSON text.
-                        error = if (isSolana && e.message in SOLANA_PREVIEW_AUTHORED) {
-                            e.message
-                        } else {
-                            com.bawa.wallet.ui.CleanErrors.line(e, com.bawa.wallet.ui.CleanErrors.Context.FORM, context.getString(R.string.clean_subject_token)).resolve(context)
+                        if (fetchGeneration.isCurrent(generation)) {
+                            preview = null
+                            splPreview = null
+                            // DEEPTEST: mint-validation reasons are
+                            // wallet-authored and specific — show
+                            // them; transport failures stay clean.
+                            // RETEST10H: allowlist the exact authored
+                            // lines — exception TYPE alone also
+                            // admitted parser IAEs carrying raw
+                            // node/JSON text.
+                            error = if (fetchSolana && e.message in SOLANA_PREVIEW_AUTHORED) {
+                                e.message
+                            } else {
+                                com.bawa.wallet.ui.CleanErrors.line(e, com.bawa.wallet.ui.CleanErrors.Context.FORM, context.getString(R.string.clean_subject_token)).resolve(context)
+                            }
                         }
                     } finally {
-                        busy = false
+                        // A stale leg must not clear the busy
+                        // flag of the leg that replaced it.
+                        if (fetchGeneration.isCurrent(generation)) {
+                            busy = false
+                        }
                     }
                 }
                 }
@@ -297,32 +395,55 @@ fun AddTokenScreen(
             tone = HouseBannerTone.CAUTION,
         )
 
-        preview?.let { p ->
+        // Remains batch C: render only a preview that still
+        // matches the input on screen (defense in depth behind
+        // the generation guard), and name its chain from the
+        // preview's own identity, never the selector's.
+        preview?.takeIf { p ->
+            !isSolana && p.info.chainId == chain.chainId &&
+                p.info.contract.equals(contract, ignoreCase = true)
+        }?.let { p ->
             val saveErrorText = stringResource(R.string.addtoken_couldnt_add, p.info.symbol)
             AddTokenPreviewContent(
                 preview = p,
-                chainName = chain.name,
+                chainName = Chain.ALL
+                    .firstOrNull { it.chainId == p.info.chainId }?.name
+                    ?: chain.name,
                 ackScreenFailure = ackScreenFailure,
                 onAckScreenFailure = { ackScreenFailure = it },
                 saving = saving,
                 saveError = saveError,
                 alreadyAdded = alreadyAddedEvm,
                 onSave = {
-                    saving = true
-                    saveError = null
-                    scope.launch {
-                        try {
-                            vm.saveCustomToken(p.info)
-                            onDone()
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (e: Exception) {
-                            // JOB5-WAVE2H (F-04): contained —
-                            // no navigation, no silent tap; the
-                            // failure is stated above the button.
-                            saveError = saveErrorText
-                        } finally {
-                            saving = false
+                    if (!busy && !saving) {
+                        val generation = saveGeneration.begin()
+                        saving = true
+                        saveError = null
+                        scope.launch {
+                            try {
+                                vm.saveCustomToken(p.info)
+                                // Stale save (input changed
+                                // mid-save): the token is saved,
+                                // but navigating away from the
+                                // user's new input is not ours
+                                // to do; re-fetch shows Added.
+                                if (saveGeneration.isCurrent(generation)) {
+                                    onDone()
+                                }
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                // JOB5-WAVE2H (F-04): contained —
+                                // no navigation, no silent tap; the
+                                // failure is stated above the button.
+                                if (saveGeneration.isCurrent(generation)) {
+                                    saveError = saveErrorText
+                                }
+                            } finally {
+                                if (saveGeneration.isCurrent(generation)) {
+                                    saving = false
+                                }
+                            }
                         }
                     }
                 },
@@ -331,14 +452,22 @@ fun AddTokenScreen(
 
         // DEEPTEST: SPL preview — identity from the mint
         // account/metadata, price attempted, unpriced stated.
-        splPreview?.let { p ->
+        splPreview?.takeIf { p ->
+            isSolana && p.token.mint == contract.trim()
+        }?.let { p ->
             val saveErrorText = stringResource(R.string.addtoken_couldnt_add, p.token.symbol)
-            val alreadyAdded = addedSpl.any { it.mint == p.token.mint }
+            // 0.10.65 B4: held known/custom SPL counts as
+            // added, same unified definition as EVM.
+            val alreadyAdded = addedSpl.any { it.mint == p.token.mint } ||
+                heldNonEvm.any {
+                    it.kind == "SPL" && it.mint == p.token.mint &&
+                        it.balanceKnown && it.balanceRaw.signum() > 0
+                }
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
                 HouseGroupCard {
                     // Wave38: token disc aligns with the first name line at large font.
             Row(verticalAlignment = if (LocalDensity.current.fontScale > 1.15f) Alignment.Top else Alignment.CenterVertically) {
-                        TokenIcon(
+                        TokenIconWithBadge(
                             symbol = p.token.symbol,
                             // -3 = SPL disc (NonEvm.kt); -2 is
                             // the SOL brand mark itself.
@@ -346,7 +475,12 @@ fun AddTokenScreen(
                             contract = p.token.mint,
                         )
                         Column(modifier = Modifier.weight(1f).padding(start = Spacing.md)) {
-                            Text(p.token.name, color = MaterialTheme.colorScheme.onSurface, /* Wave25 explicit full ink */ style = MaterialTheme.typography.titleLarge, /* Wave38: preview name identity uncapped */ maxLines = Int.MAX_VALUE)
+                            Row(verticalAlignment = Alignment.Top) {
+                                Text(p.token.name, /* preview name identity uncapped */ color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleLarge, maxLines = Int.MAX_VALUE, modifier = Modifier.weight(1f, fill = false))
+                                if (!alreadyAdded && p.token.mint in com.bawa.wallet.nonevm.SplTokens.KNOWN_MINTS) {
+                                    Spacer(Modifier.width(Spacing.xs)); VerifiedTag()
+                                }
+                            }
                             // Wave14: symbol/network identity full ink.
                             Text(
                                 stringResource(R.string.addtoken_symbol_solana, p.token.symbol),
@@ -397,22 +531,43 @@ fun AddTokenScreen(
                         stringResource(R.string.addtoken_add_symbol, p.token.symbol)
                     },
                     blockerLabel = stringResource(R.string.addtoken_already_added),
-                    enabled = !saving && !alreadyAdded,
+                    enabled = !saving && !busy && !alreadyAdded,
                     working = saving,
                     testTag = "addtoken-spl-add",
                     onClick = {
-                        saving = true
-                        saveError = null
-                        scope.launch {
-                            try {
-                                vm.saveSplCustomToken(p.token)
-                                onDone()
-                            } catch (e: CancellationException) {
-                                throw e
-                            } catch (e: Exception) {
-                                saveError = saveErrorText
-                            } finally {
-                                saving = false
+                        if (!busy && !saving) {
+                            val generation = saveGeneration.begin()
+                            saving = true
+                            saveError = null
+                            scope.launch {
+                                try {
+                                    vm.saveSplCustomToken(p.token)
+                                    if (saveGeneration.isCurrent(generation)) {
+                                        onDone()
+                                    } else {
+                                        // Stale save: refresh the
+                                        // added list so the saved
+                                        // mint is visible/removable
+                                        // instead of silently added.
+                                        addedSpl = try {
+                                            vm.splCustomTokens()
+                                        } catch (e: CancellationException) {
+                                            throw e
+                                        } catch (e: Exception) {
+                                            addedSpl
+                                        }
+                                    }
+                                } catch (e: CancellationException) {
+                                    throw e
+                                } catch (e: Exception) {
+                                    if (saveGeneration.isCurrent(generation)) {
+                                        saveError = saveErrorText
+                                    }
+                                } finally {
+                                    if (saveGeneration.isCurrent(generation)) {
+                                        saving = false
+                                    }
+                                }
                             }
                         }
                     },
@@ -436,6 +591,14 @@ fun AddTokenScreen(
                             .heightIn(min = SizeTokens.TouchTarget)
                             .padding(vertical = Spacing.xs),
                     ) {
+                        // 0.10.65: added SPL rows carry their
+                        // token icon (mint-keyed candidates).
+                        TokenIconWithBadge(
+                            symbol = token.symbol,
+                            chainId = -3L,
+                            contract = token.mint,
+                        )
+                        Spacer(Modifier.width(Spacing.md))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(token.name, color = MaterialTheme.colorScheme.onSurface, /* Wave25 explicit full ink */ style = MaterialTheme.typography.titleMedium, /* Wave38: added name identity uncapped */ maxLines = Int.MAX_VALUE)
                             Text(
@@ -485,7 +648,9 @@ fun AddTokenPreviewContent(
     saving: Boolean,
     saveError: String?,
     onSave: () -> Unit,
-    alreadyAdded: Boolean = false,
+    // 0.10.65 B4: null = unknown; Verified suppressed and
+    // Add disabled until the added-check resolves.
+    alreadyAdded: Boolean? = false,
 ) {
     val p = preview
     val scr = p.screen
@@ -493,13 +658,18 @@ fun AddTokenPreviewContent(
         HouseGroupCard {
             // Wave38: token disc aligns with the first name line at large font.
             Row(verticalAlignment = if (LocalDensity.current.fontScale > 1.15f) Alignment.Top else Alignment.CenterVertically) {
-                TokenIcon(
+                TokenIconWithBadge(
                     symbol = p.info.symbol,
                     chainId = p.info.chainId,
                     contract = p.info.contract,
                 )
                 Column(modifier = Modifier.weight(1f).padding(start = Spacing.md)) {
-                    Text(p.info.name, color = MaterialTheme.colorScheme.onSurface, /* Wave25 explicit full ink */ style = MaterialTheme.typography.titleLarge, /* Wave38: preview name identity uncapped */ maxLines = Int.MAX_VALUE)
+                    Row(verticalAlignment = Alignment.Top) {
+                        Text(p.info.name, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleLarge, maxLines = Int.MAX_VALUE, modifier = Modifier.weight(1f, fill = false))
+                        if (alreadyAdded == false && com.bawa.wallet.tokens.TokenRegistry.find(p.info.chainId, p.info.contract) != null) {
+                            Spacer(Modifier.width(Spacing.xs)); VerifiedTag()
+                        }
+                    }
                     Text(
                         stringResource(R.string.addtoken_symbol_chain, p.info.symbol, chainName),
                         style = MaterialTheme.typography.bodyMedium,
@@ -582,17 +752,17 @@ fun AddTokenPreviewContent(
             )
         }
         HousePrimaryButton(
-            label = if (alreadyAdded) {
+            label = if (alreadyAdded == true) {
                 stringResource(R.string.addtoken_added)
             } else {
                 stringResource(R.string.addtoken_add_symbol, p.info.symbol)
             },
-            blockerLabel = if (alreadyAdded) {
+            blockerLabel = if (alreadyAdded == true) {
                 stringResource(R.string.addtoken_already_added)
             } else {
                 stringResource(R.string.addtoken_confirm_risk)
             },
-            enabled = !saving && !alreadyAdded &&
+            enabled = !saving && alreadyAdded == false &&
                 (scr?.failure != com.bawa.wallet.send.FailureKind.PERMANENT || ackScreenFailure),
             working = saving,
             testTag = "addtoken-add",

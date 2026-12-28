@@ -8,6 +8,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -92,7 +94,7 @@ object TokenIcons {
         10L to "optimism", 137L to "polygon", 56L to "smartchain",
         43114L to "avalanchec", 59144L to "linea", 324L to "zksync",
         534352L to "scroll", 5000L to "mantle", 100L to "xdai",
-        // UPSTREAM-era EVM chains with a serving folder (F3 probe).
+        // GEM-era EVM chains with a serving folder (F3 probe).
         1329L to "sei", 42220L to "celo", 146L to "sonic",
         143L to "monad", 9745L to "plasma", 169L to "manta",
         204L to "opbnb", 250L to "fantom", 5042L to "arc",
@@ -120,9 +122,27 @@ object TokenIcons {
 
     /** Icon URL for a token, or the chain's own logo for the native asset. */
     fun url(chainId: Long, contract: String?): String? {
+        // Search-icon fix (26 Dec 2026): Solana tokens (-2
+        // family/search sentinel, -3 SPL disc) have real
+        // Trust Wallet assets keyed by the case-preserved
+        // mint — blockchains/solana/assets/<mint>/logo.png,
+        // the same repo layout as every EVM folder. Before
+        // this, -3 built no URL at all and every SPL row
+        // without a payload image was initials forever.
+        if (chainId == -2L || chainId == -3L) {
+            val mint = contract?.trim()?.takeIf { it.isNotEmpty() }
+                ?: return "https://raw.githubusercontent.com/trustwallet/assets/$TRUST_WALLET_PIN/blockchains/solana/info/logo.png"
+            return "https://raw.githubusercontent.com/trustwallet/assets/$TRUST_WALLET_PIN/blockchains/solana/assets/$mint/logo.png"
+        }
         val path = CHAIN_PATHS[chainId] ?: return null
-        return if (contract == null || chainId < 0) {
+        return if (contract == null) {
             "https://raw.githubusercontent.com/trustwallet/assets/$TRUST_WALLET_PIN/blockchains/$path/info/logo.png"
+        } else if (chainId < 0) {
+            // A non-EVM token (jetton/TRC-20/…) must never
+            // wear its chain's native logo: no contract-keyed
+            // Trust path is evidenced for these sentinels, so
+            // the Dex/avatar chain serves the row honestly.
+            null
         } else {
             val checksummed = com.bawa.wallet.chains.Eip55.checksum(contract)
             "https://raw.githubusercontent.com/trustwallet/assets/$TRUST_WALLET_PIN/blockchains/$path/assets/$checksummed/logo.png"
@@ -150,13 +170,72 @@ object TokenIcons {
  * logged to manufacture that visibility.
  */
 object TokenIconPolicy {
-    /** Ordered remote candidates for one token; empty = avatar only. */
-    fun candidates(chainId: Long, contract: String?, dexImageUrl: String?): List<String> =
-        listOfNotNull(
-            TokenIcons.url(chainId, contract),
-            TokenIcons.smolUrl(chainId, contract),
-            dexImageUrl?.takeIf { it.isNotBlank() },
-        )
+    /**
+     * DexScreener token-image CDN candidate (26 Dec 2026
+     * icon fix): surfaces that carry no pair imageUrl
+     * (swap picker, send selector) fell straight to the
+     * initials avatar for every token Trust/Smol miss.
+     * The CDN serves by (dex chain slug, lowercase
+     * contract) — verified live 200 for PEPE — and a miss
+     * simply advances to the avatar, as before.
+     */
+    fun dexCdnUrl(chainId: Long, contract: String?): String? {
+        if (contract.isNullOrBlank()) return null
+        // Solana (-2/-3): DexScreener's own payload imageUrls
+        // are cdn.dexscreener.com/tokens/solana/<mint>.png
+        // with the mint's base58 case PRESERVED — lowercasing
+        // it (the EVM rule below) names a different token.
+        if (chainId == -2L || chainId == -3L) {
+            return "https://cdn.dexscreener.com/tokens/" +
+                "solana/${contract.trim()}.png"
+        }
+        if (chainId < 0) return null
+        val slug = com.bawa.wallet.market.DexChainIds
+            .BY_CHAIN[chainId] ?: return null
+        return "https://cdn.dexscreener.com/tokens/" +
+            "$slug/${contract.lowercase()}.png"
+    }
+
+    /**
+     * Ordered remote candidates for one token; empty = avatar
+     * only.
+     *
+     * Search-icon fix (26 Dec 2026): order is identity-aware.
+     * A registry-verified token keeps the canonical order
+     * (Trust, Smol, payload image, Dex CDN) — those sources
+     * actually hold it. Every other token (market/search
+     * memecoin, custom, SPL) almost never exists in the
+     * pinned Trust/Smol snapshots, so walking them first
+     * meant two sequential 404s before the payload image
+     * that was already in hand — search rows sat on initials
+     * while real icons waited third in line. Non-registry
+     * order is therefore payload image first (best-backed
+     * pair / CoinGecko canonical, already vetted upstream),
+     * then the contract-keyed Dex CDN, then Trust/Smol as
+     * late fallbacks. A miss at any stage still advances;
+     * nothing is invented.
+     */
+    fun candidates(chainId: Long, contract: String?, dexImageUrl: String?): List<String> {
+        val trust = TokenIcons.url(chainId, contract)
+        val smol = TokenIcons.smolUrl(chainId, contract)
+        // images071: payload icons may be ipfs://, ar:// or
+        // http:// (LI.FI/Jupiter/STON shapes). Resolve through
+        // the same public-host gate as NFT art instead of
+        // discarding them; signed URLs may exceed 512 chars.
+        val payload = dexImageUrl?.trim()
+            ?.takeIf { it.length <= 2048 }
+            ?.let { com.bawa.wallet.nft.NftMedia.fallbackUrls(it) }
+            .orEmpty()
+        val dexCdn = dexCdnUrl(chainId, contract)
+        val registryVerified = contract != null &&
+            com.bawa.wallet.tokens.TokenRegistry
+                .find(chainId, contract) != null
+        return if (registryVerified) {
+            listOfNotNull(trust, smol) + payload + listOfNotNull(dexCdn)
+        } else {
+            payload + listOfNotNull(dexCdn, trust, smol)
+        }.distinct()
+    }
 
     /** The stage after [stage] fails: the next candidate's index, or -1 for the avatar. */
     fun nextStage(stage: Int, candidateCount: Int): Int =
@@ -396,6 +475,7 @@ private fun FamilyIconTile(
     androidx.compose.foundation.Image(
         painter = androidx.compose.ui.res.painterResource(familyResource(family)),
         contentDescription = null,
+        contentScale = androidx.compose.ui.layout.ContentScale.Crop,
         modifier = Modifier.size(iconSize).clip(CircleShape),
     )
 }
@@ -480,41 +560,7 @@ private fun ChainLogoTile(logo: ChainLogo, chainId: Long, iconSize: androidx.com
         ChainLogo.TEMPO -> com.bawa.wallet.R.drawable.ic_chain_tempo
         ChainLogo.HYPEREVM -> com.bawa.wallet.R.drawable.ic_chain_hyperevm
     }
-    when (ChainLogoPolicy.presentationFor(logo)) {
-        ChainLogoPresentation.TINT_DISC -> Box(
-            modifier = Modifier
-                .size(iconSize)
-                .clip(CircleShape)
-                .background(
-                    ChainColors.forChain(chainId).copy(alpha = ChainLogoPolicy.TINT_ALPHA),
-                ),
-            contentAlignment = Alignment.Center,
-        ) {
-            androidx.compose.foundation.Image(
-                painter = androidx.compose.ui.res.painterResource(resource),
-                contentDescription = null,
-                modifier = Modifier.size(iconSize),
-            )
-        }
-        ChainLogoPresentation.FULL_BLEED -> androidx.compose.foundation.Image(
-            painter = androidx.compose.ui.res.painterResource(resource),
-            contentDescription = null,
-            // Round 3 seating: Base/Scroll assets carry
-            // their mark inset on a pale ground (Base mark
-            // = central 51% of canvas) and read as a small
-            // square in a white disc. Scale seats the mark
-            // in the disc; pixels unredrawn, corners clip.
-            modifier = Modifier.size(iconSize).clip(CircleShape)
-                .graphicsLayer {
-                    val seat = when (logo) {
-                        ChainLogo.BASE -> 1.6f
-                        ChainLogo.SCROLL -> 1.25f
-                        else -> 1f
-                    }
-                    scaleX = seat; scaleY = seat
-                },
-        )
-    }
+    SeatedIcon(resource, iconSize, IconSeatPolicy.chainSeat(logo))
 }
 
 /**
@@ -529,12 +575,145 @@ private fun ChainLogoTile(logo: ChainLogo, chainId: Long, iconSize: androidx.com
  */
 @Composable
 private fun BrandIconTile(mark: BrandMark, iconSize: androidx.compose.ui.unit.Dp) {
-    val resource = brandResource(mark)
-    androidx.compose.foundation.Image(
-        painter = androidx.compose.ui.res.painterResource(resource),
-        contentDescription = null,
-        modifier = Modifier.size(iconSize).clip(CircleShape),
+    SeatedIcon(brandResource(mark), iconSize, IconSeatPolicy.brandSeat(mark))
+}
+
+/** audit075: per-asset icon seat table (measured alpha). */
+object IconSeatPolicy {
+    enum class Ground { NONE, LIGHT_DISC }
+    data class Seat(
+        val ground: Ground = Ground.NONE,
+        val insetFraction: Float = 0f,
+        val scale: Float = 1f,
     )
+    val DarkDisc = com.bawa.wallet.ui.theme.MoneyActionColors.DarkDisc
+    val LightDisc = com.bawa.wallet.ui.theme.MoneyActionColors.LightDisc
+
+    fun chainSeat(logo: ChainLogo): Seat = when (logo) {
+        ChainLogo.ETHEREUM -> Seat(Ground.LIGHT_DISC, 0.07f) // recheck076: Ether glyph was small in disc
+        ChainLogo.POLYGON -> Seat(Ground.LIGHT_DISC, 0.09f)
+        ChainLogo.ZKSYNC -> Seat(Ground.LIGHT_DISC, 0.09f)
+        ChainLogo.MANTA -> Seat(Ground.LIGHT_DISC, 0.10f)
+        ChainLogo.GNOSIS -> Seat(Ground.LIGHT_DISC, 0.04f)
+        ChainLogo.TEMPO -> Seat(Ground.LIGHT_DISC, 0.08f)
+        ChainLogo.BASE -> Seat(scale = 1.6f)
+        ChainLogo.SCROLL -> Seat(scale = 1.35f)
+        else -> Seat()
+    }
+
+    fun brandSeat(mark: BrandMark): Seat = when (mark) {
+        BrandMark.ALGO -> Seat(Ground.LIGHT_DISC, 0.14f)
+        BrandMark.XLM -> Seat(Ground.LIGHT_DISC, 0.10f)
+        BrandMark.ADA -> Seat(Ground.LIGHT_DISC, 0.04f)
+        BrandMark.OSMO -> Seat(Ground.LIGHT_DISC, 0f)
+        BrandMark.ATOM -> Seat(scale = 1.12f)
+        else -> Seat()
+    }
+}
+
+@Composable
+private fun SeatedIcon(
+    resource: Int,
+    iconSize: androidx.compose.ui.unit.Dp,
+    seat: IconSeatPolicy.Seat,
+) {
+    Box(
+        modifier = Modifier.size(iconSize).clip(CircleShape)
+            .then(
+                if (seat.ground == IconSeatPolicy.Ground.LIGHT_DISC) {
+                    Modifier.background(IconSeatPolicy.LightDisc)
+                        .border(
+                            com.bawa.wallet.ui.theme.Spacing.hairline,
+                            MaterialTheme.colorScheme.outlineVariant,
+                            CircleShape,
+                        )
+                } else {
+                    Modifier
+                },
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        val inner = iconSize * (1f - 2f * seat.insetFraction)
+        androidx.compose.foundation.Image(
+            painter = androidx.compose.ui.res.painterResource(resource),
+            contentDescription = null,
+            contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+            modifier = Modifier.size(inner).clip(CircleShape)
+                .graphicsLayer { scaleX = seat.scale; scaleY = seat.scale },
+        )
+    }
+}
+
+/**
+ * 0.10.65 H3: native-identity boundary for contract=null.
+ * A null contract is a claim "this IS the chain's native
+ * asset" — it earns a bundled mark only when the symbol
+ * actually matches that chain (native symbol, chain name
+ * for network rows, or the brand symbol/name). Anything
+ * else (empty Swap selector "?", USDC claimed on Ethereum,
+ * UTXO kinds routed to the SPL sentinel, unknown kinds)
+ * renders initials and never the chain/native logo.
+ * Native-stable chains: token symbol -> family mark,
+ * chain name -> chain mark (Arc/Stable network rows).
+ */
+object NativeIconPolicy {
+    enum class Kind { FAMILY, BRAND, CHAIN, INITIALS }
+
+    private val BRAND_SYMBOL: Map<Long, Pair<String, String>> = mapOf(
+        -1L to ("BTC" to "Bitcoin"), -2L to ("SOL" to "Solana"),
+        -4L to ("BCH" to "Bitcoin Cash"), -5L to ("LTC" to "Litecoin"),
+        -6L to ("DOGE" to "Dogecoin"), -7L to ("DASH" to "Dash"),
+        -8L to ("ZEC" to "Zcash"), -9L to ("ATOM" to "Cosmos"),
+        -10L to ("OSMO" to "Osmosis"), -11L to ("TIA" to "Celestia"),
+        -12L to ("INJ" to "Injective"), -13L to ("SEI" to "Sei"),
+        -14L to ("RUNE" to "THORChain"), -16L to ("USDC" to "Noble"),
+        -17L to ("TON" to "TON"), -18L to ("TRX" to "Tron"),
+        -19L to ("SUI" to "Sui"), -20L to ("APT" to "Aptos"),
+        -21L to ("XRP" to "XRP"), -22L to ("NEAR" to "NEAR"),
+        -23L to ("XLM" to "Stellar"), -24L to ("ALGO" to "Algorand"),
+        -25L to ("DOT" to "Polkadot"), -26L to ("ADA" to "Cardano"),
+    )
+
+    fun kind(symbol: String, chainId: Long): Kind {
+        val s = symbol.trim()
+        if (s.isEmpty()) return Kind.INITIALS
+        // Native-stable token identity first.
+        when (chainId) {
+            5042L -> return when {
+                s.equals("USDC", true) -> Kind.FAMILY
+                s.equals("Arc", true) -> Kind.CHAIN
+                else -> Kind.INITIALS
+            }
+            988L -> return when {
+                s.equals("USDT", true) || s.equals("USDT0", true) ||
+                    s.equals("USD₮0", true) -> Kind.FAMILY
+                s.equals("Stable", true) -> Kind.CHAIN
+                else -> Kind.INITIALS
+            }
+            -16L -> return when {
+                s.equals("USDC", true) -> Kind.FAMILY
+                s.equals("Noble", true) -> Kind.BRAND
+                else -> Kind.INITIALS
+            }
+        }
+        BRAND_SYMBOL[chainId]?.let { (sym, name) ->
+            return if (s.equals(sym, true) || s.equals(name, true)) {
+                Kind.BRAND
+            } else {
+                Kind.INITIALS
+            }
+        }
+        val chain = com.bawa.wallet.chains.Chain
+            .BUILT_INS.firstOrNull { it.chainId == chainId }
+            ?: return Kind.INITIALS
+        return if (s.equals(chain.nativeSymbol, true) ||
+            s.equals(chain.name, true)
+        ) {
+            Kind.CHAIN
+        } else {
+            Kind.INITIALS
+        }
+    }
 }
 
 /**
@@ -567,15 +746,43 @@ fun TokenIcon(
     // clear of the corner badge instead of sitting under it.
     badgeClearance: Boolean = false,
 ) {
-    BrandIcons.markFor(chainId)?.let { mark ->
-        BrandIconTile(mark, iconSize)
-        return
-    }
+    // Search-icon fix (26 Dec 2026): the brand tile is the
+    // NATIVE asset's mark only (the QrCentreMarks rule). A
+    // token carrying a contract/mint on a brand sentinel
+    // (SPL USDC under the -2 family sentinel, a search SPL
+    // row) previously rendered the SOL logo as its own icon;
+    // it now walks the family/candidate chain like any token.
+    // 0.10.65 H3: contract=null earns a bundled mark only
+    // on exact native identity (NativeIconPolicy); a
+    // mismatched symbol is initials, never the native logo
+    // and never the CDN chain logo below.
     if (contract == null) {
-        ChainIcons.logoFor(chainId)?.let { logo ->
-            ChainLogoTile(logo, chainId, iconSize)
-            return
+        when (NativeIconPolicy.kind(symbol, chainId)) {
+            NativeIconPolicy.Kind.FAMILY ->
+                com.bawa.wallet.tokens.BundledTokenIcons
+                    .familyFor(chainId, null)?.let { family ->
+                        FamilyIconTile(family, iconSize)
+                        return
+                    }
+            NativeIconPolicy.Kind.BRAND ->
+                BrandIcons.markFor(chainId)?.let { mark ->
+                    BrandIconTile(mark, iconSize)
+                    return
+                }
+            NativeIconPolicy.Kind.CHAIN ->
+                ChainIcons.logoFor(chainId)?.let { logo ->
+                    ChainLogoTile(logo, chainId, iconSize)
+                    return
+                }
+            NativeIconPolicy.Kind.INITIALS -> {
+                TokenAvatar(symbol, chainId, avatarSize = iconSize, badgeClearance = badgeClearance)
+                return
+            }
         }
+        // Matched identity but no bundled tile (e.g. CACAO):
+        // initials, not a remote native logo guess.
+        TokenAvatar(symbol, chainId, avatarSize = iconSize, badgeClearance = badgeClearance)
+        return
     }
     // Makeover V: registry family logo, contract-keyed.
     com.bawa.wallet.tokens.BundledTokenIcons.familyFor(chainId, contract)
@@ -585,7 +792,7 @@ fun TokenIcon(
         }
     // CORE-065: wrapped-native tokens use the bundled chain
     // mark (offline, no CDN); everything else is cache-first.
-    com.bawa.wallet.tokens.BundledTokenIcons.bundledChainLogoFor(symbol, chainId)
+    com.bawa.wallet.tokens.BundledTokenIcons.bundledChainLogoFor(symbol, chainId, contract)
         ?.let { logoChain ->
             ChainIcons.logoFor(logoChain)?.let { logo ->
                 ChainLogoTile(logo, logoChain, iconSize)
@@ -614,7 +821,7 @@ fun TokenIcon(
             val request = remember(current) {
                 coil.request.ImageRequest.Builder(context)
                     .data(current)
-                    .size(coil.size.Size(160, 160))
+                    .size(coil.size.Size(256, 256))
                     .precision(coil.size.Precision.INEXACT)
                     .memoryCachePolicy(coil.request.CachePolicy.ENABLED)
                     .diskCachePolicy(coil.request.CachePolicy.ENABLED)
@@ -625,9 +832,19 @@ fun TokenIcon(
                 // CORE-065 cache-first: a disk/memory-cached
                 // icon is served without network revalidation;
                 // the network is only for a first fetch.
+                // icons073: full-bleed Crop on a surface disc
+                // (was Fit letterbox: transparent corners,
+                // shrunken marks, avatar bleed-through look).
                 model = request,
                 contentDescription = null,
-                modifier = Modifier.size(iconSize).clip(CircleShape),
+                contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+                modifier = Modifier.size(iconSize).clip(CircleShape)
+                    .background(IconSeatPolicy.LightDisc)
+                    .border(
+                        com.bawa.wallet.ui.theme.Spacing.hairline,
+                        MaterialTheme.colorScheme.outlineVariant,
+                        CircleShape,
+                    ),
                 onSuccess = { logoReady = true },
                 onError = { stage = TokenIconPolicy.nextStage(stage, candidates.size) },
             )
@@ -636,8 +853,8 @@ fun TokenIcon(
 }
 
 /**
- * G1: [TokenIcon] with the network badge at bottom-end, a
- * surface ring around the chain colour — never an invented
+ * G1: [TokenIcon] with the network badge at bottom-end,
+ * no white/surface ring around it (0.10.64) — never an invented
  * logo. The BTC/SOL brand tiles carry no badge: the tile IS
  * the network mark, and badging it would double-mark the row.
  *
@@ -657,41 +874,105 @@ fun TokenIconWithBadge(
     contract: String?,
     iconSize: androidx.compose.ui.unit.Dp = SizeTokens.TokenDisc,
     dexImageUrl: String? = null,
+    // -3 collision: SPL disc vs TON swap scope. Callers in
+    // TON scope pass -17; default keeps SPL->Solana.
+    badgeChainId: Long = if (chainId == -3L) -2L else chainId,
 ) {
-    if (BrandIcons.markFor(chainId) != null) {
+    // 0.10.65: badge suppressed when the tile already IS
+    // the network mark (native brand/chain identity), and
+    // when an exact wrapped-native tile already shows the
+    // badge chain's own logo (no duplicated mark). A
+    // native-stable family tile (Arc USDC) keeps its chain
+    // badge — token mark + network are different facts.
+    if (contract == null &&
+        NativeIconPolicy.kind(symbol, chainId) in setOf(
+            NativeIconPolicy.Kind.BRAND,
+            NativeIconPolicy.Kind.CHAIN,
+            NativeIconPolicy.Kind.INITIALS,
+        )
+    ) {
         TokenIcon(symbol, chainId, contract, iconSize, dexImageUrl)
         return
     }
-    if (contract == null && ChainIcons.logoFor(chainId) != null) {
+    if (contract != null &&
+        com.bawa.wallet.tokens.BundledTokenIcons
+            .bundledChainLogoFor(symbol, chainId, contract) == badgeChainId
+    ) {
         TokenIcon(symbol, chainId, contract, iconSize, dexImageUrl)
         return
     }
     Box(modifier = Modifier.size(iconSize)) {
         TokenIcon(symbol, chainId, contract, iconSize, dexImageUrl, badgeClearance = true)
+        // 0.10.62: actual small circular chain icon, not a
+        // colour dot (Bawa: blue dot felt off; chain icon
+        // on it). SPL (-3) badges Solana; unknown/custom
+        // chains keep the colour disc, no invented logo.
+        val badgeChain = badgeChainId
         Box(
             modifier = Modifier
                 .size(minOf(SizeTokens.TokenBadge, iconSize / 2))
                 .align(Alignment.BottomEnd)
                 .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surface)
                 .testTag("token-icon-badge"),
             contentAlignment = Alignment.Center,
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize().padding(SizeTokens.RingStroke)
-                    .clip(CircleShape)
-                    .background(
-                    ChainColors.forChain(chainId).let {
-                        if (it == com.bawa.wallet.ui.theme.SemanticColors.Muted) {
-                            BrandColors.HeroMid
-                        } else {
-                            it
-                        }
-                    },
-                ),
-            )
+            val logo = ChainIcons.logoFor(badgeChain)
+            val brand = BrandIcons.markFor(badgeChain)
+            when {
+                logo != null -> ChainLogoTile(
+                    logo, badgeChain,
+                    minOf(SizeTokens.TokenBadge, iconSize / 2),
+                )
+                brand != null -> BrandIconTile(
+                    brand,
+                    minOf(SizeTokens.TokenBadge, iconSize / 2),
+                )
+                else -> Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clip(CircleShape)
+                        .background(
+                            ChainColors.forChain(chainId).let {
+                                if (it == SemanticColors.Muted) BrandColors.HeroMid else it
+                            },
+                        ),
+                )
+            }
         }
+    }
+}
+
+/**
+ * 0.10.62: very small verified tag for search/add rows.
+ * Shown ONLY for canonical/exact identity (registry,
+ * CoinGecko canonical contract, known SPL mint, native) —
+ * never for a claimed name/symbol, so impostors cannot
+ * wear it. Tiny check + word, clean, semantics merged by
+ * the row.
+ */
+@Composable
+fun VerifiedTag(modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.primaryContainer)
+            .padding(horizontal = 5.dp, vertical = 1.dp)
+            .testTag("token-verified-tag"),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = com.bawa.wallet.ui.icons.AppIcons.CheckBadge,
+            contentDescription = null,
+            modifier = Modifier.size(11.dp),
+            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+        )
+        Spacer(Modifier.width(2.dp))
+        Text(
+            stringResource(R.string.token_verified),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onPrimaryContainer,
+            maxLines = 1,
+        )
     }
 }
 
@@ -1087,14 +1368,31 @@ fun EmptyStateArt(scene: EmptyScene, size: androidx.compose.ui.unit.Dp = SizeTok
     // ICON-QR: drawn wallet mark — the old glossy scene
     // rasters retire; tint disc + words carry context.
     val res = when (scene) {
-        EmptyScene.ACTIVITY, EmptyScene.SEARCH,
+        EmptyScene.SEARCH,
         EmptyScene.POSITIONS, EmptyScene.APPROVALS,
         EmptyScene.WATCH -> com.bawa.wallet.R.drawable.wallet_splash
         // RSRCH-227: drawn duotone scenes, no raster.
+        // activity073: Activity joins drawn duotone set
+        // (was generic wallet raster — unprofessional).
+        EmptyScene.ACTIVITY,
         EmptyScene.CONTACTS, EmptyScene.COLLECTIBLES,
         EmptyScene.ALERTS, EmptyScene.ASSETS,
         EmptyScene.BALANCE, EmptyScene.OFFLINE,
         EmptyScene.ERROR -> null
+    }
+    if (scene == EmptyScene.ACTIVITY) {
+        // swapquote082: Bawa supplied document+clock
+        // icon, redrawn as vector — unified on every empty
+        // Activity surface, no tint disc, no old clock glyph.
+        ActivityEmptyArt(size)
+        return
+    }
+    if (scene == EmptyScene.COLLECTIBLES) {
+        // swapquote082: NFT empty icon — image frame with a
+        // block badge, same species as Activity art, unified
+        // on every empty NFT surface, no tint disc.
+        NftEmptyArt(size)
+        return
     }
     Box(
         modifier = Modifier
@@ -1122,6 +1420,172 @@ fun EmptyStateArt(scene: EmptyScene, size: androidx.compose.ui.unit.Dp = SizeTok
     }
 }
 
+
+/**
+ * swapquote082: empty Activity art — Bawa's supplied
+ * document+clock icon redrawn as a vector (document outline,
+ * three text lines, green clock badge bottom-right).
+ * Unified on every empty Activity surface.
+ */
+@Composable
+fun ActivityEmptyArt(size: androidx.compose.ui.unit.Dp) {
+    val ink = MaterialTheme.colorScheme.onSurface
+    val paper = MaterialTheme.colorScheme.surface
+    val line = MaterialTheme.colorScheme.onSurfaceVariant
+        .copy(alpha = com.bawa.wallet.ui.theme.AlphaTokens.ChartGrid)
+    val clockFill = com.bawa.wallet.ui.theme.successColor()
+        .copy(alpha = com.bawa.wallet.ui.theme.AlphaTokens.SwipeTrack)
+    androidx.compose.foundation.Canvas(
+        modifier = Modifier.size(size)
+            .testTag("activity-empty-art"),
+    ) {
+        drawActivityDocumentClock(ink, paper, line, clockFill)
+    }
+}
+
+private fun androidx.compose.ui.graphics.drawscope.DrawScope
+    .drawActivityDocumentClock(
+        ink: androidx.compose.ui.graphics.Color,
+        paper: androidx.compose.ui.graphics.Color,
+        line: androidx.compose.ui.graphics.Color,
+        clockFill: androidx.compose.ui.graphics.Color,
+    ) {
+    val w = size.width; val h = size.height
+    val u = w / 100f
+    val docLeft = 24f * u; val docTop = 14f * u
+    val docW = 52f * u; val docH = 68f * u
+    val corner = androidx.compose.ui.geometry.CornerRadius(9f * u)
+    // Document paper + outline.
+    drawRoundRect(
+        paper,
+        androidx.compose.ui.geometry.Offset(docLeft, docTop),
+        androidx.compose.ui.geometry.Size(docW, docH), corner,
+    )
+    drawRoundRect(
+        ink,
+        androidx.compose.ui.geometry.Offset(docLeft, docTop),
+        androidx.compose.ui.geometry.Size(docW, docH), corner,
+        style = androidx.compose.ui.graphics.drawscope.Stroke(4.5f * u),
+    )
+    // Three text lines (third shorter, as supplied).
+    listOf(34f to 36f, 47f to 36f, 60f to 26f).forEach { (y, len) ->
+        drawLine(
+            line,
+            androidx.compose.ui.geometry.Offset(36f * u, y * u),
+            androidx.compose.ui.geometry.Offset((36f + len) * u, y * u),
+            strokeWidth = 5f * u,
+            cap = androidx.compose.ui.graphics.StrokeCap.Round,
+        )
+    }
+    // Clock badge overlapping bottom-right.
+    val clockC = androidx.compose.ui.geometry.Offset(74f * u, 74f * u)
+    drawCircle(clockFill, 17f * u, clockC)
+    drawCircle(
+        ink, 17f * u, clockC,
+        style = androidx.compose.ui.graphics.drawscope.Stroke(4.5f * u),
+    )
+    // Hands: up + right (as supplied).
+    drawLine(
+        ink, clockC,
+        androidx.compose.ui.geometry.Offset(74f * u, 64f * u),
+        strokeWidth = 4.5f * u,
+        cap = androidx.compose.ui.graphics.StrokeCap.Round,
+    )
+    drawLine(
+        ink, clockC,
+        androidx.compose.ui.geometry.Offset(82f * u, 74f * u),
+        strokeWidth = 4.5f * u,
+        cap = androidx.compose.ui.graphics.StrokeCap.Round,
+    )
+}
+
+
+/**
+ * swapquote082: empty NFT art — image frame (sun + hills)
+ * with a block badge bottom-right, same outline species as
+ * [ActivityEmptyArt]. Unified on every empty NFT surface.
+ */
+@Composable
+fun NftEmptyArt(size: androidx.compose.ui.unit.Dp) {
+    val ink = MaterialTheme.colorScheme.onSurface
+    val paper = MaterialTheme.colorScheme.surface
+    val line = MaterialTheme.colorScheme.onSurfaceVariant
+        .copy(alpha = com.bawa.wallet.ui.theme.AlphaTokens.ChartGrid)
+    val badgeFill = com.bawa.wallet.ui.theme.successColor()
+        .copy(alpha = com.bawa.wallet.ui.theme.AlphaTokens.SwipeTrack)
+    androidx.compose.foundation.Canvas(
+        modifier = Modifier.size(size).testTag("nft-empty-art"),
+    ) {
+        drawNftImageBlock(ink, paper, line, badgeFill)
+    }
+}
+
+private fun androidx.compose.ui.graphics.drawscope.DrawScope
+    .drawNftImageBlock(
+        ink: androidx.compose.ui.graphics.Color,
+        paper: androidx.compose.ui.graphics.Color,
+        line: androidx.compose.ui.graphics.Color,
+        badgeFill: androidx.compose.ui.graphics.Color,
+    ) {
+    val u = size.width / 100f
+    val left = 16f * u; val top = 20f * u
+    val w = 62f * u; val h = 56f * u
+    val corner = androidx.compose.ui.geometry.CornerRadius(9f * u)
+    drawRoundRect(
+        paper, androidx.compose.ui.geometry.Offset(left, top),
+        androidx.compose.ui.geometry.Size(w, h), corner,
+    )
+    drawRoundRect(
+        ink, androidx.compose.ui.geometry.Offset(left, top),
+        androidx.compose.ui.geometry.Size(w, h), corner,
+        style = androidx.compose.ui.graphics.drawscope.Stroke(4.5f * u),
+    )
+    // Sun.
+    drawCircle(
+        line, 6f * u,
+        androidx.compose.ui.geometry.Offset(34f * u, 38f * u),
+    )
+    // Hills.
+    val hills = androidx.compose.ui.graphics.Path().apply {
+        moveTo(22f * u, 68f * u)
+        lineTo(40f * u, 50f * u)
+        lineTo(52f * u, 62f * u)
+        lineTo(62f * u, 52f * u)
+        lineTo(72f * u, 68f * u)
+        close()
+    }
+    drawPath(hills, line)
+    // Block badge overlapping bottom-right: cube outline.
+    val badgeC = androidx.compose.ui.geometry.Offset(76f * u, 76f * u)
+    drawCircle(badgeFill, 17f * u, badgeC)
+    drawCircle(
+        ink, 17f * u, badgeC,
+        style = androidx.compose.ui.graphics.drawscope.Stroke(4.5f * u),
+    )
+    val cube = androidx.compose.ui.graphics.Path().apply {
+        moveTo(76f * u, 66f * u)
+        lineTo(85f * u, 71f * u)
+        lineTo(85f * u, 81f * u)
+        lineTo(76f * u, 86f * u)
+        lineTo(67f * u, 81f * u)
+        lineTo(67f * u, 71f * u)
+        close()
+        moveTo(67f * u, 71f * u)
+        lineTo(76f * u, 76f * u)
+        lineTo(85f * u, 71f * u)
+        moveTo(76f * u, 76f * u)
+        lineTo(76f * u, 86f * u)
+    }
+    drawPath(
+        cube, ink,
+        style = androidx.compose.ui.graphics.drawscope.Stroke(
+            width = 3.5f * u,
+            cap = androidx.compose.ui.graphics.StrokeCap.Round,
+            join = androidx.compose.ui.graphics.StrokeJoin.Round,
+        ),
+    )
+}
+
 /**
  * RSRCH-227: duotone empty scenes drawn in house style
  * (primary + primaryContainer, token colours only) for
@@ -1144,16 +1608,14 @@ private fun EmptySceneGlyph(scene: EmptyScene, size: androidx.compose.ui.unit.Dp
                     androidx.compose.ui.geometry.Size(48f * u, 40f * u))
             }
             EmptyScene.COLLECTIBLES -> {
-                drawRoundRect(soft, androidx.compose.ui.geometry.Offset(cx - 28f * u, cy - 28f * u),
-                    androidx.compose.ui.geometry.Size(56f * u, 56f * u),
-                    androidx.compose.ui.geometry.CornerRadius(10f * u))
-                drawCircle(primary, 10f * u, androidx.compose.ui.geometry.Offset(cx - 10f * u, cy - 10f * u))
-                drawLine(primary, androidx.compose.ui.geometry.Offset(cx - 24f * u, cy + 22f * u),
-                    androidx.compose.ui.geometry.Offset(cx - 4f * u, cy + 2f * u), 6f * u)
-                drawLine(primary, androidx.compose.ui.geometry.Offset(cx - 4f * u, cy + 2f * u),
-                    androidx.compose.ui.geometry.Offset(cx + 12f * u, cy + 16f * u), 6f * u)
-                drawLine(primary, androidx.compose.ui.geometry.Offset(cx + 12f * u, cy + 16f * u),
-                    androidx.compose.ui.geometry.Offset(cx + 24f * u, cy + 4f * u), 6f * u)
+                drawNftImageBlock(
+                    ink = primary, paper = soft,
+                    line = primary.copy(
+                        alpha = com.bawa.wallet.ui.theme
+                            .AlphaTokens.ChartGrid,
+                    ),
+                    badgeFill = soft,
+                )
             }
             EmptyScene.ALERTS -> {
                 drawArc(primary, 180f, 180f, true,
@@ -1228,6 +1690,15 @@ private fun EmptySceneGlyph(scene: EmptyScene, size: androidx.compose.ui.unit.Dp
                         drawCircle(primary, 3.5f * u, androidx.compose.ui.geometry.Offset(cx, cy + 33f * u))
                     }
                 }
+            }
+            EmptyScene.ACTIVITY -> {
+                // swapquote082: document + clock badge,
+                // same species as ActivityEmptyArt.
+                drawActivityDocumentClock(
+                    ink = primary, paper = soft,
+                    line = primary.copy(alpha = com.bawa.wallet.ui.theme.AlphaTokens.ChartGrid),
+                    clockFill = soft,
+                )
             }
             else -> { // ASSETS: stacked coins
                 drawCircle(soft, 24f * u, androidx.compose.ui.geometry.Offset(cx - 12f * u, cy + 10f * u))

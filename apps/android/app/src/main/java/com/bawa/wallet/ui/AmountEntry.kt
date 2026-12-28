@@ -146,6 +146,39 @@ object AmountEntryPolicy {
         return withBuffer(state, current.dropLast(1))
     }
 
+    /**
+     * nochips079: system-keyboard entry (Swap numeric pad
+     * removed). Sanitises raw field text to the keypad
+     * grammar — digits, one dot, [MAX_CHARS] cap, no
+     * leading-zero pile-up, grouping commas stripped — and
+     * makes the displayed mode authoritative. Editing a
+     * derived estimate edits that figure in its own
+     * denomination (text-field behaviour), never a stale
+     * buffer from the other mode.
+     */
+    fun setText(state: AmountEntryState, raw: String): AmountEntryState {
+        val cleaned = buildString {
+            var dot = false
+            for (c in raw) {
+                when {
+                    c in '0'..'9' -> append(c)
+                    c == '.' && !dot -> { dot = true; append(c) }
+                    c == ',' -> Unit // grouping from display text
+                    else -> Unit
+                }
+            }
+        }
+        var text = cleaned.take(MAX_CHARS)
+        if (text.startsWith(".")) text = "0$text"
+        // "007" -> "7", "0.5" stays, "0" stays.
+        if (text.length > 1 && text[0] == '0' && text[1] != '.') {
+            text = text.trimStart('0').ifEmpty { "0" }
+            if (text.startsWith(".")) text = "0$text"
+        }
+        val claimed = state.copy(authoritative = state.mode)
+        return withBuffer(claimed, text)
+    }
+
     /** MAX lands in token mode as the authoritative entry —
      *  exactly the behaviour the old text field had. Editing
      *  afterwards is ordinary editing of that buffer. */

@@ -108,7 +108,7 @@ object KyberClient {
     fun supportsChain(chainId: Long): Boolean = chainId in CHAIN_SLUGS
 
     private val json = Json { ignoreUnknownKeys = true }
-    private val http = com.bawa.wallet.net.HouseHttp.client(10, 30)
+    private val http = com.bawa.wallet.net.HouseHttp.client(8, 12)
 
     /** Slippage fraction → Kyber bps, or null when the
      *  tolerance is outside what Kyber accepts unclamped. */

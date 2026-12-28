@@ -26,6 +26,21 @@ class SlippagePolicyTest {
     }
 
     @Test
+    fun chipLabelIsPercentOnly() {
+        // swaprow080: chip face carries no "Slippage Auto"
+        // words; the full label stays for spoken/review use.
+        assertEquals("0.5%", SlippagePolicy.chipLabel(SlippagePolicy.Choice.Auto))
+        assertEquals(
+            "1%",
+            SlippagePolicy.chipLabel(SlippagePolicy.Choice.Custom(0.01)),
+        )
+        assertEquals(
+            "2.5%",
+            SlippagePolicy.chipLabel(SlippagePolicy.Choice.Custom(0.025)),
+        )
+    }
+
+    @Test
     fun customFractionAndLabels() {
         val choice = SlippagePolicy.Choice.Custom(0.01)
         assertEquals(0.01, SlippagePolicy.effectiveFraction(choice), 0.0)

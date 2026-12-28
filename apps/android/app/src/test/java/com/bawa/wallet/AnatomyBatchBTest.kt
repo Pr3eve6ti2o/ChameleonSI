@@ -92,13 +92,20 @@ class AnatomyBatchBTest {
     }
 
     @Test fun savedPairRestoreIsGuardedByUsability() {
+        // fix1224 R5 reversal (24 Dec 2026): saved pair
+        // restores verbatim incl. Abstract; VH-704 usability
+        // governs auto-default only; auto-default never
+        // writes prefs (SwapSavedPairPolicy write-on-pick/flip).
         val swap = mainFile("ui/screens/Swap.kt")
-        assertTrue(swap.contains("usableSavedFrom"))
-        assertTrue(
+        assertTrue(swap.contains("SwapSavedPairPolicy.mayRestore("))
+        assertTrue(swap.contains("swapInitialFromAsset"))
+        assertFalse(
             swap.contains(
                 "savedTo?.takeIf { swapChainUsableByDefault(it.key.chainId) }",
             ),
         )
+        val policy = mainFile("ui/SwapSavedPairPolicy.kt")
+        assertTrue(policy.contains("Origin.PICK || origin == Origin.FLIP"))
     }
 
     // ---- VH-706: flip preserves amount and pair ----
@@ -134,16 +141,33 @@ class AnatomyBatchBTest {
         assertEquals(48 * 4 + 24, KeypadPolicy.totalHeightDp(915, 1.0f))
         val swap = mainFile("ui/screens/Swap.kt")
         val slippage = swap.substringAfter("swap-slippage-row")
-            .substringBefore("WalletKeypad")
-        // The row modifier sits before the testTag in source.
-        val before = swap.substringBefore("swap-slippage-row")
-            .takeLast(600)
-        assertTrue(before.contains("heightIn(min = SizeTokens.TouchTarget)"))
-        assertFalse(before.contains("SizeTokens.ButtonHeight"))
+            .substringBefore("swap-shortcut-reason")
+        // swaprow080: USD button gone, chip face percent-only,
+        // five equal cells on one row beside MAX; the cell
+        // species keeps the 48dp touch floor.
+        assertFalse(swap.contains("swap-denom-toggle"))
+        assertTrue(swap.contains("SlippagePolicy.chipLabel(slippage)"))
+        assertTrue(swap.contains("Modifier.weight(1f)"))
+        assertFalse(swap.contains("FlowRow"))
+        val cell = swap.substringAfter("private fun ShortcutCell")
+        assertTrue(cell.contains("heightIn(min = SizeTokens.TouchTarget)"))
+        assertFalse(cell.contains("SizeTokens.ButtonHeight"))
         assertTrue(slippage.isNotEmpty())
         // % chips keep the 48dp floor and one reserved line
         // above them cannot grow (single-line priority slot).
-        assertTrue(swap.contains("heightIn(min = SizeTokens.TouchTarget / 2)"))
+        // audit074: the 24dp reservation is the named
+        // MoneyPanelReservedLine token (= TouchTarget / 2),
+        // shared by both panels for slab symmetry.
+        assertTrue(
+            swap.contains(
+                "heightIn(min = SizeTokens.MoneyPanelReservedLine)",
+            ),
+        )
+        assertTrue(
+            mainFile("ui/theme/Theme.kt").contains(
+                "val MoneyPanelReservedLine = TouchTarget / 2",
+            ),
+        )
     }
 
     // ---- Picker counts: SOL/BNB/TON proven in code ----
@@ -186,11 +210,11 @@ class AnatomyBatchBTest {
         ]}"""
         val rows = SwapCatalogueService.parseSton(payload)
         assertEquals(2, rows.size)
-        assertTrue(rows.all { it.key.chainId == -3L })
+        assertTrue(rows.all { it.key.chainId == -17L })
         assertEquals("TON", rows.first().symbol)
         assertFalse(
             SwapCataloguePolicy.claimsAllTokens(
-                -3L, SwapCataloguePolicy.CatalogueState.LOADED,
+                -17L, SwapCataloguePolicy.CatalogueState.LOADED,
             ),
         )
         // Abstract catalogue has no source and never claims all.
@@ -213,8 +237,9 @@ class AnatomyBatchBTest {
         // Failed hero keeps its reserved slot (no mid-scroll jump).
         assertTrue(learn.contains("if (article.imageUrl != null) {"))
         assertFalse(learn.contains("imageUrl != null && !heroFailed"))
-        // List pitch: no inter-row spacing on top of row padding.
-        assertTrue(learn.contains("verticalArrangement = Arrangement.Top")) // no inter-row spacing, no dp literal
+        // fix1224 R7 (24 Dec): uncompressed rows, md spacing+padding.
+        assertTrue(learn.contains("verticalArrangement = Arrangement.spacedBy(Spacing.md)"))
+        assertTrue(learn.contains(".padding(vertical = Spacing.md)"))
         assertTrue(learn.contains("contentType = { _, _ -> \"news-article\" }"))
     }
 
@@ -230,12 +255,12 @@ class AnatomyBatchBTest {
         assertFalse(quiet.contains("failed"))
         assertTrue(
             HeroPolicy.freshnessText(at, true, 3, detailed = true)!!
-                .startsWith("as of "),
+                .contains("Refresh failed"),
         )
     }
 
     @Test fun approvalsNotCheckedEarnsNoHomeBannerSafetyStays() {
-        assertTrue(MoneyScreensPolicy.homeChips("—", 0).isEmpty())
+        assertTrue(MoneyScreensPolicy.homeChips("Not checked", 0).isEmpty())
         assertTrue(MoneyScreensPolicy.homeChips("Checking…", 0).isEmpty())
         assertEquals(
             1,
@@ -251,7 +276,7 @@ class AnatomyBatchBTest {
 
     @Test fun nftFailureBannerOnlyWhenGalleryEmpty() {
         assertFalse(nftShowOpenNotice(failed = 3, hiddenCount = 0, visibleCount = 19))
-        assertTrue(nftShowOpenNotice(failed = 3, hiddenCount = 0, visibleCount = 0))
+        assertFalse(nftShowOpenNotice(failed = 3, hiddenCount = 0, visibleCount = 0)) // 25 Dec: open row removed
         assertTrue(nftShowOpenNotice(failed = 0, hiddenCount = 2, visibleCount = 0))
         assertFalse(nftShowOpenNotice(failed = 0, hiddenCount = 0, visibleCount = 0))
     }

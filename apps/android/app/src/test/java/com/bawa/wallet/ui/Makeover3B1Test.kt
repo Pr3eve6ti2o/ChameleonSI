@@ -53,7 +53,7 @@ class Makeover3B1Test {
         assertTrue(send.contains("val onMaxClick")) // spec 23 Dec Max inside amount field
         assertFalse(send.contains("\"MAX\",\n                                style"))
         val swap = read("ui/screens/Swap.kt")
-        assertTrue(swap.contains("Text(stringResource(R.string.swap_slippage)"))
+        assertTrue(swap.contains("stringResource(R.string.swap_slippage)")) // nochips079 chip beside MAX
         // Full term survives where it is operative (review/sheet).
         assertTrue(read("ui/screens/Swap.kt").contains("SlippagePolicy"))
     }

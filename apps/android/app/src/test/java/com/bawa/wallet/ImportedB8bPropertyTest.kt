@@ -211,7 +211,7 @@ class ImportedB8bPropertyTest {
 
     @Test
     fun vaultLoaderNeverReturnsAMalformedRecord() {
-        val dir = java.nio.file.Files.createTempDirectory("importedb8b-vault").toFile()
+        val dir = java.nio.file.Files.createTempDirectory("gemb8b-vault").toFile()
         try {
             val file = File(dir, "vault.json")
             Vault.create(

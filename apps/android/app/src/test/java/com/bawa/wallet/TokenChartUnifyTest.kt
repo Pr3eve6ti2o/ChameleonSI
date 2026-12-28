@@ -261,14 +261,14 @@ class TokenChartUnifyTest {
             Regex("TokenChartAnatomy\\(").findAll(nonEvm).count() - 1,
         )
         assertTrue(nonEvm.contains("SkeletonChart()"))
-        assertTrue(nonEvm.contains("HouseCompactSegment("))
+        assertTrue(source("src/main/java/com/bawa/wallet/ui/screens/TokenPageAnatomy.kt").contains("HouseCompactSegment("))
         // The old divergent range species is gone from NonEvm.
         assertFalse(nonEvm.contains("SlidingSegmentedControl"))
         // Spec 23 Dec CELO template order: price/chart,
         // actions, position, market details.
         val marketAt = nonEvm.indexOf("TokenMarketPart.PRICE_CHART")
         val actionsAt = nonEvm.indexOf("nonevm-send-open")
-        val positionAt = nonEvm.indexOf("portfolio_your_position")
+        val positionAt = nonEvm.indexOf("TokenPositionPanel(")
         val detailsAt = nonEvm.indexOf("TokenMarketPart.DETAILS")
         assertTrue(marketAt in 0 until actionsAt)
         assertTrue(actionsAt < positionAt)

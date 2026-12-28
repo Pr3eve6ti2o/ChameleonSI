@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import com.bawa.wallet.ui.theme.SizeTokens
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -42,7 +43,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
@@ -77,7 +81,6 @@ import com.bawa.wallet.send.TokenScreen
 import com.bawa.wallet.send.TxIntent
 import com.bawa.wallet.ui.AmountEntryPolicy
 import com.bawa.wallet.ui.houseSheetPadding
-import com.bawa.wallet.ui.HouseField
 import com.bawa.wallet.ui.HouseOutlinedField
 import com.bawa.wallet.ui.SendFieldLabel
 import com.bawa.wallet.ui.AmountEntryState
@@ -119,6 +122,10 @@ private sealed interface SendStage {
          * no screen ran.
          */
         val recipientScreen: ScreenResult? = null,
+        /** CV054: entered name (ENS etc.) shown on Review
+         *  above the resolved address — name/address binding
+         *  verifiable at signing. */
+        val enteredName: String? = null,
     ) : SendStage
     /**
      * G14: the both-ends lookalike takeover. Reached from the
@@ -131,6 +138,7 @@ private sealed interface SendStage {
         val match: com.bawa.wallet.send.Poisoning.Match,
         val resolved: String,
         val rawAmount: BigInteger,
+        val enteredName: String? = null,
     ) : SendStage
     /**
      * G4: the result stage — everything the shared result
@@ -154,7 +162,7 @@ private sealed interface SendStage {
  *  DL-249: the tier NAME comes from the shared mapping;
  *  only the consequence suffixes are this screen's own. */
 @Composable
-private fun FeeTier.label(): String = when (this) {
+internal fun FeeTier.label(): String = when (this) {
     // SA-01: consequence suffixes are resources; the tier
     // NAME still comes from FeeTierLabels (external slice).
     FeeTier.SLOW -> stringResource(
@@ -193,16 +201,32 @@ internal fun usdText(value: java.math.BigDecimal, display: com.bawa.wallet.ui.Fi
  * LaunchedEffect(assets), Swap.kt's pattern: adopt only while
  * the user has not picked anything themselves.
  */
-fun sendInitialAsset(initialAsset: AssetRow?, assets: List<AssetRow>): AssetRow? =
+fun sendInitialAsset(initialAsset: AssetRow?, assets: List<AssetRow>): AssetRow? {
     // BH-005: default to the highest-value HELD asset, never
     // a zero-balance first row while the user holds another.
-    initialAsset ?: assets
-        .filter { it.rawBalance.signum() > 0 }
-        .maxWithOrNull(
-            compareBy<AssetRow> { it.usdValue ?: java.math.BigDecimal.ZERO }
-                .thenBy { it.rawBalance },
-        )
-        ?: assets.firstOrNull()
+    // Fix1224 P3 (R6): family-aware — when the winning held
+    // asset's family top is dust (< $1) and a canonical
+    // member exists, default to the canonical member
+    // (synthesised zero row if absent), never Abstract dust.
+    // Explicit preselection still wins.
+    if (initialAsset != null) return initialAsset
+    val held = assets.filter { it.rawBalance.signum() > 0 }
+    val winner = held.maxWithOrNull(
+        compareBy<AssetRow> { it.usdValue ?: java.math.BigDecimal.ZERO }
+            .thenBy { it.rawBalance },
+    ) ?: return assets.firstOrNull()
+    val familyId = com.bawa.wallet.ui.AssetFamily
+        .familyIdForEvm(winner.chain.chainId, winner.contract)
+        ?: return winner
+    val group = com.bawa.wallet.ui.AssetFamily
+        .group(familyId, assets, emptyList(), absentCheckedZero = true)
+        ?: return winner
+    val action = com.bawa.wallet.ui.FamilyActionPolicy.actionMember(group)
+    if (action.evm != null) return action.evm
+    val def = com.bawa.wallet.ui.AssetFamily.defFor(action)
+    return def?.let { com.bawa.wallet.ui.AssetFamily.zeroRow(it) }
+        ?: winner
+}
 
 /** BH-005: the non-EVM holding Send should open on, when it
  *  is what the user actually holds — no EVM balance, or a
@@ -271,6 +295,9 @@ fun SendScreen(
     isTabRoot: Boolean = false,
 ) {
     val assets by vm.assets.collectAsState()
+    // FIX1226-C: selector empty state distinguishes loading
+    // from not-loaded (never blames the connection mid-load).
+    val assetsRefreshing by vm.refreshing.collectAsState()
     val nonEvmEntries by vm.nonEvm.collectAsState()
     val deviceTrustState by vm.deviceTrust.collectAsState()
     val addressBook by vm.addressBook.collectAsState()
@@ -340,6 +367,55 @@ fun SendScreen(
     var recipient by androidx.compose.runtime.saveable.rememberSaveable {
         mutableStateOf(vm.preservedSendRecipient)
     }
+    // REMAINS053: a finished recipient entry (blur or paste)
+    // diagnoses visibly even before an amount is entered;
+    // in-progress typing stays un-scolded (policy unchanged).
+    var recipientFinished by remember { mutableStateOf(false) }
+    // REMAINS055: live name preview — an ENS/SPACE ID name
+    // resolves (debounced) and shows its address under the
+    // field even at zero balance; before, resolution only
+    // ran on Next, which the insufficient-balance gate
+    // disables, so the name could never be verified live.
+    // Preview only: Review re-resolves from the snapshot.
+    var namePreview by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var namePreviewState by remember { mutableStateOf("") } // resolving|notfound|failed
+    LaunchedEffect(recipient, asset?.chain?.chainId) {
+        val target = recipient.trim()
+        val chain = asset?.chain
+        if (chain == null ||
+            !com.bawa.wallet.send.NameServices.isName(target)
+        ) {
+            namePreview = null; namePreviewState = ""
+            return@LaunchedEffect
+        }
+        namePreviewState = "resolving"
+        kotlinx.coroutines.delay(600)
+        namePreview = try {
+            target to com.bawa.wallet.send.NameServices
+                .resolveForEvm(target, chain)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
+        }
+        namePreviewState = if (namePreview != null) "" else "failed"
+    }
+    // REMAINS054: keyboard-back dismisses the IME but keeps
+    // focus, so blur never fired and a plain invalid
+    // recipient ("not-an-address") showed no error live.
+    // IME shown-then-hidden with a non-blank recipient is
+    // a finished entry, same as blur/paste/Done.
+    var recipientImeSeen by remember { mutableStateOf(false) }
+    val imeBottom = androidx.compose.foundation.layout.WindowInsets.ime
+        .getBottom(androidx.compose.ui.platform.LocalDensity.current)
+    LaunchedEffect(imeBottom) {
+        if (imeBottom > 0) {
+            recipientImeSeen = true
+        } else if (recipientImeSeen && recipient.isNotBlank()) {
+            recipientFinished = true
+            recipientImeSeen = false
+        }
+    }
     // G13: the amount lives in the keypad policy's two buffers
     // (token/fiat, one authoritative) — never a raw text field.
     var amountEntry by androidx.compose.runtime.saveable.rememberSaveable(stateSaver = com.bawa.wallet.ui.AmountEntrySaver) {
@@ -359,6 +435,7 @@ fun SendScreen(
     // one fee line (presentation only — the tier state and
     // its use in prepare/MAX are B14's, unchanged).
     var showFeeSheet by remember { mutableStateOf(false) }
+    var reviewReprepare by remember { mutableStateOf(false) }
     // BUGFIX B2 (CORE-379): the draft fee estimate figure,
     // from the cached gas quote for this chain + tier. Null
     // until a quote has actually been read — the line then
@@ -485,6 +562,9 @@ fun SendScreen(
     // B17 review acknowledgements (token-contract recipient, failed screen).
     var ackTokenContract by remember { mutableStateOf(false) }
     var ackScreenFailure by remember { mutableStateOf(false) }
+    // news068: recipient-screen permanent failure ack —
+    // Batch already gated this; Send now matches.
+    var ackRecipientScreen by remember { mutableStateOf(false) }
     // W2C2: the allowlist mode (opt-in, default off) + its
     // per-send acknowledgement and the Add-to-contacts editor
     // takeover (address to suggested name, from an ENS entry).
@@ -608,8 +688,8 @@ fun SendScreen(
      * drift. (A suspend lambda, not a local suspend fun, for
      * compiler-version safety.)
      */
-    val finishReview: suspend (AssetRow, String, BigInteger, Boolean) -> Unit =
-        { a, resolved, raw, poisoningAcknowledged ->
+    val finishReview: suspend (AssetRow, String, BigInteger, Boolean, String?) -> Unit =
+        { a, resolved, raw, poisoningAcknowledged, enteredName ->
         // F-01 (functional review): the resolved recipient
         // (typed or ENS) is
         // zero-checked here, before screening/prepare, for
@@ -673,12 +753,13 @@ fun SendScreen(
         val probe = RecipientProbe.probe(RpcClient(a.chain), resolved)
         ackTokenContract = false
         ackScreenFailure = false
+        ackRecipientScreen = false
         // W2C2: the acknowledgement is per-send — a new review
         // starts unacknowledged, always.
         ackAllowlist = false
         stage = SendStage.Review(
             intent, screen, resolved, formatTokenAmountExact(raw, a.decimals, a.symbol), raw, probe,
-            poisoningAcknowledged, recipientScreen,
+            poisoningAcknowledged, recipientScreen, enteredName,
         )
     }
 
@@ -728,7 +809,7 @@ fun SendScreen(
             // QA2-007: this button invokes the screen's exit,
             // so it follows the root's tab-root rule; the
             // stage's own Edit path back to the form remains.
-            HouseBigTitleHeader(
+            HouseMoneyHeader(
                 title = stringResource(R.string.send_title),
                 onBack = if (!isTabRoot) onBack else null,
             )
@@ -756,7 +837,7 @@ fun SendScreen(
                         busy = true; error = null
                         scope.launch {
                             try {
-                                finishReview(a, s.resolved, s.rawAmount, true)
+                                finishReview(a, s.resolved, s.rawAmount, true, s.enteredName)
                             } catch (e: Exception) {
                                 // QA-002: node text never reaches
                                 // the surface — the classified
@@ -840,6 +921,10 @@ fun SendScreen(
     val onReviewClick: () -> Unit = review@{
             if (busy) return@review // B5 double-submit guard
             val a = asset ?: return@review
+            // CV054: snapshot recipient at click — edits
+            // during resolution cannot retarget the review.
+            val enteredRecipient = recipient
+            val enteredAmount = amountEntry
             busy = true; error = null
             scope.launch {
                 try {
@@ -854,7 +939,7 @@ fun SendScreen(
                     // → refused (Solana names), a bare
                     // address → itself.
                     val parsed = com.bawa.wallet.send.ChainQualifiedAddress
-                        .parse(recipient)
+                        .parse(enteredRecipient)
                     val target = when (parsed) {
                         is com.bawa.wallet.send.ChainQualifiedAddress.Parsed.Invalid ->
                             throw IllegalStateException(parsed.reason)
@@ -885,7 +970,7 @@ fun SendScreen(
                     // the policy's exact division in
                     // fiat mode.
                     val raw = AmountEntryPolicy.submissionRaw(
-                        amountEntry, a.decimals, a.usdPrice, fiatDisplay.rate,
+                        enteredAmount, a.decimals, a.usdPrice, fiatDisplay.rate,
                     ) ?: throw IllegalStateException("Enter a valid amount.")
                     if (raw.signum() <= 0) throw IllegalStateException("Amount must be above zero.")
                     // G14: the poisoning check runs
@@ -898,11 +983,16 @@ fun SendScreen(
                     val poisoningMatch = Poisoning.classify(
                         resolved, poisoningCorpus, Poisoning.Family.EVM,
                     )
-                    if (poisoningMatch != null && poisoningMatch.bothEnds) {
-                        stage = SendStage.Poisoning(poisoningMatch, resolved, raw)
-                    } else {
-                        finishReview(a, resolved, raw, false)
+                    val enteredName = target.takeIf {
+                        com.bawa.wallet.send.NameServices.isName(it)
                     }
+                    if (poisoningMatch != null && poisoningMatch.bothEnds) {
+                        stage = SendStage.Poisoning(poisoningMatch, resolved, raw, enteredName)
+                    } else {
+                        finishReview(a, resolved, raw, false, enteredName)
+                    }
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     // QA-002: classified presentation,
                     // never the raw node text.
@@ -913,6 +1003,12 @@ fun SendScreen(
                     busy = false
                 }
             }
+    }
+    LaunchedEffect(reviewReprepare, tier) {
+        if (reviewReprepare && stage is SendStage.Review) {
+            reviewReprepare = false
+            onReviewClick()
+        }
     }
     // R2 (H14, review pinning): the review's derived figures
     // and its ONE confirm action are computed here, above the
@@ -979,6 +1075,8 @@ fun SendScreen(
         reviewFeeRaw != null && reviewAllowlistVerdict != null && !busy &&
         (reviewStage.probe !is RecipientProbeResult.TokenContract || ackTokenContract) &&
         (!reviewScreenBlocked || ackScreenFailure) &&
+        (reviewStage.recipientScreen?.failure !=
+            FailureKind.PERMANENT || ackRecipientScreen) &&
         (!reviewAllowlistFires || ackAllowlist)
     val executeReviewSend: () -> Unit = execute@{
         val s = reviewStage ?: return@execute
@@ -1001,6 +1099,12 @@ fun SendScreen(
                 )
                 vm.notePendingHash(a.chain.chainId, hash)
                 vm.recordJournalSend(a.chain, a, s.rawAmount, s.recipient, hash)
+                // FIX1226-C: the broadcast consumes the draft —
+                // recipient/amount never seed the next send.
+                // The Result stage carries its own copies.
+                recipient = ""
+                amountEntry = AmountEntryState()
+                vm.clearSendDraft()
                 reviewHaptics.perform(Haptics.Action.BROADCAST)
                 stage = SendStage.Result(
                     hash = hash,
@@ -1089,30 +1193,37 @@ fun SendScreen(
     ) {
         // Spec 23 Dec: centred "Send <SYM>", back chevron
         // left. QA2-007: no back affordance at a tab root.
-        Box(
-            modifier = Modifier.fillMaxWidth()
-                .heightIn(min = SizeTokens.TouchTarget),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (!isTabRoot) {
-                HouseIconButton(
-                    icon = AppIcons.ChevronLeftOutline,
-                    contentDescription = stringResource(R.string.common_back),
-                    onClick = onBack,
-                    modifier = Modifier.align(Alignment.CenterStart),
-                )
-            }
-            Text(
-                if (asset != null) {
-                    stringResource(R.string.send_title_symbol, asset!!.symbol)
-                } else {
-                    stringResource(R.string.send_title)
+        // audit074: shared HouseMoneyHeader species (Swap
+        // renders the identical header).
+        HouseMoneyHeader(
+            title = if (asset != null) {
+                stringResource(R.string.send_title_symbol, asset!!.symbol)
+            } else {
+                stringResource(R.string.send_title)
+            },
+            onBack = if (!isTabRoot) onBack else null,
+        )
+        // Fix1224 P3 (row 10): compact asset pill directly
+        // under the centred title (was between recipient and
+        // amount, breaking the reference anatomy).
+        if (stage is SendStage.Form && gatePassed && watching == null) {
+            Spacer(Modifier.height(Spacing.sm))
+            SendAssetSelector(
+                asset = asset,
+                assets = assets,
+                refreshing = assetsRefreshing,
+                enabled = !busy,
+                selectedNonEvmKey = nonEvmPick?.let {
+                    "${it.kind}-${it.mint ?: "native"}"
                 },
-                style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                modifier = Modifier.padding(horizontal = SizeTokens.TouchTarget)
-                    .semantics { heading() },
+                nonEvm = nonEvmEntries,
+                onSelect = { userPickedAsset = true; asset = it },
+                onSelectNonEvm = {
+                    userPickedAsset = true
+                    nonEvmPick = it
+                    vm.preservedNonEvmSendKey = vm.nonEvmDraftKey(it)
+                },
+                onRetry = { vm.refreshAll() },
             )
         }
         // R2 (H14): in Review the error renders in the pinned
@@ -1170,7 +1281,9 @@ fun SendScreen(
                     Spacer(Modifier.height(Spacing.md))
                     SendContactChips(
                         entries = addressBook,
-                        onPick = { recipient = it.address },
+                        selectedAddress = recipient.trim()
+                            .takeIf { it.isNotEmpty() },
+                        onPick = { recipient = it.address; recipientFinished = true },
                     )
                 }
                 if (recipientLocked) {
@@ -1214,10 +1327,17 @@ fun SendScreen(
                     SendFieldLabel(stringResource(R.string.send_address_or_domain))
                     Spacer(Modifier.height(Spacing.sm))
                     HouseOutlinedField(
-                        value = recipient, onValueChange = { recipient = it },
+                        enabled = !busy,
+                        value = recipient, onValueChange = { recipient = it; recipientFinished = false },
                         singleLine = true,
                         placeholder = stringResource(R.string.send_search_or_enter),
-                        onFocusChange = { if (it) showKeypad = false },
+                        onFocusChange = { if (it) showKeypad = false else if (recipient.isNotBlank()) recipientFinished = true },
+                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                            imeAction = androidx.compose.ui.text.input.ImeAction.Done,
+                        ),
+                        onDone = {
+                            if (recipient.isNotBlank()) recipientFinished = true
+                        },
                         trailingIcon = {
                             Row(verticalAlignment = if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.15f) androidx.compose.ui.Alignment.Top else androidx.compose.ui.Alignment.CenterVertically) {
                                 // UI2-4 (AUD-093): paste, beside
@@ -1241,7 +1361,9 @@ fun SendScreen(
                                 // than clearing a typed
                                 // recipient.
                                 HouseTextButton(
+                                    enabled = !busy,
                                     label = stringResource(R.string.send_paste),
+                                    moneyTone = true,
                                     testTag = "send-paste",
                                     onClick = {
                                         val pasted = PastePolicy.pastedRecipient(
@@ -1249,6 +1371,7 @@ fun SendScreen(
                                         )
                                         if (pasted != null) {
                                             recipient = pasted
+                                            recipientFinished = true
                                         } else {
                                             error = context.getString(R.string.send_nothing_to_paste)
                                         }
@@ -1260,13 +1383,19 @@ fun SendScreen(
                                 // buttons squeezed the address
                                 // input at 320dp.
                                 HouseIconButton(
+                                    bare = true,
+                                    enabled = !busy,
                                     icon = AppIcons.Users,
+                                    tint = com.bawa.wallet.ui.theme.moneyInlineColor(),
                                     contentDescription = stringResource(R.string.send_contacts),
                                     testTag = "send-contacts",
                                     onClick = { showContacts = !showContacts },
                                 )
                                 HouseIconButton(
+                                    bare = true,
+                                    enabled = !busy,
                                     icon = AppIcons.QrCode,
+                                    tint = com.bawa.wallet.ui.theme.moneyInlineColor(),
                                     contentDescription = stringResource(R.string.send_scan),
                                     testTag = "send-scan",
                                     onClick = onScanRequest,
@@ -1274,7 +1403,7 @@ fun SendScreen(
                             }
                         },
                         modifier = Modifier.fillMaxWidth()
-                            .heightIn(min = SizeTokens.ButtonHeight)
+                            .heightIn(min = SizeTokens.SendFieldHeight)
                             .testTag("send-recipient-field"),
                     )
                     // G14: the one-end lookalike banner, live on
@@ -1292,7 +1421,7 @@ fun SendScreen(
                     val recipientDiagnosis = com.bawa.wallet.ui
                         .RecipientShapePolicy.diagnosis(
                             trimmedRecipient,
-                            amountAboveZero = amountAboveZero,
+                            amountAboveZero = amountAboveZero || recipientFinished,
                             ownAddress = myAddress,
                         )
                     // Anatomy integration VH-202: the diagnosis
@@ -1346,6 +1475,32 @@ fun SendScreen(
                             },
                             modifier = Modifier.testTag("send-recipient-invalid"),
                         )
+                    } else if (namePreviewState.isNotEmpty()) {
+                        Text(
+                            stringResource(if (namePreviewState == "resolving") R.string.send_resolving_name else R.string.send_name_check_failed),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.testTag("send-name-state"),
+                        )
+                    } else if (namePreview?.first == trimmedRecipient) {
+                        // Resolved name preview: quiet inset,
+                        // full address normal size, one piece.
+                        Surface(
+                            shape = MaterialTheme.shapes.small,
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            contentColor = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(
+                                namePreview!!.second,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.padding(
+                                    horizontal = Spacing.md,
+                                    vertical = Spacing.sm,
+                                ).testTag("send-name-preview"),
+                            )
+                        }
                     }
                     }
                     if (oneEndMatch != null) {
@@ -1353,28 +1508,12 @@ fun SendScreen(
                         PoisoningOneEndBanner(oneEndMatch)
                     }
                 }
-                Spacer(Modifier.height(Spacing.md))
-                SendAssetSelector(
-                    asset = asset,
-                    assets = assets,
-                    nonEvm = nonEvmEntries,
-                    onSelect = { userPickedAsset = true; asset = it },
-                    onSelectNonEvm = {
-                        userPickedAsset = true
-                        nonEvmPick = it
-                        vm.preservedNonEvmSendKey =
-                            vm.nonEvmDraftKey(it)
-                    },
-                    onRetry = { vm.refreshAll() },
-                )
                 // Amount hero (U3, G13): the number is the point
                 // of this screen — now entered on the wallet's
                 // own keypad with the denomination toggle.
-                // SIMP: 16 dp (the closed spacing scale's step)
-                // and the label in sentence case, like every
-                // other label in the house (DESIGN's casing
-                // rule) — the symbol still names the unit.
-                Spacer(Modifier.height(Spacing.sm))
+                // recheck076 (Bawa dark-send): Amount
+                // sits close under Address — no spacer
+                // stack over the reserved diagnosis line.
                 val heroAsset = asset
                 val (heroText, heroSecondary) = if (heroAsset != null) {
                     amountDisplayTexts(
@@ -1397,7 +1536,6 @@ fun SendScreen(
                 // Amount label, outlined field with symbol +
                 // Max inside, ≈ fiat line under, gas quiet
                 // line, keypad on tap pinned above Next.
-                Spacer(Modifier.height(Spacing.md))
                 SendFieldLabel(stringResource(R.string.send_amount_label))
                 Spacer(Modifier.height(Spacing.sm))
                 val onMaxClick: () -> Unit = {
@@ -1445,7 +1583,7 @@ fun SendScreen(
                     placeholder = stringResource(
                         R.string.send_amount_placeholder, asset?.symbol ?: "",
                     ),
-                    onFocusChange = { if (it && !amountLocked) showKeypad = true },
+                    onFocusChange = { if (it && !amountLocked && !busy) showKeypad = true },
                     trailingIcon = {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
@@ -1455,7 +1593,9 @@ fun SendScreen(
                             )
                             if (!amountLocked) {
                                 HouseTextButton(
+                                    enabled = !busy,
                                     label = stringResource(R.string.send_max),
+                                    moneyTone = true,
                                     testTag = "send-max",
                                     onClick = onMaxClick,
                                 )
@@ -1463,7 +1603,7 @@ fun SendScreen(
                         }
                     },
                     modifier = Modifier.fillMaxWidth()
-                        .heightIn(min = SizeTokens.ButtonHeight)
+                        .heightIn(min = SizeTokens.SendFieldHeight)
                         .testTag("send-amount-field"),
                 )
                 // ≈ fiat line, slot reserved (VH-203: font
@@ -1485,8 +1625,29 @@ fun SendScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.weight(1f).testTag("send-amount-fiat"),
                     )
+                    asset?.let { balanceAsset ->
+                        Text(
+                            stringResource(
+                                R.string.history_balance, balanceAsset.balanceText,
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.testTag("send-balance-line"),
+                        )
+                    }
                     if (asset?.usdPrice != null && !amountLocked) {
                         HouseTextButton(
+                            enabled = !busy,
+                            modifier = Modifier.semantics {
+                                stateDescription =
+                                    if (amountEntry.mode ==
+                                        com.bawa.wallet.ui.AmountMode.FIAT
+                                    ) {
+                                        fiatDisplay.currency.code
+                                    } else {
+                                        asset!!.symbol
+                                    }
+                            },
                             label = if (amountEntry.mode ==
                                 com.bawa.wallet.ui.AmountMode.FIAT
                             ) {
@@ -1510,82 +1671,11 @@ fun SendScreen(
                         )
                     }
                 }
-                // Gas quiet line (tier sheet unchanged).
-                run {
-                    val feeAsset = asset
-                    val nativePrice = feeAsset?.let { a ->
-                        if (a.contract == null) {
-                            a.usdPrice
-                        } else {
-                            assets.firstOrNull {
-                                it.chain.chainId == a.chain.chainId &&
-                                    it.contract == null
-                            }?.usdPrice
-                        }
-                    }
-                    val feeFiatText = if (feeAsset != null &&
-                        draftFeeRaw != null && nativePrice != null
-                    ) {
-                        usdText(
-                            java.math.BigDecimal(draftFeeRaw)
-                                .movePointLeft(feeAsset.chain.nativeDecimals)
-                                .multiply(nativePrice),
-                            fiatDisplay,
-                        )
-                    } else {
-                        null
-                    }
-                    SendFeeLine(tier = tier,
-                        estimateText = draftFeeText,
-                        fiatText = feeFiatText,
-                        unavailable = draftFeeFailed,
-                        danger = shortfallLine != null,
-                        onClick = { showFeeSheet = true },
-                    )
-                }
-                // C1: the gas pill lives in the amount hero
-                // (feeContent above), not below the pad.
-                // R2 (gap #4): quantified shortfall on the
-                // form — amount (+ draft fee for a native
-                // send; the fee alone against the native
-                // balance for a token send) versus what is
-                // held. D5: it also blocks the pinned CTA
-                // by name; the "~" carries the
-                // draft fee's estimate honesty.
-                if (showFeeSheet) {
-                    SendFeeSheet(
-                        current = tier,
-                        estimates = feeSheetEstimates,
-                        fiatEstimates = run {
-                            val a = asset
-                            val price = a?.let {
-                                if (it.contract == null) it.usdPrice else assets
-                                    .firstOrNull { row ->
-                                        row.chain.chainId == it.chain.chainId &&
-                                            row.contract == null
-                                    }?.usdPrice
-                            }
-                            if (a == null || price == null) {
-                                emptyMap()
-                            } else {
-                                feeSheetRawEstimates.mapValues { (_, raw) ->
-                                    usdText(
-                                        java.math.BigDecimal(raw)
-                                            .movePointLeft(a.chain.nativeDecimals)
-                                            .multiply(price),
-                                        fiatDisplay,
-                                    )
-                                }
-                            }
-                        },
-                        onDismiss = { showFeeSheet = false },
-                        onSelect = {
-                            feeLatchTier = it
-                            tier = it
-                            showFeeSheet = false
-                        },
-                    )
-                }
+                // Fix1224 P3 (row 10): fee leaves the first
+                // screen — it lives on the review fee row
+                // (tier sheet re-prepares there). Draft-fee
+                // computation stays silently for
+                // shortfall/Max. Balance shows here, quiet.
                 Spacer(Modifier.height(Spacing.sm))
             }
 
@@ -1643,6 +1733,7 @@ fun SendScreen(
                     deviceTrustBanner = com.bawa.wallet.ui.DeviceTrustPolicy.signingBannerText(deviceTrustState),
                     deviceTrustBlocked = deviceTrustState.verdict == com.bawa.wallet.ui.DeviceTrustVerdict.BLOCK_SIGNING,
                     recipient = s.recipient,
+                    enteredName = s.enteredName,
                     amountText = s.amountText,
                     amountUsdText = amountUsd?.let { usdText(it, fiatDisplay) },
                     chainName = a.chain.name,
@@ -1688,6 +1779,8 @@ fun SendScreen(
                     },
                     screenAck = ackScreenFailure,
                     onScreenAck = { ackScreenFailure = it },
+                    recipientAck = ackRecipientScreen,
+                    onRecipientAck = { ackRecipientScreen = it },
                     feeShareText = if (FeeShare.warns(feeUsd, amountUsd) && feeUsd != null && amountUsd != null) {
                         stringResource(
                             R.string.send_high_network_fees,
@@ -1751,7 +1844,46 @@ fun SendScreen(
                     // data fee for this intent — the review
                     // adds its one failure-state line.
                     l1FeeUnknown = s.intent.l1Fee == null,
+                    onFeeClick = { showFeeSheet = true },
                 )
+                if (showFeeSheet) {
+                    SendFeeSheet(
+                        current = tier,
+                        estimates = feeSheetEstimates,
+                        fiatEstimates = run {
+                            val price = if (a.contract == null) {
+                                a.usdPrice
+                            } else {
+                                assets.firstOrNull { row ->
+                                    row.chain.chainId == a.chain.chainId &&
+                                        row.contract == null
+                                }?.usdPrice
+                            }
+                            if (price == null) {
+                                emptyMap()
+                            } else {
+                                feeSheetRawEstimates.mapValues { (_, raw) ->
+                                    usdText(
+                                        java.math.BigDecimal(raw)
+                                            .movePointLeft(a.chain.nativeDecimals)
+                                            .multiply(price),
+                                        fiatDisplay,
+                                    )
+                                }
+                            }
+                        },
+                        onDismiss = { showFeeSheet = false },
+                        onSelect = {
+                            feeLatchTier = it
+                            tier = it
+                            showFeeSheet = false
+                            // Tier change in review re-prepares
+                            // so the fee figure updates before
+                            // swipe/confirm (gates unchanged).
+                            reviewReprepare = true
+                        },
+                    )
+                }
                 // R2 (H14): Confirm/swipe/offline/Back pin
                 // below the scroll column — see the pinned
                 // review block after the form's pinned CTA.
@@ -1783,6 +1915,7 @@ fun SendScreen(
         }
         if (showKeypad && !amountLocked) {
             WalletKeypad(
+                enabled = !busy,
                 onDigit = {
                     amountEntry = AmountEntryPolicy.pressDigit(amountEntry, it)
                 },
@@ -1799,13 +1932,14 @@ fun SendScreen(
         // gas is the hero pill above the keypad.
         // B3: batch link fully visible in pinned area, never clipped.
         // C2: absent entirely while Send to many is off.
-        if (sendToManyOn) {
-            HouseTextButton(
+        if (sendToManyOn && !showKeypad) {
+            HouseSecondaryButton(
                 label = stringResource(R.string.send_to_many),
                 modifier = Modifier.fillMaxWidth(),
                 testTag = "send-batch-open",
                 onClick = { showBatch = true },
             )
+            Spacer(Modifier.height(Spacing.sm))
         }
 
         // D5 walkthrough: the same shortfall the form
@@ -1850,19 +1984,31 @@ fun SendScreen(
                 }
             }
         }
-        // R1: shared CTA — blocker label + readable disabled.
-        HousePrimaryButton(
-            label = stringResource(R.string.send_next),
-            blockerLabel = com.bawa.wallet.ui.MoneyScreensPolicy.sendCtaLabel(
+        // Batch C: CTA always "Next" and NO CTA-adjacent
+        // blocker label ("Enter recipient" read as a second
+        // CTA live). The blocker merges into Next's own
+        // disabled state: visible state is the disabled
+        // button, the reason rides its stateDescription for
+        // assistive tech. Shortfall keeps its own quantified
+        // line above the keypad; recipient/amount fields
+        // carry their own labels.
+        val sendBlockerReason = com.bawa.wallet.ui.MoneyScreensPolicy
+            .sendBlockerReason(
                 hasAsset = asset != null,
                 hasRecipient = recipient.isNotBlank(),
                 amountAboveZero = amountAboveZero,
                 shortfallSymbol = shortfallSymbol,
                 recipientInvalid = com.bawa.wallet.ui
                     .RecipientShapePolicy.isClearlyInvalid(
-                        recipient, amountAboveZero,
+                        recipient, amountAboveZero || recipientFinished,
                     ),
-            ),
+            )
+        MoneyPrimaryButton(
+            label = stringResource(R.string.send_next),
+            blockerLabel = null,
+            modifier = Modifier.semantics {
+                sendBlockerReason?.let { stateDescription = it }
+            },
             enabled = com.bawa.wallet.ui.MoneyScreensPolicy.sendCtaEnabled(
                 hasAsset = asset != null,
                 hasRecipient = recipient.isNotBlank(),
@@ -1871,7 +2017,7 @@ fun SendScreen(
                 hasShortfall = shortfallSymbol != null,
                 recipientInvalid = com.bawa.wallet.ui
                     .RecipientShapePolicy.isClearlyInvalid(
-                        recipient, amountAboveZero,
+                        recipient, amountAboveZero || recipientFinished,
                     ),
             ),
             working = busy,
@@ -1903,7 +2049,7 @@ fun SendScreen(
             )
             Spacer(Modifier.height(Spacing.sm))
         }
-        HousePrimaryButton(
+        MoneyPrimaryButton(
             label = stringResource(R.string.send_send_amount, s.amountText),
             enabled = reviewConfirmEnabled,
             working = busy,
@@ -1945,9 +2091,11 @@ fun SendScreen(
  * folded into the review's Details expander, verbatim;
  * every warning presentation stays on the surface.
  */
+@Suppress("LongParameterList", "LongMethod") // one review surface, capture-testable composition
 @Composable
 fun SendReviewContent(
     recipient: String,
+    enteredName: String? = null,
     amountText: String,
     amountUsdText: String?,
     chainName: String,
@@ -1974,6 +2122,8 @@ fun SendReviewContent(
     // rendered in its own block below — the token screen's slot,
     // labels and gate above are untouched.
     recipientScreen: ScreenResult? = null,
+    recipientAck: Boolean = false,
+    onRecipientAck: (Boolean) -> Unit = {},
     // G13 (S10): the simulation's presented state. Defaulted
     // null so the B14/B17 harness call sites compile untouched;
     // SendScreen passes Available(intent.gasLimit).
@@ -2021,6 +2171,9 @@ fun SendReviewContent(
     // which is the intent execute() signs (it is never
     // re-prepared), so the shown digest is exact.
     signingDigestHex: String? = null,
+    // Fix1224 P3 (row 10): review fee row opens the tier
+    // sheet; null keeps the static row (harness captures).
+    onFeeClick: (() -> Unit)? = null,
 ) {
     if (deviceTrustBanner != null) {
         DeviceTrustBanner(deviceTrustBanner, deviceTrustBlocked)
@@ -2029,6 +2182,13 @@ fun SendReviewContent(
     // B5 loop 2: no token glyph in the headline — it rendered
     // as a raw placeholder square for native assets; the
     // amount figure is the hero.
+    Surface(
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+    Column(modifier = Modifier.padding(Spacing.lg)) {
     Row(verticalAlignment = if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.15f) androidx.compose.ui.Alignment.Top else androidx.compose.ui.Alignment.CenterVertically) {
         // F-06 (VA-06): money is Inter tabular figures, mono
         // is addresses/hashes only — the amount span keeps
@@ -2055,10 +2215,12 @@ fun SendReviewContent(
         Text(
             stringResource(R.string.send_approx_amount, amountUsdText),
             style = MaterialTheme.typography.bodyLarge.asFigures(),
-            color = MaterialTheme.colorScheme.onSurface,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             // Wave40: approx money uncapped.
             maxLines = Int.MAX_VALUE,
         )
+    }
+    }
     }
     Spacer(Modifier.height(Spacing.lg))
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
@@ -2069,6 +2231,14 @@ fun SendReviewContent(
         // G13 (S2): the recipient is the grouped-chunk block —
         // one tap to the full copyable address sheet. The
         // relationship banner stays pinned directly beneath it.
+        if (enteredName != null) {
+            Text(
+                enteredName,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.testTag("send-review-entered-name"),
+            )
+        }
         AddressBlock(recipient)
         HouseBanner(text = relationshipText, tone = relationshipLevel.toHouseBannerTone())
         if (poisoningAckText != null) {
@@ -2087,8 +2257,44 @@ fun SendReviewContent(
         // this fee line and the actions.
         // Makeover IV B5: fee fact in a filled group with
         // its exclusion note — one fee surface, verbatim.
+        // Batch C: the fee row's clickable container carries
+        // its label (semantics before clickable below).
+        val feeRowDescription =
+            stringResource(R.string.send_network_fee_max) +
+                " · " + feeText
         HouseGroupCard {
-            HouseInfoRow(stringResource(R.string.send_network_fee_max), feeText, valueMono = true, valueStrong = true, /* Wave26: fitted whole */ reflow = true)
+            if (onFeeClick != null) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth()
+                        .heightIn(min = SizeTokens.TouchTarget)
+                        .clip(MaterialTheme.shapes.large)
+                        .semantics {
+                            contentDescription =
+                                feeRowDescription
+                        }
+                        .clickable(
+                            interactionSource = null,
+                            indication = androidx.compose.material3.ripple(
+                                color = MaterialTheme.colorScheme.onSurface,
+                            ),
+                            role = androidx.compose.ui.semantics.Role.Button,
+                        ) { onFeeClick() }
+                        .testTag("send-fee-line"),
+                ) {
+                    Box(modifier = Modifier.weight(1f)) {
+                        HouseInfoRow(stringResource(R.string.send_network_fee_max), feeText, valueMono = true, valueStrong = true, reflow = true)
+                    }
+                    Icon(
+                        AppIcons.ChevronRightOutline,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(SizeTokens.GlyphSmall),
+                    )
+                }
+            } else {
+                HouseInfoRow(stringResource(R.string.send_network_fee_max), feeText, valueMono = true, valueStrong = true, /* Wave26: fitted whole */ reflow = true)
+            }
             // Step 3: Total on the surface with the fee
             // (was folded in Details; review middle was
             // dead). Same figure, one tap sooner.
@@ -2303,6 +2509,14 @@ fun SendReviewContent(
                     text = stringResource(R.string.send_recipient_unscreened),
                     tone = HouseBannerTone.DANGER,
                 )
+                HouseAckRow(
+                    text = stringResource(
+                        R.string.send_ack_unscreened_recipient,
+                    ),
+                    checked = recipientAck,
+                    onCheckedChange = onRecipientAck,
+                    testTag = "recipient-screen-ack",
+                )
             }
             scr.failure == FailureKind.TRANSIENT -> {
                 Spacer(Modifier.height(Spacing.sm))
@@ -2387,6 +2601,10 @@ internal fun filterSendContacts(
 @Composable
 fun SendContactChips(
     entries: List<com.bawa.wallet.data.AddressBookEntity>,
+    // Remains060-A: the chip whose address is in the field
+    // reads selected (primary ground + selected semantics);
+    // defaulted so harness call sites compose unchanged.
+    selectedAddress: String? = null,
     onPick: (com.bawa.wallet.data.AddressBookEntity) -> Unit,
 ) {
     // B5: address-book picker search — only when the book
@@ -2419,25 +2637,50 @@ fun SendContactChips(
                 verticalAlignment = if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.15f) androidx.compose.ui.Alignment.Top else androidx.compose.ui.Alignment.CenterVertically,
             ) {
                 shown.forEach { entry ->
+                    val chipSelected = selectedAddress != null &&
+                        entry.address.equals(
+                            selectedAddress, ignoreCase = true,
+                        )
                     // Makeover IV B5: filled chip, no outline
                     // (F0 fill-not-outline); 48dp target kept.
                     androidx.compose.material3.Surface(
                         shape = MaterialTheme.shapes.large,
-                        color = MaterialTheme.colorScheme.surfaceVariant,
-                        // Wave29: contact chip surface content ink explicit.
-                        contentColor = MaterialTheme.colorScheme.onSurface,
+                        // Remains060-A accent language: selected
+                        // = primary ground/onPrimary ink (the
+                        // CTA pair, same direction Light/Dark/
+                        // Night); primaryContainer inverted
+                        // direction between themes.
+                        color = if (chipSelected) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.surfaceVariant
+                        },
+                        // Wave29: contact chip surface content ink explicit
+                        // (onPrimary selected, onSurface unselected).
+                        contentColor = if (chipSelected) {
+                            MaterialTheme.colorScheme.onPrimary
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        },
                         // Wave30: ripple clipped to chip +
                         // paired onSurface ink.
                         modifier = Modifier
                             .clip(MaterialTheme.shapes.large)
+                            .semantics {
+                                contentDescription = entry.name
+                                selected = chipSelected
+                            }
                             .clickable(
                                 interactionSource = null,
                                 indication = androidx.compose.material3.ripple(
-                                    color = MaterialTheme.colorScheme.onSurface,
+                                    color = if (chipSelected) {
+                                        MaterialTheme.colorScheme.onPrimary
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurface
+                                    },
                                 ),
                                 role = androidx.compose.ui.semantics.Role.Button,
-                            ) { onPick(entry) }
-                            .semantics(mergeDescendants = true) {},
+                            ) { onPick(entry) },
                     ) {
                         Row(
                             verticalAlignment = if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.15f) androidx.compose.ui.Alignment.Top else androidx.compose.ui.Alignment.CenterVertically,
@@ -2459,7 +2702,11 @@ fun SendContactChips(
                             Text(
                                 entry.name,
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurface,
+                                color = if (chipSelected) {
+                                    MaterialTheme.colorScheme.onPrimary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurface
+                                },
                                 // Wave40: contact name identity uncapped.
                                 maxLines = Int.MAX_VALUE,
                             )
@@ -2519,6 +2766,7 @@ fun SendFeeLine(
             },
             modifier = Modifier
                 .clip(MaterialTheme.shapes.large)
+                .semantics { contentDescription = line }
                 .clickable(
                     interactionSource = null,
                     indication = androidx.compose.material3.ripple(
@@ -2526,7 +2774,6 @@ fun SendFeeLine(
                     ),
                     role = androidx.compose.ui.semantics.Role.Button,
                 ) { onClick() }
-                .semantics(mergeDescendants = true) {}
                 .testTag("send-fee-line")
                 .heightIn(
                     min = com.bawa.wallet.ui.theme.SizeTokens.TouchTarget,
@@ -2594,6 +2841,30 @@ fun SendFeeLine(
 }
 
 /**
+ * Remains060-A: the one selected mark for Send choice rows
+ * (fee tiers, asset rows) — HousePickerField's primary check,
+ * in a slot reserved whether selected or not so titles never
+ * shift between states or themes. Word + semantics ride the
+ * row itself; this is only the visual accent.
+ */
+@Composable
+internal fun SendSelectedCheck(selected: Boolean) {
+    Box(
+        modifier = Modifier.size(SizeTokens.IconGlyph),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (selected) {
+            Icon(
+                AppIcons.CheckOutline,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(SizeTokens.IconGlyph),
+            )
+        }
+    }
+}
+
+/**
  * DU-6 (§5.3): the fee sheet — B14's three tiers with their
  * labels verbatim, the selected one highlighted; choosing a
  * tier is the PickerField's selection, re-homed (the tier
@@ -2643,6 +2914,13 @@ internal fun SendFeeSheetContent(
             HouseGroupCard {
                 FeeTier.entries.forEachIndexed { index, option ->
                     HouseRow(
+                        // Remains060-A: selected is check +
+                        // semantics + word, never word alone;
+                        // the check slot is reserved on every
+                        // tier so rows never shift.
+                        leading = { SendSelectedCheck(option == current) },
+                        selected = option == current,
+                        role = androidx.compose.ui.semantics.Role.RadioButton,
                         title = option.label(),
                         titleMaxLines = Int.MAX_VALUE, // Wave20: fee-tier identity uncapped
                         // State word under the title, figure
@@ -2682,7 +2960,7 @@ internal fun SendFeeSheetContent(
 
 /**
  * B3: the one asset-selector language — icon + symbol +
- * network + balance + chevron, 56dp, same shape as Swap's.
+ * network + chevron, MoneySelectorHeight, same shape as Swap's.
  *
  * BH-005/501: the picker is a searchable SHEET (title +
  * search + lazy list + honest empty state with Retry), not
@@ -2696,132 +2974,441 @@ fun SendAssetSelector(
     asset: AssetRow?,
     assets: List<AssetRow>,
     onSelect: (AssetRow) -> Unit,
+    enabled: Boolean = true,
+    selectedNonEvmKey: String? = null,
     nonEvm: List<WalletViewModel.NonEvmUi> = emptyList(),
     onSelectNonEvm: (WalletViewModel.NonEvmUi) -> Unit = {},
     onRetry: () -> Unit = {},
+    refreshing: Boolean = false,
 ) {
     var expanded by remember { mutableStateOf(false) }
     Box(modifier = Modifier.fillMaxWidth()) {
-        HouseSelectorRow(
-            title = stringResource(R.string.send_asset),
-            value = asset?.let {
-                "${it.symbol} · ${it.chain.name}" +
-                    (com.bawa.wallet.ui.AssetFamily.variantTagForEvm(
-                        it.chain.chainId, it.contract,
-                    )?.let { tag -> " · $tag" } ?: "") +
-                    // BH-025: balance carries its unit, never a
-                    // bare trailing zero.
-                    " · ${it.balanceText}"
-            } ?: stringResource(R.string.send_select_asset),
-            leading = if (asset != null) {
-                {
-                    TokenIconWithBadge(
-                        asset.symbol, asset.chain.chainId, asset.contract,
-                        dexImageUrl = asset.iconUrl,
-                    )
-                }
-            } else {
-                null
-            },
-            testTag = "send-asset-selector",
-            onClick = { expanded = true },
-        )
-        if (expanded) {
-            var query by remember { mutableStateOf("") }
-            val q = query.trim().lowercase()
-            val heldNonEvm = nonEvm.filter {
-                it.balanceKnown && it.balanceRaw.signum() > 0 &&
-                    (q.isEmpty() || it.symbol.lowercase().contains(q) ||
-                        it.name.lowercase().contains(q))
-            }.sortedByDescending { it.usdValue ?: java.math.BigDecimal.ZERO }
-            val evmOptions = com.bawa.wallet.ui.AssetFamily
-                .orderForPicker(assets)
-                .filter {
-                    q.isEmpty() || it.symbol.lowercase().contains(q) ||
-                        it.name.lowercase().contains(q) ||
-                        it.chain.name.lowercase().contains(q)
-                }
-            com.bawa.wallet.ui.HouseSheet(
-                onDismissRequest = { expanded = false },
-                kind = com.bawa.wallet.ui.SheetContainerPolicy
-                    .SheetKind.FORM,
+        // Fix1224 P3 (row 10): compact pill under the title —
+        // icon + "ETH · Ethereum" + chevron, surfaceVariant
+        // ground, 48dp, one line. Balance leaves the pill
+        // (quiet line under Amount). send_asset is the pill's
+        // accessibility label merged with symbol · chain;
+        // sheet title stays "Select asset".
+        val pillValue = asset?.let {
+            "${it.symbol} · ${it.chain.name}" +
+                (com.bawa.wallet.ui.AssetFamily.variantTagForEvm(
+                    it.chain.chainId, it.contract,
+                )?.let { tag -> " · $tag" } ?: "")
+        } ?: stringResource(R.string.send_select_asset)
+        val pillDescription = stringResource(R.string.send_asset) +
+            " · " + pillValue
+        // Batch C: the pill is the WHOLE row width at button
+        // height — tapping the asset text (or anywhere in
+        // the pill) opens the picker; the old wrap-content
+        // pill left most of the row dead and its clickable
+        // container carried no label (semantics merged AFTER
+        // clickable). Label semantics sit BEFORE clickable
+        // on the same node, child text stays its own node.
+        // audit074 slab symmetry: same height/radius/
+        // ground/padding/icon seat/chevron as both Swap
+        // panel selectors (MoneySelector* tokens, panel
+        // ground) instead of the old 54dp/20dp/md-xs slab.
+        Surface(
+            shape = androidx.compose.foundation.shape
+                .RoundedCornerShape(SizeTokens.MoneySelectorRadius),
+            color = com.bawa.wallet.ui.theme.moneyPanelColor(),
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = SizeTokens.MoneySelectorHeight)
+                .clip(
+                    androidx.compose.foundation.shape
+                        .RoundedCornerShape(
+                            SizeTokens.MoneySelectorRadius,
+                        ),
+                )
+                .semantics { contentDescription = pillDescription }
+                .clickable(
+                    interactionSource = null,
+                    indication = androidx.compose.material3.ripple(
+                        color = MaterialTheme.colorScheme.onSurface,
+                    ),
+                    enabled = enabled,
+                    role = androidx.compose.ui.semantics.Role.Button,
+                ) { expanded = true }
+                .testTag("send-asset-selector"),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                modifier = Modifier.fillMaxWidth()
+                    .heightIn(min = SizeTokens.MoneySelectorHeight)
+                    .padding(
+                        horizontal = Spacing.lg, vertical = Spacing.sm,
+                    ),
             ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth().houseSheetPadding(),
-                ) {
-                    HouseSheetTitle(stringResource(R.string.send_select_asset))
-                    Spacer(Modifier.height(Spacing.md))
-                    HouseSearchField(
-                        value = query,
-                        onValueChange = { query = it },
-                        placeholder = stringResource(R.string.send_search_assets),
-                        testTag = "send-asset-search",
+                val selected = asset
+                if (selected != null) {
+                    TokenIconWithBadge(
+                        selected.symbol, selected.chain.chainId,
+                        selected.contract,
+                        iconSize = SizeTokens.MoneySelectorIconDisc,
+                        dexImageUrl = selected.iconUrl,
                     )
-                    Spacer(Modifier.height(Spacing.sm))
-                    if (heldNonEvm.isEmpty() && evmOptions.isEmpty()) {
-                        // BH-501: never a blank sheet offline.
-                        HouseStateBlock(
-                            heading = stringResource(R.string.send_no_assets_yet),
-                            compact = true,
-                            headingTestTag = "send-asset-empty",
-                            actionLabel = stringResource(R.string.common_try_again),
-                            actionTestTag = "send-asset-retry",
-                            onAction = onRetry,
+                } else {
+                    // Reserve the icon seat so the title does
+                    // not jump when the asset resolves.
+                    Spacer(
+                        Modifier.size(SizeTokens.MoneySelectorIconDisc),
+                    )
+                }
+                Text(
+                    pillValue,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = if (enabled) {
+                        MaterialTheme.colorScheme.onSurface
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    maxLines = 1,
+                    modifier = Modifier.weight(1f),
+                )
+                Icon(
+                    AppIcons.ChevronRightOutline,
+                    contentDescription = null,
+                    tint = if (enabled) {
+                        MaterialTheme.colorScheme.onSurface
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    modifier = Modifier.size(SizeTokens.GlyphSmall),
+                )
+            }
+        }
+        if (expanded) {
+            SendAssetPickerSheet(
+                asset = asset,
+                assets = assets,
+                nonEvm = nonEvm,
+                selectedNonEvmKey = selectedNonEvmKey,
+                refreshing = refreshing,
+                onSelect = onSelect,
+                onSelectNonEvm = onSelectNonEvm,
+                onRetry = onRetry,
+                onDismiss = { expanded = false },
+            )
+        }
+    }
+}
+
+/** Picker sheet extracted from [SendAssetSelector]
+ *  (detekt LongMethod): search + filtered options +
+ *  honest empty state. Composed only while expanded,
+ *  so the query state dies on dismiss as before. */
+@Composable
+private fun SendAssetPickerSheet(
+    asset: AssetRow?,
+    assets: List<AssetRow>,
+    nonEvm: List<WalletViewModel.NonEvmUi>,
+    selectedNonEvmKey: String?,
+    refreshing: Boolean,
+    onSelect: (AssetRow) -> Unit,
+    onSelectNonEvm: (WalletViewModel.NonEvmUi) -> Unit,
+    onRetry: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var query by remember { mutableStateOf("") }
+    val q = query.trim().lowercase()
+    // remains078: zero/unknown SOL (and peers) listed
+    // last, findable by search; held order unchanged.
+    val shownNonEvm = nonEvm
+        .distinctBy { it.kind to it.mint }
+        .filter { entry ->
+        com.bawa.wallet.ui.MoneyScreensPolicy
+            .sendNonEvmVisible(
+                balanceKnown = entry.balanceKnown,
+                held = entry.balanceRaw.signum() > 0,
+                queryMatches = entry.symbol.lowercase()
+                    .contains(q) ||
+                    entry.name.lowercase().contains(q) ||
+                    entry.kind.lowercase().contains(q),
+                queryBlank = q.isEmpty(),
+                selected = selectedNonEvmKey ==
+                    "${entry.kind}-${entry.mint ?: "native"}",
+            )
+        }.sortedByDescending {
+            it.usdValue ?: java.math.BigDecimal.ZERO
+        }
+    val heldNonEvm = shownNonEvm.filter {
+        it.balanceKnown && it.balanceRaw.signum() > 0
+    }
+    val zeroNonEvm = shownNonEvm.filter {
+        !(it.balanceKnown && it.balanceRaw.signum() > 0)
+    }
+    // FIX1226-C: the pill's selected asset is always
+    // in the sheet, even before the published list
+    // (re)contains it — the sheet never claims "no
+    // assets loaded" under a pill naming one.
+    val allEvm = com.bawa.wallet.ui.MoneyScreensPolicy
+        .withSelectedAsset(
+            com.bawa.wallet.ui.AssetFamily
+                .orderForPicker(assets),
+            asset,
+        ) {
+            "${it.chain.chainId}:" +
+                (it.contract?.lowercase() ?: "native")
+        }
+    val evmOptions = allEvm
+        .filter {
+            q.isEmpty() || it.symbol.lowercase().contains(q) ||
+                it.name.lowercase().contains(q) ||
+                it.chain.name.lowercase().contains(q)
+        }
+    val heldNonEvmTotal = nonEvm
+        .distinctBy { it.kind to it.mint }.size
+    val emptyState = com.bawa.wallet.ui.MoneyScreensPolicy
+        .sendAssetEmpty(
+            query = query,
+            shownCount = shownNonEvm.size + evmOptions.size,
+            totalCount = heldNonEvmTotal + allEvm.size,
+            refreshing = refreshing,
+        )
+    com.bawa.wallet.ui.HouseSheet(
+        onDismissRequest = onDismiss,
+        kind = com.bawa.wallet.ui.SheetContainerPolicy
+            .SheetKind.FORM,
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().houseSheetPadding(),
+        ) {
+            HouseSheetTitle(stringResource(R.string.send_select_asset))
+            Spacer(Modifier.height(Spacing.md))
+            HouseSearchField(
+                value = query,
+                onValueChange = { query = it },
+                placeholder = stringResource(R.string.send_search_assets),
+                testTag = "send-asset-search",
+            )
+            Spacer(Modifier.height(Spacing.sm))
+            if (shownNonEvm.isEmpty() && evmOptions.isEmpty()) {
+                SendAssetPickerEmpty(
+                    emptyState = emptyState,
+                    onClearSearch = { query = "" },
+                    onRetry = onRetry,
+                )
+            } else {
+                SendAssetPickerList(
+                    asset = asset,
+                    heldNonEvm = heldNonEvm,
+                    zeroNonEvm = zeroNonEvm,
+                    evmOptions = evmOptions,
+                    selectedNonEvmKey = selectedNonEvmKey,
+                    onSelect = onSelect,
+                    onSelectNonEvm = onSelectNonEvm,
+                    onDismiss = onDismiss,
+                )
+            }
+            Spacer(Modifier.height(Spacing.xl))
+        }
+    }
+}
+
+/** Empty/loading/search-miss state of the picker sheet,
+ *  extracted verbatim (detekt LongMethod). */
+@Composable
+private fun SendAssetPickerEmpty(
+    emptyState: com.bawa.wallet.ui.MoneyScreensPolicy.SendAssetEmpty,
+    onClearSearch: () -> Unit,
+    onRetry: () -> Unit,
+) {
+    // BH-501: never a blank sheet offline.
+    // FIX1226-C: the state names its real
+    // cause — a search miss is not a
+    // connection failure, and a running
+    // refresh is loading, not an error.
+    when (emptyState) {
+        com.bawa.wallet.ui.MoneyScreensPolicy
+            .SendAssetEmpty.SEARCH_NO_MATCH ->
+            HouseStateBlock(
+                heading = stringResource(
+                    R.string.send_no_assets_match,
+                ),
+                compact = true,
+                headingTestTag = "send-asset-empty",
+                actionLabel = stringResource(
+                    R.string.house_clear_search,
+                ),
+                actionTestTag = "send-asset-clear-search",
+                onAction = onClearSearch,
+            )
+        com.bawa.wallet.ui.MoneyScreensPolicy
+            .SendAssetEmpty.LOADING ->
+            HouseStateBlock(
+                heading = stringResource(
+                    R.string.send_loading_assets,
+                ),
+                compact = true,
+                headingTestTag = "send-asset-empty",
+            )
+        else -> HouseStateBlock(
+            heading = stringResource(
+                R.string.send_no_assets_yet,
+            ),
+            compact = true,
+            headingTestTag = "send-asset-empty",
+            actionLabel = stringResource(
+                R.string.common_try_again,
+            ),
+            actionTestTag = "send-asset-retry",
+            onAction = onRetry,
+        )
+    }
+}
+
+/** 0.10.63: Send picker non-EVM icon sentinel (Search species). */
+private fun sendNonEvmIconChainId(kind: String): Long = when (kind) {
+    "BTC" -> com.bawa.wallet.accounting.AssetKeys.BTC_CHAIN_ID
+    "SOL" -> com.bawa.wallet.accounting.AssetKeys.SOL_CHAIN_ID
+    "SPL" -> -3L
+    "ATOM", "OSMO", "TIA", "INJ", "SEI", "RUNE", "CACAO", "NOBLE" ->
+        com.bawa.wallet.nonevm.CosmosChains.chainIdFor(kind)
+    "TON" -> com.bawa.wallet.nonevm.TonChains.chainIdFor(kind)
+    "TRX" -> com.bawa.wallet.nonevm.TronChains.chainIdFor(kind)
+    "SUI" -> com.bawa.wallet.nonevm.SuiChains.chainIdFor(kind)
+    "APT" -> com.bawa.wallet.nonevm.AptosChains.chainIdFor(kind)
+    "XRP", "NEAR", "XLM", "ALGO", "DOT", "ADA" ->
+        com.bawa.wallet.nonevm.SinglesChains.chainIdFor(kind)
+    else -> com.bawa.wallet.nonevm.UtxoChains.chainIdFor(kind)
+}
+
+
+@Composable
+private fun SendNonEvmPickerRow(
+    entry: WalletViewModel.NonEvmUi,
+    selectedNonEvmKey: String?,
+    onSelectNonEvm: (WalletViewModel.NonEvmUi) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val entrySelected = selectedNonEvmKey ==
+        "${entry.kind}-${entry.mint ?: "native"}"
+    HouseRow(
+        leading = {
+            TokenIconWithBadge(
+                symbol = entry.symbol.ifBlank { entry.kind },
+                chainId = sendNonEvmIconChainId(entry.kind),
+                contract = entry.mint,
+            )
+        },
+        selected = entrySelected,
+        role = androidx.compose.ui.semantics.Role.RadioButton,
+        title = entry.symbol.ifBlank { entry.kind },
+        subtitle = entry.name + if (entrySelected) {
+            " · " + stringResource(R.string.send_selected)
+        } else {
+            ""
+        },
+        // remains078: unknown balance is —, never 0.
+        value = if (!entry.balanceKnown) {
+            "—"
+        } else {
+            formatTokenAmount(
+                entry.balanceRaw, entry.decimals, entry.symbol,
+            )
+        },
+        valueWeight = 0.5f,
+        trailing = { SendSelectedCheck(entrySelected) },
+        testTag = "send-asset-nonevm-${entry.kind}",
+        onClick = {
+            onDismiss()
+            onSelectNonEvm(entry)
+        },
+    )
+}
+
+/** Held non-EVM rows first, then EVM options — the picker
+ *  list extracted verbatim (detekt LongMethod). Picking
+ *  dismisses first, then selects, as inline. */
+@Composable
+private fun SendAssetPickerList(
+    asset: AssetRow?,
+    heldNonEvm: List<WalletViewModel.NonEvmUi>,
+    zeroNonEvm: List<WalletViewModel.NonEvmUi> = emptyList(),
+    evmOptions: List<AssetRow>,
+    selectedNonEvmKey: String?,
+    onSelect: (AssetRow) -> Unit,
+    onSelectNonEvm: (WalletViewModel.NonEvmUi) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    androidx.compose.foundation.lazy.LazyColumn(
+        modifier = Modifier.fillMaxWidth()
+            .heightIn(max = (androidx.compose.ui.platform
+                .LocalConfiguration.current
+                .screenHeightDp * 0.55f).dp),
+    ) {
+        items(
+            heldNonEvm,
+            key = { "nonevm-${it.kind}-${it.mint ?: "native"}" },
+        ) { entry ->
+            SendNonEvmPickerRow(
+                entry, selectedNonEvmKey, onSelectNonEvm, onDismiss,
+            )
+        }
+        items(
+            evmOptions,
+            key = {
+                "evm-${it.chain.chainId}-" +
+                    (it.contract?.lowercase() ?: "native")
+            },
+        ) { option ->
+            val optionSelected = asset != null &&
+                option.chain.chainId ==
+                    asset.chain.chainId &&
+                option.contract.equals(
+                    asset.contract,
+                    ignoreCase = true,
+                )
+            HouseRow(
+                leading = {
+                    TokenIconWithBadge(
+                        option.symbol,
+                        option.chain.chainId,
+                        option.contract,
+                        dexImageUrl = option.iconUrl,
+                    )
+                },
+                selected = optionSelected,
+                role = androidx.compose.ui.semantics
+                    .Role.RadioButton,
+                title = option.symbol,
+                subtitle = option.chain.name +
+                    (com.bawa.wallet.ui.AssetFamily
+                        .variantTagForEvm(
+                            option.chain.chainId,
+                            option.contract,
+                        )?.let { tag -> " · $tag" } ?: "") +
+                    if (optionSelected) {
+                        " · " + stringResource(
+                            R.string.send_selected,
                         )
                     } else {
-                        androidx.compose.foundation.lazy.LazyColumn(
-                            modifier = Modifier.fillMaxWidth()
-                                .heightIn(max = (androidx.compose.ui.platform
-                                    .LocalConfiguration.current
-                                    .screenHeightDp * 0.55f).dp),
-                        ) {
-                            items(
-                                heldNonEvm,
-                                key = { "nonevm-${it.kind}-${it.mint ?: "native"}" },
-                            ) { entry ->
-                                HouseRow(
-                                    title = "${entry.symbol} · ${entry.name}",
-                                    subtitle = formatTokenAmount(
-                                        entry.balanceRaw,
-                                        entry.decimals,
-                                        entry.symbol,
-                                    ),
-                                    testTag = "send-asset-nonevm-${entry.kind}",
-                                    onClick = {
-                                        expanded = false
-                                        onSelectNonEvm(entry)
-                                    },
-                                )
-                            }
-                            items(
-                                evmOptions,
-                                key = {
-                                    "evm-${it.chain.chainId}-" +
-                                        (it.contract?.lowercase() ?: "native")
-                                },
-                            ) { option ->
-                                HouseRow(
-                                    title = "${option.symbol} · ${option.chain.name}" +
-                                        (com.bawa.wallet.ui.AssetFamily
-                                            .variantTagForEvm(
-                                                option.chain.chainId,
-                                                option.contract,
-                                            )?.let { tag -> " · $tag" } ?: ""),
-                                    subtitle = option.balanceText,
-                                    testTag = "send-asset-row-" +
-                                        "${option.chain.chainId}-" +
-                                        (option.contract?.lowercase() ?: "native"),
-                                    onClick = {
-                                        expanded = false
-                                        onSelect(option)
-                                    },
-                                )
-                            }
-                        }
-                    }
-                    Spacer(Modifier.height(Spacing.xl))
-                }
-            }
+                        ""
+                    },
+                value = option.balanceText,
+                valueWeight = 0.5f,
+                trailing = {
+                    SendSelectedCheck(optionSelected)
+                },
+                testTag = "send-asset-row-" +
+                    "${option.chain.chainId}-" +
+                    (option.contract?.lowercase() ?: "native"),
+                onClick = {
+                    onDismiss()
+                    onSelect(option)
+                },
+            )
+        }
+        items(
+            zeroNonEvm,
+            key = { "nonevm-zero-${it.kind}-${it.mint ?: "native"}" },
+        ) { entry ->
+            SendNonEvmPickerRow(
+                entry, selectedNonEvmKey, onSelectNonEvm, onDismiss,
+            )
         }
     }
 }

@@ -173,7 +173,7 @@ data class Chain(
 
         // UPSTREAM-DATA Batch 2 (A2, 9 Dec 2026): 19 more EVM
         // chains as first-class built-ins. Name / chain ID /
-        // native symbol / explorer come from the upstream MIT
+        // native symbol / explorer come from Gem Wallet's MIT
         // core data (chains/ImportedChainData.kt, T2); RPCs are
         // keyless public endpoints, each probed live from the
         // VM on 9 Dec 2026 (eth_chainId answered the recorded

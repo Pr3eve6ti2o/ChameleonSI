@@ -10,9 +10,18 @@ import java.io.File
  * popular/exact. Disk cache filesDir/swap-catalogue 24h fresh, SWR to 7d,
  * <=8 files/12MB, atomic, corrupt=miss, no account data. Prefetch max2. */
 object SwapCatalogueService {
+    // REMAINS053: catalogue logos are upstream-asserted;
+    // https only, no userinfo, length-capped.
+    fun safeIconUrl(raw: String?): String? {
+        val u = raw?.trim() ?: return null
+        if (u.length > 2048 || u.any { it.code < 33 || it == '\\' }) return null
+        // images071: ipfs/ar/http catalogue logos resolve via
+        // the NFT media public-host gate instead of dropping.
+        return com.bawa.wallet.nft.NftMedia.resolve(u)
+    }
     const val SOURCE="catalogue"; const val SOURCE_SOL="jupiter"; const val SOURCE_TON="ston"
     private val json=Json{ignoreUnknownKeys=true}
-    private val http=com.bawa.wallet.net.HouseHttp.client(10,30)
+    private val http=com.bawa.wallet.net.HouseHttp.client(8,12)
     private val cache=SwapCatalogueCache()
     @Volatile private var dir: File?=null
     // BH-S12: last disk-cache write failure, class name
@@ -66,7 +75,7 @@ object SwapCatalogueService {
         val tokens=root["tokens"]?.jsonObject?.get(chainId.toString())?.jsonArray?:return emptyList()
         val out=ArrayList<PickerOption>(tokens.size)
         for(el in tokens){ val obj=runCatching{el.jsonObject}.getOrNull()?:continue
-            fun str(k:String)=obj[k]?.jsonPrimitive?.contentOrNull?.takeIf{it.isNotBlank()}
+            fun str(k:String)=obj[k]?.jsonPrimitive?.contentOrNull?.trim()?.takeIf{it.isNotBlank()}
             val address=str("address")?:continue; val symbol=str("symbol")?:continue
             val decimals=str("decimals")?.toIntOrNull()?:continue; if(decimals !in 0..36)continue
             val isNative=address.equals("0x0000000000000000000000000000000000000000",true)
@@ -84,7 +93,7 @@ object SwapCatalogueService {
                 registry?.name ?: str("name") ?: symbol,
                 registry?.decimals ?: decimals,
                 verified=isNative || registry != null,source=SOURCE,
-                flagged=status=="flagged",sourceVerified=status=="verified") }
+                flagged=status=="flagged",sourceVerified=status=="verified",iconUrl=safeIconUrl(str("logoURI"))) }
         return out }
     // SOL Jupiter Tokens v2 (probe: trending 50, search 20, 429 real)
     suspend fun solanaTrending():List<PickerOption>?=runCatching{
@@ -95,11 +104,11 @@ object SwapCatalogueService {
     fun parseJupiter(text:String):List<PickerOption>{
         val arr=json.parseToJsonElement(text).jsonArray // unparseable 200 = failure, throws
         return arr.mapNotNull{el->val o=runCatching{el.jsonObject}.getOrNull()?:return@mapNotNull null
-            fun s(k:String)=o[k]?.jsonPrimitive?.contentOrNull?.takeIf{it.isNotBlank()}
+            fun s(k:String)=o[k]?.jsonPrimitive?.contentOrNull?.trim()?.takeIf{it.isNotBlank()}
             val mint=s("id")?:return@mapNotNull null; val sym=s("symbol")?:return@mapNotNull null
             val dec=s("decimals")?.toIntOrNull()?:return@mapNotNull null; if(dec !in 0..36)return@mapNotNull null
-            PickerOption(SwapTokenKey(-2L,mint),sym,s("name")?:sym,dec,verified=false,
-                source=SOURCE_SOL,sourceVerified=s("isVerified")=="true") } }
+            PickerOption(SwapTokenKey(-2L,mint),sym,s("name")?:sym,dec,verified=mint in com.bawa.wallet.nonevm.SplTokens.KNOWN_MINTS,
+                source=SOURCE_SOL,sourceVerified=s("isVerified")=="true",iconUrl=safeIconUrl(s("icon"))) } }
     // TON STON popular rest + exact lookup; free-text search absent upstream (probe)
     suspend fun tonPopular():List<PickerOption>?=runCatching{
         val body="""{"condition":"asset:popular","limit":50}"""
@@ -109,14 +118,14 @@ object SwapCatalogueService {
         val arr=root["asset_list"]?.jsonArray?:root["assets"]?.jsonArray?:return emptyList()
         return arr.mapNotNull{el->val o=runCatching{el.jsonObject}.getOrNull()?:return@mapNotNull null
             val meta=o["meta"]?.jsonObject
-            fun s(k:String)=(meta?.get(k)?:o[k])?.jsonPrimitive?.contentOrNull?.takeIf{it.isNotBlank()}
+            fun s(k:String)=(meta?.get(k)?:o[k])?.jsonPrimitive?.contentOrNull?.trim()?.takeIf{it.isNotBlank()}
             val addr=o["contract_address"]?.jsonPrimitive?.contentOrNull?:s("contract_address")?:return@mapNotNull null
             val sym=s("symbol")?:return@mapNotNull null
             val dec=s("decimals")?.toIntOrNull()?:return@mapNotNull null
             val tags=o["tags"]?.jsonArray?.mapNotNull{it.jsonPrimitive.contentOrNull}?:emptyList()
-            PickerOption(SwapTokenKey(-3L,addr),if(sym=="GRAM")"TON" else sym,
+            PickerOption(SwapTokenKey(-17L,addr),if(sym=="GRAM")"TON" else sym,
                 s("display_name")?:sym,dec,verified=false,source=SOURCE_TON,
-                flagged=tags.any{it.contains("fake",true)||it.contains("suspicious",true)||it.contains("honeypot",true)}) } }
+                flagged=tags.any{it.contains("fake",true)||it.contains("suspicious",true)||it.contains("honeypot",true)},iconUrl=safeIconUrl(s("image_url")?:s("image"))) } }
     private suspend fun getText(url:String):String=withContext(Dispatchers.IO){
         http.newCall(Request.Builder().url(url).get().build()).execute().use{r->
             val b=com.bawa.wallet.net.HouseHttp.cappedBodyText(r.body,2_000_000)?:throw IllegalStateException("empty")

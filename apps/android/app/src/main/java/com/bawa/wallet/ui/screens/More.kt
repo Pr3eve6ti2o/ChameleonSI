@@ -33,8 +33,14 @@ import com.bawa.wallet.ui.theme.SizeTokens
 import com.bawa.wallet.ui.theme.Spacing
 
 /**
- * More: a clean normal menu — quick actions, the wallet
- * destinations, and the password-unlock switch.
+ * More: a clean normal menu — quick actions, then three
+ * groups in one grammar (section label, flat title-only
+ * rows): Wallet destinations, Security (approvals + the
+ * password-unlock switch), App (Settings, Additional
+ * features, About). Settings holds settings only; every
+ * wallet destination's one home is here. onDapps is
+ * retained for call-site compatibility and deliberately
+ * unused — Browser is a tab, not a More row.
  */
 @Composable
 fun MoreScreen(
@@ -209,15 +215,32 @@ fun MoreScreen(
             "more-contacts", onContacts,
             discColor = HubTintColors.baseFor(HubTint.SLATE),
         )
+        Spacer(Modifier.height(Spacing.md))
+        HouseSectionLabel(stringResource(R.string.portfolio_security))
+        Spacer(Modifier.height(Spacing.sm))
         MoreDestination(
             stringResource(R.string.common_token_approvals), AppIcons.ShieldCheck,
             "more-approvals", onApprovals,
             discColor = HubTintColors.baseFor(HubTint.INDIGO),
         )
+        PasswordUnlockRow(vm)
+        Spacer(Modifier.height(Spacing.md))
+        HouseSectionLabel(stringResource(R.string.settings_app_group))
+        Spacer(Modifier.height(Spacing.sm))
         MoreDestination(
             stringResource(R.string.nav_settings), AppIcons.SettingsOutline,
             "more-settings", onSettings,
             discColor = HubTintColors.baseFor(HubTint.SLATE),
+        )
+        // C2: Additional features (Mini features only),
+        // before About. INDIGO, not SLATE: Settings directly
+        // above is SLATE, and adjacent rows sharing a disc
+        // tint read as one group (HubTint cycle rule).
+        MoreDestination(
+            stringResource(R.string.more_additional_features),
+            AppIcons.ExploreOutline,
+            "more-additional-features", onAdditionalFeatures,
+            discColor = HubTintColors.baseFor(HubTint.INDIGO),
         )
         // DEEPTEST E: About — what this wallet is, in
         // icon+title+subtitle rows (About.kt). A plain
@@ -228,21 +251,6 @@ fun MoreScreen(
             "more-about", onAbout,
             discColor = HubTintColors.baseFor(HubTint.TEAL),
         )
-        // C2: Additional features (Mini features only) after
-        // About, next tint in the cycle.
-        MoreDestination(
-            stringResource(R.string.more_additional_features),
-            AppIcons.ExploreOutline,
-            "more-additional-features", onAdditionalFeatures,
-            discColor = HubTintColors.baseFor(HubTint.SLATE),
-        )
-        // DEEPTEST C: the switch row is its own group under
-        // the flat destinations — a small gap names that
-        // without a card; its height/disc now match the
-        // destination rows (DefenseToggleRow, Settings.kt).
-        Spacer(Modifier.height(Spacing.xs))
-        PasswordUnlockRow(vm)
-        Spacer(Modifier.height(Spacing.lg))
     }
 }
 
@@ -303,6 +311,11 @@ private fun PasswordUnlockRow(vm: WalletViewModel) {
         title = stringResource(R.string.more_password_unlock),
         checked = required,
         tag = "more-password-unlock",
+        // Last row of the Security group: no divider — the
+        // App label below is the group separation, matching
+        // every other More group (destination rows carry no
+        // dividers at all).
+        divider = false,
         icon = AppIcons.Key,
         iconColor = HubTintColors.baseFor(HubTint.VIOLET),
     ) { on ->
@@ -311,9 +324,17 @@ private fun PasswordUnlockRow(vm: WalletViewModel) {
         pending = on
     }
     val wrongPasswordText = stringResource(R.string.more_wrong_password_try_again)
+    // One close path: dismissing outside the dialog used to
+    // keep the typed password and the stale error in state;
+    // only Cancel/toggle cleared them.
+    fun closeDialog() {
+        pending = null
+        password = ""
+        error = null
+    }
     pending?.let { turningOn ->
         HouseDialog(
-            onDismissRequest = { pending = null },
+            onDismissRequest = { closeDialog() },
             title = if (turningOn) stringResource(R.string.more_turn_password_on) else stringResource(R.string.more_turn_password_off),
             text = {
                 Column {
@@ -330,7 +351,7 @@ private fun PasswordUnlockRow(vm: WalletViewModel) {
                     Spacer(Modifier.height(Spacing.md))
                     com.bawa.wallet.ui.HouseField(
                         value = password,
-                        onValueChange = { password = it },
+                        onValueChange = { password = it; error = null },
                         label = stringResource(R.string.more_current_password),
                         passwordField = true,
                         visualTransformation =
@@ -358,6 +379,10 @@ private fun PasswordUnlockRow(vm: WalletViewModel) {
             confirmButton = {
                 HousePrimaryButton(
                     label = if (turningOn) stringResource(R.string.more_turn_on) else stringResource(R.string.more_turn_off),
+                    // Empty confirm used to submit and answer
+                    // "wrong password"; disabled-while-empty is
+                    // the fingerprint/contacts grammar.
+                    enabled = password.isNotEmpty(),
                     fillWidth = false,
                     testTag = "more-password-confirm",
                     onClick = {
@@ -365,8 +390,7 @@ private fun PasswordUnlockRow(vm: WalletViewModel) {
                                 turningOn, password.toCharArray(),
                             )
                         ) {
-                            pending = null
-                            password = ""
+                            closeDialog()
                         } else {
                             error = wrongPasswordText
                         }
@@ -377,7 +401,7 @@ private fun PasswordUnlockRow(vm: WalletViewModel) {
                 HouseTextButton(
                     label = stringResource(R.string.common_cancel),
                     testTag = "more-password-cancel",
-                    onClick = { pending = null },
+                    onClick = { closeDialog() },
                 )
             },
         )

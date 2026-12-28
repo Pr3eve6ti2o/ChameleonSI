@@ -69,9 +69,12 @@ import kotlin.math.abs
  * - the EVM account line renders under the title, above the
  *   QR card, carrying exactly the label it is given — and it
  *   is the plan's single named word-growth exception: the
- *   semantics walk over the default fixture counts 41 words
- *   without the line and 43 with it (the +2 is the default
- *   account's name, Account 1). One setContent per method;
+ *   semantics walk over the default fixture counts 10 words
+ *   without the line and 12 with it (the +2 is the default
+ *   account's name, Account 1; fix1224 items 9/13 removed
+ *   warning/Set amount/grouped chunks from the walk — pair
+ *   derived from the old breakdown, re-measured at C2).
+ *   One setContent per method;
  *   the count pair is taken by state-driven recomposition
  *   inside one composition (the UI2-5 fix pattern), never by
  *   a second setContent.
@@ -127,22 +130,19 @@ class UI2ReceiveParityTest {
                 }
             }
         }
-        // Without a label there is no line, and the fixture is
-        // the pre-UI2-10 surface: Back 2 · Receive 1 · chip 1 ·
-        // grouped address 10 · Copy 2 · warning 21 · Set
-        // amount 2 · Share 2 = 41 by the walk.
-        // DS-4 VM verification (recorded in branches/DS-4-button-states.md):
-        // the copy action's settle label ("Copied") now stays
-        // mounted in semantics beside "Copy" — the width
-        // invariant — adding exactly 1 word to the walk. The
-        // pins move 41 -> 42 and 43 -> 44; the invariant this
-        // test guards (the account line adds exactly two
-        // words) is unchanged.
+        // Without a label there is no line. fix1224 items
+        // 9/13 (24 Dec 2026) walk: Back 2 · Receive 1 · chip 1
+        // · ungrouped address 1 · Copy 2 · Copied 1 (DS-4
+        // settle label stays mounted) · Share 2 = 10. The old
+        // 42 carried warning 21 + Set amount 2 + grouped
+        // address 10. Derived, not blind: integrator
+        // re-measures the pair at C2; the invariant guarded
+        // here is exactly +2 for the account line.
         assertEquals(
             0,
             rule.onAllNodesWithTag("receive-account-line").fetchSemanticsNodes().size,
         )
-        assertEquals(42, wordCount())
+        assertEquals(10, wordCount())
 
         label = "Account 1"
         rule.waitForIdle()
@@ -152,7 +152,7 @@ class UI2ReceiveParityTest {
         // The plan's one flagged exception, pinned: +2 words,
         // no more (the line is the label alone — no chain, no
         // second address statement).
-        assertEquals(44, wordCount())
+        assertEquals(12, wordCount())
         // Title + account line / QR card (spec §5.5): the line
         // sits above the QR.
         val lineBounds = line.fetchSemanticsNode().boundsInRoot

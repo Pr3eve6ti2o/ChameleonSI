@@ -154,9 +154,9 @@ class ContinuationBatch1Test {
         assertTrue(collectibles.contains("nft-tile-options-"))
         assertTrue(collectibles.contains("onLongClickLabel"))
         assertTrue(collectibles.contains("R.string.collectibles_options_for"))
-        assertTrue(collectibles.contains("lineHeight.toDp() * 3")) // anatomy VH-332 uniform 3-line reserve
+        assertFalse(collectibles.contains("heightIn(min = titleMinHeight)")) // 25 Dec no reserve
         // Two lines still allowed for long names.
-        assertTrue(collectibles.contains("heightIn(min = titleMinHeight)"))
+        assertTrue(collectibles.contains("maxLines = 3"))
         // Width-based columns, not fixed 2-up.
         assertTrue(collectibles.contains("BoxWithConstraints"))
         assertTrue(collectibles.contains("items.chunked(columns)"))

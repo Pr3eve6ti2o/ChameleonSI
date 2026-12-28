@@ -54,7 +54,7 @@ import java.math.RoundingMode
 enum class Marketplace(val displayName: String) {
     OPENSEA("OpenSea"),
     MAGIC_EDEN("Magic Eden"),
-    GETGEMS("Getgems"),
+    GETIMPORTEDS("Getgems"),
 }
 
 /** One listed NFT for sale, display-ready. */
@@ -78,10 +78,8 @@ data class MarketListing(
     val canConnectInApp: Boolean,
     val description: String? = null,
     val attributes: List<NftAttribute> = emptyList(),
-    /** Alternate marketplace page for the same item
-     *  (Rarible for EVM listings), when one exists. */
-    val altBuyUrl: String? = null,
-    val altMarketplaceName: String? = null,
+    // 25 Dec NFT orders: no alternate-venue buy fields —
+    // one marketplace button, the listing venue only.
     /** Wave3 listing↔tx binding: exact price + payment
      *  token (zero address = native), when the source
      *  states them. Null = binding cannot match price. */
@@ -106,6 +104,19 @@ data class MarketResult(
     val listings: List<MarketListing>,
     /** Legs that failed/timed out — named quietly in UI. */
     val failed: Set<Marketplace>,
+    /** Batch D: typed failure per failed/partial leg —
+     *  kind + retryAt, so the UI can say "Retry in N min"
+     *  and hold Retry until then instead of offering an
+     *  instant re-hammer. Absent = no typed failure. */
+    val failures: Map<Marketplace, NftFailure> = emptyMap(),
+    /**
+     * 26 Dec: some collections inside a leg failed, timed
+     * out or thinned to nothing while others painted.
+     * Partial results are shown (never discarded) but
+     * never cached — caching froze a thin grid for the
+     * TTL after one transient failure.
+     */
+    val partial: Boolean = false,
 )
 
 object NftMarketplacePolicy {
@@ -231,7 +242,8 @@ object NftMarketplacePolicy {
      * the cache TTL after one transient mint/rate failure.
      */
     fun shouldCache(result: MarketResult): Boolean =
-        result.listings.isNotEmpty() && result.failed.isEmpty()
+        result.listings.isNotEmpty() && result.failed.isEmpty() &&
+            !result.partial
 
     /** BH-214: Buy only where the in-app browser can
      *  connect this wallet; View + honest line elsewhere. */
@@ -267,119 +279,315 @@ class NftMarketplaceService(
     private val getJson: suspend (String) -> JsonElement = ::defaultGetJson,
 ) {
 
-    /** All legs in parallel, each bounded and fail-soft:
-     *  one marketplace down never blanks the others. */
-    suspend fun fetchListings(): MarketResult = coroutineScope {
-        val legs = listOf(
+    /**
+     * All legs in parallel, each bounded and fail-soft:
+     * one marketplace down never blanks the others.
+     *
+     * 25 Dec NFT speed: [onPartial] fires as each leg
+     * lands, so first tiles paint with the fastest leg
+     * instead of waiting for the slowest (the old
+     * all-or-nothing await held the skeleton up to the
+     * 25s leg budget). Partial results carry no failed
+     * set — a leg still in flight is not a failure; the
+     * returned result is the settled truth.
+     */
+    /** One marketplace leg: listings kept + partial flag +
+     *  the typed failure behind an empty/partial leg. */
+    private data class LegOutcome(
+        val listings: List<MarketListing>,
+        val partial: Boolean = false,
+        val failure: NftFailure? = null,
+    )
+
+    suspend fun fetchListings(
+        onPartial: (MarketResult) -> Unit = {},
+    ): MarketResult = coroutineScope {
+        val remaining = mutableListOf(
             Marketplace.OPENSEA to async { leg { fetchOpenSea() } },
             Marketplace.MAGIC_EDEN to async { leg { fetchMagicEden() } },
-            Marketplace.GETGEMS to async { leg { fetchGetgems() } },
+            Marketplace.GETIMPORTEDS to async { leg { fetchGetgems() } },
         )
         val listings = mutableListOf<MarketListing>()
         val failed = mutableSetOf<Marketplace>()
-        for ((market, deferred) in legs) {
-            val result = deferred.await()
-            if (result == null) failed += market else listings += result
-        }
-        MarketResult(
+        val failures = mutableMapOf<Marketplace, NftFailure>()
+        var partial = false
+        fun snapshot(settled: Boolean) = MarketResult(
             listings = NftMarketplacePolicy.interleave(
                 listings.distinctBy { it.buyUrl }
                     .filter { NftMarketplacePolicy.isDisplayable(it) },
             ),
-            failed = failed,
+            failed = if (settled) failed.toSet() else emptySet(),
+            failures = if (settled) failures.toMap() else emptyMap(),
+            partial = partial,
         )
+        while (remaining.isNotEmpty()) {
+            val (market, result) =
+                kotlinx.coroutines.selects.select {
+                    remaining.forEach { (m, deferred) ->
+                        deferred.onAwait { m to it }
+                    }
+                }
+            remaining.removeAll { it.first == market }
+            // Batch D: an empty leg is a failed leg, and its
+            // typed failure (kind + retryAt) rides along —
+            // partial legs keep theirs too, for the quiet
+            // line under the grid.
+            if (result.listings.isEmpty()) failed += market
+            result.failure?.let { failures[market] = it }
+            listings += result.listings
+            if (result.partial) partial = true
+            if (remaining.isNotEmpty() && listings.isNotEmpty()) {
+                onPartial(snapshot(settled = false))
+            }
+        }
+        snapshot(settled = true)
     }
 
+    /**
+     * 26 Dec load fix: a leg timeout no longer discards
+     * completed collections. Each leg collects its
+     * collections against its own deadline and returns
+     * what finished (partial=true); this wrapper only
+     * bounds a leg that somehow never returns, and an
+     * empty leg is a failed leg (named + Retry in UI).
+     */
     private suspend fun leg(
-        block: suspend () -> List<MarketListing>,
-    ): List<MarketListing>? = try {
-        withTimeoutOrNull(LEG_BUDGET_MS) { block() }
-            ?.takeIf { it.isNotEmpty() }
+        block: suspend () -> LegOutcome,
+    ): LegOutcome = try {
+        withTimeoutOrNull(LEG_BUDGET_MS + LEG_GRACE_MS) { block() }
+            ?: LegOutcome(
+                emptyList(), partial = true,
+                failure = NftFailure(NftFailureKind.TIMEOUT),
+            )
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
-        null
+        LegOutcome(
+            emptyList(), partial = true,
+            failure = NftFailures.classify(
+                e, System.currentTimeMillis(),
+            ),
+        )
     }
+
+    /**
+     * Collect per-collection outcomes until [deadlineMs];
+     * collections still running at the deadline are
+     * cancelled and counted incomplete — completed ones
+     * are kept. This is the structural fix for the live
+     * "Couldn't load OpenSea" leg: one slow collection
+     * used to cancel the ten that had already answered.
+     */
+    private suspend fun collectCollections(
+        deferreds: List<kotlinx.coroutines.Deferred<LegOutcome>>,
+        deadlineMs: Long = LEG_BUDGET_MS,
+    ): LegOutcome {
+        val done = mutableListOf<LegOutcome>()
+        val pending = deferreds.toMutableList()
+        val deadline = System.nanoTime() + deadlineMs * 1_000_000L
+        while (pending.isNotEmpty()) {
+            val waitMs = (deadline - System.nanoTime()) / 1_000_000L
+            if (waitMs <= 0) break
+            val next = withTimeoutOrNull<
+                Pair<
+                    kotlinx.coroutines.Deferred<LegOutcome>,
+                    LegOutcome,
+                >,
+            >(waitMs) {
+                kotlinx.coroutines.selects.select {
+                    pending.forEach { d -> d.onAwait { d to it } }
+                }
+            } ?: break
+            pending.remove(next.first)
+            done += next.second
+        }
+        val incomplete = pending.size
+        pending.forEach { it.cancel() }
+        return LegOutcome(
+            listings = done.flatMap { it.listings },
+            partial = incomplete > 0 || done.any { it.partial },
+            failure = NftFailures.mostActionable(
+                done.mapNotNull { it.failure },
+            ) ?: if (incomplete > 0) {
+                NftFailure(NftFailureKind.TIMEOUT)
+            } else {
+                null
+            },
+        )
+    }
+
+    /** A 404 slug is gone, not a transient failure. */
+    private fun isGone(e: Exception): Boolean =
+        (e as? NftHttpException)?.code == 404
 
     // ---------- OpenSea (EVM, connectable) ----------
 
-    private suspend fun fetchOpenSea(): List<MarketListing> =
+    private suspend fun fetchOpenSea(): LegOutcome =
         coroutineScope {
-            // Collections and metadata joins run in parallel;
-            // NftService's gate still caps OpenSea reads at 2
-            // concurrent, so this bounds wall time without
-            // hammering the per-device key's rate limit.
-            OPENSEA_COLLECTIONS.map { collection ->
-                async {
-                    val root = try {
-                        openSeaJson(
-                            "/api/v2/listings/collection/" +
-                                "${collection.slug}/all?limit=20",
-                        )
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        return@async emptyList()
-                    }
-                    // BH-212: join metadata for more
-                    // candidates than will show, retry a
-                    // failed join once, and keep the first
-                    // displayable ones — one metadata failure
-                    // used to zero a collection (image-less
-                    // listings are filtered as undisplayable).
-                    parseOpenSeaListings(root, collection)
-                        .take(PER_COLLECTION * 2)
-                        .map { listing ->
-                            async {
-                                var meta: JsonObject? = null
-                                for (attempt in 0..1) {
-                                    try {
-                                        meta = openSeaJson(
-                                            "/api/v2/chain/" +
-                                                "${collection.chainSlug}" +
-                                                "/contract/${listing.contract}" +
-                                                "/nfts/${listing.tokenId}",
-                                        )
-                                        break
-                                    } catch (e: CancellationException) {
-                                        throw e
-                                    } catch (e: Exception) {
-                                        if (attempt == 1) meta = null
-                                    }
-                                }
-                                if (meta == null) {
-                                    listing
-                                } else {
-                                    applyOpenSeaMetadata(listing, meta)
-                                }
-                            }
-                        }
-                        .map { it.await() }
-                        .filter { NftMarketplacePolicy.isDisplayable(it) }
-                        .take(PER_COLLECTION)
+            // Wave scheduling (0.10.59): NftService caps
+            // OpenSea at 2 concurrent reads, but every
+            // collection used to start its 14s budget at
+            // once — 23 collections x ~5 reads queued
+            // behind the gate and most budgets expired
+            // before their first read ran, zeroing the leg
+            // ("No OpenSea listings yet" + Retry). Waves
+            // of 2 start budgets only when reads can run;
+            // completed waves are kept at the leg deadline.
+            val deadline = System.nanoTime() +
+                LEG_BUDGET_MS * 1_000_000L
+            val done = mutableListOf<LegOutcome>()
+            var incomplete = false
+            for (wave in OPENSEA_COLLECTIONS.chunked(2)) {
+                val remainingMs =
+                    (deadline - System.nanoTime()) / 1_000_000L
+                if (remainingMs <= 0) {
+                    incomplete = true
+                    break
                 }
-            }.flatMap { it.await() }
+                val deferreds = wave.map { collection ->
+                    async {
+                        withTimeoutOrNull(
+                            minOf(COLLECTION_BUDGET_MS, remainingMs),
+                        ) {
+                            openSeaCollection(collection)
+                        } ?: LegOutcome(
+                                emptyList(), partial = true,
+                                failure = NftFailure(
+                                    NftFailureKind.TIMEOUT,
+                                ),
+                            )
+                    }
+                }
+                val outcome = collectCollections(
+                    deferreds,
+                    deadlineMs = remainingMs,
+                )
+                done += outcome
+                if (outcome.partial) incomplete = true
+            }
+            LegOutcome(
+                listings = done.flatMap { it.listings },
+                partial = incomplete,
+                failure = NftFailures.mostActionable(
+                    done.mapNotNull { it.failure },
+                ),
+            )
         }
+
+    private suspend fun openSeaCollection(
+        collection: OpenSeaCollection,
+    ): LegOutcome {
+        val root = try {
+            openSeaJson(
+                "/api/v2/listings/collection/" +
+                    "${collection.slug}/all?limit=20",
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return LegOutcome(
+                emptyList(), partial = !isGone(e),
+                failure = NftFailures.classify(
+                    e, System.currentTimeMillis(),
+                ),
+            )
+        }
+        val candidates = parseOpenSeaListings(root, collection)
+        if (candidates.isEmpty()) return LegOutcome(emptyList())
+        // Metadata join in batches: keep joining further
+        // candidates until PER_COLLECTION displayable
+        // tiles exist or candidates run out — metadata
+        // failures used to silently zero a collection.
+        val shown = mutableListOf<MarketListing>()
+        var index = 0
+        var joinFailed = false
+        var joinFailure: NftFailure? = null
+        while (shown.size < PER_COLLECTION &&
+            index < candidates.size
+        ) {
+            val batch = candidates.drop(index)
+                .take(PER_COLLECTION)
+            index += batch.size
+            val joined = coroutineScope {
+                batch.map { listing ->
+                    async {
+                        val meta = try {
+                            withTimeoutOrNull(METADATA_BUDGET_MS) {
+                                openSeaJson(
+                                    "/api/v2/chain/" +
+                                        "${collection.chainSlug}" +
+                                        "/contract/${listing.contract}" +
+                                        "/nfts/${listing.tokenId}",
+                                )
+                            }
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            joinFailure = NftFailures.mostActionable(
+                                listOfNotNull(
+                                    joinFailure,
+                                    NftFailures.classify(
+                                        e, System.currentTimeMillis(),
+                                    ),
+                                ),
+                            )
+                            null
+                        }
+                        if (meta == null) {
+                            joinFailed = true
+                            listing
+                        } else {
+                            applyOpenSeaMetadata(listing, meta)
+                        }
+                    }
+                }.map { it.await() }
+            }
+            shown += joined
+                .filter { NftMarketplacePolicy.isDisplayable(it) }
+        }
+        return LegOutcome(
+            listings = shown.take(PER_COLLECTION),
+            // Listings answered but none displayable =
+            // thinned leg; show others, never cache thin.
+            partial = shown.isEmpty() && joinFailed,
+            failure = joinFailure?.takeIf { shown.isEmpty() },
+        )
+    }
 
     // ---------- Magic Eden (Solana, keyless) ----------
 
-    private suspend fun fetchMagicEden(): List<MarketListing> {
-        val out = mutableListOf<MarketListing>()
-        for (symbol in MAGIC_EDEN_COLLECTIONS) {
-            val root = try {
-                getJson(
-                    "https://api-mainnet.magiceden.dev/v2/collections/" +
-                        "$symbol/listings?offset=0&limit=8",
-                )
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                continue
+    private suspend fun fetchMagicEden(): LegOutcome =
+        coroutineScope {
+            val deferreds = MAGIC_EDEN_COLLECTIONS.map { symbol ->
+                async {
+                    withTimeoutOrNull(COLLECTION_BUDGET_MS) {
+                        try {
+                            val root = getJson(
+                                "https://api-mainnet.magiceden.dev/v2/collections/" +
+                                    "$symbol/listings?offset=0&limit=8",
+                            )
+                            LegOutcome(
+                                parseMagicEdenListings(root)
+                                    .take(PER_COLLECTION),
+                            )
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            LegOutcome(
+                                emptyList(), partial = !isGone(e),
+                                failure = NftFailures.classify(
+                                    e, System.currentTimeMillis(),
+                                ),
+                            )
+                        }
+                    } ?: LegOutcome(
+                        emptyList(), partial = true,
+                        failure = NftFailure(NftFailureKind.TIMEOUT),
+                    )
+                }
             }
-            out += parseMagicEdenListings(root).take(PER_COLLECTION)
+            collectCollections(deferreds)
         }
-        return out
-    }
 
     // ---------- Getgems (TON, via TON Center keyless) ----------
 
@@ -408,9 +616,11 @@ class NftMarketplaceService(
         throw last ?: IllegalStateException("TON read failed")
     }
 
-    private suspend fun fetchGetgems(): List<MarketListing> {
+    private suspend fun fetchGetgems(): LegOutcome {
         val candidates = mutableListOf<JsonObject>()
-        for ((index, offset) in listOf(0, 100).withIndex()) {
+        var partial = false
+        var failure: NftFailure? = null
+        for ((index, offset) in listOf(0, 100, 200).withIndex()) {
             if (index > 0) delay(TON_PACE_MS)
             val root = try {
                 tonGetJson(
@@ -420,21 +630,47 @@ class NftMarketplaceService(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                partial = true
+                failure = NftFailures.classify(
+                    e, System.currentTimeMillis(),
+                )
                 break
             }
             candidates += tonOnSaleItems(root)
             if (candidates.size >= TON_CANDIDATES) break
         }
-        if (candidates.isEmpty()) return emptyList()
+        if (candidates.isEmpty()) {
+            return LegOutcome(
+                emptyList(), partial = partial, failure = failure,
+            )
+        }
         val saleContracts = candidates.mapNotNull {
             it["sale_contract_address"]?.jsonPrimitive?.contentOrNull
         }.distinct().take(TON_CANDIDATES)
-        if (saleContracts.isEmpty()) return emptyList()
+        if (saleContracts.isEmpty()) {
+            return LegOutcome(
+                emptyList(), partial = partial, failure = failure,
+            )
+        }
         delay(TON_PACE_MS)
-        val salesRoot = tonGetJson(
-            "https://toncenter.com/api/v3/nft/sales?" +
-                saleContracts.joinToString("&") { "address=$it" },
-        ).jsonObject
+        // 26 Dec: a sales-call failure used to throw the
+        // whole leg; now it settles as an empty partial
+        // leg (other marketplaces still paint, no cache).
+        val salesRoot = try {
+            tonGetJson(
+                "https://toncenter.com/api/v3/nft/sales?" +
+                    saleContracts.joinToString("&") { "address=$it" },
+            ).jsonObject
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return LegOutcome(
+                emptyList(), partial = true,
+                failure = NftFailures.classify(
+                    e, System.currentTimeMillis(),
+                ),
+            )
+        }
         val sales = parseTonSales(salesRoot)
         val priced = candidates.mapNotNull { item ->
             val address = item["address"]?.jsonPrimitive?.contentOrNull
@@ -442,27 +678,42 @@ class NftMarketplaceService(
             val sale = sales[address] ?: return@mapNotNull null
             Triple(item, address, sale)
         }.sortedBy { it.third.priceNano }
-        val out = mutableListOf<MarketListing>()
-        for ((item, address, sale) in priced) {
-            if (out.size >= PER_MARKETPLACE) break
-            val uri = (item["content"] as? JsonObject)
-                ?.get("uri")?.jsonPrimitive?.contentOrNull
-            val metaUrl = NftMarketplacePolicy.httpsUrl(uri) ?: continue
-            val meta = try {
-                getJson(metaUrl).jsonObject
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                continue
-            }
-            parseTonListing(address, sale, meta)?.let { out += it }
+        val listings = coroutineScope {
+            priced.take(PER_MARKETPLACE + 8).map { (item, address, sale) ->
+                async {
+                    val uri = (item["content"] as? JsonObject)
+                        ?.get("uri")?.jsonPrimitive?.contentOrNull
+                    val metaUrl = NftMarketplacePolicy.httpsUrl(uri)
+                        ?: return@async null
+                    val meta = try {
+                        withTimeoutOrNull(METADATA_BUDGET_MS) {
+                            getJson(metaUrl).jsonObject
+                        } ?: return@async null
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        return@async null
+                    }
+                    parseTonListing(address, sale, meta)
+                }
+            }.mapNotNull { it.await() }
+                .filter { NftMarketplacePolicy.isDisplayable(it) }
+                .take(PER_MARKETPLACE)
         }
-        return out
+        return LegOutcome(
+            listings, partial = partial,
+            failure = failure?.takeIf { partial },
+        )
     }
 
     companion object {
-        const val LEG_BUDGET_MS: Long = 25_000L
-        const val PER_COLLECTION: Int = 4
+        const val LEG_BUDGET_MS: Long = 20_000L
+        const val LEG_GRACE_MS: Long = 2_000L
+        const val COLLECTION_BUDGET_MS: Long = 14_000L
+        const val METADATA_BUDGET_MS: Long = 6_000L
+        // 25 Dec NFT breadth: 2 per collection across many
+        // collections, not 4 each from a few famous ones.
+        const val PER_COLLECTION: Int = 2
         const val PER_MARKETPLACE: Int = 8
         const val TON_CANDIDATES: Int = 24
         const val TON_PACE_MS: Long = 1_100L
@@ -476,15 +727,26 @@ class NftMarketplaceService(
             val chainName: String,
         )
 
-        /** Curated, recognisable collections (slugs from
-         *  opensea.io collection URLs, checked 19 Dec 2026;
-         *  onchain-gaias gives an affordable Base floor so
-         *  the connect-and-buy path is not blue-chip-only).
-         *  A slug that stops answering drops quietly —
-         *  never a guessed replacement. */
+        /**
+         * Listed types (25 Dec NFT orders: all types, not
+         * a few famous ones). OpenSea's API has no
+         * cross-collection listings endpoint — listings
+         * are per-collection slug only (docs checked
+         * 25 Dec 2026) — so breadth is a wide slug set
+         * across styles/chains at 2 tiles each, every slug
+         * verified from opensea.io collection URLs/activity
+         * (19 + 25 Dec 2026), never guessed. A slug that
+         * stops answering drops quietly. onchain-gaias
+         * gives an affordable Base floor so the
+         * connect-and-buy path is not blue-chip-only.
+         */
         val OPENSEA_COLLECTIONS: List<OpenSeaCollection> = listOf(
             OpenSeaCollection(
                 "boredapeyachtclub", "Bored Ape Yacht Club",
+                "ethereum", 1L, "Ethereum",
+            ),
+            OpenSeaCollection(
+                "mutant-ape-yacht-club", "Mutant Ape Yacht Club",
                 "ethereum", 1L, "Ethereum",
             ),
             OpenSeaCollection(
@@ -495,12 +757,89 @@ class NftMarketplaceService(
                 "azuki", "Azuki", "ethereum", 1L, "Ethereum",
             ),
             OpenSeaCollection(
+                "doodles-official", "Doodles",
+                "ethereum", 1L, "Ethereum",
+            ),
+            OpenSeaCollection(
+                "milady", "Milady Maker", "ethereum", 1L, "Ethereum",
+            ),
+            OpenSeaCollection(
+                "moonbirds", "Moonbirds", "ethereum", 1L, "Ethereum",
+            ),
+            OpenSeaCollection(
+                "clonex", "CLONE X", "ethereum", 1L, "Ethereum",
+            ),
+            OpenSeaCollection(
+                "cool-cats-nft", "Cool Cats",
+                "ethereum", 1L, "Ethereum",
+            ),
+            OpenSeaCollection(
+                "world-of-women-nft", "World of Women",
+                "ethereum", 1L, "Ethereum",
+            ),
+            OpenSeaCollection(
                 "onchain-gaias", "onchain gaias",
                 "base", 8453L, "Base",
             ),
+            // 26 Dec breadth: types beyond PFP — domains,
+            // art, utility, gaming — and more chains. A
+            // slug that stops answering drops quietly
+            // (404 is not partial, never blocks caching).
+            OpenSeaCollection(
+                "ens", "Ethereum Name Service",
+                "ethereum", 1L, "Ethereum",
+            ),
+            OpenSeaCollection(
+                "cryptopunks", "CryptoPunks",
+                "ethereum", 1L, "Ethereum",
+            ),
+            OpenSeaCollection(
+                "nouns", "Nouns", "ethereum", 1L, "Ethereum",
+            ),
+            OpenSeaCollection(
+                "veefriends", "VeeFriends",
+                "ethereum", 1L, "Ethereum",
+            ),
+            OpenSeaCollection(
+                "meebits", "Meebits", "ethereum", 1L, "Ethereum",
+            ),
+            OpenSeaCollection(
+                "lilpudgys", "Lil Pudgys",
+                "ethereum", 1L, "Ethereum",
+            ),
+            OpenSeaCollection(
+                "mfers", "mfers", "ethereum", 1L, "Ethereum",
+            ),
+            OpenSeaCollection(
+                "aavegotchi", "Aavegotchi",
+                "matic", 137L, "Polygon",
+            ),
+            OpenSeaCollection(
+                "smol-brains", "Smol Brains",
+                "arbitrum", 42161L, "Arbitrum",
+            ),
+            OpenSeaCollection(
+                "optimistic-bunnies", "Optimistic Bunnies",
+                "optimism", 10L, "Optimism",
+            ),
+            OpenSeaCollection(
+                "pancake-squad", "Pancake Squad",
+                "bsc", 56L, "BNB Chain",
+            ),
+            OpenSeaCollection(
+                "chikn-egg", "Chikn Egg",
+                "avalanche", 43114L, "Avalanche",
+            ),
         )
+        // Symbols verified 25 Dec 2026 (Magic Eden popular
+        // collections); same breadth rule as OpenSea.
         val MAGIC_EDEN_COLLECTIONS: List<String> = listOf(
-            "okay_bears", "mad_lads",
+            "okay_bears", "mad_lads", "degods",
+            "famous_fox_federation", "claynosaurz",
+            // 26 Dec breadth: gaming/art/utility Solana.
+            "tensorians", "solana_monkey_business",
+            "degenerate_ape_academy", "aurory",
+            "the_reptilian_renegade",
         )
 
         private suspend fun defaultGetJson(url: String): JsonElement =
@@ -629,19 +968,6 @@ class NftMarketplaceService(
                     buyUrl = "https://opensea.io/item/" +
                         "${collection.chainSlug}/$contract/$tokenId",
                     canConnectInApp = true,
-                    // Rarible's bare token URL is its
-                    // Ethereum form; other chains get no
-                    // guessed alternate page.
-                    altBuyUrl = if (collection.chainId == 1L) {
-                        "https://rarible.com/token/$contract:$tokenId"
-                    } else {
-                        null
-                    },
-                    altMarketplaceName = if (collection.chainId == 1L) {
-                        "Rarible"
-                    } else {
-                        null
-                    },
                     priceRaw = raw,
                     priceDecimals = decimals,
                     priceCurrency = currency,
@@ -795,7 +1121,7 @@ class NftMarketplaceService(
                 ?.takeIf { it.matches(Regex("[A-Za-z0-9_\\-]{48}")) }
                 ?: return null
             return MarketListing(
-                marketplace = Marketplace.GETGEMS,
+                marketplace = Marketplace.GETIMPORTEDS,
                 chainId = NftMarketplacePolicy.TON_CHAIN_ID,
                 chainName = "TON",
                 name = name,

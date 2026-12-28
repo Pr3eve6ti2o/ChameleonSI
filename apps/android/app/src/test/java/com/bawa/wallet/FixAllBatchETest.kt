@@ -122,7 +122,7 @@ class FixAllBatchETest {
     @Test
     fun listedChipsAlwaysIncludeOpenSea() {
         assertEquals(
-            listOf(Marketplace.OPENSEA, Marketplace.MAGIC_EDEN, Marketplace.GETGEMS),
+            listOf(Marketplace.OPENSEA, Marketplace.MAGIC_EDEN, Marketplace.GETIMPORTEDS),
             NftMarketplacePolicy.chipMarkets(),
         )
         // Search "ape" matches the curated collection when loaded.
@@ -246,7 +246,8 @@ class FixAllBatchETest {
         assertFalse(nftShowOpenNotice(failed = 0, hiddenCount = 0, visibleCount = 19))
         assertFalse(nftShowOpenNotice(failed = 0, hiddenCount = 3, visibleCount = 5))
         assertFalse(nftShowOpenNotice(failed = 1, hiddenCount = 0, visibleCount = 5))
-        assertTrue(nftShowOpenNotice(failed = 1, hiddenCount = 0, visibleCount = 0))
+        // 25 Dec NFT orders: open couldnt-load row removed.
+        assertFalse(nftShowOpenNotice(failed = 1, hiddenCount = 0, visibleCount = 0))
         assertTrue(nftShowOpenNotice(failed = 0, hiddenCount = 3, visibleCount = 0))
         // Coverage policy wired; Details names the chains.
         assertEquals(
@@ -304,7 +305,13 @@ class FixAllBatchETest {
             ),
             Chain.ETHEREUM, null,
         )
-        assertEquals(listOf(token), ActivityFeed.dedupeEntries(listOf(native, token)))
+        // audit075: one transaction, one row — the token leg
+        // is primary and the zero native leg is carried in
+        // legs, not shown as its own Activity row.
+        val merged = ActivityFeed.dedupeEntries(listOf(native, token))
+        assertEquals(1, merged.size)
+        assertEquals(token.item, merged[0].item)
+        assertEquals(listOf(native.item), merged[0].legs)
         assertEquals(
             listOf(token),
             ActivityFeed.dedupeEntries(listOf(token, token)),
@@ -412,7 +419,9 @@ class FixAllBatchETest {
         val src = read("ui/screens/Activity.kt")
         assertTrue(src.contains("initiallyExpanded = true"))
         assertTrue(src.contains("R.string.common_back"))
-        assertFalse(src.contains("activityRowsDustLast(ActivityFeed.rowsFor"))
+        // VA-35/audit075: dust (grouped or lone zero) sits
+        // below the day's real activity in the plain feed.
+        assertTrue(src.contains("activityRowsDustLast(ActivityFeed.rowsFor"))
     }
 
     // ---------- BH-206/207 Networks ----------

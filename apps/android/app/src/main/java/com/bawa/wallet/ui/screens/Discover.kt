@@ -9,7 +9,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -115,10 +114,16 @@ fun DiscoverContent(
     var expanded by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf<DappEntry?>(null) }
     var learnOpen by remember { mutableStateOf<Boolean?>(null) }
+    // news068 correction: News and Learn separate columns.
+    var openSection by remember {
+        mutableStateOf(ArticleSection.NEWS)
+    }
     // C2: News list state hoisted here so reader Back
     // restores search/source/scroll; Browser scroll likewise.
     var newsQuery by remember { mutableStateOf("") }
     var newsSource by remember { mutableStateOf<String?>(null) }
+    var learnQuery by remember { mutableStateOf("") }
+    var learnSource by remember { mutableStateOf<String?>(null) }
     val newsScroll = rememberScrollState()
     val browserScroll = rememberScrollState()
     // C2: shown list + tapped index for the continuous reader.
@@ -132,7 +137,7 @@ fun DiscoverContent(
     // reader Back restores the exact list position (the
     // old ScrollState was ignored by the LazyColumn).
     val newsListState = androidx.compose.foundation.lazy.rememberLazyListState()
-    var openArticleId by remember { mutableStateOf<String?>(null) }
+    val learnListState = androidx.compose.foundation.lazy.rememberLazyListState()
 
     // RETEST10H VA-27: report WebView occupancy to the
     // scaffold (bottom-nav hiding); reset on disposal so a
@@ -147,10 +152,9 @@ fun DiscoverContent(
     }
     // C2: News off closes every News deep state at once.
     LaunchedEffect(newsEnabled) {
-        if (!newsEnabled) {
+        if (!newsEnabled && openSection == ArticleSection.NEWS) {
             learnOpen = null
             openLive = null
-            openArticleId = null
         }
     }
 
@@ -163,20 +167,13 @@ fun DiscoverContent(
         }
     }
 
-    // Learn reader: one article, offline, back returns to
-    // the Browser list exactly as left.
-    val openArticle = openArticleId?.let {
-        com.bawa.wallet.discover.LearnArticles.byId(it)
-    }
     androidx.activity.compose.BackHandler(
-        enabled = browsing != null || browsingUrl != null || (newsEnabled && (
-            openArticle != null || openLive != null || learnOpen != null
-        )),
+        enabled = browsing != null || browsingUrl != null ||
+            openLive != null || learnOpen != null,
     ) {
         when {
             browsing != null -> browsing = null
             browsingUrl != null -> browsingUrl = null
-            openArticle != null -> openArticleId = null
             openLive != null -> openLive = null
             else -> learnOpen = null
         }
@@ -206,15 +203,9 @@ fun DiscoverContent(
         )
         return
     }
-    if (newsEnabled && openArticle != null) {
-        LearnReader(
-            article = openArticle,
-            onBack = { openArticleId = null },
-        )
-        return
-    }
-    if (newsEnabled) openLive?.let { (articles, startIndex) ->
+    openLive?.let { (articles, startIndex) ->
         LiveArticleReader(
+            section = openSection,
             articles = articles,
             startIndex = startIndex,
             onBack = { openLive = null },
@@ -222,18 +213,42 @@ fun DiscoverContent(
         )
         return
     }
-    if (newsEnabled) learnOpen?.let { focusSearch ->
+    learnOpen?.let { focusSearch ->
         LearnScreen(
+            section = openSection,
             focusSearch = focusSearch,
             onBack = { learnOpen = null },
             onOpenArticle = { articles, index -> openLive = articles to index },
-            onOpenBundled = { openArticleId = it },
-            query = newsQuery,
-            onQueryChange = { newsQuery = it },
-            source = newsSource,
-            onSourceChange = { newsSource = it },
+            query = if (openSection == ArticleSection.LEARN) {
+                learnQuery
+            } else {
+                newsQuery
+            },
+            onQueryChange = {
+                if (openSection == ArticleSection.LEARN) {
+                    learnQuery = it
+                } else {
+                    newsQuery = it
+                }
+            },
+            source = if (openSection == ArticleSection.LEARN) {
+                learnSource
+            } else {
+                newsSource
+            },
+            onSourceChange = {
+                if (openSection == ArticleSection.LEARN) {
+                    learnSource = it
+                } else {
+                    newsSource = it
+                }
+            },
             scrollState = newsScroll,
-            listState = newsListState,
+            listState = if (openSection == ArticleSection.LEARN) {
+                learnListState
+            } else {
+                newsListState
+            },
         )
         return
     }
@@ -245,7 +260,12 @@ fun DiscoverContent(
     val scope = rememberCoroutineScope()
 
     Column(
-        modifier = Modifier.fillMaxSize().imePadding().verticalScroll(browserScroll)
+        // Batch D: no imePadding — scaffold bottom bar
+        // already consumes the IME inset; padding again
+        // shrank the Browser viewport by the keyboard
+        // height a second time (same blank-search shape
+        // as News, crossverify050 capture 234).
+        modifier = Modifier.fillMaxSize().verticalScroll(browserScroll)
             .padding(Spacing.lg),
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
@@ -445,13 +465,29 @@ fun DiscoverContent(
         // so rememberLearnLive never fetches.
         if (newsEnabled) {
             LearnLiveBlock(
-                onOpenLearn = { focus -> learnOpen = focus },
+                section = ArticleSection.NEWS,
+                onOpenLearn = { focus ->
+                    openSection = ArticleSection.NEWS
+                    learnOpen = focus
+                },
                 onOpenArticle = { articles, index ->
+                    openSection = ArticleSection.NEWS
                     openLive = articles to index
                 },
-                onOpenBundled = { openArticleId = it },
-            )
+                )
         }
+        // Learn: separate column/section, real articles.
+        LearnLiveBlock(
+            section = ArticleSection.LEARN,
+            onOpenLearn = { focus ->
+                openSection = ArticleSection.LEARN
+                learnOpen = focus
+            },
+            onOpenArticle = { articles, index ->
+                openSection = ArticleSection.LEARN
+                openLive = articles to index
+            },
+        )
         // B4 loop 2 (coordinator critique): About lives in
         // the footer, one tap deeper — the header stack is
         // verdict, search, actions, chips, apps.
@@ -771,161 +807,36 @@ private fun DappRow(entry: DappEntry, reviewCurrent: Boolean, showDivider: Boole
     }
 }
 
-/**
- * C2 bundled-guides reader: continuous scroll through all
- * guides from the tapped one, same anatomy as the live News
- * reader. No Next button — scrolling is the next article.
- */
-@Composable
-private fun LearnReader(
-    article: com.bawa.wallet.discover.LearnArticle,
-    onBack: () -> Unit,
-) {
-    val all = com.bawa.wallet.discover.LearnArticles.ALL
-    val startIndex = all.indexOf(article).coerceAtLeast(0)
-    val listState = androidx.compose.foundation.lazy.rememberLazyListState(
-        initialFirstVisibleItemIndex = startIndex,
-    )
-    Column(
-        modifier = Modifier.fillMaxSize().padding(Spacing.lg),
-    ) {
-        HouseTopBar(title = stringResource(R.string.discover_learn), onBack = onBack)
-        androidx.compose.foundation.lazy.LazyColumn(
-            state = listState,
-            modifier = Modifier.fillMaxSize().testTag("news-guides-list"),
-            verticalArrangement = Arrangement.spacedBy(Spacing.md),
-        ) {
-            itemsIndexed(
-                all,
-                key = { _, guide -> guide.id },
-            ) { index, guide ->
-                BundledGuideCard(
-                    article = guide,
-                    isStart = index == startIndex,
-                    index = index,
-                )
-                if (index < all.lastIndex) {
-                    androidx.compose.material3.HorizontalDivider(
-                        thickness = Spacing.hairline,
-                        color = MaterialTheme.colorScheme.outlineVariant,
-                    )
-                }
-            }
-            item(key = "news-guides-end") {
-                Column(
-                    modifier = Modifier.fillMaxWidth()
-                        .padding(vertical = Spacing.lg)
-                        .testTag("news-reader-end"),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.md),
-                ) {
-                    Text(
-                        stringResource(R.string.news_up_to_date),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.semantics { heading() },
-                    )
-                    HouseSecondaryButton(
-                        label = stringResource(R.string.discover_learn),
-                        modifier = Modifier.fillMaxWidth(),
-                        testTag = "news-reader-back",
-                        onClick = onBack,
-                    )
-                    Spacer(Modifier.height(Spacing.xl))
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun BundledGuideCard(
-    article: com.bawa.wallet.discover.LearnArticle,
-    isStart: Boolean,
-    index: Int,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
-        Text(
-            stringResource(R.string.discover_article_meta, article.category, article.minutes),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.testTag(
-                if (isStart) "learn-article-meta" else "learn-article-meta-$index",
-            ),
-        )
-        Text(
-            article.title,
-            style = MaterialTheme.typography.headlineMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.semantics { heading() }
-                .testTag(
-                    if (isStart) "learn-article-title" else "learn-article-title-$index",
-                ),
-        )
-        Text(
-            article.summary,
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        article.paragraphs.forEach { paragraph ->
-            if (paragraph.startsWith("\u2022")) {
-                paragraph.split("\u2022").map { it.trim() }
-                    .filter { it.isNotEmpty() }
-                    .forEach { bullet ->
-                        Row(modifier = Modifier.fillMaxWidth()) {
-                            Text(
-                                "\u2022",
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.padding(end = Spacing.sm),
-                            )
-                            Text(
-                                bullet,
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
-                    }
-            } else {
-                Text(
-                    paragraph,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-            }
-        }
-    }
-}
-
-/**
- * BH-711: a search query that is plainly a web address
- * (domain, optionally https:// + path) normalises to an
- * https URL for the in-app browser; anything else (words,
- * spaces, userinfo, bare labels, non-https schemes) is a
- * catalogue search, not an address. Pure for tests.
- */
+/** BH-711: a typed bare host/address becomes an https
+ *  URL for the in-wallet browser; plain search words,
+ *  http, userinfo and whitespace stay search. */
 internal fun browserUrlForQuery(query: String): String? {
     val q = query.trim()
-    if (q.isEmpty() || q.any { it.isWhitespace() } || q.contains('@')) return null
-    val rest = when {
-        q.startsWith("https://", ignoreCase = true) -> q.substring(8)
+    if (q.isEmpty() || q.any { it.isWhitespace() }) return null
+    if (q.contains('@')) return null
+    val candidate = when {
+        q.startsWith("https://", ignoreCase = true) -> q
         q.contains("://") -> return null
-        else -> q
+        else -> "https://$q"
     }
-    val hostPort = rest.substringBefore('/').substringBefore('?').substringBefore('#')
-    val host = hostPort.substringBefore(':')
-    val port = hostPort.substringAfter(':', "")
-    if (port.isNotEmpty() && port.toIntOrNull() == null) return null
+    val uri = try {
+        java.net.URI(candidate)
+    } catch (_: Exception) {
+        return null
+    }
+    val host = uri.host?.lowercase() ?: return null
     val labels = host.split('.')
     if (labels.size < 2) return null
-    if (labels.any { label ->
-            label.isEmpty() || label.startsWith("-") || label.endsWith("-") ||
-                !label.all { it.isLetterOrDigit() || it == '-' }
+    if (labels.any { it.isEmpty() }) return null
+    if (labels.last().length < 2) return null
+    if (!labels.all { label ->
+            label.all { it.isLetterOrDigit() || it == '-' }
         }
-    ) return null
-    val tld = labels.last()
-    if (tld.length < 2 || !tld.all { it.isLetter() }) return null
-    val tail = rest.substring(hostPort.length)
-    return "https://" + host.lowercase() +
-        (if (port.isEmpty()) "" else ":$port") + tail
+    ) {
+        return null
+    }
+    val port = if (uri.port != -1) ":${uri.port}" else ""
+    val path = uri.rawPath.orEmpty()
+    val queryPart = uri.rawQuery?.let { "?$it" } ?: ""
+    return "https://$host$port$path$queryPart"
 }

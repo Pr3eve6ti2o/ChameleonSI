@@ -24,15 +24,16 @@ import java.math.BigDecimal
  *   a floor, never the total. A watch account has no
  *   non-EVM leg by design, so empty is complete there.
  * - An entry whose balance could not be read
- *   (balanceKnown = false) is incomplete AND counted,
- *   exactly like a nonzero holding with no price.
- * - Incomplete => the figure carries the floor marker and the caption
- *   says "Priced subtotal", on every path, every time.
- * - While incomplete, a previously settled complete
- *   total for the SAME account is held instead of
- *   collapsing to the partial sum (the figure is then
- *   last-known, so it carries no ≥ — ≥ would claim a
- *   floor the held figure may no longer be).
+ *   (balanceKnown = false) is incomplete, counted as
+ *   unknown — never as "unpriced" (Batch D: offline
+ *   zero vault read "25 unpriced" for 25 unread legs).
+ * - Incomplete => the caption says "Priced subtotal"
+ *   (no ≥ on figures, spec 23 Dec), on every path.
+ * - FIX1224 R8: while incomplete, the last SETTLED total
+ *   for the SAME account (persisted, SettledTotalStore)
+ *   is held at any relation to the partial sum, with an
+ *   as-of caption; with no seed the hero is —, never a
+ *   partial sum plain.
  * - Freshness older than [STALE_MILLIS] is stale and
  *   must say so; it never presents as live (BH-707/805).
  */
@@ -47,10 +48,22 @@ object HomeTotalPolicy {
     data class Completeness(
         /** True when some leg/holding is missing from the sum. */
         val incomplete: Boolean,
-        /** Nonzero-unpriced + unknown-balance holdings. */
+        /**
+         * Nonzero holdings with no price — the caption's
+         * "N unpriced" count, and nothing else. Batch D
+         * (25 Dec 2026): unknown-balance entries used to
+         * count here too, so an offline zero vault read
+         * "Priced subtotal · 25 unpriced" — 25 unread
+         * non-EVM legs dressed as 25 unpriced holdings.
+         * Unread is not unpriced; it is [unknownCount].
+         */
         val missingCount: Int,
         /** The non-EVM leg has not landed for a derived account. */
         val nonEvmPending: Boolean,
+        /** Entries whose balance could not be read at all.
+         *  They make the total incomplete (held/as-of)
+         *  without inflating the unpriced count. */
+        val unknownCount: Int = 0,
     )
 
     fun completeness(
@@ -59,62 +72,100 @@ object HomeTotalPolicy {
         evmUnpricedNonzero: Int,
     ): Completeness {
         val pending = !watching && nonEvm.isEmpty()
-        val missingNonEvm = nonEvm.count { entry ->
-            !entry.balanceKnown ||
-                (entry.balanceRaw.signum() > 0 && entry.usdValue == null)
+        val unknown = nonEvm.count { entry -> !entry.balanceKnown }
+        val unpricedNonEvm = nonEvm.count { entry ->
+            entry.balanceKnown &&
+                entry.balanceRaw.signum() > 0 && entry.usdValue == null
         }
-        val missing = evmUnpricedNonzero + missingNonEvm
+        val missing = evmUnpricedNonzero + unpricedNonEvm
         return Completeness(
-            incomplete = pending || missing > 0,
+            incomplete = pending || missing > 0 || unknown > 0,
             missingCount = missing,
             nonEvmPending = pending,
+            unknownCount = unknown,
         )
     }
 
     /**
-     * The figure to display: the settled complete total is
-     * held while a refresh is incomplete and the partial
-     * sum would collapse below it. A partial sum ABOVE the
-     * held figure is shown (it is a real floor, ≥-labelled
-     * by the caller); a complete sum always replaces it.
+     * FIX1224 R8 (24 Dec): the figure to display. Complete
+     * replaces the hold; incomplete holds the last settled
+     * figure at ANY relation to the partial sum — the old
+     * partial-above-held branch recreated the staircase
+     * upward ($0.01 -> $1,908 -> $2,618 plain, reproduced
+     * live Wave 0). Incomplete with no settled seed is
+     * null: the hero renders —/skeleton, never a partial
+     * sum plain. Combined null holds the seed likewise.
      */
     fun displayTotal(
         combined: BigDecimal?,
         incomplete: Boolean,
         lastComplete: BigDecimal?,
-    ): BigDecimal? {
-        if (combined == null) return lastComplete
-        if (!incomplete) return combined
-        return if (lastComplete != null && combined < lastComplete) {
-            lastComplete
-        } else {
-            combined
-        }
+    ): BigDecimal? = when {
+        combined == null -> lastComplete
+        !incomplete -> combined
+        else -> lastComplete
     }
 
     /**
-     * ANATOMYFIX VH-646/302: the figure worth holding is the
-     * last SETTLED figure, not only a complete one. The
-     * shipped caller recorded [displayTotal]'s hold value
-     * only when completeness was full — with a permanent
-     * "1 unpriced" holding that never happens, so the hold
-     * was always null and an offline/partial refresh
-     * collapsed the hero to the partial sum. Record the
-     * combined figure whenever a refresh has settled
-     * without failing (partial ≥ figures included: they are
-     * the last-known floor); never record mid-refresh or
-     * after a failed refresh, whose figure may already be
-     * the collapsed one. Caller wiring (Portfolio, Batch A):
-     * `recordSettled(combined, refreshing, refreshFailed)
-     * ?.let { lastSettledTotal = it }`, then pass
-     * lastSettledTotal as displayTotal's hold value.
+     * FIX1224 R8 settle edge (24 Dec), replacing the old
+     * level-check `recordSettled(combined, refreshing,
+     * refreshFailed)`: both flags initialise false, so a
+     * partial sum in the initial-false window recorded as
+     * settled. Recording is now an EDGE the ViewModel arms
+     * on a refreshAll claim and this predicate judges:
+     * armed + jobs drained + owner still current + not
+     * failed + EVM leg landed + non-EVM leg landed (or
+     * watching, where there is no leg by design) + not
+     * leg-pending + combined present. Initial-false,
+     * mid-refresh, failed and leg-pending all refuse;
+     * incomplete-but-settled (a permanent unpriced holding,
+     * legs landed — VH-646) still records the floor.
+     * Price-tick republishes cannot record: the caller
+     * disarms on record until the next refreshAll claim.
      */
-    fun recordSettled(
-        combined: BigDecimal?,
-        refreshing: Boolean,
-        refreshFailed: Boolean,
-    ): BigDecimal? =
-        if (combined != null && !refreshing && !refreshFailed) combined else null
+    data class SettleEdge(
+        val armed: Boolean,
+        val jobsDrained: Boolean,
+        val ownerCurrent: Boolean,
+        val refreshFailed: Boolean,
+        val evmLanded: Boolean,
+        val nonEvmLandedOrWatching: Boolean,
+        val nonEvmPending: Boolean,
+        val combined: BigDecimal?,
+    )
+
+    /** The figure worth persisting as settled, or null. */
+    fun settleRecord(edge: SettleEdge): BigDecimal? =
+        if (
+            edge.armed && edge.jobsDrained && edge.ownerCurrent &&
+            !edge.refreshFailed && edge.evmLanded &&
+            edge.nonEvmLandedOrWatching && !edge.nonEvmPending &&
+            edge.combined != null
+        ) {
+            edge.combined
+        } else {
+            null
+        }
+
+    /**
+     * Held honesty tail for the hero caption (R2 + R8):
+     * `Priced subtotal · N unpriced · as of HH:mm`. The
+     * caller shortens the label (drops the `Balance · `
+     * prefix) before this tail is ever dropped, so the
+     * count and the as-of survive 360dp (C4). Masked
+     * balances suppress count AND as-of: the caption
+     * falls back to the generic form and leaks neither
+     * the settled figure's existence nor its age.
+     */
+    fun heldCaption(
+        caption: String,
+        heldAtMillis: Long?,
+        hideBalances: Boolean,
+    ): String = if (heldAtMillis != null && !hideBalances) {
+        "$caption · as of ${HeroPolicy.clockTime(heldAtMillis)}"
+    } else {
+        caption
+    }
 
     /** True when [displayed] is the held last-complete figure. */
     fun isHeld(
@@ -140,11 +191,13 @@ object HomeTotalPolicy {
 
     /**
      * BH-608: a unified row's subtitle always has the same
-     * anatomy — chain count then price (or the honest dash
-     * when no price landed). Anatomy package (VH-102):
-     * identity first on every Home row species, so the
-     * one-line ellipsis eats the price, never the identity.
+     * anatomy — price (or the honest dash when no price
+     * landed) then chain count. FIX1224 R1 (24 Dec)
+     * reverts the anatomy identity-first order (VH-102)
+     * to Bawa's pre-anatomy price-first preference on
+     * every Home row species; the one-line ellipsis may
+     * now eat the chain tail — accepted trade, his call.
      */
     fun rowMetadata(priceText: String?, chainCountText: String): String =
-        "$chainCountText · ${priceText ?: "—"}"
+        "${priceText ?: "—"} · $chainCountText"
 }

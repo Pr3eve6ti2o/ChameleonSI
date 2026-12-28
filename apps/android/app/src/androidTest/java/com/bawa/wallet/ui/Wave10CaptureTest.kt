@@ -287,9 +287,11 @@ class Wave10CaptureTest {
     fun addressSheetNight320Font13() {
         phone(dark = true, night = true, width = 320, height = 700, fontScale = 1.3f) {
             padded {
+                // fix1224 item 13: grouped param added; name onClose.
                 AddressSheetContent(
                     "0xF278cF59F82eDcf871d630F28EcC8056f25C1cdb",
-                ) {}
+                    onClose = {},
+                )
             }
         }
         save("wave10-address-sheet-night-320-font13.png")

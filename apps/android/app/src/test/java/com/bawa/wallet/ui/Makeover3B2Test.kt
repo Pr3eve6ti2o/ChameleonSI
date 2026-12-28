@@ -33,7 +33,14 @@ class Makeover3B2Test {
             val src = read(f)
             assertEquals("$f raw buttons", 0, raw.findAll(src).count())
             assertEquals("$f wrapper call sites", 0, wrapper.findAll(src).count())
-            assertEquals("$f dp literals", 0, Regex("""\d+\.dp""").findAll(src).count())
+            // fix1224 item 1 roomy gate was the one named
+            // literal; ADAPTIVE 25 Dec moved it to
+            // AdaptiveLayoutPolicy, doorway files back to 0.
+            assertEquals(
+                "$f dp literals",
+                0,
+                Regex("""\d+\.dp""").findAll(src).count(),
+            )
             assertEquals(
                 "$f alpha literals", 0,
                 Regex("""alpha = 0\.""").findAll(src).count(),

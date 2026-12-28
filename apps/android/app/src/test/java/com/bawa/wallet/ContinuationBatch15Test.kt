@@ -36,7 +36,7 @@ class ContinuationBatch15Test {
             0,
             text.split("onSurfaceVariant, // B13-07").size - 1,
         )
-        assertTrue(text.contains("price freshness full ink"))
+        assertTrue(mainFile("ui/screens/TokenPageAnatomy.kt").readText().contains("price freshness full ink"))
     }
 
     @Test

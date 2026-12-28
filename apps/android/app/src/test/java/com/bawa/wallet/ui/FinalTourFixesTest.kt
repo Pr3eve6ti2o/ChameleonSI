@@ -71,7 +71,7 @@ class FinalTourFixesTest {
     fun incompleteCheckWithFindingsKeepsActionableChip() {
         val chips = MoneyScreensPolicy.homeChips("Check incomplete", 0, approvalsFound = 2)
         assertEquals(1, chips.size)
-        assertEquals("Approvals: review details", chips[0].label)
+        assertEquals("Approval check unfinished — tap to review", chips[0].label)
         // Unknown count (fixtures) keeps the chip too.
         assertEquals(1, MoneyScreensPolicy.homeChips("Check incomplete", 0).size)
         // Unlimited always shows, whatever the found count says.
@@ -125,9 +125,12 @@ class FinalTourFixesTest {
 
     @Test
     fun swapBringsMinimumReceivedIntoViewOnQuote() {
+        // swapquote082: minimum display removed; the route
+        // visual is brought into view on quote instead.
         val swap = read("ui/screens/Swap.kt")
-        assertTrue(swap.contains("minReceivedBringIntoView.bringIntoView()"))
-        assertTrue(swap.contains("bringIntoViewRequester(minReceivedBringIntoView)"))
-        assertTrue(swap.contains("\"swap-min-received-block\""))
+        assertTrue(swap.contains("routeBringIntoView.bringIntoView()"))
+        assertTrue(swap.contains("bringIntoViewRequester(routeBringIntoView)"))
+        assertTrue(swap.contains("\"swap-route-visual\""))
+        assertFalse(swap.contains("swap-min-received-block"))
     }
 }

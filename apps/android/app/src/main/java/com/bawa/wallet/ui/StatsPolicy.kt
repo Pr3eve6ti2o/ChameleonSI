@@ -1,10 +1,5 @@
 package com.bawa.wallet.ui
 
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.util.Locale
-
 /**
  * G11: pool age for the stats grid — whole buckets only
  * ("<1d", "12d", "3mo", "1.5y"), derived from the pair's own
@@ -34,14 +29,8 @@ object PoolAge {
 }
 
 /**
- * G11 (spec §7): per-section freshness. Each market section
- * carries the time its data was fetched; past its threshold
- * the section badges itself "Stale · As of HH:mm" instead of
- * quietly ageing, and a failed refresh on top of old data
- * reads "Update failed · As of …". Stale wins over
- * update-failed: old data is the more important fact. A failed
- * FIRST load has no "as of" — the badge is the bare
- * "Update failed" and the section shows its own empty state.
+ * Per-section freshness state (internal only since
+ * 25-26 Dec: no freshness/stale line is rendered).
  */
 object SectionFreshness {
 
@@ -75,24 +64,6 @@ object SectionFreshness {
         return Freshness.Fresh
     }
 
-    private val timeFormat: DateTimeFormatter =
-        DateTimeFormatter.ofPattern("HH:mm", Locale.UK)
-
-    /** The badge line, or null when the section is fresh. */
-    fun badgeText(freshness: Freshness, zone: ZoneId = ZoneId.systemDefault()): String? =
-        when (freshness) {
-            Freshness.Fresh -> null
-            is Freshness.Stale ->
-                "Stale · As of " + timeFormat.withZone(zone)
-                    .format(Instant.ofEpochMilli(freshness.atMillis))
-            is Freshness.UpdateFailed ->
-                if (freshness.atMillis != null) {
-                    "Update failed · As of " + timeFormat.withZone(zone)
-                        .format(Instant.ofEpochMilli(freshness.atMillis))
-                } else {
-                    "Update failed"
-                }
-        }
 }
 
 /**

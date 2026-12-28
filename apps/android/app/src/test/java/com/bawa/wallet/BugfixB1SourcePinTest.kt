@@ -62,7 +62,7 @@ class BugfixB1SourcePinTest {
             "Swap aggregators", "Address screening", "Name services",
             "Token icons",
             "Currency exchange rates", "Collectible images and metadata",
-            "News articles", "DApp icons", "Links you open",
+            "News and Learn articles", "DApp icons", "Links you open",
         )) {
             assertTrue(title, titles.contains(title))
         }

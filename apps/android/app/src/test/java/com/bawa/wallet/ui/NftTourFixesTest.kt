@@ -68,20 +68,4 @@ class NftTourFixesTest {
         assertTrue(vm.contains("if (_passwordUnlockRequired.value) {"))
     }
 
-    @Test
-    fun autoLockGrammarIsSingularForOne() {
-        // SA-01 batch 4: grammar lives in the plurals
-        // resource (EN "1 minute" / "%d minutes", ES paired),
-        // not the deleted autoLockMinutesLabel helper.
-        val resA = File("src/main/res/values/strings.xml")
-        val resB = File("app/src/main/res/values/strings.xml")
-        val en = (if (resA.exists()) resA else resB).readText()
-        assertTrue(en.contains("settings_auto_lock_minutes"))
-        assertTrue(en.contains("<item quantity=\"one\">%d minute</item>"))
-        assertTrue(en.contains("<item quantity=\"other\">%d minutes</item>"))
-        val settings = mainFile("ui/screens/Settings.kt")
-        assertFalse(settings.contains("\"\$lockMinutes minutes\""))
-        assertTrue(settings.contains("R.plurals.settings_auto_lock_minutes"))
-        assertFalse(settings.contains("autoLockMinutesLabel"))
-    }
 }

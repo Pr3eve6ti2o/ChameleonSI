@@ -42,11 +42,19 @@ class AnatomyFixBatchCTest {
 
     @Test
     fun settledTotalIsHeldEvenWhenPartial() {
-        // Permanent "1 unpriced": settled partial figure is
-        // recorded, then held against a collapsed refresh.
-        val settled = HomeTotalPolicy.recordSettled(
-            BigDecimal("2585.00"), refreshing = false, refreshFailed = false,
+        // fix1224 R8 (24 Dec 2026): recordSettled level-check
+        // replaced by armed settle edge judged at drain.
+        fun edge(
+            combined: BigDecimal?,
+            jobsDrained: Boolean = true,
+            refreshFailed: Boolean = false,
+        ) = HomeTotalPolicy.SettleEdge(
+            armed = true, jobsDrained = jobsDrained,
+            ownerCurrent = true, refreshFailed = refreshFailed,
+            evmLanded = true, nonEvmLandedOrWatching = true,
+            nonEvmPending = false, combined = combined,
         )
+        val settled = HomeTotalPolicy.settleRecord(edge(BigDecimal("2585.00")))
         assertEquals(BigDecimal("2585.00"), settled)
         assertEquals(
             BigDecimal("2585.00"),
@@ -55,21 +63,11 @@ class AnatomyFixBatchCTest {
             ),
         )
         // Never record mid-refresh or after failure.
-        assertNull(
-            HomeTotalPolicy.recordSettled(
-                BigDecimal("0.00"), refreshing = true, refreshFailed = false,
-            ),
-        )
-        assertNull(
-            HomeTotalPolicy.recordSettled(
-                BigDecimal("0.00"), refreshing = false, refreshFailed = true,
-            ),
-        )
-        assertNull(
-            HomeTotalPolicy.recordSettled(
-                null, refreshing = false, refreshFailed = false,
-            ),
-        )
+        assertNull(HomeTotalPolicy.settleRecord(
+            edge(BigDecimal("0.00"), jobsDrained = false)))
+        assertNull(HomeTotalPolicy.settleRecord(
+            edge(BigDecimal("0.00"), refreshFailed = true)))
+        assertNull(HomeTotalPolicy.settleRecord(edge(null)))
     }
 
     // ---- VH-621: Accounts entry double-tap ----

@@ -1,14 +1,15 @@
 # Bawa wallet (Android) — architecture
 
-Current as of 0.11.0 / versionCode 66 (2026-12-24 merge into the Bawa
-repo as `apps/android`, package `com.bawa.wallet`). Earlier versions of
+Current as of 0.10.84 / versionCode 106 (2026-12-28 update of the
+Bawa Android wallet at `apps/android`, package `com.bawa.wallet`,
+replacing the 0.11.0 / versionCode 66 tree merged 2026-12-24). Earlier versions of
 this file described 0.10.1; `CODEBASE-GUIDE.md` is the full map and the
 canonical skill is `.agents/skills/perfect-android-wallet/SKILL.md`.
 
 ## Shape
 
 ```text
-Compose UI (49 files in `ui/screens/`, HouseKit + Theme tokens, pure *Policy logic)
+Compose UI (50 files in `ui/screens/`, HouseKit + Theme tokens, pure *Policy logic)
   -> WalletViewModel / AppRoot (single-screen state machine)
   -> services: send, swap, history, prices, market, nft, positions,
      approvals, discover, accounting
@@ -18,7 +19,7 @@ Compose UI (49 files in `ui/screens/`, HouseKit + Theme tokens, pure *Policy log
   -> engine: Trust Wallet Core 4.8.4 bridge (app/libs, SHA-256 pinned)
   -> vault: Argon2id, Keystore AES-GCM envelope, StrongBox if
      available, biometric CryptoObject, auto-lock
-  -> data: Room 2.6.1 (schema v9 exported), prefs
+  -> data: Room 2.6.1 (schema v11 exported), prefs
   -> net: HouseHttp (OkHttp), certificate pins enforced for
      mainnet.base.org + arb1.arbitrum.io (review 25 Mar 2027),
      public endpoints
@@ -63,8 +64,8 @@ release signing is owner-held and unsigned in-tree by design.
 
 ZEC receive-only. BTC broadcast unproven. Keyless endpoints can
 rate-limit or vanish; failures surface per-row, never as false zeros.
-No funded mainnet proof is claimed for the merge; unit (3,863),
-lint and assemble gates plus androidTest (1,358, device/emulator) are
+No funded mainnet proof is claimed for the merge; unit (4,195),
+lint and assemble gates plus androidTest (1,376, device/emulator) are
 the evidence ladder. Android counts are this app's own — the web
 wallet's 95-chain registry is a different app.
 

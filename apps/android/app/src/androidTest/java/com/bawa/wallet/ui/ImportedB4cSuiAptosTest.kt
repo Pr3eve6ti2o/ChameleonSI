@@ -60,7 +60,7 @@ import wallet.core.jni.CoinType
  *
  * TEST VECTORS: pure-Python SLIP-10 ed25519 / BIP39 from
  * the test mnemonic "abandon"×23 + " art", account 0
- * (~/workspace/importedb4c-vectors.py) — not WalletCore output.
+ * (~/workspace/gemb4c-vectors.py) — not WalletCore output.
  * The Aptos address is the authentication-key form,
  * SHA3-256(pubkey || 0x00): the first revision of this
  * file used the bare SHA3-256(pubkey) form and this test

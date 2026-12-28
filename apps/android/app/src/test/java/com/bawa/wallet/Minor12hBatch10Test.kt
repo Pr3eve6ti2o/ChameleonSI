@@ -187,7 +187,7 @@ class Minor12hBatch10Test {
         )
         assertTrue(
             src("ui/screens/Portfolio.kt").contains(
-                "requiredHeight(SizeTokens.TouchTarget)",
+                "heightIn(min = SizeTokens.TouchTarget)" // fix1224 item 2, 24 Dec,
             ),
         )
         // Corroboration scope is wired in fetchPrices, not

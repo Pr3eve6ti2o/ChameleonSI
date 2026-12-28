@@ -2,8 +2,9 @@
 
 Supersedes SPEC v1 (EVM-only, targetSdk 35), which described the first
 build and is kept only as programme history in git. Current:
-0.11.0 / versionCode 66, package `com.bawa.wallet`, app name
-Bawa wallet, merged into the Bawa repo 2026-12-24.
+0.10.84 / versionCode 106, package `com.bawa.wallet`, app name
+Bawa wallet, updated in the Bawa repo 2026-12-28 (replacing the
+0.11.0 / versionCode 66 tree merged 2026-12-24).
 
 Rule inherited from the audit: **no capability is claimed until
 verified by a performed check.**
@@ -32,12 +33,13 @@ registry is a separate app and must not be quoted for Android.
 
 compile/target SDK 36, minSdk 26, JDK 17, AGP 8.9.3, Kotlin 2.0.21,
 Gradle wrapper 8.11.1, Compose BOM 2024.12.01. English-only resources.
-5 permissions (INTERNET, VIBRATE, CAMERA, POST_NOTIFICATIONS,
-DETECT_SCREEN_CAPTURE); allowBackup=false; cleartext off.
+6 permissions (INTERNET, ACCESS_NETWORK_STATE, VIBRATE, CAMERA,
+POST_NOTIFICATIONS, DETECT_SCREEN_CAPTURE); allowBackup=false;
+cleartext off.
 
 ## Gates
 
-Unit 3,863 `@Test`, androidTest 1,358 `@Test` (device/emulator),
+Unit 4,195 `@Test`, androidTest 1,376 `@Test` (device/emulator),
 lint with baseline + abortOnError, assembleDebug (arm64 + universal),
 full gate `scripts/verify.sh` (frozen-four hashes, forbidden-endpoint
 grep, registry digest pin, secret scan, unit, lint, assemble,

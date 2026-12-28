@@ -46,6 +46,30 @@ import java.math.BigDecimal
  * caller (the home chart above all) keeps the direction colour
  * byte-for-byte.
  */
+/**
+ * 25 Dec token orders: smooth line — quadratic curves
+ * through segment midpoints (the 7D look), unified every
+ * token/range. Endpoints stay exact recorded points; the
+ * curve never overshoots a recorded extreme the way a
+ * spline can. Per-token colour untouched.
+ */
+internal fun smoothLinePath(offsets: List<Offset>): Path {
+    val path = Path()
+    if (offsets.isEmpty()) return path
+    path.moveTo(offsets.first().x, offsets.first().y)
+    if (offsets.size == 2) {
+        path.lineTo(offsets.last().x, offsets.last().y)
+        return path
+    }
+    for (i in 1 until offsets.lastIndex) {
+        val midX = (offsets[i].x + offsets[i + 1].x) / 2f
+        val midY = (offsets[i].y + offsets[i + 1].y) / 2f
+        path.quadraticTo(offsets[i].x, offsets[i].y, midX, midY)
+    }
+    path.lineTo(offsets.last().x, offsets.last().y)
+    return path
+}
+
 @Composable
 fun PriceChart(
     points: List<ChartPoint>,
@@ -144,10 +168,9 @@ fun PriceChart(
             val gapThreshold = bucketStepSeconds * com.bawa.wallet.market.ChartScrubPolicy.GAP_FACTOR
             fun drawSegment(from: Int, toExclusive: Int) {
                 if (toExclusive - from < 1) return
-                val segLine = Path()
-                for (i in from until toExclusive) {
-                    if (i == from) segLine.moveTo(gx(i), gy(values[i])) else segLine.lineTo(gx(i), gy(values[i]))
-                }
+                val segLine = smoothLinePath(
+                    (from until toExclusive).map { Offset(gx(it), gy(values[it])) },
+                )
                 val segArea = Path()
                 segArea.addPath(segLine)
                 segArea.lineTo(gx(toExclusive - 1), size.height)
@@ -160,19 +183,8 @@ fun PriceChart(
                     ),
                 )
                 drawPath(path = segLine, color = resolvedLineColor, style = Stroke(width = SizeTokens.ChartLineStroke.toPx(), cap = StrokeCap.Round))
-                // Step 3: sparse series marks every recorded
-                // point — the straight joins stay honest
-                // (no smoothing inventing prices), the dots
-                // show where data actually exists.
-                if (toExclusive - from <= 12) {
-                    for (i in from until toExclusive) {
-                        drawCircle(
-                            color = resolvedLineColor,
-                            radius = SizeTokens.ChartPointRadius.toPx(),
-                            center = Offset(gx(i), gy(values[i])),
-                        )
-                    }
-                }
+                // 25 Dec: no sparse dots — one smooth solid
+                // line every token (dots+dash read broken).
             }
             val bridgeGaps = com.bawa.wallet.market.ChartScrubPolicy
                 .bridgeGapIndices(points, bucketStepSeconds).toSet()
@@ -185,10 +197,10 @@ fun PriceChart(
                     // white gap reads as a broken chart, and the
                     // old <=4-bucket bridge cap left sparse
                     // series (CELO thin-pool dots) floating.
-                    // EVERY hole bridges with a DASHED line —
-                    // visually connected, honestly marked as no
-                    // reported price in between (scrub still
-                    // answers "No quote" inside the hole).
+                    // EVERY hole bridges with a solid line at
+                    // bridge alpha (25 Dec: dashed read as a
+                    // broken chart; scrub still answers
+                    // "No quote" inside the hole).
                     if (i in bridgeGaps) {
                         drawLine(
                             color = resolvedLineColor.copy(alpha = com.bawa.wallet.ui.theme.AlphaTokens.ChartBridge),
@@ -196,8 +208,6 @@ fun PriceChart(
                             end = Offset(gx(i), gy(values[i])),
                             strokeWidth = SizeTokens.ChartLineStroke.toPx(),
                             cap = StrokeCap.Round,
-                            pathEffect = androidx.compose.ui.graphics.PathEffect
-                                .dashPathEffect(floatArrayOf(SizeTokens.ChartDash.toPx(), SizeTokens.ChartDash.toPx())),
                         )
                     }
                     segmentStart = i
@@ -236,15 +246,14 @@ fun PriceChart(
             drawCircle(
                 color = resolvedLineColor,
                 radius = SizeTokens.ChartMarkerRadius.toPx(),
-                center = Offset(gx(points.lastIndex), y(values.last())),
+                center = Offset(gx(points.lastIndex), gy(values.last())), // audit075 halo inset
             )
             return@Canvas
         }
 
-        val line = Path()
-        values.forEachIndexed { i, v ->
-            if (i == 0) line.moveTo(x(i), y(v)) else line.lineTo(x(i), y(v))
-        }
+        val line = smoothLinePath(
+            values.mapIndexed { i, v -> Offset(x(i), y(v)) },
+        )
         val area = Path()
         area.addPath(line)
         area.lineTo(size.width, size.height)

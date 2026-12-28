@@ -51,7 +51,7 @@ class LocalisationIconsSwipeTest {
         // Exact pin so any future key deletion/addition
         // moves the count deliberately; assertEquals above
         // is the parity guard itself.
-        assertEquals("migrated surface count", 1732, en.size) // no-partial 27 Dec: -15 strings, -1 plurals // spec 23 Dec +11 send/news strings // anatomy +1 accounts_group_count plurals // fixall A-G recount: 1702 strings + 26 plurals, EN-only // REDO +18 -2 // +24 C3 accounts/network/approvals/positions/appearance keys EN+ES, +3 C2 additional/mini/news-up-to-date keys EN+ES (discover_learn Learn->News value-only), +8 C1 swap/NFT/send/batch keys EN+ES, +1 ES parity for portfolio_hide_token_text (EN-only from W1/W2 hide dialog) // +31 executable-autoroutes (estimate/comparison/TON swap/Jupiter swipe, EN/ES parity) // -2 orphaned collectibles_price/marketplace EN+ES (Integration2) // +8 Wave3 cross destination review // +2 connect chip (connect3h) // +4 family (batch2), +28 net route/token-detail (batch3), +6 NFT notice (batch4 minor12h), +1 family spoken (batch7), +3 too-new/hide-token (batch8), +15 mega integration (NFT marketplace 12 + bonding 2 + cross-swap/Learn net 1; EN/ES parity exact, integration 19 Dec)
+        assertEquals("migrated surface count", 1727, en.size) // route084 -1
     }
 
     @Test fun iconPairsCompleteAndDistinct() {

@@ -100,10 +100,11 @@ class AnatomyPackageBatchATest {
         // the label on one line. Anatomy savings: top pad
         // -12, account->label -8, dead air -16, tile -8,
         // allocation->actions -4 = -48.
-        val listStart = 419.4f - 48f
-        assertEquals(371.4f, listStart, 0.01f)
+        // fix1224 item 6 (24 Dec): hero declutter net -8dp.
+        val listStart = 419.4f - 48f - 8f
+        assertEquals(363.4f, listStart, 0.01f)
         val headerShare = listStart / 914f * 100f
-        assertTrue("header=$headerShare%", headerShare in 38f..42f)
+        assertTrue("header=$headerShare%", headerShare in 39f..42f)
         // List bottom: screen - system inset 24 - nav 68 -
         // column bottom pad 16.
         val listBottom = 914f - 24f - SizeTokens.NavBarHeight.value - Spacing.lg.value
@@ -115,17 +116,10 @@ class AnatomyPackageBatchATest {
         assertTrue("sliver=$sliver", sliver <= 35f)
     }
 
-    @Test fun balanceLabelCannotWrapHeader() {
-        // VH-701: label capped to one line, full text spoken.
+    @Test fun balanceLabelWrapsWholeNeverEllipsisesCount() {
         val portfolio = read("ui/screens/Portfolio.kt")
-        val label = portfolio.substringAfter("home-balance-label")
-            .substringBefore("val splitTotal")
-        assertTrue(portfolio.contains("balanceLabelSpoken"))
-        assertTrue(label.contains("contentDescription = balanceLabelSpoken"))
-        val labelBlock = portfolio.substringBefore("home-balance-label")
-            .substringAfterLast("if (!heroCompact) Text(")
-        assertTrue(labelBlock.contains("maxLines = 1"))
-        assertTrue(labelBlock.contains("softWrap = false"))
+        assertFalse(portfolio.contains("home-balance-label")) // 25 Dec caption removed
+        assertTrue(portfolio.contains("home-balance-card"))
     }
 
     @Test fun moreFitsPasswordAboveFold() {
@@ -218,7 +212,10 @@ class AnatomyPackageBatchATest {
         assertTrue(onboarding.contains("mascotSize = SizeTokens.HeroMarkWelcome"))
         assertTrue(onboarding.contains("mascotSize = SizeTokens.HeroMarkReady"))
         assertTrue(onboarding.contains("SizeTokens.HeroMarkWatch"))
-        assertTrue(onboarding.contains("Modifier.fillMaxHeight(0.52f)"))
+        // fix1224 item 1 (24 Dec): weight(1f) field, no 52%.
+        assertFalse(onboarding.contains("Modifier.fillMaxHeight(0.52f)"))
+        assertTrue(onboarding.contains("modifier = Modifier.weight(1f)"))
+        assertTrue(onboarding.contains("scrollable = !roomy"))
         val unlock = read("ui/screens/Unlock.kt")
         assertEquals(2, Regex("HeroMarkUnlock").findAll(unlock).count())
     }

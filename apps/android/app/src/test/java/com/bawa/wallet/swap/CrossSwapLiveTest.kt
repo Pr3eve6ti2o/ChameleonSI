@@ -50,7 +50,7 @@ class CrossSwapLiveTest {
     }
 
     @Test fun liveStonSimulate() = runBlocking {
-        val quote = StonFiClient.simulate(
+        val quote = LiveExternalGuard.orSkip("STON.fi") { StonFiClient.simulate(
             StonFiClient.QuoteRequest(
                 offerAddress = StonFiClient.TON_ADDRESS,
                 askAddress =
@@ -61,7 +61,7 @@ class CrossSwapLiveTest {
                 askSymbol = "USDT",
                 askDecimals = 6,
             ),
-        )
+        ) }
         println(
             "STON out=${quote.cross.toAmount} min=${quote.cross.toAmountMin} " +
                 "router=${quote.routerAddress} fee%=${quote.feePercent} " +

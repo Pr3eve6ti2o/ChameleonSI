@@ -59,7 +59,7 @@ import wallet.core.jni.CoinType
  *
  * TEST VECTORS: pure-Python SLIP-10 ed25519 / BIP39 /
  * BIP32 / secp256k1 from the test mnemonic "abandon"×23 +
- * " art", account 0 (~/workspace/importedb4b-vectors.py) — not
+ * " art", account 0 (~/workspace/gemb4b-vectors.py) — not
  * WalletCore output. The TON vector is additionally
  * confirmed by WalletCore's own signer (its state init
  * carries the V4R2 code hash and our data hash, verified
@@ -401,13 +401,10 @@ class ImportedB4bTonTronTest {
         scrollToRow("The Open Network")
         rule.onNodeWithText("The Open Network").performClick()
         rule.waitUntilExactlyOneExists(hasTestTag("nonevm-qr"), 20_000)
-        // The address renders grouped (AddressFormat.grouped
-        // — 4-character chunks), never as one raw string, so
-        // the assertion pins the grouped form.
+        // fix1224 item 13: detail-cluster address is one
+        // ungrouped string (P3 deletes the cluster).
         assertTrue(
-            rule.onAllNodesWithText(
-                com.bawa.wallet.ui.AddressFormat.grouped(tonAddress),
-            ).fetchSemanticsNodes().isNotEmpty(),
+            rule.onAllNodesWithText(tonAddress).fetchSemanticsNodes().isNotEmpty(),
         )
         save("upstream-b4b-ton-receive.png")
     }
@@ -418,10 +415,9 @@ class ImportedB4bTonTronTest {
         scrollToRow("TRON")
         rule.onNodeWithText("TRON").performClick()
         rule.waitUntilExactlyOneExists(hasTestTag("nonevm-qr"), 20_000)
+        // fix1224 item 13: ungrouped, as the TON leg above.
         assertTrue(
-            rule.onAllNodesWithText(
-                com.bawa.wallet.ui.AddressFormat.grouped(tronAddress),
-            ).fetchSemanticsNodes().isNotEmpty(),
+            rule.onAllNodesWithText(tronAddress).fetchSemanticsNodes().isNotEmpty(),
         )
         save("upstream-b4b-tron-receive.png")
     }

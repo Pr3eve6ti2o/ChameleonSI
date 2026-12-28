@@ -110,7 +110,7 @@ object PricePublishPolicy {
                 sparkSeries = sparks[key] ?: prev?.sparkSeries,
                 iconUrl = row.contract?.let {
                     icons[row.chain.chainId to it.lowercase()]
-                } ?: prev?.iconUrl,
+                } ?: prev?.iconUrl ?: row.iconUrl,
             )
         }
     }

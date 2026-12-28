@@ -212,7 +212,7 @@ abstract class Makeover3CaptureBase {
                 com.bawa.wallet.SettingsPrefs.NAME,
                 android.content.Context.MODE_PRIVATE,
             ).edit().putInt(
-                com.bawa.wallet.vault.AutoLock.PREF_KEY_MINUTES, 30,
+                "autolock_minutes", 30,
             ).commit()
         }
         rule.waitUntilExactlyOneExists(hasText("Create new wallet"), 30_000)

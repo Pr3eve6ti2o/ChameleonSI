@@ -2,13 +2,14 @@ package com.bawa.wallet.ui
 
 /**
  * C2 (Bawa, 20 Dec 2026): "Additional features" returns
- * ONLY as the Mini features sub-section holding four named
- * on/off switches — Send to many, News, Positions, NFTs.
- * Every other extra removed on 15 Dec stays removed.
+ * ONLY as the Mini features sub-section holding named on/off
+ * switches — Send to many, News, Positions, NFTs, and (25 Dec
+ * 2026) Allow screenshots. Every other extra removed on
+ * 15 Dec stays removed.
  *
- * Defaults are ON for all four: an absent pref is the shipped
- * behaviour, so upgrading changes nothing until the user opts
- * out. The toggles are display/entry gating only — turning a
+ * Defaults are ON for the first four: an absent pref is the
+ * shipped behaviour, so upgrading changes nothing until the
+ * user opts out. Allow screenshots defaults OFF (secure). The toggles are display/entry gating only — turning a
  * feature off removes its entry points, never a safety check,
  * and never deletes data (drafts in an open batch are
  * discarded exactly as Back discards them).
@@ -18,6 +19,7 @@ data class MiniFeatures(
     val news: Boolean = true,
     val positions: Boolean = true,
     val nfts: Boolean = true,
+    val allowScreenshots: Boolean = false,
 )
 
 object MiniFeaturesPolicy {
@@ -26,6 +28,7 @@ object MiniFeaturesPolicy {
     const val KEY_NEWS = "mini_news"
     const val KEY_POSITIONS = "mini_positions"
     const val KEY_NFTS = "mini_nfts"
+    const val KEY_ALLOW_SCREENSHOTS = "mini_allow_screenshots"
 
     /** The shipped behaviour an absent pref must reproduce. */
     val DEFAULTS = MiniFeatures()

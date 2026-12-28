@@ -85,6 +85,36 @@ class SplCustomTokenRepositoryTest {
     }
 
     @Test
+    fun token2022ProgramRoundTrips() = runBlocking {
+        val token2022 = token.copy(
+            tokenProgram =
+                com.bawa.wallet.nonevm.SolanaPrograms.TOKEN_2022_B58,
+        )
+        repo.saveSplCustomToken(token2022)
+        assertEquals(
+            com.bawa.wallet.nonevm.SolanaPrograms.TOKEN_2022_B58,
+            repo.splCustomTokens()[0].tokenProgram,
+        )
+        // Re-add under classic overwrites (upsert), never sticks.
+        repo.saveSplCustomToken(token)
+        assertEquals(
+            com.bawa.wallet.nonevm.SolanaPrograms.TOKEN_B58,
+            repo.splCustomTokens()[0].tokenProgram,
+        )
+    }
+
+    @Test
+    fun foreignTokenProgramRefusedAtSave() = runBlocking {
+        val refused = runCatching {
+            repo.saveSplCustomToken(
+                token.copy(tokenProgram = "11111111111111111111111111111111"),
+            )
+        }.isFailure
+        assertTrue(refused)
+        assertTrue(repo.splCustomTokens().isEmpty())
+    }
+
+    @Test
     fun unnamedMintRoundTripsAsUnnamed() = runBlocking {
         val unnamed = CustomSplToken(
             pumpMint, pumpMint.take(4).uppercase(),

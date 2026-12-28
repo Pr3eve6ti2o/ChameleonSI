@@ -164,6 +164,8 @@ fun ContactsScreen(
                 fxRate = fiatDisplay.rate,
                 onSend = { record -> onSendToAddress(record.address, record.chainId) },
                 onShare = { address ->
+                    // fix1224 external-flow grace (content
+                    // unchanged: bare address, F-R2 flagged only).
                     val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
                         type = "text/plain"
                         putExtra(android.content.Intent.EXTRA_TEXT, address)
@@ -631,6 +633,7 @@ fun ContactEditorContent(
                     chainOptions
                 }
                 HousePickerField(
+                    showChevron = false,
                     strongMenuOption = true,
                     label = stringResource(R.string.contacts_network),
                     value = rowOptions[
@@ -641,6 +644,11 @@ fun ContactEditorContent(
                         }
                     ],
                     options = rowOptions,
+                    selectedIndex = when {
+                        chainId == null -> 0
+                        knownIndex >= 0 -> 1 + knownIndex
+                        else -> chainOptions.size
+                    },
                     onSelect = { picked ->
                         val scoped = when {
                             picked == 0 -> null

@@ -71,7 +71,7 @@ class Wave9VisualTest {
         assertTrue(s.contains("chainIndex < shown.lastIndex"))
         assertTrue(s.contains(".bodyMedium.asFigures()"))
         assertTrue(s.contains("align with the indented reward row"))
-        assertTrue(s.contains("failed staking error uncapped in Details"))
+        assertTrue(s.contains("failed staking read is an error"))
     }
 
     @Test

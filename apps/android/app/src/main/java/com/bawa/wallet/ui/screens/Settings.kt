@@ -3,6 +3,7 @@ package com.bawa.wallet.ui.screens
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.bawa.wallet.R
+import com.bawa.wallet.safeGetInt
 import com.bawa.wallet.ui.HouseSheet
 import com.bawa.wallet.ui.houseSheetPadding
 
@@ -26,6 +27,8 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
@@ -47,6 +50,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -77,11 +81,14 @@ import com.bawa.wallet.ui.theme.SizeTokens
  * the Astryx sectioned-navigation pattern. The old single
  * scroll (~30 controls: toggles, navigation pill-buttons,
  * paragraphs and the raw custom-network form inline) is
- * re-homed, not redesigned: the hub is eleven HubRows; six
- * open a sub-screen holding that section's controls exactly
- * as they were (same strings, testTags, handlers), five
- * navigate onward to destinations that already exist
- * outside Settings. Rare/destructive actions (change
+ * re-homed, not redesigned: the hub is five rows, each
+ * opening a sub-screen holding that section's controls
+ * (same strings, testTags, handlers). Wallet destinations
+ * live in More only (VA-31); the onAccounts/onApprovals/
+ * onDiscover parameters below are retained for call-site
+ * compatibility and deliberately unused — wiring them to
+ * hub rows again would recreate the duplicate homes.
+ * Rare/destructive actions (change
  * password, reveal phrase) sit at the bottom of the
  * Security & privacy sub-screen, never on the hub.
  *
@@ -176,9 +183,6 @@ fun SettingsScreen(
             vm = vm,
             message = message,
             onBack = onBack,
-            onAccounts = onAccounts,
-            onApprovals = onApprovals,
-            onDiscover = onDiscover,
             onOpenSubScreen = { subScreen = it },
             isTabRoot = isTabRoot,
         )
@@ -253,7 +257,7 @@ fun SettingsScreen(
     }
 }
 
-/** The hub: title + the eleven HubRows + Lock. Designed to
+/** The hub: title + the five hub rows + Lock. Designed to
  *  fit one screen on a typical phone; the column scrolls
  *  where it cannot. Summaries that name a current value
  *  (appearance, currency) read the same flows their
@@ -270,9 +274,6 @@ private fun SettingsHubContent(
     vm: WalletViewModel,
     message: String?,
     onBack: () -> Unit,
-    onAccounts: () -> Unit,
-    onApprovals: () -> Unit,
-    onDiscover: () -> Unit,
     onOpenSubScreen: (SettingsSubScreen) -> Unit,
     isTabRoot: Boolean = false,
 ) {
@@ -313,75 +314,10 @@ private fun SettingsHubContent(
         Column {
             val hubAccount = hubAccounts.firstOrNull { it.index == hubAccountIndex }
             val hubWatch = hubWatching
-            // Anatomy (reference settings): flat identity row,
-            // big ink title, mascot right. No gradient card.
-            Box(
-                modifier = Modifier.fillMaxWidth()
-                    .testTag("settings-hub-identity")
-                    .padding(vertical = Spacing.xs),
-            ) {
-                // Wave39: identity/avatar align first line at large font.
-                Row(verticalAlignment = if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.15f) Alignment.Top else Alignment.CenterVertically) {
-                    // Keep identity one line when it fits. Move the address as
-                    // a unit, rather than squeezing it behind a long name.
-                    FlowRow(
-                        modifier = Modifier.weight(1f).padding(end = Spacing.md),
-                        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-                        verticalArrangement = Arrangement.spacedBy(Spacing.xs),
-                    ) {
-                        Text(
-                            // VA-16: displayName, as Manage/Home —
-                            // a stored "Account 01" reads "Account 1".
-                            // BH-607: a selected watch account is
-                            // the identity here, as on Home.
-                            hubWatch?.let {
-                                com.bawa.wallet.ui.WatchAccountRules
-                                    .heroChipLabel(it.name, it.address)
-                            } ?: hubAccount?.let {
-                                com.bawa.wallet.ui.ManageWalletPolicy.displayName(it)
-                            } ?: stringResource(R.string.app_name),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            // Wave4: long account names wrap,
-                            // never ellipsise identity.
-                            // Wave20: hub identity uncapped.
-                            maxLines = Int.MAX_VALUE,
-                            modifier = Modifier.align(Alignment.CenterVertically),
-                        )
-                        if (hubWatch != null || hubAccount != null) {
-                            Text(
-                                // Wave14: hub address identity full ink.
-                                com.bawa.wallet.ui.AddressFormat.preview(
-                                    hubWatch?.address
-                                        ?: hubAccount?.address.orEmpty(),
-                                ),
-                            style = MaterialTheme.typography.bodyMedium.asMono(),
-                            color = MaterialTheme.colorScheme.onSurface,
-                                // Wave39: hub address identity uncapped.
-                                maxLines = Int.MAX_VALUE,
-                                modifier = Modifier.align(Alignment.CenterVertically),
-                            )
-                        }
-                    }
-                    if (hubWatch != null) {
-                        WatchBadge(strong = true)
-                        Spacer(Modifier.width(Spacing.sm))
-                    }
-                    // BUG-008 (Makeover VI): the face-cropped owl
-                    // read as clipped at hub size; seat it in a
-                    // circular disc so the crop is intentional.
-                    Box(
-                        modifier = Modifier.size(SizeTokens.TouchTarget)
-                            .background(
-                                MaterialTheme.colorScheme.surfaceVariant,
-                                androidx.compose.foundation.shape.CircleShape,
-                            ),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Mascot(SizeTokens.TouchTarget * 0.82f, decorative = true)
-                    }
-                }
-            }
+            SettingsHubIdentity(
+                hubWatch = hubWatch,
+                hubAccount = hubAccount,
+            )
             Spacer(Modifier.height(Spacing.md))
             // Anatomy (reference settings): flat rows on the page, one
             // separator between the wallet and app groups. Only live values
@@ -389,6 +325,8 @@ private fun SettingsHubContent(
             // RETEST10H VA-31: one hub per destination — Accounts/
             // Approvals/Browser/Contacts live in More only;
             // Settings holds settings.
+            HouseSectionLabel(stringResource(R.string.portfolio_security))
+            Spacer(Modifier.height(Spacing.sm))
             Column {
                 SettingsHubRow(AppIcons.EyeOffOutline, stringResource(R.string.settings_security_privacy), "settings-hub-security", discColor = com.bawa.wallet.ui.theme.successColor(), onClick = { onOpenSubScreen(SettingsSubScreen.SECURITY) })
             }
@@ -396,6 +334,8 @@ private fun SettingsHubContent(
             androidx.compose.material3.HorizontalDivider(
                 // Wave34: divider thickness house hairline.
                 thickness = Spacing.hairline,color = MaterialTheme.colorScheme.outlineVariant)
+            Spacer(Modifier.height(Spacing.sm))
+            HouseSectionLabel(stringResource(R.string.settings_app_group))
             Spacer(Modifier.height(Spacing.sm))
             Column {
                 val appearanceTitle = stringResource(R.string.settings_appearance)
@@ -444,7 +384,10 @@ private fun SettingsHubContent(
             Spacer(Modifier.height(Spacing.sm))
             SettingsHubRow(
                 AppIcons.Key,
-                discColor = com.bawa.wallet.ui.theme.AllocationColors.Palette[0],
+                // Organisation: a different palette slot than
+                // Advanced's disc directly above; adjacent
+                // rows sharing a disc colour read as one group.
+                discColor = com.bawa.wallet.ui.theme.AllocationColors.Palette[3],
                 chevron = false,
                 title = stringResource(R.string.settings_lock_wallet_now),
                 testTag = "settings-lock",
@@ -452,6 +395,84 @@ private fun SettingsHubContent(
             )
         }
         }
+        }
+    }
+}
+
+/** Hub identity row, extracted from [SettingsHubContent]
+ *  (detekt LongMethod): flat name/address + mascot disc.
+ *  Same composition, tags and values as inline. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SettingsHubIdentity(
+    hubWatch: com.bawa.wallet.ui.WatchAccountUi?,
+    hubAccount: com.bawa.wallet.ui.AccountUi?,
+) {
+    // Anatomy (reference settings): flat identity row,
+    // big ink title, mascot right. No gradient card.
+    Box(
+        modifier = Modifier.fillMaxWidth()
+            .testTag("settings-hub-identity")
+            .padding(vertical = Spacing.xs),
+    ) {
+        // Wave39: identity/avatar align first line at large font.
+        Row(verticalAlignment = if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.15f) Alignment.Top else Alignment.CenterVertically) {
+            // Keep identity one line when it fits. Move the address as
+            // a unit, rather than squeezing it behind a long name.
+            FlowRow(
+                modifier = Modifier.weight(1f).padding(end = Spacing.md),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+            ) {
+                Text(
+                    // VA-16: displayName, as Manage/Home —
+                    // a stored "Account 01" reads "Account 1".
+                    // BH-607: a selected watch account is
+                    // the identity here, as on Home.
+                    hubWatch?.let {
+                        com.bawa.wallet.ui.WatchAccountRules
+                            .heroChipLabel(it.name, it.address)
+                    } ?: hubAccount?.let {
+                        com.bawa.wallet.ui.ManageWalletPolicy.displayName(it)
+                    } ?: stringResource(R.string.app_name),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    // Wave4: long account names wrap,
+                    // never ellipsise identity.
+                    // Wave20: hub identity uncapped.
+                    maxLines = Int.MAX_VALUE,
+                    modifier = Modifier.align(Alignment.CenterVertically),
+                )
+                if (hubWatch != null || hubAccount != null) {
+                    Text(
+                        // Wave14: hub address identity full ink.
+                        hubWatch?.address
+                            ?: hubAccount?.address.orEmpty(),
+                    style = MaterialTheme.typography.bodyMedium.asMono(),
+                    color = MaterialTheme.colorScheme.onSurface,
+                        // Wave39: hub address identity uncapped.
+                        maxLines = Int.MAX_VALUE,
+                        modifier = Modifier.align(Alignment.CenterVertically),
+                    )
+                }
+            }
+            if (hubWatch != null) {
+                WatchBadge(strong = true)
+                Spacer(Modifier.width(Spacing.sm))
+            }
+            // BUG-008 (Makeover VI): the face-cropped owl
+            // read as clipped at hub size; seat it in a
+            // circular disc so the crop is intentional.
+            Box(
+                modifier = Modifier.size(SizeTokens.TouchTarget)
+                    .background(
+                        MaterialTheme.colorScheme.surfaceVariant,
+                        androidx.compose.foundation.shape.CircleShape,
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Mascot(SizeTokens.TouchTarget * 0.82f, decorative = true)
+            }
         }
     }
 }
@@ -539,7 +560,7 @@ private fun SettingsSubScreenShell(
 
 /**
  * Security & privacy: the Defense System controls (B17/B18
- * toggles + the report route), auto-lock (S5), the privacy
+ * toggles + the report route), the privacy
  * toggles (S1 hide-balances), and — at the bottom, per
  * spec §5.9 — change password and the recovery-phrase
  * reveal (B16's flow, byte-identical: scam gate, 4-point
@@ -559,17 +580,6 @@ private fun SecuritySettingsContent(
     val app = vm.services()
     // SA-01: callback copy resolves through resources.
     val context = androidx.compose.ui.platform.LocalContext.current
-
-    var lockMinutes by remember {
-        mutableStateOf(
-            app.prefs.getInt(
-                com.bawa.wallet.vault.AutoLock.PREF_KEY_MINUTES,
-                com.bawa.wallet.vault.AutoLock.DEFAULT_MINUTES,
-            ),
-        )
-    }
-    // BH-201: confirmation rendered under the picker itself.
-    var autoLockMessage by remember { mutableStateOf<String?>(null) }
 
     // B17: Defense System toggles + the reveal surface's scam gate.
     var defenseScreening by remember { mutableStateOf(app.prefs.getBoolean(com.bawa.wallet.send.DefenseSettings.KEY_SCREENING, true)) }
@@ -623,6 +633,13 @@ private fun SecuritySettingsContent(
             revealStage = 0
         }
     }
+    // Allow-screenshots toggle never unblocks a revealed
+    // phrase: stage 3 reveal / backup words force FLAG_SECURE.
+    val sensitiveVisible = revealStage == 3 || backupStage == 2 || backupStage == 3
+    androidx.compose.runtime.DisposableEffect(sensitiveVisible) {
+        if (sensitiveVisible) vm.setSensitiveSurfaceVisible(true)
+        onDispose { if (sensitiveVisible) vm.setSensitiveSurfaceVisible(false) }
+    }
     val revealLifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
     androidx.compose.runtime.DisposableEffect(revealLifecycleOwner, revealStage) {
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
@@ -665,7 +682,7 @@ private fun SecuritySettingsContent(
     // it found. The toggles below stay the control surface.
     HouseRow(
         title = stringResource(R.string.settings_safety_report),
-        chevron = true,
+        chevron = false,
         showDivider = true,
         // VA-01: menu rows 64 -> RowMinHeight 56dp.
         minHeight = SizeTokens.RowMinHeight,
@@ -725,56 +742,18 @@ private fun SecuritySettingsContent(
     }
     Spacer(Modifier.height(Spacing.xl))
 
-    HouseSectionLabel(stringResource(R.string.settings_auto_lock))
-    Spacer(Modifier.height(Spacing.sm))
-    // SA-01: minute labels are plurals resources (the
-    // "1 minute" grammar the old helper pinned).
-    val immediatelyLabel = stringResource(R.string.settings_immediately)
-    val minuteLabels = listOf(1, 2, 5, 15, 30).map { minutes ->
-        pluralStringResource(R.plurals.settings_auto_lock_minutes, minutes, minutes)
-    }
-    HousePickerField(
-        strongMenuOption = true,
-        label = stringResource(R.string.settings_lock_after_inactivity),
-        // S5: a stored 0 is the "Immediately" choice, shown as
-        // the word — never as "0 minutes".
-        value = if (lockMinutes <= 0) {
-            immediatelyLabel
-        } else {
-            pluralStringResource(
-                R.plurals.settings_auto_lock_minutes, lockMinutes, lockMinutes,
-            )
-        },
-        options = listOf(immediatelyLabel) + minuteLabels,
-        onSelect = { index ->
-            val minutes = listOf(0, 1, 2, 5, 15, 30)[index]
-            lockMinutes = minutes
-            app.prefs.edit()
-                .putInt(com.bawa.wallet.vault.AutoLock.PREF_KEY_MINUTES, minutes)
-                .apply()
-            // BH-201: apply to the running timer now, and
-            // confirm HERE under the picker — the old message
-            // rendered at the top of the scrolled shell and
-            // only surfaced after Back to the hub.
-            vm.applyAutoLockMinutes(minutes)
-            autoLockMessage = if (minutes == 0) {
-                context.getString(R.string.settings_auto_lock_set_immediately)
-            } else {
-                context.getString(
-                    R.string.settings_auto_lock_set_to, minuteLabels[index - 1],
-                )
-            }
-        },
-    )
-    autoLockMessage?.let {
-        Spacer(Modifier.height(Spacing.sm))
-        HouseBanner(it, testTag = "auto-lock-applied")
-    }
-    Spacer(Modifier.height(Spacing.xl))
-
     // BH-609: fingerprint unlock is discoverable here whether
     // or not it is set up — on, off (with a way to turn it
     // on), or unavailable on this device (with the reason).
+    // FingerprintUnlockPolicy owns the state: enrolled-but-
+    // unavailable no longer claims fingerprint unlock works,
+    // and password-unlock-off (More) is named beside it —
+    // the two unlock switches live in different hubs, so
+    // each must state the other's effect. Turn-off
+    // (integration remains) is password-verified like
+    // turn-on: removing the fingerprint leg must never
+    // strand a user who no longer knows the password,
+    // which remains the unlock either way.
     HouseSectionLabel(stringResource(R.string.settings_fingerprint_unlock))
     Spacer(Modifier.height(Spacing.sm))
     HouseGroupCard(
@@ -782,14 +761,28 @@ private fun SecuritySettingsContent(
             horizontal = Spacing.lg, vertical = Spacing.sm,
         ),
     ) {
-        var fingerprintOn by remember { mutableStateOf(vm.hasDeviceUnlock) }
+        var fingerprintEnrolled by remember { mutableStateOf(vm.hasDeviceUnlock) }
         var fingerprintPassword by remember { mutableStateOf("") }
         var fingerprintMessage by remember { mutableStateOf<String?>(null) }
+        // One prompt at a time: without this, typing again
+        // while the system prompt was open re-enabled Turn
+        // on and stacked a second prompt/reseal race.
+        var fingerprintBusy by remember { mutableStateOf(false) }
+        val fingerprintState = com.bawa.wallet.ui.FingerprintUnlockPolicy.state(
+            enrolled = fingerprintEnrolled,
+            biometricAvailable = biometricAvailable,
+        )
+        val passwordUnlockRequired by vm.passwordUnlockRequired.collectAsState()
         Text(
             stringResource(
-                when {
-                    fingerprintOn -> R.string.settings_fingerprint_on
-                    biometricAvailable -> R.string.settings_fingerprint_off
+                when (fingerprintState) {
+                    com.bawa.wallet.ui.FingerprintUnlockState.ON ->
+                        R.string.settings_fingerprint_on
+                    com.bawa.wallet.ui.FingerprintUnlockState.OFF ->
+                        R.string.settings_fingerprint_off
+                    // ON_UNAVAILABLE and UNAVAILABLE share the
+                    // actionable line: no prompt can run today,
+                    // whatever wrap is stored.
                     else -> R.string.settings_fingerprint_unavailable
                 },
             ),
@@ -797,10 +790,31 @@ private fun SecuritySettingsContent(
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.testTag("fingerprint-status"),
         )
-        if (!fingerprintOn && biometricAvailable) {
+        if (com.bawa.wallet.ui.FingerprintUnlockPolicy
+                .passwordOffNoteNeeded(passwordUnlockRequired)
+        ) {
             Spacer(Modifier.height(Spacing.sm))
             Text(
-                stringResource(R.string.settings_fingerprint_enter_password),
+                stringResource(R.string.more_password_off_body),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.testTag("fingerprint-password-off-note"),
+            )
+        }
+        val fingerprintCanTurnOn =
+            com.bawa.wallet.ui.FingerprintUnlockPolicy.canTurnOn(fingerprintState)
+        val fingerprintCanTurnOff =
+            com.bawa.wallet.ui.FingerprintUnlockPolicy.canTurnOff(fingerprintState)
+        if (fingerprintCanTurnOn || fingerprintCanTurnOff) {
+            Spacer(Modifier.height(Spacing.sm))
+            Text(
+                stringResource(
+                    if (fingerprintCanTurnOff) {
+                        R.string.settings_fingerprint_enter_password_off
+                    } else {
+                        R.string.settings_fingerprint_enter_password
+                    },
+                ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface,
             )
@@ -811,23 +825,57 @@ private fun SecuritySettingsContent(
                 label = stringResource(R.string.settings_wallet_password),
                 visualTransformation = PasswordVisualTransformation(),
                 passwordField = true,
+                enabled = !fingerprintBusy,
                 modifier = Modifier.fillMaxWidth().testTag("fingerprint-password"),
             )
             Spacer(Modifier.height(Spacing.sm))
             HousePrimaryButton(
-                label = stringResource(R.string.settings_fingerprint_turn_on),
-                enabled = fingerprintPassword.isNotEmpty(),
-                testTag = "fingerprint-turn-on",
+                label = stringResource(
+                    if (fingerprintCanTurnOff) {
+                        R.string.settings_fingerprint_turn_off
+                    } else {
+                        R.string.settings_fingerprint_turn_on
+                    },
+                ),
+                enabled = fingerprintPassword.isNotEmpty() && !fingerprintBusy,
+                working = fingerprintBusy,
+                testTag = if (fingerprintCanTurnOff) {
+                    "fingerprint-turn-off"
+                } else {
+                    "fingerprint-turn-on"
+                },
                 onClick = {
                     val pw = fingerprintPassword
                     fingerprintPassword = ""
+                    fingerprintBusy = true
                     if (!vm.verifyPassword(pw.toCharArray())) {
+                        fingerprintBusy = false
+                        // Was the phrase-reveal line ("the phrase
+                        // stays hidden") — no phrase is involved
+                        // here; the plain wrong-password line is
+                        // the one More's password dialog uses.
                         fingerprintMessage =
-                            context.getString(R.string.settings_wrong_password_phrase_hidden)
+                            context.getString(R.string.more_wrong_password_try_again)
+                    } else if (fingerprintCanTurnOff) {
+                        // Password proven; clear the wrap. No
+                        // fingerprint prompt — turning off must
+                        // work even when biometrics are gone.
+                        fingerprintBusy = false
+                        if (vm.disableDeviceUnlock()) {
+                            fingerprintEnrolled = false
+                            fingerprintMessage = context.getString(
+                                R.string.settings_fingerprint_disabled,
+                            )
+                        } else {
+                            fingerprintMessage = context.getString(
+                                R.string.settings_fingerprint_disable_failed,
+                            )
+                        }
                     } else {
                         onRequestBiometricReseal { cipher ->
+                            fingerprintBusy = false
                             if (cipher != null && vm.resealDeviceWrap(cipher)) {
-                                fingerprintOn = true
+                                fingerprintEnrolled = true
                                 fingerprintMessage =
                                     context.getString(R.string.settings_fingerprint_enabled)
                             } else {
@@ -845,7 +893,11 @@ private fun SecuritySettingsContent(
                 it,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.testTag("fingerprint-message"),
+                modifier = Modifier.testTag("fingerprint-message")
+                    .semantics {
+                        this.liveRegion =
+                            androidx.compose.ui.semantics.LiveRegionMode.Assertive
+                    },
             )
         }
     }
@@ -893,8 +945,8 @@ private fun SecuritySettingsContent(
 
     // S6 (programme step 6, reference backlog): the platform
     // layer, stated where the user can see it — screenshot
-    // blocking (S6-1, a statement, never a toggle: there is
-    // no off) and the device-trust verdict with its findings
+    // blocking (S6-1; 25 Dec toggle in Mini features, OFF
+    // by default — this title follows that state) and the device-trust verdict with its findings
     // (S6-2). Both are posture, not controls; nothing here
     // can weaken either.
     HouseSectionLabel(stringResource(R.string.settings_device))
@@ -906,7 +958,15 @@ private fun SecuritySettingsContent(
             horizontal = Spacing.lg, vertical = Spacing.sm,
         ),
     ) {
-    Text(stringResource(R.string.settings_screenshots_blocked),
+    val miniFeatures by vm.miniFeatures.collectAsState()
+    Text(
+        stringResource(
+            if (miniFeatures.allowScreenshots) {
+                R.string.settings_screenshots_allowed
+            } else {
+                R.string.settings_screenshots_blocked
+            },
+        ),
 // Wave25: explicit full ink.
         color = MaterialTheme.colorScheme.onSurface,
                 style = MaterialTheme.typography.titleMedium,
@@ -1045,6 +1105,10 @@ private fun SecuritySettingsContent(
             value = "$" + stepUpSettings.thresholdUsd.toPlainString(),
             options = com.bawa.wallet.ui.StepUpPolicy.THRESHOLD_OPTIONS_USD
                 .map { "$" + it.toPlainString() },
+            selectedIndex = com.bawa.wallet.ui.StepUpPolicy
+                .THRESHOLD_OPTIONS_USD.indexOfFirst {
+                    it.compareTo(stepUpSettings.thresholdUsd) == 0
+                }.takeIf { it >= 0 },
             onSelect = { index ->
                 val updated = stepUpSettings.copy(
                     thresholdUsd =
@@ -1074,6 +1138,10 @@ private fun SecuritySettingsContent(
             value = "$" + stepUpSettings.dailyCapUsd.toPlainString(),
             options = com.bawa.wallet.ui.StepUpPolicy.DAILY_CAP_OPTIONS_USD
                 .map { "$" + it.toPlainString() },
+            selectedIndex = com.bawa.wallet.ui.StepUpPolicy
+                .DAILY_CAP_OPTIONS_USD.indexOfFirst {
+                    it.compareTo(stepUpSettings.dailyCapUsd) == 0
+                }.takeIf { it >= 0 },
             onSelect = { index ->
                 val updated = stepUpSettings.copy(
                     dailyCapUsd =
@@ -1199,6 +1267,7 @@ private fun SecuritySettingsContent(
                 )
                 HousePrimaryButton(
                 label = stringResource(R.string.settings_continue),
+                enabled = backupPassword.isNotEmpty(),
                 testTag = "backup-complete-verify",
                 onClick = {
                         val pw = backupPassword
@@ -1306,6 +1375,8 @@ private fun SecuritySettingsContent(
     Spacer(Modifier.height(Spacing.md))
     HousePrimaryButton(
     label = stringResource(R.string.settings_change_password),
+    enabled = currentPassword.isNotEmpty() &&
+        newPassword.isNotEmpty() && confirmNewPassword.isNotEmpty(),
     onClick = {
             if (newPassword != confirmNewPassword) {
                 onMessage(context.getString(R.string.settings_passwords_do_not_match))
@@ -1324,69 +1395,6 @@ private fun SecuritySettingsContent(
             }
         },
     )
-    }
-    // A005 residual: legacy stored extra word — detect and
-    // warn here, migrate only on the explicit second tap.
-    // Keeping the current form is the default: leaving this
-    // section, or tapping Keep, changes nothing, and the
-    // warning returns next unlock until the user decides.
-    val passphraseNeedsNfkdMigration by
-        vm.passphraseNeedsNfkdMigration.collectAsState()
-    if (passphraseNeedsNfkdMigration) {
-        var migrateReview by remember { mutableStateOf(false) }
-        Spacer(Modifier.height(Spacing.xl))
-        HouseSectionLabel(stringResource(R.string.settings_extra_word_form))
-        Spacer(Modifier.height(Spacing.sm))
-        HouseGroupCard(
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                horizontal = Spacing.lg, vertical = Spacing.sm,
-            ),
-        ) {
-            Text(
-                com.bawa.wallet.ui.PassphrasePolicy.LEGACY_STORED_LINE,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.testTag("passphrase-legacy-warning"),
-            )
-            if (!migrateReview) {
-                HousePrimaryButton(
-                    label = com.bawa.wallet.ui.PassphrasePolicy
-                        .MIGRATE_REVIEW_LABEL,
-                    onClick = { migrateReview = true },
-                )
-            } else {
-                Text(
-                    com.bawa.wallet.ui.PassphrasePolicy
-                        .MIGRATE_CONSENT_LINE,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.testTag("passphrase-migrate-consent"),
-                )
-                HousePrimaryButton(
-                    label = com.bawa.wallet.ui.PassphrasePolicy
-                        .MIGRATE_CONFIRM_LABEL,
-                    onClick = {
-                        if (vm.migratePassphraseToNfkd(consent = true)) {
-                            migrateReview = false
-                            onMessage(
-                                "Extra word switched to the standard form. " +
-                                    "Check your new addresses.",
-                            )
-                        } else {
-                            onMessage(
-                                com.bawa.wallet.ui.PassphrasePolicy
-                                    .MIGRATE_FAILED_LINE,
-                            )
-                        }
-                    },
-                )
-                HouseTextButton(
-                    label = com.bawa.wallet.ui.PassphrasePolicy
-                        .MIGRATE_KEEP_LABEL,
-                    onClick = { migrateReview = false },
-                )
-            }
-        }
     }
     Spacer(Modifier.height(Spacing.xl))
 
@@ -1449,6 +1457,7 @@ private fun SecuritySettingsContent(
             )
             HousePrimaryButton(
             label = stringResource(R.string.settings_reveal_phrase),
+            enabled = revealPassword.isNotEmpty(),
             onClick = {
                     val pw = revealPassword
                     revealPassword = ""
@@ -1536,35 +1545,11 @@ private fun ContactsSettingsContent(
     // of the scrolled shell and stay after the input was fixed.
     var bookMessage by remember { mutableStateOf<String?>(null) }
 
-    // R4: the list door first — finding a contact is the
-    // section's job; adding is the secondary act below.
-    // B4: the same row grammar as the Contacts overlay —
-    // one contacts species across its two homes.
-    HouseRow(
-        title = stringResource(R.string.settings_all_contacts),
-        chevron = true,
-        showDivider = true,
-        testTag = "settings-open-contacts",
-        onClick = onContacts,
-        leading = {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier.size(SizeTokens.IconDisc)
-                    .background(
-                        MaterialTheme.colorScheme.primaryContainer,
-                        androidx.compose.foundation.shape.CircleShape,
-                    ),
-            ) {
-                Icon(
-                    AppIcons.Users,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(SizeTokens.IconGlyph),
-                )
-            }
-        },
-    )
-    Spacer(Modifier.height(Spacing.md))
+    // Organisation: no "All contacts" door here. The list
+    // below is the address book, and More > Contacts is the
+    // one full-list home; a door to that list above this
+    // same list was a duplicate destination. onContacts is
+    // retained for call-site compatibility.
     HouseSectionLabel(stringResource(R.string.settings_address_book))
     if (addressBook.isEmpty()) {
         // MAKEOVER IV B4: empty line in the same filled
@@ -1584,8 +1569,8 @@ private fun ContactsSettingsContent(
         HouseRow(
             title = entry.name,
             titleMaxLines = Int.MAX_VALUE, // Wave20: contact identity uncapped
-            subtitle = "${entry.address.take(10)}…${entry.address.takeLast(8)}",
-            chevron = true,
+            subtitle = entry.address,
+            chevron = false,
             showDivider = index < addressBook.lastIndex,
             testTag = "address-book-row-${entry.address}",
             // Wave17: address identity subtitle body strength.
@@ -1843,6 +1828,67 @@ private fun AppearanceSettingsContent(vm: WalletViewModel) {
         )
     }
     Spacer(Modifier.height(Spacing.md))
+    // 25 Dec token orders: chart-style switch — Smooth
+    // line (unified) or Candles; token pages open in it.
+    val chartStyle by vm.chartStyle.collectAsState()
+    HouseGroupCard {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+            Text(
+                stringResource(R.string.settings_chart_style),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+                modifier = Modifier.fillMaxWidth()
+                    .testTag("appearance-chart-style"),
+            ) {
+                com.bawa.wallet.ui.ChartStyle.entries.forEach { style ->
+                    val selected = style == chartStyle
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier.weight(1f)
+                            .heightIn(min = SizeTokens.TouchTarget)
+                            .clip(MaterialTheme.shapes.medium)
+                            .background(
+                                if (selected) {
+                                    MaterialTheme.colorScheme.primaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.surfaceVariant
+                                },
+                            )
+                            .clickable(
+                                role = androidx.compose.ui.semantics.Role.RadioButton,
+                            ) { vm.setChartStyle(style) }
+                            .semantics(mergeDescendants = true) {
+                                this.selected = selected
+                            }
+                            .testTag(
+                                "chart-style-" +
+                                    com.bawa.wallet.ui.ChartStylePolicy
+                                        .storedValue(style),
+                            )
+                            .padding(vertical = Spacing.md),
+                    ) {
+                        Text(
+                            stringResource(
+                                if (style ==
+                                    com.bawa.wallet.ui.ChartStyle.SMOOTH
+                                ) {
+                                    R.string.settings_chart_smooth
+                                } else {
+                                    R.string.portfolio_chart_candles
+                                },
+                            ),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                }
+            }
+        }
+    }
+    Spacer(Modifier.height(Spacing.md))
     // G31c (U20): the launcher-icon choice lives in the
     // same section. The component switch itself is
     // LauncherIcons.apply's (chosen alias enabled first);
@@ -2041,7 +2087,7 @@ private fun NetworksSettingsContent(vm: WalletViewModel) {
                     title = chain.name,
                     titleMaxLines = Int.MAX_VALUE,
                     value = chain.nativeSymbol,
-                    chevron = true,
+                    chevron = false,
                     showDivider = index != recentChains.lastIndex,
                     minHeight = SizeTokens.MenuNetworkRowHeight,
                     verticalPadding = Spacing.sm,
@@ -2086,7 +2132,7 @@ private fun NetworksSettingsContent(vm: WalletViewModel) {
                             title = chain.name,
                 titleMaxLines = Int.MAX_VALUE, // Wave20: chain identity uncapped
                             value = chain.nativeSymbol,
-                            chevron = true,
+                            chevron = false,
                             testTag = "net-custom-${chain.chainId}",
                             onClick = {
                                 detailChainId = chain.chainId
@@ -2176,7 +2222,7 @@ private fun NetworksSettingsContent(vm: WalletViewModel) {
                     },
                     subtitleStrong = true,
                     value = chain.nativeSymbol,
-                    chevron = true,
+                    chevron = false,
                     showDivider = index != shownBuiltIns.lastIndex,
                     minHeight = SizeTokens.MenuNetworkRowHeight,
                     verticalPadding = Spacing.sm,
@@ -2201,12 +2247,22 @@ private fun NetworksSettingsContent(vm: WalletViewModel) {
     // searching hides everything but the filtered lists.
     if (netQuery.isBlank()) {
     Spacer(Modifier.height(Spacing.sm))
+    // Organisation: one connection disclosure, not two
+    // expanders with the same title and different bodies
+    // (this one and RpcOverridesSection's). Both notes are
+    // preserved verbatim inside the single expander.
     HouseDetailsExpander(
         title = stringResource(R.string.settings_how_your_connection_is_used),
         testTag = "networks-intro-details",
     ) {
         Text(
             stringResource(R.string.settings_network_trust_note),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Spacer(Modifier.height(Spacing.md))
+        Text(
+            stringResource(R.string.settings_rpc_connection_note),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurface,
         )
@@ -2311,7 +2367,7 @@ private fun NetworksSettingsContent(vm: WalletViewModel) {
     // IMPORTEDB8 (A5): per-chain RPC overrides for the built-in
     // networks — title-only rows, one editor open at a time.
     Spacer(Modifier.height(Spacing.lg))
-    RpcOverridesSection(vm, netQuery)
+    RpcOverridesSection(vm)
 }
 
 /**
@@ -2323,19 +2379,14 @@ private fun NetworksSettingsContent(vm: WalletViewModel) {
  * endpoint first, bundled endpoints as backup.
  */
 @Composable
-fun RpcOverridesSection(vm: WalletViewModel, query: String = "") {
-    val overrides by vm.rpcOverrides.collectAsState()
+fun RpcOverridesSection(vm: WalletViewModel) {
+    // Dead state removed with the duplicate catalogue:
+    // the override/expanded/query state was collected and
+    // never read once the editor moved into each network's
+    // detail sheet. The connection disclosure lives in the
+    // single expander above the directory picker.
     val message by vm.rpcOverrideMessage.collectAsState()
-    var expandedChainId by rememberSaveable { mutableStateOf<Long?>(null) }
     HouseSectionLabel(stringResource(R.string.settings_your_own_connection))
-    HouseDetailsExpander(title = stringResource(R.string.settings_how_your_connection_is_used)) {
-        Text(
-            // Wave14: connection-use disclosure body strength.
-            stringResource(R.string.settings_rpc_connection_note),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-    }
     message?.let {
         Text(it, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium) // Wave14
     }
@@ -2593,17 +2644,14 @@ private fun AdvancedSettingsContent(
                 Spacer(Modifier.height(Spacing.md))
             }
         }
-    }
-    Spacer(Modifier.height(Spacing.sm))
-    HouseGroupCard(
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(
-            horizontal = Spacing.lg, vertical = Spacing.sm,
-        ),
-    ) {
+        // Organisation: Licences is part of this group, not
+        // a second card directly beneath it — one filled
+        // group per job, as in Security.
+        Spacer(Modifier.height(Spacing.md))
         HouseRow(
             title = stringResource(R.string.licences_title),
             value = com.bawa.wallet.ui.LicencesPolicy.ENTRIES.size.toString(),
-            chevron = true,
+            chevron = false,
             // VA-01: menu rows 64 -> RowMinHeight 56dp.
         minHeight = SizeTokens.RowMinHeight,
             verticalPadding = Spacing.sm,
@@ -3119,6 +3167,7 @@ private fun EncryptedBackupSection(vm: WalletViewModel, onMessage: (String) -> U
             "application/json",
         ),
     ) { uri ->
+        // fix1224 external-flow grace: returned from SAF.
         val text = pendingExport
         if (uri != null && text != null) {
             val written = runCatching {
@@ -3230,6 +3279,8 @@ private fun EncryptedBackupSection(vm: WalletViewModel, onMessage: (String) -> U
                                         error = context.getString(R.string.settings_export_failed)
                                     } else {
                                         pendingExport = text
+                                        // fix1224: note at the launch
+                                        // call, not the definition.
                                         createDocument.launch(
                                             com.bawa.wallet.vault.EncryptedBackup.FILE_NAME,
                                         )
@@ -3310,23 +3361,6 @@ private fun EncryptedBackupSection(vm: WalletViewModel, onMessage: (String) -> U
                                         style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.testTag("backup-import-preview-address"),
                 )
-                // A005: a backup can carry the extra word in the
-                // older stored form. The preview address above is
-                // that form's address; name the difference before
-                // the replace, and leave any switch to the
-                // explicit-consent step after the next unlock.
-                if (com.bawa.wallet.ui.PassphrasePolicy
-                        .isLegacyStoredForm(secrets.passphrase)
-                ) {
-                    Text(
-                        com.bawa.wallet.ui.PassphrasePolicy
-                            .LEGACY_STORED_LINE,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier
-                            .testTag("backup-import-legacy-warning"),
-                    )
-                }
                 HouseField(
                     value = walletPassword, onValueChange = { walletPassword = it },
                     label = stringResource(R.string.settings_wallet_password_to_confirm),

@@ -292,7 +292,7 @@ class Minor12hBatch1Test {
     fun persistentCacheServesAcrossServiceInstances() = runBlocking {
         val dir = Files.createTempDirectory("chart-cache-test").toFile()
         try {
-            val store = ChartCacheStore(File(dir, "cache"))
+            val store = ChartCacheStore(File(dir, "cache")) { now }
             val first = service(store) { ohlcv("1400.0") }
             val (points, _) = first.fetchChartData(
                 Chain.ETHEREUM, "0xpoolpersist", ChartRange.H24,
@@ -300,7 +300,7 @@ class Minor12hBatch1Test {
             )
             assertEquals(2, points.size)
             // New process simulation: network dead, cache serves.
-            val second = service(ChartCacheStore(File(dir, "cache"))) {
+            val second = service(ChartCacheStore(File(dir, "cache")) { now }) {
                 throw HttpStatusException(500)
             }
             val (cached, _) = second.fetchChartData(

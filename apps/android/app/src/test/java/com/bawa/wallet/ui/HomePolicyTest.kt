@@ -95,13 +95,19 @@ class HomePolicyTest {
         // DU-1 (glossary): the surface caption is the plain
         // word "Total"; the subtotal variant keeps its honesty
         // wording — it is the distinction itself, not jargon.
+        // fix1224 R2 (24 Dec): currency/freshness tail off
+        // surface; unpriced count rides the caption itself.
         assertEquals(
-            "Total · USD",
-            HeroPolicy.caption(anyUnpricedNonzero = false, currency = FiatCurrency.USD),
+            "Total",
+            HeroPolicy.caption(anyUnpricedNonzero = false),
         )
         assertEquals(
-            "Priced subtotal · EUR",
-            HeroPolicy.caption(anyUnpricedNonzero = true, currency = FiatCurrency.EUR),
+            "Total",
+            HeroPolicy.caption(anyUnpricedNonzero = true),
+        )
+        assertEquals(
+            "Total · 3 unpriced",
+            HeroPolicy.caption(anyUnpricedNonzero = true, unpricedCount = 3),
         )
         // The precise claim the caption used to carry is the
         // Data details sheet's Total row, verbatim.
@@ -110,7 +116,7 @@ class HomePolicyTest {
             HeroPolicy.captionDetail(anyUnpricedNonzero = false),
         )
         assertEquals(
-            "Priced subtotal",
+            "Total of priced holdings",
             HeroPolicy.captionDetail(anyUnpricedNonzero = true),
         )
     }
@@ -151,7 +157,7 @@ class HomePolicyTest {
         }.timeInMillis
         assertNull(HeroPolicy.freshnessText(null, lastAttemptFailed = false, unpricedCount = 0))
         assertNull(HeroPolicy.freshnessText(null, lastAttemptFailed = true, unpricedCount = 0))
-        assertNull(HeroPolicy.freshnessText(null, lastAttemptFailed = true, unpricedCount = 0, detailed = true))
+        assertEquals("Refresh failed", HeroPolicy.freshnessText(null, lastAttemptFailed = true, unpricedCount = 0, detailed = true))
         assertEquals(
             "Updated 10:32",
             HeroPolicy.freshnessText(at, lastAttemptFailed = false, unpricedCount = 0),
@@ -161,7 +167,7 @@ class HomePolicyTest {
             HeroPolicy.freshnessText(at, lastAttemptFailed = false, unpricedCount = 2),
         )
         assertEquals(
-            "Some holdings have no price yet · as of 10:32",
+            "2 unpriced · as of 10:32",
             HeroPolicy.freshnessText(at, lastAttemptFailed = false, unpricedCount = 2, detailed = true),
         )
         assertEquals(
@@ -169,7 +175,7 @@ class HomePolicyTest {
             HeroPolicy.freshnessText(at, lastAttemptFailed = true, unpricedCount = 2),
         )
         assertEquals(
-            "as of 10:32",
+            "Refresh failed · as of 10:32",
             HeroPolicy.freshnessText(at, lastAttemptFailed = true, unpricedCount = 2, detailed = true),
         )
         assertEquals("· Since 10:32", HeroPolicy.sinceText(at))
@@ -192,7 +198,7 @@ class HomePolicyTest {
         )
         assertFalse(quiet.showTransactions)
         assertFalse(quiet.showFees)
-        assertEquals("—", quiet.approvalsText)
+        assertEquals("Not checked", quiet.approvalsText)
         assertFalse(quiet.approvalsAlert)
 
         val busy = HomeStripPolicy.model(

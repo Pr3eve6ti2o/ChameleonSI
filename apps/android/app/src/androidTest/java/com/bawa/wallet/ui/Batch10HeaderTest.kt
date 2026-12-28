@@ -48,5 +48,30 @@ class Batch10HeaderTest {
                 bounds.height >= 100f,
             )
         }
+        // FIX1224 item 2: tab x-bounds identical on NFTs
+        // (tools-width reserve) and back on Tokens; no
+        // overlap with the tools row's first control.
+        fun tabBounds(tag: String) = rule.onAllNodesWithTag(tag)
+            .fetchSemanticsNodes().first().boundsInRoot
+        val tokensBefore = tabBounds("home-tab-tokens")
+        val nftsBefore = tabBounds("home-tab-nfts")
+        rule.onNodeWithTag("home-tab-nfts").performClick()
+        rule.waitUntilExactlyOneExists(
+            hasTestTag("home-tools-reserve"), 10_000,
+        )
+        for ((tag, before) in listOf(
+            "home-tab-tokens" to tokensBefore,
+            "home-tab-nfts" to nftsBefore,
+        )) {
+            val after = tabBounds(tag)
+            assertTrue(
+                "$tag x moved $before -> $after",
+                kotlin.math.abs(before.left - after.left) <= 2f &&
+                    kotlin.math.abs(before.right - after.right) <= 2f,
+            )
+            assertTrue("$tag height below floor", after.height >= 100f)
+        }
+        rule.onNodeWithTag("home-tab-tokens").performClick()
+        rule.waitUntilExactlyOneExists(hasTestTag("home-sort"), 10_000)
     }
 }

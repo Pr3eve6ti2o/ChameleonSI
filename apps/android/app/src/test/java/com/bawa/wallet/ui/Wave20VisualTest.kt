@@ -40,8 +40,11 @@ class Wave20VisualTest {
         assertFalse(screen("Defense.kt").contains("Wave20"))
     }
     @Test fun namesUncapped() {
-        assertTrue(screen("NonEvm.kt")
-            .contains("token identity name uncapped"))
+        // fix1224: identity name in TokenPageAnatomy,
+        // titleLarge maxLines=2 (never 1-line ellipsis).
+        val anatomy = screen("TokenPageAnatomy.kt")
+        assertTrue(anatomy.contains("style = MaterialTheme.typography.titleLarge"))
+        assertTrue(anatomy.contains("maxLines = 2"))
         assertTrue(screen("Settings.kt").contains("hub identity uncapped"))
     }
     @Test fun marketplacePricesUncapped() {
@@ -66,8 +69,10 @@ class Wave20VisualTest {
             .contains("result amount money uncapped"))
         assertTrue(screen("ReplacementReview.kt")
             .contains("replacement fee money uncapped"))
-        assertTrue(screen("NonEvm.kt")
-            .contains("hero money figure uncapped"))
+        // fix1224: price hero in TokenPageAnatomy,
+        // heroFigureStyle + maxLines=2.
+        assertTrue(screen("TokenPageAnatomy.kt")
+            .contains("style = heroFigureStyle(text)"))
         assertTrue(screen("NonEvm.kt")
             .contains("amount hero money uncapped"))
     }

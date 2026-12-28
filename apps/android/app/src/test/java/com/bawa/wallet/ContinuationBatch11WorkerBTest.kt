@@ -24,11 +24,19 @@ class ContinuationBatch11WorkerBTest {
         val addToken = mainFile("ui/screens/AddToken.kt").readText()
         assertTrue(
             "EVM preview must check isCustomToken",
-            addToken.contains("vm.isCustomToken(p.info.chainId, p.info.contract)"),
+            addToken.contains(
+                "vm.isCustomToken(target.info.chainId, target.info.contract)",
+            ),
         )
         assertTrue(
             "already-added state must reach the preview content",
             addToken.contains("alreadyAdded = alreadyAddedEvm"),
+        )
+        // Remains batch C race guard: a slow check for a
+        // previous preview must not label the current one.
+        assertTrue(
+            "stale already-added result must be dropped",
+            addToken.contains("if (preview == target) alreadyAddedEvm = added"),
         )
     }
 
@@ -40,6 +48,6 @@ class ContinuationBatch11WorkerBTest {
         // that state exactly like the SPL one.
         assertTrue(addToken.split("R.string.addtoken_added").size - 1 >= 2)
         assertTrue(addToken.split("R.string.addtoken_already_added").size - 1 >= 2)
-        assertTrue(addToken.contains("enabled = !saving && !alreadyAdded &&"))
+        assertTrue(addToken.contains("enabled = !saving && alreadyAdded == false &&")) // regression065 unknown suppresses
     }
 }

@@ -303,6 +303,71 @@ object AssetFamily {
     fun variantTagForNonEvm(kind: String, mint: String?): String? =
         memberForNonEvm(kind, mint)?.let { variantTag(it.variant) }
 
+    /**
+     * FIX1226-C: an across-networks row always names its
+     * chain. A blank raw name, or the registry fallback
+     * "Chain <id>" for a chain that IS built in, resolves
+     * to the built-in chain name; a genuinely unknown
+     * chain keeps the honest "Chain <id>" — never a blank
+     * or symbol-only row the user cannot tell apart
+     * (ETH on Abstract/Base/Ethereum read identically).
+     */
+    fun chainDisplayName(chainId: Long, rawName: String?): String {
+        val raw = rawName?.trim().orEmpty()
+        val builtIn = Chain.BUILT_INS
+            .firstOrNull { it.chainId == chainId }?.name
+        return when {
+            raw.isNotEmpty() && raw != "Chain $chainId" -> raw
+            builtIn != null -> builtIn
+            raw.isNotEmpty() -> raw
+            chainId > 0 -> "Chain $chainId"
+            else -> "Network"
+        }
+    }
+
+    /** Exact single-member icon identity; never cross-paired. */
+    data class IconIdentity(val symbol: String, val chainId: Long, val contract: String?)
+
+    fun iconIdentityForFamily(familyId: String): IconIdentity? {
+        val fam = byId[familyId] ?: return null
+        val preferred = when (familyId) {
+            "BTC" -> fam.members.firstOrNull { it.nonEvmKind == "BTC" }
+            "SOL" -> fam.members.firstOrNull { it.nonEvmKind == "SOL" }
+            "ETH" -> fam.members.firstOrNull { it.chainId == 1L && it.contract == null }
+            "POL" -> fam.members.firstOrNull { it.chainId == 137L && it.contract == null }
+            "BNB" -> fam.members.firstOrNull { it.chainId == 56L && it.contract == null }
+            "AVAX" -> fam.members.firstOrNull { it.chainId == 43114L && it.contract == null }
+            "MNT" -> fam.members.firstOrNull { it.chainId == 5000L && it.contract == null }
+            "XDAI" -> fam.members.firstOrNull { it.chainId == 100L && it.contract == null }
+            "SEI" -> fam.members.firstOrNull { it.chainId == 1329L && it.contract == null }
+            else -> fam.members.firstOrNull {
+                it.chainId == 1L && it.variant == Variant.CANONICAL && it.contract != null
+            } ?: fam.members.firstOrNull { it.variant == Variant.CANONICAL }
+        } ?: fam.members.firstOrNull() ?: return null
+        return iconIdentityForDef(preferred, familyMark = true)
+    }
+
+    fun iconIdentityForDef(def: MemberDef, familyMark: Boolean = false): IconIdentity =
+        when {
+            // Native-stable members wear the token family mark.
+            def.contract == null && def.chainId in setOf(5042L, 988L, -16L) ->
+                IconIdentity(def.memberSymbol, def.chainId, null)
+            def.nonEvmKind == "SPL" ->
+                IconIdentity(def.memberSymbol, -3L, def.contract)
+            familyMark && def.nonEvmKind == "BTC" ->
+                IconIdentity("BTC", -1L, null)
+            else -> IconIdentity(def.memberSymbol, def.chainId, def.contract)
+        }
+
+    fun iconIdentityForMember(member: Member): IconIdentity {
+        val def = defFor(member)
+        if (def != null) return iconIdentityForDef(def)
+        return IconIdentity(
+            member.symbol, member.chainId,
+            member.evm?.contract ?: member.nonEvm?.mint,
+        )
+    }
+
     // ---- holdings ----
 
     /**
@@ -420,7 +485,12 @@ object AssetFamily {
 
     private fun evmMember(def: MemberDef, row: AssetRow): Member = Member(
         chainId = def.chainId,
-        chainName = def.chainName,
+        // FIX1226-C: live row's chain name wins over the
+        // catalogue fallback; resolver guarantees a name.
+        chainName = chainDisplayName(
+            def.chainId,
+            row.chain.name.ifBlank { def.chainName },
+        ),
         symbol = row.symbol.ifBlank { def.memberSymbol },
         amount = BigDecimal(row.rawBalance).movePointLeft(row.decimals),
         usdValue = row.usdValue
@@ -456,7 +526,7 @@ object AssetFamily {
 
     private fun absentMember(def: MemberDef, checkedZero: Boolean): Member = Member(
         chainId = def.chainId,
-        chainName = def.chainName,
+        chainName = chainDisplayName(def.chainId, def.chainName),
         symbol = def.memberSymbol,
         amount = BigDecimal.ZERO,
         usdValue = if (checkedZero) BigDecimal.ZERO else null,

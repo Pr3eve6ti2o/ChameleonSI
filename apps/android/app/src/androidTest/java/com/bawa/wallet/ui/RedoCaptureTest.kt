@@ -43,10 +43,10 @@ class RedoCaptureTest {
    Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(16.dp)){
     Text("≥$3.50",style=MaterialTheme.typography.headlineLarge)
     Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
-     HouseQuickAction(AppIcons.AddOutline,"Deposit",{},true,Modifier.weight(1f),"home-action-receive",discSize=SizeTokens.ActionPillHeight,widePill=true,homePressed=true)
-     HouseQuickAction(AppIcons.SendOutline,"Send",{},true,Modifier.weight(1f),"home-action-send",discSize=SizeTokens.ActionPillHeight,widePill=true,homePressed=true)
-     HouseQuickAction(AppIcons.SwapOutline,"Swap",{},true,Modifier.weight(1f),"home-action-swap",discSize=SizeTokens.ActionPillHeight,widePill=true,homePressed=true)
-     HouseQuickAction(AppIcons.MoreHorizOutline,"More",{},true,Modifier.weight(1f),"home-action-more",discSize=SizeTokens.ActionPillHeight,widePill=true,homePressed=true)
+     HouseQuickAction(AppIcons.AddOutline,"Deposit",{},true,Modifier.weight(1f),"home-action-receive",discSize=SizeTokens.ActionPillHeight,style=com.bawa.wallet.ui.screens.HouseQuickActionStyle(widePill=true,homePressed=true))
+     HouseQuickAction(AppIcons.SendOutline,"Send",{},true,Modifier.weight(1f),"home-action-send",discSize=SizeTokens.ActionPillHeight,style=com.bawa.wallet.ui.screens.HouseQuickActionStyle(widePill=true,homePressed=true))
+     HouseQuickAction(AppIcons.SwapOutline,"Swap",{},true,Modifier.weight(1f),"home-action-swap",discSize=SizeTokens.ActionPillHeight,style=com.bawa.wallet.ui.screens.HouseQuickActionStyle(widePill=true,homePressed=true))
+     HouseQuickAction(AppIcons.MoreHorizOutline,"More",{},true,Modifier.weight(1f),"home-action-more",discSize=SizeTokens.ActionPillHeight,style=com.bawa.wallet.ui.screens.HouseQuickActionStyle(widePill=true,homePressed=true))
     }
     Text(NftTileText.fitted("Very Long Collection Name That Keeps Going And Going #8962"),
       style=MaterialTheme.typography.titleSmall,maxLines=3)

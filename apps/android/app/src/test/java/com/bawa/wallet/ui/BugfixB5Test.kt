@@ -123,7 +123,7 @@ class BugfixB5Test {
         assertTrue(swap.contains("if (busy) return // B5 double-submit guard"))
         assertTrue(swap.contains("if (executing) return@execute // B5 double-submit guard"))
         // B1: literal tokenised; floor unchanged (TouchTarget=48).
-        assertTrue(swap.contains("heightIn(min = com.bawa.wallet.ui.theme.SizeTokens.TouchTarget)"))
+        assertTrue(swap.contains("heightIn(min = SizeTokens.TouchTarget)"))
     }
 
     @Test fun doubleSubmitGuardsCreateUnlockSourcePin() {
@@ -133,6 +133,7 @@ class BugfixB5Test {
     }
 
     @Test fun sendCtaBusyAndMissingStep() {
+        // Fix1224 P3 reversal 24 Dec 2026: CTA always Next/Get quote; blocker is a reason line (null = ready).
         assertFalse(
             MoneyScreensPolicy.sendCtaEnabled(
                 hasAsset = true, hasRecipient = true,
@@ -147,7 +148,7 @@ class BugfixB5Test {
         )
         assertEquals(
             "Enter amount",
-            MoneyScreensPolicy.sendCtaLabel(true, true, false),
+            MoneyScreensPolicy.sendBlockerReason(true, true, false),
         )
     }
 

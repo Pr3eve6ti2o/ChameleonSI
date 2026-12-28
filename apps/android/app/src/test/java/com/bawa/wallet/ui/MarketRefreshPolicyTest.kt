@@ -213,7 +213,10 @@ class MarketRefreshPolicyTest {
         assertEquals(1_000L, state.statsAtMillis)
         assertEquals(StatsOutcome.FAILED, state.statsOutcome)
         assertEquals(newPoints, state.points)
-        assertEquals(newCandles, state.candles)
+        // fix1224 R3 reversal (24 Dec 2026): a 1-candle
+        // landed series never replaces prior candles >=2
+        // (keepPriorCandles); points still replace.
+        assertEquals(prior.candles, state.candles)
         assertEquals(2_000L, state.chartAtMillis)
         assertFalse(state.chartFailed)
     }

@@ -10,7 +10,8 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import org.junit.Test
 
-/** Makeover V deepening: token, receive amount, send review, unlock. */
+/** Makeover V deepening: token, send review, unlock.
+ *  (fix1224: receive-amount section deleted with Set amount.) */
 @OptIn(ExperimentalTestApi::class)
 class Makeover5DeepenCaptureTest : Makeover3CaptureBase() {
 
@@ -27,14 +28,6 @@ class Makeover5DeepenCaptureTest : Makeover3CaptureBase() {
             Thread.sleep(3_000)
             save("deepen-token.png")
             backKey(); Thread.sleep(1_000)
-        }
-        section("receive-amount") {
-            clickTag("home-action-receive"); Thread.sleep(2_500)
-            clickTag("receive-set-amount"); Thread.sleep(1_000)
-            val inputs = rule.onAllNodes(hasSetTextAction())
-            inputs[inputs.fetchSemanticsNodes().size - 1].performTextInput("0.5")
-            Thread.sleep(2_000)
-            save("deepen-receive-amount.png")
         }
         section("send-review") {
             clickTag("nav-send"); Thread.sleep(2_000); passGate()

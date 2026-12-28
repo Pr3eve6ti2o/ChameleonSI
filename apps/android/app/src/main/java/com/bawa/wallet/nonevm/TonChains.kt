@@ -26,7 +26,7 @@ import java.security.MessageDigest
  *   (depth 7), a TON protocol constant, verified here by
  *   re-hashing the V4R2 code cell from its published BOC
  *   (see branches/IMPORTEDB4b-ton-tron.md and the independent
- *   Python BoC parser in ~/workspace/importedb4b-ton-code.py);
+ *   Python BoC parser in ~/workspace/gemb4b-ton-code.py);
  * - wallet_id 0x29a9a317 (698983191), the V4R2 default;
  * - data cell: seqno(32) ‖ wallet_id(32) ‖ public_key(256)
  *   ‖ plugins (an empty dict = one 0 bit) = 321 bits, 41
@@ -46,7 +46,7 @@ import java.security.MessageDigest
  * The address is the state-init cell's hash (SHA-256 of
  * d1 ‖ d2 ‖ data ‖ ref-depths ‖ ref-hashes, per @ton/core's
  * getRepr — depths first, then hashes). The independent
- * Python vectors (~/workspace/importedb4b-vectors.py) compute
+ * Python vectors (~/workspace/gemb4b-vectors.py) compute
  * the same hash from the test mnemonic, WalletCore's own
  * signer produces the same state init (code hash + data
  * hash verified off-device), and tonapi.io reports the

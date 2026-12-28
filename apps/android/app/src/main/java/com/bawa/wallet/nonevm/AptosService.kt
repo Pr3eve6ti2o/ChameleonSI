@@ -193,7 +193,7 @@ class AptosService {
 
     /** True when [e] is NonEvmHttp's HTTP-404 throw (see the header's 404 discipline). */
     private fun isHttp404(e: Throwable): Boolean =
-        (e.message ?: "").startsWith("HTTP 404")
+        NonEvmHttp.isHttp404(e)
 
     /**
      * The node rejection hidden inside an HTTP-4xx throw

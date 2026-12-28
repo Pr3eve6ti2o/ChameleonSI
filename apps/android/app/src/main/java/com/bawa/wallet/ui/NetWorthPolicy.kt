@@ -92,7 +92,33 @@ object NetWorthPolicy {
          *  is below [totalAccounts] — a cached figure for
          *  every account is a complete fold. */
         val nonEvmAccountsCovered: Int = -1,
-    )
+    ) {
+        /** Coverage with the legacy -1 construction
+         *  normalised: current-only fold when included,
+         *  complete otherwise. */
+        val coveredNonEvmAccounts: Int
+            get() = when {
+                nonEvmAccountsCovered >= 0 -> nonEvmAccountsCovered
+                includesCurrentNonEvm -> 1
+                else -> totalAccounts
+            }
+
+        /**
+         * FIX1224 R8-Accounts leg-pending: some account
+         * contributed no figure, or some account's non-EVM
+         * leg is not in the sum — counted for EVERY
+         * account, including a single account's current
+         * leg (the old `totalAccounts > 1` blind spot let
+         * an EVM-only figure read complete). Unpriced
+         * holdings alone are NOT leg-pending: that is the
+         * permanent floor, carried by honesty lines.
+         * Valuation maths above is unchanged; this is the
+         * completeness signal only.
+         */
+        val legPending: Boolean
+            get() = includedAccounts < totalAccounts ||
+                coveredNonEvmAccounts < totalAccounts
+    }
 
     /**
      * Values one account's EVM holdings. [prices] must be the

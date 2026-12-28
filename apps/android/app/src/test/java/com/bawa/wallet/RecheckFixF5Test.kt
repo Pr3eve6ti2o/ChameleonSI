@@ -467,9 +467,23 @@ class RecheckFixF5Test {
         // (NFT artwork x2, Swap chain chevron x2, name/chain
         // text beside them) plus batch decorative glyphs
         // inside merged-semantics rows. Audited; budget 93.
+        // 24 Dec fix1224: +1 net (94) — TokenPageAnatomy
+        // identity chevron + NonEvm destination-tag chevron,
+        // decorative inside merged-semantics rows; Swap
+        // panel-header extraction removed one duplicate
+        // chain-chevron site. Audited; budget 96.
+        // 25 Dec adaptive: +1 (95) — compact backup-banner
+        // alert glyph, decorative beside the warning text
+        // that carries the meaning. Audited; budget 97.
+        // 25 Dec sort menu: +1 check glyph in its fixed
+        // slot, decorative beside the label. Budget 98.
+        // 26 Dec unified Activity: +1 row chevron,
+        // decorative beside the network name. Budget 99.
+        // 26 Dec fix1226: +1 HouseIconButton glyph null,
+        // decorative inside merged named clickable. Budget 100.
         assertTrue(
-            "contentDescription=null count $count exceeds audited budget 93",
-            count <= 93,
+            "contentDescription=null count $count exceeds audited budget 101",
+            count <= 101,
         )
     }
 

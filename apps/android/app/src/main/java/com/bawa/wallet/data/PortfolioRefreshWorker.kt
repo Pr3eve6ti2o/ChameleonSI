@@ -2,9 +2,7 @@ package com.bawa.wallet.data
 
 import android.content.Context
 import androidx.room.Room
-import androidx.work.Constraints
 import androidx.work.CoroutineWorker
-import androidx.work.NetworkType
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
@@ -109,15 +107,6 @@ class PortfolioRefreshWorker(appContext: Context, params: WorkerParameters) :
         fun schedule(context: Context, account: String) {
             val request = PeriodicWorkRequestBuilder<PortfolioRefreshWorker>(15, TimeUnit.MINUTES)
                 .setInputData(workDataOf(KEY_ACCOUNT to account))
-                // Error-fix 2026-12-25: every read in this
-                // worker is a network read; without the
-                // constraint it woke offline, failed every
-                // chain and earned a backoff retry.
-                .setConstraints(
-                    Constraints.Builder()
-                        .setRequiredNetworkType(NetworkType.CONNECTED)
-                        .build(),
-                )
                 .build()
             // B0: scheduling is best-effort background work; a
             // WorkManager fault must not crash the send path
@@ -131,25 +120,6 @@ class PortfolioRefreshWorker(appContext: Context, params: WorkerParameters) :
                 android.util.Log.w(
                     "PortfolioRefreshWorker",
                     "schedule failed: ${it.javaClass.simpleName}",
-                )
-            }
-        }
-
-        /**
-         * Error-fix 2026-12-25: the worker exists while there
-         * is something to check (notePendingHash schedules it).
-         * When the last pending hash settles/prunes, or the
-         * wallet is replaced, it must stop — previously it ran
-         * every 15 minutes for the old account forever.
-         * Best-effort like schedule(): never crashes a caller.
-         */
-        fun cancel(context: Context) {
-            runCatching {
-                WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME)
-            }.onFailure {
-                android.util.Log.w(
-                    "PortfolioRefreshWorker",
-                    "cancel failed: ${it.javaClass.simpleName}",
                 )
             }
         }

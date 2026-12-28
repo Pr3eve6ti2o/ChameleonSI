@@ -44,7 +44,7 @@ JDK 17; Android SDK platform 36 + build-tools 36.0.0 via
 `ANDROID_HOME` (or uncommitted `local.properties`). AGP 8.9.3, Kotlin
 2.0.21, Gradle wrapper 8.11.1, compile/target SDK 36, minSdk 26.
 
-- `./gradlew :app:testDebugUnitTest` — 3,863 `@Test` (state the tally
+- `./gradlew :app:testDebugUnitTest` — 4,195 `@Test` (state the tally
   before the run, hit it exactly).
 - `./gradlew :app:lintDebug` — baseline checked in, `abortOnError`.
 - `./gradlew :app:assembleDebug` — arm64 split + universal APK, signed
@@ -54,7 +54,7 @@ JDK 17; Android SDK platform 36 + build-tools 36.0.0 via
 - `bash scripts/verify.sh` — the full delivery gate (source guards,
   secret scan with self-test, unit, lint, assemble, certificate
   attestation). No delivery without it.
-- androidTest (398 files, 1,358 `@Test`) needs a device/emulator;
+- androidTest (402 files, 1,376 `@Test`) needs a device/emulator;
   a unit pass is not device proof.
 
 ## Working rules

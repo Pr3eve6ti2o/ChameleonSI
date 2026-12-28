@@ -41,7 +41,7 @@ class Makeover4B7Test {
         val shot = read("ui/ScreenshotDetection.kt")
         assertTrue(shot.contains("HousePrimaryButton(label = \"I understand\""))
         val portfolio = read("ui/screens/Portfolio.kt")
-        assertTrue(portfolio.contains("destructive = true,\n                                fillWidth = false,"))
+        assertTrue(portfolio.contains("destructive = true,"))
         // Safety interstitial keeps the SAFE action filled:
         // Cancel is the primary, the dangerous verb stays
         // destructive text (emphasis never pushes the risk).

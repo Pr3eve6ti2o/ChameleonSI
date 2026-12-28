@@ -89,7 +89,7 @@ class ImportedB2EvmChainsTest {
     }
 
     @Test
-    fun newChainsResolveAndMatchGemMetadata() {
+    fun newChainsResolveAndMatchImportedMetadata() {
         for ((id, expected) in A2) {
             val (name, symbol, decimals) = expected
             val chain = Chain.byIdOrNull(id)
@@ -121,7 +121,7 @@ class ImportedB2EvmChainsTest {
     }
 
     @Test
-    fun noBuiltInEndpointTouchesGemServices() {
+    fun noBuiltInEndpointTouchesImportedServices() {
         val forbidden = listOf("gemnodes", "api.gemwallet.com", "gemwallet.com", "assets.gemwallet.com")
         for (chain in Chain.BUILT_INS) {
             val urls = chain.rpcUrls + chain.blockscoutBase + chain.explorerBase
@@ -147,7 +147,7 @@ class ImportedB2EvmChainsTest {
     }
 
     @Test
-    fun explorerBasesMatchGemExceptTwoRecordedDeviations() {
+    fun explorerBasesMatchImportedExceptTwoRecordedDeviations() {
         // Ink: Upstream's default (57073.routescan.io) 403s to
         // every probe; the canonical Ink explorer (also the
         // Blockscout host) is used instead. opBNB: Upstream's
@@ -203,7 +203,7 @@ class ImportedB2EvmChainsTest {
     }
 
     @Test
-    fun everyA2ChainIsInGemData() {
+    fun everyA2ChainIsInImportedData() {
         for (id in A2.keys) {
             assertNotNull("A2 chain $id must come from T2 data", ImportedChainData.byEvmChainId(id))
         }

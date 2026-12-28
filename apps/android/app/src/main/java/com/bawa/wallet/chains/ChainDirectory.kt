@@ -15,7 +15,7 @@ package com.bawa.wallet.chains
  * duplicate check would refuse them anyway).
  *
  * UPSTREAM-DATA Batch 1 (9 Dec 2026): eight more EVM chains
- * from the upstream MIT core data (chains/ImportedChainData.kt):
+ * from Gem Wallet's MIT core data (chains/ImportedChainData.kt):
  * Arc, Manta Pacific, Monad, Plasma, Robinhood Chain,
  * Stable, Tempo, X Layer. Name / chain ID / native symbol /
  * explorer come from Upstream; the RPC URLs come from the same

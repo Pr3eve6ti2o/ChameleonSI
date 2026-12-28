@@ -17,6 +17,14 @@ data class CustomTokenEntity(
     val name: String,
     val decimals: Int,
     val addedAtMillis: Long,
+    /**
+     * Room v10: for SPL customs (Solana sentinel chainId)
+     * the mint's token program (classic / Token-2022),
+     * read at add time. NULL for EVM customs and for SPL
+     * rows persisted before v10 (read back as classic —
+     * the only program those rows were ever shown under).
+     */
+    val tokenProgram: String? = null,
 )
 
 @Dao

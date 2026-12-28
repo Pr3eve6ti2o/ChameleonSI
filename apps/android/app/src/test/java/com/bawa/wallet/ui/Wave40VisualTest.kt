@@ -1,6 +1,7 @@
 package com.bawa.wallet.ui
 
 import java.io.File
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -22,11 +23,11 @@ class Wave40VisualTest {
     private fun screen(name: String) = read("ui/screens/$name")
     @Test fun receiveAlign() {
         val a = screen("Receive.kt")
-        assertTrue(a.contains("disc/chevron align"))
+        assertFalse(a.contains("ChevronRightOutline"))
         assertTrue(a.contains("settle glyph/verb align"))
-        assertTrue(a.contains("fold label/chevron align"))
-        assertTrue(a.contains("chip disc/chevron align"))
-        assertTrue(a.contains("asset name identity uncapped"))
+        assertFalse(a.contains("fold label/chevron align")) // fix1224 item 9: folds removed 24 Dec
+        assertTrue(a.contains("receive-network-chip"))
+        assertTrue(a.contains("target.name"))
         assertTrue(a.contains("settle verb uncapped"))
         assertTrue(a.contains("fontScale > 1.15f"))
     }
@@ -36,15 +37,17 @@ class Wave40VisualTest {
         assertTrue(a.contains("skeleton thumb align"))
         assertTrue(a.contains("search/refresh align"))
         assertTrue(a.contains("updated stamp disclosure uncapped"))
-        assertFalse(a.contains(
-            "verticalAlignment = Alignment.CenterVertically"))
+        // fix1224 item 12: only the floating Source pill
+        // row centres vertically; header/rows stay Top-gated.
+        assertEquals(1, a.split(
+            "verticalAlignment = Alignment.CenterVertically").size - 1)
     }
     @Test fun sendAlign() {
         val a = screen("Send.kt")
         assertTrue(a.contains("simulation label/verdict align"))
         assertTrue(a.contains("network label/name align"))
         assertTrue(a.contains("contact disc/name align"))
-        assertTrue(a.contains("SendFeeLine(")) // C1 fee pill
+        assertTrue(a.contains("SendFeeLine(")) // Fix1224 P3 24 Dec 2026: fee component, review row
         assertTrue(a.contains("SendFeeLine("))
         assertTrue(a.contains("approx money uncapped"))
         assertTrue(a.contains("fontScale > 1.15f"))
@@ -62,10 +65,13 @@ class Wave40VisualTest {
     @Test fun nonEvmAlignAndAutoroutesUntouched() {
         val a = screen("NonEvm.kt")
         assertTrue(a.contains("header disc/name align"))
-        assertTrue(a.contains("price/pill align"))
+        // fix1224: price/pill + segment/mode anatomy in
+        // TokenPageAnatomy (one row species each).
+        val anatomy = screen("TokenPageAnatomy.kt")
+        assertTrue(anatomy.contains("fun TokenPriceHero("))
+        assertTrue(anatomy.contains("fun TokenChartControls("))
         assertTrue(a.contains("bonding label/figure align"))
-        assertTrue(a.contains("segment/mode align"))
-        assertTrue(a.contains("symbol identity uncapped"))
+        assertTrue(anatomy.contains("maxLines = 2"))
         assertTrue(a.contains("status disclosure uncapped"))
         assertTrue(a.contains("fontScale > 1.15f"))
         assertTrue(screen("HouseKit.kt")

@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -77,6 +76,69 @@ fun SplSendRoute(
 }
 
 @Composable
+private fun SplResumeCard(
+    vm: WalletViewModel,
+    holding: SplHolding,
+    onBlocked: (Boolean) -> Unit = {},
+) {
+    var rows by remember(holding.account.mint) {
+        mutableStateOf<List<com.bawa.wallet.data
+            .SplSendJournalEntity>>(emptyList())
+    }
+    var busy by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
+    LaunchedEffect(holding.account.mint) {
+        rows = vm.splJournalIncomplete(holding.account.owner)
+            .filter { it.mint == holding.account.mint }
+        onBlocked(rows.isNotEmpty())
+    }
+    val sendId = rows.firstOrNull()?.sendId ?: return
+    val done = rows.count {
+        it.state == com.bawa.wallet.data
+            .SplJournalPolicy.CONFIRMED
+    }
+    Spacer(Modifier.height(Spacing.sm))
+    HouseBanner(
+        text = stringResource(
+            R.string.solana_spl_resume_notice, done, rows.size,
+        ),
+        tone = HouseBannerTone.CAUTION,
+        testTag = "spl-resume-banner",
+    )
+    message?.let {
+        Spacer(Modifier.height(Spacing.sm))
+        HouseBanner(text = it, tone = HouseBannerTone.CAUTION)
+    }
+    HousePrimaryButton(
+        label = stringResource(R.string.solana_spl_resume),
+        enabled = !busy,
+        working = busy,
+        testTag = "spl-resume-confirm",
+        onClick = {
+            busy = true
+            message = null
+            vm.splResume(sendId) { result ->
+                busy = false
+                result.fold(
+                    onSuccess = {
+                        message = context.getString(R.string.solana_spl_resume_done)
+                        rows = emptyList()
+                        onBlocked(false)
+                    },
+                    onFailure = {
+                        message = SendErrorPresentation
+                            .broadcastLine(it.message, "SOL")
+                            .resolve(context)
+                    },
+                )
+            }
+        },
+    )
+}
+
+
+@Composable
 fun SplSendForm(
     vm: WalletViewModel,
     holding: SplHolding,
@@ -87,9 +149,11 @@ fun SplSendForm(
     pinned: Boolean = false,
     onDone: () -> Unit,
 ) {
-    var to by remember { mutableStateOf("") }
-    var amount by remember { mutableStateOf("") }
+    var to by remember(holding.account.mint) { mutableStateOf("") }
+    var amount by remember(holding.account.mint) { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
+    var chunkAck by remember(holding.account.mint) { mutableStateOf(false) }
+    var resumeBlocked by remember(holding.account.mint) { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
     val rawAmount = remember(amount, holding.account.decimals) {
@@ -97,24 +161,81 @@ fun SplSendForm(
             com.bawa.wallet.ui.parseAmount(amount, holding.account.decimals)
         }.getOrNull()
     }
+    // Preflight: the refusals planTransfers would throw
+    // after the tap (frozen / unsafe source / over the
+    // spendable total / too many source accounts) are
+    // judged here — banner shown, Send disabled — instead
+    // of arming a button that only fails inside splSend.
+    val preflight = remember(holding, rawAmount) {
+        com.bawa.wallet.nonevm.SplTokens.sendPreflight(
+            holding, rawAmount,
+        )
+    }
+    val chunkCount = remember(holding, rawAmount) {
+        com.bawa.wallet.nonevm.SplTokens.sendChunkCount(
+            holding, rawAmount,
+        )
+    }
+    val preflightBlocked = preflight !=
+        com.bawa.wallet.nonevm.SplTokens.SendPreflight.OK
+    // Frozen/unsafe refuse at any amount: the fields
+    // themselves disable, not just the button.
+    val fieldsBlocked = busy || resumeBlocked || preflight ==
+        com.bawa.wallet.nonevm.SplTokens.SendPreflight.FROZEN ||
+        preflight ==
+        com.bawa.wallet.nonevm.SplTokens.SendPreflight.UNSAFE_SOURCE
     val formContent: @Composable () -> Unit = {
+    SplResumeCard(vm, holding) { resumeBlocked = it }
     HouseSectionLabel(stringResource(R.string.solana_send_symbol, holding.symbol))
     // DS-3 (X6): house chrome; the balance line becomes
     // the amount field's description slot.
     HouseField(
-        value = to, onValueChange = { to = it },
+        value = to, onValueChange = { to = it; chunkAck = false },
         label = stringResource(R.string.solana_recipient_address),
+        enabled = !fieldsBlocked,
         singleLine = true,
         modifier = Modifier.fillMaxWidth().testTag("spl-recipient"),
     )
     Spacer(Modifier.height(Spacing.sm))
     HouseField(
-        value = amount, onValueChange = { amount = it },
+        value = amount, onValueChange = { amount = it; chunkAck = false },
         label = stringResource(R.string.solana_amount_symbol, holding.symbol),
+        enabled = !fieldsBlocked,
         singleLine = true,
         description = stringResource(R.string.solana_spl_balance_note, formatTokenAmount(holding.account.rawAmount, holding.account.decimals, holding.symbol)),
         modifier = Modifier.fillMaxWidth().testTag("spl-amount"),
     )
+    if (preflightBlocked) {
+        Spacer(Modifier.height(Spacing.sm))
+        HouseBanner(
+            text = stringResource(
+                when (preflight) {
+                    com.bawa.wallet.nonevm.SplTokens
+                        .SendPreflight.FROZEN ->
+                        R.string.solana_spl_frozen
+                    com.bawa.wallet.nonevm.SplTokens
+                        .SendPreflight.UNSAFE_SOURCE ->
+                        R.string.solana_spl_unsafe
+                    com.bawa.wallet.nonevm.SplTokens
+                        .SendPreflight.INSUFFICIENT ->
+                        R.string.solana_spl_insufficient
+                    com.bawa.wallet.nonevm.SplTokens
+                        .SendPreflight.TOO_MANY_SOURCES ->
+                        R.string.solana_spl_too_many_accounts
+                    com.bawa.wallet.nonevm.SplTokens
+                        .SendPreflight.OK ->
+                        R.string.solana_spl_unsafe
+                },
+            ),
+            tone = HouseBannerTone.CAUTION,
+            testTag = "spl-send-preflight",
+        )
+    }
+    if (chunkCount > 1 && !preflightBlocked) {
+        SplChunkedAck(chunkCount, chunkAck, !busy) {
+            chunkAck = it
+        }
+    }
     message?.let {
         Spacer(Modifier.height(Spacing.sm))
         HouseBanner(text = it, tone = HouseBannerTone.CAUTION)
@@ -122,10 +243,10 @@ fun SplSendForm(
     }
     val formFooter: @Composable () -> Unit = {
     Spacer(Modifier.height(Spacing.md))
-    HousePrimaryButton(label = stringResource(R.string.solana_send_symbol, holding.symbol), enabled = !busy && Base58.isValidPubkey(to.trim()) && rawAmount != null &&
+    MoneyPrimaryButton(label = stringResource(R.string.solana_send_symbol, holding.symbol), enabled = !busy && !resumeBlocked && !preflightBlocked && (chunkCount <= 1 || chunkAck) && Base58.isValidPubkey(to.trim()) && rawAmount != null &&
             (rawAmount ?: BigInteger.ZERO).signum() > 0 &&
             (rawAmount ?: BigInteger.ZERO) <= holding.account.rawAmount, working = busy, testTag = "spl-send-confirm", onClick = {
-            val raw = rawAmount ?: return@HousePrimaryButton
+            val raw = rawAmount ?: return@MoneyPrimaryButton
             busy = true
             message = null
             vm.splSend(holding, to.trim(), raw) { result ->
@@ -159,6 +280,30 @@ fun SplSendForm(
     }
 }
 
+@Composable
+private fun SplChunkedAck(
+    chunkCount: Int,
+    ack: Boolean,
+    enabled: Boolean,
+    onAck: (Boolean) -> Unit,
+) {
+    Spacer(Modifier.height(Spacing.sm))
+    HouseBanner(
+        text = stringResource(
+            R.string.solana_spl_chunked_notice, chunkCount,
+        ),
+        tone = HouseBannerTone.CAUTION,
+        testTag = "spl-send-chunked",
+    )
+    HouseAckRow(
+        text = stringResource(R.string.solana_spl_chunked_ack),
+        checked = ack,
+        onCheckedChange = onAck,
+        enabled = enabled,
+        testTag = "spl-send-chunked-ack",
+    )
+}
+
 // ---------- Sections on the SOL detail ----------
 
 @Composable
@@ -190,6 +335,10 @@ fun SolanaSections(vm: WalletViewModel, solItem: WalletViewModel.NonEvmUi) {
                     stringResource(R.string.solana_send)
                 },
                 leading = { TokenIconWithBadge(holding.symbol, -3L, holding.account.mint) },
+                // Selected parity: the expanded holding is
+                // announced selected (identity = mint), not
+                // only the Send/Close word.
+                selected = splFocus?.account?.mint == holding.account.mint,
                 showDivider = true,
                 testTag = "spl-row-${holding.symbol}",
                 onClick = {
@@ -320,6 +469,7 @@ private fun StakeSection(
 @Composable
 private fun StakeAccountRow(vm: WalletViewModel, stake: WalletViewModel.StakeUi) {
     var busy by remember { mutableStateOf(false) }
+    var chunkAck by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     var confirmDeactivate by remember { mutableStateOf(false) }
     val context = LocalContext.current
@@ -475,6 +625,7 @@ private fun StakeWithdrawAction(
     onMessage: (String) -> Unit,
 ) {
     var busy by remember { mutableStateOf(false) }
+    var chunkAck by remember { mutableStateOf(false) }
     var confirming by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val info = stake.info
@@ -527,6 +678,7 @@ private fun StakeFlow(
     var costs by remember { mutableStateOf<Triple<Long?, Long, Long>?>(null) }
     var review by remember { mutableStateOf<WalletViewModel.StakeReviewUi?>(null) }
     var busy by remember { mutableStateOf(false) }
+    var chunkAck by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
     LaunchedEffect(Unit) { vm.solStakeCosts { costs = it.getOrNull() } }
@@ -549,6 +701,7 @@ private fun StakeFlow(
         HouseField(
             value = query, onValueChange = { query = it },
             label = stringResource(R.string.solana_search_validators),
+            enabled = !busy,
             singleLine = true,
             modifier = Modifier.fillMaxWidth().testTag("stake-validator-search"),
         )
@@ -580,7 +733,12 @@ private fun StakeFlow(
                     )
                 },
                 value = if (selectedVote == validator.votePubkey) stringResource(R.string.solana_selected) else null,
-                enabled = !validator.delinquent,
+                // Selected parity: check word + selected
+                // semantics + radio role (identity = vote
+                // pubkey); busy freezes the choice.
+                selected = selectedVote == validator.votePubkey,
+                role = androidx.compose.ui.semantics.Role.RadioButton,
+                enabled = !validator.delinquent && !busy,
                 // Wave17: commission/stake subtitle body strength.
                 subtitleStrong = true,
                 showDivider = true,
@@ -606,8 +764,9 @@ private fun StakeFlow(
         // isError). The MAX and minimum lines are form
         // explanation and stay below, in the same order.
         HouseField(
-            value = amount, onValueChange = { amount = it },
+            value = amount, onValueChange = { amount = it; chunkAck = false },
             label = stringResource(R.string.solana_amount_symbol, "SOL"),
+            enabled = !busy,
             singleLine = true,
             description = when {
                 // DL-264: the zero-balance explanation, in
@@ -830,6 +989,7 @@ private fun SolanaSwapContent(
     var prepared by remember { mutableStateOf<WalletViewModel.JupiterPreparedUi?>(null) }
     var ackSevere by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
+    var chunkAck by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
 
     val from = options.firstOrNull { it.mint == fromMint } ?: options.first()
@@ -878,9 +1038,9 @@ private fun SolanaSwapContent(
     // SA-06: snapshot delegated state (see StakeFlow).
     val currentQuote = quote
     if (currentQuote == null) {
-        HousePrimaryButton(label = stringResource(R.string.solana_get_quote), enabled = !busy && amountRaw != null && (amountRaw ?: BigInteger.ZERO).signum() > 0 &&
+        MoneyPrimaryButton(label = stringResource(R.string.solana_get_quote), enabled = !busy && amountRaw != null && (amountRaw ?: BigInteger.ZERO).signum() > 0 &&
                 (amountRaw ?: BigInteger.ZERO) <= from.availableRaw && fromMint != toMint, working = busy, testTag = "jupiter-quote-open", onClick = {
-                val raw = amountRaw ?: return@HousePrimaryButton
+                val raw = amountRaw ?: return@MoneyPrimaryButton
                 busy = true
                 message = null
                 vm.jupiterQuote(from.mint, to.mint, raw, slippageBps) { result ->
@@ -907,11 +1067,6 @@ private fun SolanaSwapContent(
         HouseInfoRow(
             stringResource(R.string.solana_you_receive),
             formatTokenAmount(q.outAmount, to.decimals, to.symbol),
-            valueMono = true,
-        )
-        HouseInfoRow(
-            stringResource(R.string.solana_minimum_received),
-            formatTokenAmount(q.minReceived, to.decimals, to.symbol),
             valueMono = true,
         )
         // Batch 3 (minor12h item 3): route path + venues
@@ -1024,7 +1179,7 @@ private fun SolanaSwapContent(
         }
         Spacer(Modifier.height(Spacing.md))
         if (preparedNow == null) {
-            HousePrimaryButton(label = stringResource(R.string.solana_review_swap), enabled = !busy &&
+            MoneyPrimaryButton(label = stringResource(R.string.solana_review_swap), enabled = !busy &&
                     // AUD-003: UNKNOWN impact blocks the path
                     // before a transaction is even built.
                     impact != null &&
@@ -1048,7 +1203,11 @@ private fun SolanaSwapContent(
             // Executable-autoroutes: tap + swipe share one
             // enablement and one action, fully gated above
             // (impact/ceiling/severe ack at review).
-            val confirmEnabled = !busy
+            // news068: unticking severe ack after Review
+            // disarms Confirm (EVM parity).
+            val confirmEnabled = !busy &&
+                (level != com.bawa.wallet.swap.ImpactLevel.SEVERE ||
+                    ackSevere)
             val confirmSwap: () -> Unit = {
                 if (confirmEnabled) {
                     busy = true
@@ -1069,12 +1228,7 @@ private fun SolanaSwapContent(
                     }
                 }
             }
-            HousePrimaryButton(
-                label = stringResource(R.string.solana_confirm_swap),
-                enabled = confirmEnabled, working = busy,
-                testTag = "jupiter-confirm", onClick = confirmSwap,
-            )
-            Spacer(Modifier.height(Spacing.sm))
+            // swapquote082: one single confirm button — swipe.
             SwipeToConfirm(
                 label = stringResource(R.string.solana_swipe_confirm_swap),
                 armed = confirmEnabled,
@@ -1082,7 +1236,6 @@ private fun SolanaSwapContent(
                 testTagPrefix = "jupiter-swipe-confirm",
             )
         }
-        HouseTextButton(label = stringResource(R.string.solana_new_quote), onClick = { invalidate() })
     }
     HouseTextButton(label = stringResource(R.string.solana_close), onClick = onClose)
 }

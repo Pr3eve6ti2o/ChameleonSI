@@ -51,7 +51,7 @@ class Makeover3B3Test {
         // Revoke gate: prepared-intent enablement + warning.
         assertTrue(approvals.contains("ApprovalsPolicy.revokeConfirmEnabled"))
         assertTrue(approvals.contains("ApprovalsPolicy.revokeWarning(entry)"))
-        assertTrue(approvals.contains("R.string.coverage_details"))
+        assertTrue(approvals.contains("R.string.approvals_check_incomplete")) // SA-01 batch11: EN copy verbatim in strings.xml
         assertTrue(approvals.contains("entry.unlimited"))
         // One Rescan door beside the verdict.
         assertEquals(

@@ -98,6 +98,8 @@ fun ScanScreen(
     onNonEvmRequest: (ScanRoute) -> Unit = {},
 ) {
     val context = LocalContext.current
+    // fix1224 external-flow grace for permission/settings doors.
+    val vm = com.bawa.wallet.dapp.LocalWalletViewModel.current
     val lifecycleOwner = LocalLifecycleOwner.current
     fun cameraGranted() = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
         PackageManager.PERMISSION_GRANTED

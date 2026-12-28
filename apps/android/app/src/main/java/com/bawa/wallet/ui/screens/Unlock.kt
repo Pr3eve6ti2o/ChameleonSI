@@ -111,7 +111,7 @@ fun UnlockScreen(
                 }
             }
         }
-        DoorwayScroll(page) {
+        DoorwayScroll(page, minFiniteHeightDp = 560, maxFiniteFontScale = 2.0f, bottomAnchored = true) {
             DoorwayHero(
                 title = stringResource(R.string.unlock_welcome_back),
                 // Anatomy (VH-601/130): mark 224 -> 160; the
@@ -148,11 +148,10 @@ fun UnlockScreen(
                 testTag = "unlock-use-password",
                 onClick = { usePasswordAnyway = true },
             )
-            Spacer(Modifier.weight(0.7f))
         }
         return
     }
-    DoorwayScroll(page) {
+    DoorwayScroll(page, minFiniteHeightDp = 560, maxFiniteFontScale = 2.0f, bottomAnchored = true) {
         DoorwayHero(
             title = stringResource(R.string.unlock_welcome_back),
             mascotSize = SizeTokens.HeroMarkUnlock,
@@ -250,9 +249,8 @@ fun UnlockScreen(
             testTag = "unlock-forgot",
             onClick = { showRecovery = true },
         )
-        // Anatomy (VH-130): void below the actions, not
-        // inside the hero field (see no-password branch).
-        Spacer(Modifier.weight(0.7f))
+        // welcome073: no void below actions — Open/Forgot
+        // anchor at the bottom in thumb reach.
     }
 }
 

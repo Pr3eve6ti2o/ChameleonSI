@@ -15,6 +15,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import java.math.BigDecimal
 import java.util.concurrent.TimeUnit
@@ -46,6 +47,16 @@ data class PairStats(
     // pair's creation epoch millis. All null when the payload
     // doesn't carry them — the grid omits, never estimates.
     val pairBaseSymbol: String? = null,
+    /**
+     * 26 Dec exact pool-identity gate: true only when the
+     * stats pool's BASE address exactly equals the viewed
+     * token address (case rules per chain, decided at
+     * parse). Null = unknown/no pool; pool figures must
+     * not render. Never inferred from symbols.
+     */
+    val poolBaseIsToken: Boolean? = null,
+    val poolBaseAddress: String? = null,
+    val poolQuoteAddress: String? = null,
     val pairQuoteSymbol: String? = null,
     val tradesH24: Int? = null,
     val pairCreatedAtMillis: Long? = null,
@@ -157,12 +168,27 @@ data class TokenDetails(
     val marketCapRank: Int? = null,
     val links: List<TokenLink> = emptyList(),
     val description: String? = null,
+    // Fix1226 B: market_data.current_price.usd — the
+    // reference price that lets a native token page
+    // validate its exchange chart when the home row is
+    // unpriced (XRP/APT: no reference, exchange series
+    // discarded, Candles gone / No chart data).
+    val currentPriceUsd: BigDecimal? = null,
+    // remains070: shared native Market (already fetched).
+    val volumeH24Usd: BigDecimal? = null,
+    val high24hUsd: BigDecimal? = null,
+    val low24hUsd: BigDecimal? = null,
+    val change24hPct: BigDecimal? = null,
+    val change7dPct: BigDecimal? = null,
+    val change30dPct: BigDecimal? = null,
 ) {
     val isEmpty: Boolean
         get() = marketCapUsd == null && fdvUsd == null &&
             circulatingSupply == null && totalSupply == null &&
             maxSupply == null && athUsd == null && atlUsd == null &&
             marketCapRank == null && links.isEmpty() &&
+            volumeH24Usd == null && high24hUsd == null &&
+            low24hUsd == null && change24hPct == null &&
             description.isNullOrBlank()
 }
 
@@ -643,7 +669,61 @@ class MarketService(
                     ?.content?.toIntOrNull()?.takeIf { it > 0 },
                 links = links,
                 description = description,
+                currentPriceUsd = usdOf("current_price"),
+                volumeH24Usd = usdOf("total_volume"),
+                high24hUsd = usdOf("high_24h"),
+                low24hUsd = usdOf("low_24h"),
+                change24hPct = md?.get(
+                    "price_change_percentage_24h",
+                )?.jsonPrimitive?.content?.let { bd(it) },
+                change7dPct = md?.get(
+                    "price_change_percentage_7d",
+                )?.jsonPrimitive?.content?.let { bd(it) },
+                change30dPct = md?.get(
+                    "price_change_percentage_30d",
+                )?.jsonPrimitive?.content?.let { bd(it) },
             )
+        }
+
+        /**
+         * GeckoTerminal token-info fallback (0.10.59):
+         * CoinGecko-unlisted tokens still carry a basic
+         * description/links on GT by exact contract/mint.
+         * Identity is the address in the URL, never symbol.
+         */
+        fun parseGtTokenInfo(root: JsonElement, expectedNetwork: String? = null, expectedAddress: String? = null): TokenDetails {
+            val data = root.jsonObject["data"]?.jsonObject ?: return TokenDetails()
+            if (expectedNetwork != null && expectedAddress != null) {
+                val id = data["id"]?.jsonPrimitive?.contentOrNull
+                val addr = data["attributes"]?.jsonObject?.get("address")?.jsonPrimitive?.contentOrNull
+                val evm = expectedAddress.startsWith("0x")
+                if (id != null && !id.equals("$expectedNetwork" + "_" + expectedAddress, ignoreCase = evm)) return TokenDetails()
+                if (addr != null && !addr.equals(expectedAddress, ignoreCase = evm)) return TokenDetails()
+            }
+            val attrs = data["attributes"]?.jsonObject ?: return TokenDetails()
+            fun https(raw: String?) = raw?.trim()
+                ?.takeIf { it.startsWith("https://") && it.length > 8 }
+            val links = buildList {
+                (attrs["websites"] as? JsonArray)
+                    ?.firstNotNullOfOrNull {
+                        https(it.jsonPrimitive.content)
+                    }?.let { add(TokenLink("Website", it)) }
+                https(attrs["twitter_handle"]?.jsonPrimitive?.contentOrNull
+                    ?.takeIf { it.matches(Regex("[A-Za-z0-9_]{1,64}")) }
+                    ?.let { "https://x.com/$it" })
+                    ?.let { add(TokenLink("X", it)) }
+                https(attrs["telegram_handle"]?.jsonPrimitive?.contentOrNull
+                    ?.takeIf { it.matches(Regex("[A-Za-z0-9_]{1,64}")) }
+                    ?.let { "https://t.me/$it" })
+                    ?.let { add(TokenLink("Telegram", it)) }
+                https(attrs["discord_url"]?.jsonPrimitive?.contentOrNull)
+                    ?.let { add(TokenLink("Discord", it)) }
+            }.distinctBy { it.url }.take(6)
+            val description = attrs["description"]?.jsonPrimitive
+                ?.contentOrNull?.replace(Regex("<[^>]+>"), " ")
+                ?.replace(Regex("\\s+"), " ")?.trim()
+                ?.takeIf { it.isNotBlank() }?.take(400)
+            return TokenDetails(links = links, description = description)
         }
 
         /**
@@ -895,6 +975,11 @@ class MarketService(
                 fdv = bd(baseDescribing?.get("fdv")?.jsonPrimitive?.content),
                 pairBaseSymbol = stats["baseToken"]?.jsonObject?.get("symbol")
                     ?.jsonPrimitive?.content,
+                poolBaseIsToken = statsIsBase,
+                poolBaseAddress = stats["baseToken"]?.jsonObject?.get("address")
+                    ?.jsonPrimitive?.content,
+                poolQuoteAddress = stats["quoteToken"]?.jsonObject?.get("address")
+                    ?.jsonPrimitive?.content,
                 pairQuoteSymbol = stats["quoteToken"]?.jsonObject?.get("symbol")
                     ?.jsonPrimitive?.content,
                 tradesH24 = tradesH24,
@@ -1053,6 +1138,9 @@ class MarketService(
                         null
                     },
                     pairBaseSymbol = nameParts?.get(0),
+                    poolBaseIsToken = isBase,
+                    poolBaseAddress = baseAddr,
+                    poolQuoteAddress = quoteAddr,
                     pairQuoteSymbol = nameParts?.get(1),
                     tradesH24 = tradesH24,
                     pairCreatedAtMillis = attributes["pool_created_at"]?.jsonPrimitive?.content
@@ -1495,16 +1583,20 @@ class MarketService(
                     val tokenId = relationships[side.relationship]
                         ?.jsonObject?.get("data")?.jsonObject
                         ?.get("id")?.jsonPrimitive?.content ?: continue
-                    val network = tokenId.substringBefore('_', "")
+                    val network = SEARCH_CHAIN_ID_BY_GT.keys
+                        .filter { tokenId.startsWith(it + "_") }
+                        .maxByOrNull { it.length } ?: continue
                     val chainId = SEARCH_CHAIN_ID_BY_GT[network] ?: continue
                     val tokenAttrs = includedTokens[tokenId]?.jsonObject
                         ?.get("attributes")?.jsonObject
                     val rawAddress = tokenAttrs?.get("address")
                         ?.jsonPrimitive?.content
                         ?.takeIf { it.isNotBlank() }
-                        ?: tokenId.substringAfter('_', "")
+                        ?: tokenId.removePrefix(network + "_")
                             .takeIf { it.isNotBlank() }
                         ?: continue
+                    val relAddress = tokenId.removePrefix(network + "_")
+                    if (!rawAddress.equals(relAddress, ignoreCase = relAddress.startsWith("0x"))) continue
                     val address = searchContract(chainId, rawAddress)
                     // Pool names fee-suffix the quote symbol
                     // ("WETH 0.3%"); the symbol is the first
@@ -1696,6 +1788,70 @@ class MarketService(
         }
 
         /**
+         * FIX1226 Batch A (live 26 Dec 2026): gibberish
+         * "zxqwv" returned ZXQWV8392 as a Market match — a
+         * GeckoTerminal pool with $15.7k claimed reserve,
+         * $0 24h volume and 0 trades, months old. The
+         * relevance filter kept it (symbol prefix, tier 1)
+         * and ranking demotion cannot help when it is the
+         * ONLY row: a dead pool dressed as a result instead
+         * of the honest empty state.
+         *
+         * A candidate is a dead market row when BOTH
+         * activity figures are KNOWN zero (unknown activity
+         * is no evidence either way) and nothing proves
+         * identity: no canonical rank, no bundled-registry
+         * entry, no known SPL mint, no verified canonical
+         * contract. Exact symbol, exact name and a pasted
+         * contract/mint are exempt — a user who typed the
+         * whole ticker (or the address) of a dormant token
+         * asked for that token, and a newest memecoin with
+         * real trades is never touched. Only the
+         * non-exact drag-ins (prefix/containment clones of
+         * a query nobody meant as their name) drop.
+         */
+        fun isDeadMarketRow(
+            candidate: MarketTokenCandidate,
+            query: String,
+        ): Boolean {
+            val q = SearchQuery.normalize(query).lowercase()
+            if (q.isEmpty()) return false
+            if (candidate.volumeUsdH24?.signum() != 0) return false
+            if (candidate.tradesH24 != 0) return false
+            if (SearchQuery.normalizeSymbol(candidate.symbol)
+                    .lowercase() == q
+            ) {
+                return false
+            }
+            if (candidate.name.trim().removePrefix("$").trim()
+                    .lowercase() == q
+            ) {
+                return false
+            }
+            if (candidate.contract.equals(q, ignoreCase = true)) {
+                return false
+            }
+            if (candidate.canonicalRank != null) return false
+            if (com.bawa.wallet.tokens.TokenRegistry
+                    .find(candidate.chainId, candidate.contract) != null
+            ) {
+                return false
+            }
+            if (candidate.contract in
+                com.bawa.wallet.nonevm.SplTokens.KNOWN_MINTS
+            ) {
+                return false
+            }
+            if (CoinGeckoPolicy.idForEvm(
+                    candidate.chainId, candidate.contract,
+                ) != null
+            ) {
+                return false
+            }
+            return true
+        }
+
+        /**
          * Batch 1: merge candidates from every search
          * source by (chain, contract/mint). The best-backed
          * copy supplies price/liquidity; missing fields fill
@@ -1766,6 +1922,12 @@ class MarketService(
                 byKey.values.toList()
             } else {
                 byKey.values.filter { c ->
+                    // FIX1226: a dead non-exact row (known
+                    // $0 volume, 0 trades, no proven
+                    // identity) is not a result — gibberish
+                    // must reach the honest empty state, not
+                    // a scam pool that prefix-matches it.
+                    !isDeadMarketRow(c, query) && (
                     // Relevance, not searchTier: an exact-symbol
                     // impersonator demoted to tier 4 stays
                     // listed (demotion, never removal); only
@@ -1786,7 +1948,7 @@ class MarketService(
                                 identity.symbol.lowercase(),
                             ) || c.name.lowercase().contains(
                                 identity.symbol.lowercase(),
-                            )))
+                            ))))
                 }
             }
             return relevant.sortedWith(
@@ -2442,6 +2604,9 @@ class MarketService(
                 intervalSeconds = interval,
             )
             exchangeCache["exch:$venue:$symbol:$range"] = nowMillis() to result
+            ChartCacheStore.pruneStale(
+                exchangeCache, nowMillis(), OHLCV_CACHE_MILLIS,
+            )
             lastExchangeFailure = null
             return result
         }
@@ -2531,7 +2696,14 @@ class MarketService(
         aggregate: Int = range.gtAggregate,
         limit: Int = range.gtLimit,
     ): Pair<List<ChartPoint>, List<Candle>> {
-        val poolKey = "$network:$pairAddress"
+        // Remains batch C: the remembered side is keyed by
+        // pool AND viewed-token hint — base/quote is relative
+        // to the token being viewed, so the pool-only key let
+        // the first-visited token of a pair poison the other
+        // token's chart (stable/stable pools passed sanity
+        // with the wrong side's series). Pre-fix cache entries
+        // are orphaned under the old key and pruned by age.
+        val poolKey = ChartCacheStore.sideKey(network, pairAddress, sideHint)
         // Batch 1: remembered side survives process death
         // (persistent store), then the parse-time Dex-side
         // hint, then base.
@@ -2540,6 +2712,9 @@ class MarketService(
             ?: sideHint?.takeIf { it == "base" || it == "quote" }
             ?: "base"
         fun rememberSide(side: String) {
+            // Bounded like the series caches: a forgotten side
+            // is one extra GT call, an unbounded map is not.
+            if (ohlcvSideByPool.size > 512) ohlcvSideByPool.clear()
             ohlcvSideByPool[poolKey] = side
             chartCacheStore?.putSide(poolKey, side)
         }
@@ -2557,12 +2732,18 @@ class MarketService(
                 if (ChangeCache.isFresh(entry.atMillis, now, OHLCV_CACHE_MILLIS)) {
                     val data = entry.points to entry.candles
                     ohlcvCache[url] = entry.atMillis to data
+                    ChartCacheStore.pruneStale(
+                        ohlcvCache, now, OHLCV_CACHE_MILLIS,
+                    )
                     return data
                 }
             }
             val data = getOhlcvWithRetry(url) { parseOhlcv(it) to parseCandles(it) }
             if (data.first.isNotEmpty()) {
                 ohlcvCache[url] = now to data
+                ChartCacheStore.pruneStale(
+                    ohlcvCache, now, OHLCV_CACHE_MILLIS,
+                )
                 chartCacheStore?.put(url, now, data.first, data.second)
             }
             return data
@@ -2725,6 +2906,9 @@ class MarketService(
             VolumeDeltaPolicy.deltaPct(parseCandles(it))
         }
         volumeDeltaCache[cacheKey] = System.currentTimeMillis() to delta
+        ChartCacheStore.pruneStale(
+            volumeDeltaCache, System.currentTimeMillis(), 15 * 60_000L,
+        )
         return delta
     }
 
@@ -2795,6 +2979,7 @@ class MarketService(
         chartCacheStore?.get(url)?.let { entry ->
             if (ChangeCache.isFresh(entry.atMillis, now, OHLCV_CACHE_MILLIS)) {
                 cgCache[url] = entry.atMillis to entry.points
+                ChartCacheStore.pruneStale(cgCache, now, OHLCV_CACHE_MILLIS)
                 return entry.points
             }
         }
@@ -2809,6 +2994,7 @@ class MarketService(
             .getOrDefault(emptyList())
         if (points.isNotEmpty()) {
             cgCache[url] = now to points
+            ChartCacheStore.pruneStale(cgCache, now, OHLCV_CACHE_MILLIS)
             chartCacheStore?.put(url, now, points, emptyList())
         }
         return points
@@ -2850,7 +3036,46 @@ class MarketService(
                 add("https://api.coingecko.com/api/v3/coins/$id")
             }
         }
-        return fetchTokenDetailsUrls(urls)
+        val cg = fetchTokenDetailsUrls(urls)
+        if (!cg?.description.isNullOrBlank()) return cg
+        val network = gtNetwork(chain.chainId)
+        val gt = if (network != null && !contract.isNullOrBlank()) {
+            fetchGtTokenInfo(network, contract.lowercase())
+        } else {
+            null
+        }
+        return mergeTokenDetails(cg, gt)
+    }
+
+    private suspend fun fetchGtTokenInfo(
+        network: String,
+        address: String,
+    ): TokenDetails? {
+        val root = runCatching {
+            budgetedGet(
+                KeylessHost.GECKOTERMINAL,
+                "https://api.geckoterminal.com/api/v2/networks/" +
+                    "$network/tokens/$address/info",
+                KeylessPriority.LOW,
+            )
+        }.onFailure {
+            if (it is CancellationException) throw it
+        }.getOrNull() ?: return null
+        return parseGtTokenInfo(root, network, address).takeIf { !it.isEmpty }
+    }
+
+    private fun mergeTokenDetails(
+        primary: TokenDetails?,
+        fallback: TokenDetails?,
+    ): TokenDetails? {
+        if (primary == null) return fallback
+        if (fallback == null) return primary
+        return primary.copy(
+            links = (primary.links + fallback.links)
+                .distinctBy { it.url }.take(6),
+            description = primary.description
+                ?.takeIf { it.isNotBlank() } ?: fallback.description,
+        )
     }
 
     /** Batch 3: SPL twin — known-mint id route, else the
@@ -2865,7 +3090,9 @@ class MarketService(
                     "/contract/$mint",
             )
         }
-        return fetchTokenDetailsUrls(urls)
+        val cg = fetchTokenDetailsUrls(urls)
+        if (!cg?.description.isNullOrBlank()) return cg
+        return mergeTokenDetails(cg, fetchGtTokenInfo("solana", mint))
     }
 
     /** Batch 3: non-EVM native twin (BTC/SOL/XRP/...). */
@@ -2890,20 +3117,28 @@ class MarketService(
                 if (cached.second != null) return cached.second
                 continue
             }
+            // news068: page-visible section — HIGH, not
+            // LOW (LOW shed first and ALGO details never
+            // landed). Cache success and answered 404
+            // only; transient 429/timeout/skip re-fetches.
+            var notFound = false
             val root = runCatching {
                 budgetedGet(
-                    KeylessHost.COINGECKO, url, KeylessPriority.LOW,
+                    KeylessHost.COINGECKO, url, KeylessPriority.HIGH,
                 )
             }.onFailure {
                 if (it is CancellationException) throw it
+                if ((it as? com.bawa.wallet.net
+                        .HttpStatusException)?.code == 404
+                ) {
+                    notFound = true
+                }
             }.getOrNull()
             val parsed = root?.let { parseTokenDetails(it) }
                 ?.takeIf { !it.isEmpty }
-            // Cache hits AND misses (unlisted/429): the 1h
-            // TTL is the rate-limit guard. A budget skip is
-            // also cached briefly by the same entry — the
-            // rows appear on a later visit, not by hammering.
-            cgDetailsCache[url] = nowMillis() to parsed
+            if (parsed != null || notFound) {
+                cgDetailsCache[url] = nowMillis() to parsed
+            }
             if (parsed != null) return parsed
         }
         return null

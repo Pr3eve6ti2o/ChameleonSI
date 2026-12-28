@@ -10,48 +10,49 @@ import org.junit.Test
 
 /**
  * DU-4: the Settings hub's structure, pinned as data — the
- * hub carries every destination the old single scroll did,
- * each sub-screen is reachable from exactly one hub row,
- * and every G27 global-search focus key lands on the
- * sub-screen that now holds its section.
+ * hub carries settings only (wallet destinations live in
+ * More only, VA-31), each hub row opens exactly one
+ * sub-screen, and every G27 global-search focus key lands
+ * on the sub-screen that now holds its section.
  */
 class SettingsHubPolicyTest {
 
     @Test
     fun hubKeysAreUniqueAndComplete() {
         assertEquals(SettingsHubPolicy.HUB_KEYS.size, SettingsHubPolicy.HUB_KEYS.toSet().size)
-        // The destination inventory, before and after: the
-        // ten hub rows are the old screen's destinations —
-        // accounts, the Dapps routes, contacts, the
-        // security group, appearance, currency, networks,
-        // price alerts and the API-keys advanced group.
-        // S5-3 adaptation (recorded in
-        // branches/S5-3-widget-section.md): "gas-tracker"
-        // joins the inventory — a Widget-gated destination,
-        // rendered only while its feature is enabled.
-        // DSGN-205: "paper-sweep" joins under the same rule.
+        // The rendered hub, in order. Accounts/Approvals/
+        // Discover/Contacts left the hub when More became
+        // their one home; this inventory lagged behind the
+        // screen claiming nine rows (DU4SettingsHubTest
+        // already asserted those four rows do not exist).
         assertEquals(
-            setOf(
-                "accounts", "approvals", "discover",
-                "contacts", "security", "appearance", "currency",
+            listOf(
+                "security", "appearance", "currency",
                 "networks", "advanced",
             ),
-            SettingsHubPolicy.HUB_KEYS.toSet(),
+            SettingsHubPolicy.HUB_KEYS,
         )
     }
 
     @Test
-    fun everySubScreenHasExactlyOneHubRow() {
+    fun everyHubRowOpensExactlyOneSubScreen() {
         assertEquals(
-            SettingsSubScreen.entries.toSet(),
-            SettingsHubPolicy.SUB_SCREENS.values.toSet(),
+            SettingsHubPolicy.HUB_KEYS.toSet(),
+            SettingsHubPolicy.SUB_SCREENS.keys,
         )
-        assertTrue(SettingsHubPolicy.SUB_SCREENS.keys.all { it in SettingsHubPolicy.HUB_KEYS })
-        // The onward-navigation rows are not sub-screens:
-        // they leave Settings for an existing overlay.
-        // S5-3: gas-tracker navigates onward like alerts.
+        assertEquals(
+            SettingsHubPolicy.SUB_SCREENS.size,
+            SettingsHubPolicy.SUB_SCREENS.values.toSet().size,
+        )
+        // Contacts is focus-only: no hub row, so More stays
+        // the one Contacts home; the address-book focus key
+        // still lands on its sub-screen (pinned below).
+        assertNull(SettingsHubPolicy.SUB_SCREENS["contacts"])
+        assertFalse("contacts" in SettingsHubPolicy.HUB_KEYS)
+        // Wallet destinations are not hub rows at all.
         for (key in listOf("accounts", "approvals", "discover")) {
-            assertNull("$key must navigate onward, not open a sub-screen", SettingsHubPolicy.SUB_SCREENS[key])
+            assertFalse(key, key in SettingsHubPolicy.HUB_KEYS)
+            assertNull(key, SettingsHubPolicy.SUB_SCREENS[key])
         }
     }
 
@@ -63,7 +64,6 @@ class SettingsHubPolicyTest {
         // deep link on the hub.
         val expected = mapOf(
             "networks" to SettingsSubScreen.NETWORKS,
-            "auto-lock" to SettingsSubScreen.SECURITY,
             "privacy" to SettingsSubScreen.SECURITY,
             "appearance" to SettingsSubScreen.APPEARANCE,
             "change-password" to SettingsSubScreen.SECURITY,
@@ -102,13 +102,18 @@ class SettingsHubPolicyTest {
     }
 
     @Test
-    fun hubDensityFitsNineRowsWithoutScrollBand() {
-        // Nine hub rows at the 72 dp thumb-row height.
-        assertEquals(764.dp, SettingsHubPolicy.shippedDensityNeed(9))
-        assertTrue(SettingsHubPolicy.usesCompactDensity(640.dp, 9))
-        assertTrue(SettingsHubPolicy.usesCompactDensity(763.dp, 9))
-        assertFalse(SettingsHubPolicy.usesCompactDensity(764.dp, 9))
-        assertFalse(SettingsHubPolicy.usesCompactDensity(914.dp, 9))
+    fun hubDensityFitsVisibleRowsWithoutScrollBand() {
+        // Five hub rows at the 72 dp thumb-row height.
+        assertEquals(476.dp, SettingsHubPolicy.shippedDensityNeed(5))
+        assertTrue(SettingsHubPolicy.usesCompactDensity(475.dp, 5))
+        assertFalse(SettingsHubPolicy.usesCompactDensity(476.dp, 5))
+        assertFalse(SettingsHubPolicy.usesCompactDensity(914.dp, 5))
+        // A stale nine-row caller is capped at the real hub:
+        // it cannot demand compact density for removed rows.
+        assertEquals(
+            SettingsHubPolicy.shippedDensityNeed(5),
+            SettingsHubPolicy.shippedDensityNeed(9),
+        )
     }
 
     @Test

@@ -41,6 +41,12 @@ profileinstaller = "1.3.1"
 # NEW tooling entries for practice #46 (Spotless/ktlint, config only —
 # no formatting pass has been run; see deep-level/JOB5-PRACTICES.md).
 spotless = "6.25.0"
+# ADAPTIVE 25 Dec: Dropshots pinned 0.5.0 androidTest-only.
+# 0.6.0 requires AGP 9 DSL (fails configure on AGP 8.9.3:
+# capitalizeFirstChar); 0.5.0 trial record+verify 1/1 on
+# emulator-5556 ANGLE. Plugin auto-adds the runtime lib
+# to androidTestImplementation; main APK graph untouched.
+dropshots = "0.5.0"
 ktlint = "1.5.0"
 
 [libraries]
@@ -55,6 +61,8 @@ androidx-compose-ui-tooling = { group = "androidx.compose.ui", name = "ui-toolin
 androidx-compose-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit4" }
 androidx-compose-ui-test-manifest = { group = "androidx.compose.ui", name = "ui-test-manifest" }
 coil-compose = { group = "io.coil-kt", name = "coil-compose", version.ref = "coil" }
+coil-svg = { group = "io.coil-kt", name = "coil-svg", version.ref = "coil" }
+coil-gif = { group = "io.coil-kt", name = "coil-gif", version.ref = "coil" }
 kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "coroutines" }
 kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "serialization" }
 okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhttp" }
@@ -93,3 +101,4 @@ kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "ko
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }
+dropshots = { id = "com.dropbox.dropshots", version.ref = "dropshots" }

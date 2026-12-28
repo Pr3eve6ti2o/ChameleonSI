@@ -119,7 +119,7 @@ class NoobHuntCaptureTest : Makeover3CaptureBase() {
             scrollUp(); scrollUp()
             save("nh-browser-learn.png")
             log(
-                "NH learn articles=${hasTextNow("What Is a Crypto Wallet?")} " +
+                "NH learn articles=${hasTextNow("Self-custody")} " +
                     "placeholder=${hasTextNow("Using these links")}",
             )
             tryTag("discover-learn-all"); Thread.sleep(1_000)

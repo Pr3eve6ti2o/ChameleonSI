@@ -13,10 +13,12 @@ import com.bawa.wallet.ui.theme.HubTint
  * navigate onward to an existing overlay), and where a
  * global-search deep link (G27's SettingsSection keys) lands.
  *
- * The inventory rule the tests pin: every destination the
- * old single-scroll Settings carried appears exactly once —
- * on the hub, or inside exactly one sub-screen. Nothing is
- * added and nothing is dropped; only homes change.
+ * The inventory rule the tests pin: the hub carries
+ * settings only, each exactly once. Wallet destinations
+ * (Accounts, Approvals, Browser, Contacts) live in More
+ * only (VA-31) — they are not hub rows and must not creep
+ * back into this inventory. Contacts keeps a sub-screen
+ * for the global-search deep link alone; it has no hub row.
  */
 enum class SettingsSubScreen {
     SECURITY,
@@ -30,17 +32,16 @@ enum class SettingsSubScreen {
 object SettingsHubPolicy {
 
     /**
-     * The hub's rows, in the spec §5.9 order (Accounts first,
-     * Advanced last; the three Browser destinations grouped
-     * directly after Accounts, where the old screen's first
-     * section put them). Keys are the rows' stable identities
-     * (their testTags are "settings-hub-<key>").
+     * The hub's rows, in render order (Security first,
+     * Advanced last). Keys are the rows' stable identities
+     * (their testTags are "settings-hub-<key>"). This list
+     * is the rendered hub, not the old single scroll's
+     * inventory: Accounts/Approvals/Discover/Contacts were
+     * removed from the hub when More became their one home,
+     * and this policy lagged behind the screen claiming
+     * nine rows the hub no longer renders.
      */
     val HUB_KEYS: List<String> = listOf(
-        "accounts",
-        "approvals",
-        "discover",
-        "contacts",
         "security",
         "appearance",
         "currency",
@@ -49,13 +50,13 @@ object SettingsHubPolicy {
     )
 
     /**
-     * Hub rows that open a sub-screen. Every other hub row
-     * navigates onward to a destination that already exists
-     * outside Settings (Accounts, Approvals,
-     * Discover) and is not re-homed.
+     * Hub rows that open a sub-screen — every hub row does.
+     * Contacts is deliberately absent: its sub-screen is
+     * reachable only through the address-book focus key
+     * below, so it cannot become a second Contacts home
+     * beside More's.
      */
     val SUB_SCREENS: Map<String, SettingsSubScreen> = mapOf(
-        "contacts" to SettingsSubScreen.CONTACTS,
         "security" to SettingsSubScreen.SECURITY,
         "appearance" to SettingsSubScreen.APPEARANCE,
         "currency" to SettingsSubScreen.CURRENCY,
@@ -73,7 +74,6 @@ object SettingsHubPolicy {
      */
     val FOCUS_KEYS: Set<String> = setOf(
         "networks",
-        "auto-lock",
         "privacy",
         "appearance",
         "change-password",
@@ -85,7 +85,7 @@ object SettingsHubPolicy {
      * Where a focus key lands. The old screen scrolled to the
      * section; the hub opens the sub-screen that now holds
      * it — the same destination, reached directly. Sections
-     * that share a sub-screen (auto-lock, privacy, password
+     * that share a sub-screen (privacy, password
      * and recovery all live in Security & privacy) share its
      * landing. An unknown key resolves to null: the hub,
      * never a guess.
@@ -100,7 +100,7 @@ object SettingsHubPolicy {
         if (key == null || key !in FOCUS_KEYS) return null
         return when (key) {
             "networks" -> SettingsSubScreen.NETWORKS
-            "auto-lock", "privacy", "change-password", "recovery-phrase" ->
+            "privacy", "change-password", "recovery-phrase" ->
                 SettingsSubScreen.SECURITY
             "appearance" -> SettingsSubScreen.APPEARANCE
             "address-book" -> SettingsSubScreen.CONTACTS
@@ -110,7 +110,7 @@ object SettingsHubPolicy {
 
     /**
      * UI2-11 (DEEP-UI #4 / Phase-5 F2): the hub's height
-     * budget. At the shipped row density the ten rows +
+     * budget. At the shipped row density the hub rows +
      * header + Lock measure ≈850 dp tall (UI-PASS-PLAN §3),
      * so on a short viewport — a small phone, split-screen —
      * Advanced and Lock sat below the fold, behind a scroll
@@ -136,17 +136,13 @@ object SettingsHubPolicy {
 
     /**
      * CORE-389: the fit depends on how many rows are
-     * actually visible. The fixed 800 dp threshold was
-     * calibrated for nine rows; with both Widget rows on
-     * (eleven) the shipped density needs ~820 dp
-     * (measured compact 630 dp at twelve rows pre-removal, plus the
-     * 16 dp/row density delta and ~62 dp of header,
-     * spacer and column padding), so an 800–819 dp
-     * viewport scrolled with Advanced/Lock below the
-     * fold. Density is now chosen against the visible
-     * row count: compact whenever the shipped density
-     * cannot fit whole. Rows stay on the 48 dp floor;
-     * title-only is untouched.
+     * actually visible, so density is chosen against the
+     * visible row count: compact whenever the shipped
+     * density cannot fit whole. The count is capped at
+     * HUB_KEYS.size — a caller still passing the old
+     * nine-row inventory cannot demand compact density
+     * for rows the hub no longer renders. Rows stay on
+     * the 48 dp floor; title-only is untouched.
      */
     fun shippedDensityNeed(visibleRows: Int): Dp =
         (116 + 72 * visibleRows.coerceIn(0, HUB_KEYS.size)).dp
@@ -208,7 +204,7 @@ object SettingsHubPolicy {
 
     /**
      * VR-5 (visual redesign spec section 3.6): the hub
-     * rows' icon-disc tints. The ten rows stopped
+     * rows' icon-disc tints. The rows stopped
      * reading as ten identical grey discs: each row's
      * disc takes a neutral tint from the small fixed
      * HubTint set, assigned by hub order as a strict cycle
@@ -258,4 +254,80 @@ object NetworkListPolicy {
     fun parseRecent(stored: String?): List<Long> =
         stored?.split(",")?.mapNotNull { it.trim().toLongOrNull() }
             ?.distinct()?.take(3) ?: emptyList()
+}
+
+/**
+ * Fingerprint unlock's state, as data. The Security
+ * section used to collapse this to one boolean
+ * (`hasDeviceUnlock`), which conflated three different
+ * situations: enrolled and usable, enrolled but the
+ * device can no longer authenticate (fingerprint removed
+ * or hardware unavailable — the status line still claimed
+ * "you can unlock with your fingerprint"), and never
+ * enrolled. It also had no way to say that password
+ * unlock being off (More) makes fingerprint unlock
+ * currently moot: the app opens without asking either.
+ *
+ * Turn-off (integration remains): Vault.clearDeviceWrap
+ * removes the device wrap (password-verified in Settings,
+ * unlocked-only in the vault) and hasDeviceUnlock reads
+ * the live record, so OFF lands immediately, no restart.
+ */
+enum class FingerprintUnlockState {
+    /** Enrolled and the device can authenticate now. */
+    ON,
+
+    /** Enrolled, but the device cannot authenticate now. */
+    ON_UNAVAILABLE,
+
+    /** Not enrolled; the device can authenticate. */
+    OFF,
+
+    /** Not enrolled and the device cannot authenticate. */
+    UNAVAILABLE,
+}
+
+object FingerprintUnlockPolicy {
+
+    fun state(
+        enrolled: Boolean,
+        biometricAvailable: Boolean,
+    ): FingerprintUnlockState = when {
+        enrolled && biometricAvailable -> FingerprintUnlockState.ON
+        enrolled -> FingerprintUnlockState.ON_UNAVAILABLE
+        biometricAvailable -> FingerprintUnlockState.OFF
+        else -> FingerprintUnlockState.UNAVAILABLE
+    }
+
+    /** The turn-on form shows only where turning on can
+     *  actually finish: not enrolled, and a fingerprint
+     *  prompt can run. An enrolled-but-unavailable wrap
+     *  gets no form — re-sealing needs a prompt the device
+     *  just said it cannot run. */
+    fun canTurnOn(state: FingerprintUnlockState): Boolean =
+        state == FingerprintUnlockState.OFF
+
+    /** The turn-off form shows wherever a wrap is enrolled
+     *  — including ON_UNAVAILABLE, where clearing the wrap
+     *  is exactly the cleanup the user needs. It needs no
+     *  fingerprint prompt (password verification instead),
+     *  so device unavailability never blocks it. */
+    fun canTurnOff(state: FingerprintUnlockState): Boolean =
+        state == FingerprintUnlockState.ON ||
+            state == FingerprintUnlockState.ON_UNAVAILABLE
+
+    /** True when the status line may claim fingerprint
+     *  unlock works. ON_UNAVAILABLE must not: the wrap
+     *  exists, but no prompt can open it today. */
+    fun claimsUsable(state: FingerprintUnlockState): Boolean =
+        state == FingerprintUnlockState.ON
+
+    /** Password unlock off (More) opens the app without
+     *  asking for password or fingerprint, so the section
+     *  must say so beside the fingerprint state instead of
+     *  implying the fingerprint is guarding the open. The
+     *  turn-on form stays available: enrolling now arms
+     *  fingerprint for when password unlock returns. */
+    fun passwordOffNoteNeeded(passwordUnlockRequired: Boolean): Boolean =
+        !passwordUnlockRequired
 }

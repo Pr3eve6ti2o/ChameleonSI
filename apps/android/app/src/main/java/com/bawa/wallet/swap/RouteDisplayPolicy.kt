@@ -132,14 +132,30 @@ object RouteDisplayPolicy {
         val hops = hops(steps)
         if (hops.isEmpty()) return null
         return if (isSplit(steps)) {
-            hops.joinToString(" · ") { hop ->
+            // nochips079: same venue split across legs
+            // names the venue once, shares preserved:
+            // "Uniswap v3 60% · 40%", never the name twice.
+            val shares = linkedMapOf<String, MutableList<BigDecimal?>>()
+            for (hop in hops) {
                 val venue = prettyVenue(hop.toolName.ifBlank { hop.toolKey })
-                hop.percent?.let { "$venue ${percentText(it)}" } ?: venue
+                shares.getOrPut(venue) { mutableListOf() } += hop.percent
+            }
+            shares.entries.joinToString(" · ") { (venue, pcts) ->
+                val parts = pcts.map { pct ->
+                    pct?.let { percentText(it) }
+                }
+                if (parts.all { it == null }) venue
+                else venue + " " + parts.joinToString(" · ") { it ?: "—" }
             }
         } else {
-            hops.joinToString(" → ") {
-                prettyVenue(it.toolName.ifBlank { it.toolKey })
-            }
+            // nochips079: consecutive same-venue hops read
+            // once ("Uniswap v3", not "Uniswap v3 → Uniswap v3").
+            hops.map { prettyVenue(it.toolName.ifBlank { it.toolKey }) }
+                .fold(mutableListOf<String>()) { acc, venue ->
+                    if (acc.lastOrNull() != venue) acc += venue
+                    acc
+                }
+                .joinToString(" → ")
         }
     }
 
@@ -187,11 +203,21 @@ object RouteDisplayPolicy {
             percents.fold(BigDecimal.ZERO) { a, b -> a + b }
                 .subtract(BigDecimal(100)).abs() <= BigDecimal(2)
         return if (split) {
-            steps.joinToString(" · ") {
-                "${prettyVenue(it.label)} ${percentText(it.percent!!)}"
+            val shares = linkedMapOf<String, MutableList<BigDecimal>>()
+            for (step in steps) {
+                val venue = prettyVenue(step.label)
+                shares.getOrPut(venue) { mutableListOf() } += step.percent!!
+            }
+            shares.entries.joinToString(" · ") { (venue, pcts) ->
+                venue + " " + pcts.joinToString(" · ") { percentText(it) }
             }
         } else {
-            steps.joinToString(" → ") { prettyVenue(it.label) }
+            steps.map { prettyVenue(it.label) }
+                .fold(mutableListOf<String>()) { acc, venue ->
+                    if (acc.lastOrNull() != venue) acc += venue
+                    acc
+                }
+                .joinToString(" → ")
         }
     }
 

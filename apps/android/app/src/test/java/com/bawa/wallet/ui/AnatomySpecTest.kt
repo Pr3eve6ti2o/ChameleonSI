@@ -90,9 +90,15 @@ class AnatomySpecTest {
 
     @Test fun swapKeypadOnTapNoCrop() {
         val swap = read("ui/screens/Swap.kt")
-        assertTrue(swap.contains("var showKeypad"))
-        assertTrue(swap.contains("if (showKeypad) {"))
-        assertTrue(swap.contains("Arrangement.Center"))
+        // nochips079: no numeric pad on Swap; amount is a
+        // decimal text field, slippage beside MAX, smart
+        // routing auto (no route picking).
+        assertFalse(swap.contains("WalletKeypad("))
+        assertFalse(swap.contains("showKeypad"))
+        assertTrue(swap.contains("KeyboardType.Decimal"))
+        assertTrue(swap.contains("swap-route-visual")) // swapquote082 route visual
+        assertFalse(swap.contains("swap-route-row"))
+        assertFalse(swap.contains("Arrangement.Center")) // REMAINS053: top-anchored since 0.10.52
         assertTrue(swap.contains("swap-amount-hero"))
         // Chips/slippage 48dp reservation retained.
         assertTrue(swap.contains("swap-slippage-row"))
@@ -102,32 +108,35 @@ class AnatomySpecTest {
         val nonEvm = read("ui/screens/NonEvm.kt")
         val price = nonEvm.indexOf("TokenMarketPart.PRICE_CHART")
         val actions = nonEvm.indexOf("nonevm-send-open")
-        val position = nonEvm.indexOf("portfolio_your_position")
+        val position = nonEvm.indexOf("TokenPositionPanel(")
         val details = nonEvm.indexOf("TokenMarketPart.DETAILS")
         assertTrue(price in 0 until actions)
         assertTrue(actions < position)
         assertTrue(position < details)
-        // Tinted wide pills like CELO.
-        assertEquals(3, Regex("tinted = true").findAll(nonEvm).count())
+        // fix1224 P3 (24 Dec 2026): tinted pills live in
+        // TokenPageAnatomy (4), Portfolio/NonEvm 0.
+        val anatomy = read("ui/screens/TokenPageAnatomy.kt")
+        assertEquals(4, Regex("tinted = true").findAll(anatomy).count())
+        assertEquals(0, Regex("tinted = true").findAll(nonEvm).count())
+        assertEquals(
+            0,
+            Regex("tinted = true").findAll(read("ui/screens/Portfolio.kt")).count(),
+        )
     }
 
     @Test fun newsReelsPagerAndKeyPoints() {
+        // fix1224 item 12 (24 Dec): key points/count/hint gone,
+        // floating Source pill + tier-1 body instead.
         val learn = read("ui/screens/LearnLiveUi.kt")
         assertTrue(learn.contains("VerticalPager"))
-        assertTrue(learn.contains("news-reels-pager"))
-        assertTrue(learn.contains("news_key_points"))
-        assertTrue(learn.contains("news_swipe_hint"))
+        assertTrue(learn.contains("reels-pager"))
+        assertFalse(learn.contains("news_key_points"))
+        assertFalse(learn.contains("news_swipe_hint"))
+        assertFalse(learn.contains("news_page_count"))
+        assertTrue(learn.contains("R.string.learn_source_pill"))
+        assertTrue(learn.contains("read-source"))
         assertFalse(learn.contains("news-reader-list"))
         val feed = read("discover/LearnFeed.kt")
         assertTrue(feed.contains("MAX_SUMMARY_LENGTH = 900"))
-        // Key points: own sentences only, short = none.
-        val summary = "First sentence here is the lead. " +
-            "Second sentence carries a real fact for readers. " +
-            "Third sentence adds the market consequence clearly. " +
-            "Fourth sentence names what happens next for holders."
-        val points = NewsReelsPolicy.keyPoints(summary)
-        assertEquals(3, points.size)
-        assertTrue(points.all { summary.contains(it) })
-        assertTrue(NewsReelsPolicy.keyPoints("Only one. Two.").isEmpty())
     }
 }

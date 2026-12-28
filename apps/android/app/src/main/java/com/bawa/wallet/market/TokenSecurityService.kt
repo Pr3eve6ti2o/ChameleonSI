@@ -61,14 +61,19 @@ class TokenSecurityService(
     private val budget: KeylessBudget? = null,
 ) {
 
-    /** GT token-info holders for one identity, or null. */
+    /** GT token-info holders for one identity, or null.
+     *  Fix1226 B: page priority, not LOW garnish — this
+     *  leg is the only holder source left when Blockscout
+     *  failed (PEPE: both legs shed/failed, "Holders
+     *  Couldn't check" on a top-50 token), and a visible
+     *  Security row must not shed behind chart pacing. */
     private suspend fun gtHolders(
         network: String,
         address: String,
         caseSensitive: Boolean,
     ): GtHolders? {
         if (budget != null &&
-            !budget.acquire(KeylessHost.GECKOTERMINAL, KeylessPriority.LOW)
+            !budget.acquire(KeylessHost.GECKOTERMINAL, KeylessPriority.HIGH)
         ) {
             return null
         }
@@ -100,9 +105,20 @@ class TokenSecurityService(
             // suspend wrappers in this class (house pattern) —
             // a cancelled read must not be shaped into an
             // "unreadable" fact set.
-            val info = runCatching {
+            // Fix1226 B: one retry — the Ethereum
+            // Blockscout instance 500s transiently (the
+            // PEPE capture: holders + top-10 both
+            // couldn't-check while owner/supply read
+            // fine), and a single-shot leg turned that
+            // blip into a settled-looking chip.
+            var info = runCatching {
                 getElement("${chain.blockscoutBase}/api/v2/tokens/$contract")
             }.onFailure { if (it is CancellationException) throw it }.getOrNull()
+            if (info == null) {
+                info = runCatching {
+                    getElement("${chain.blockscoutBase}/api/v2/tokens/$contract")
+                }.onFailure { if (it is CancellationException) throw it }.getOrNull()
+            }
             val parsed = info?.let { parseTokenInfo(it) }
             holdersCount = parsed?.holdersCount
             totalSupply = parsed?.totalSupply
@@ -217,7 +233,12 @@ class TokenSecurityService(
          */
         fun parseTokenInfo(root: JsonElement): TokenInfo {
             val obj = runCatching { root.jsonObject }.getOrNull() ?: return TokenInfo(null, null)
-            val holders = obj["holders_count"]?.jsonPrimitive?.content?.toLongOrNull()
+            // Fix1226 B: some Blockscout instances spell
+            // the count "holders"; accept either, numeric
+            // or string (content read covers both).
+            val holders = (obj["holders_count"] ?: obj["holders"])
+                ?.let { runCatching { it.jsonPrimitive.content }.getOrNull() }
+                ?.toLongOrNull()
             val supply = obj["total_supply"]?.jsonPrimitive?.content
                 ?.let { runCatching { BigInteger(it) }.getOrNull() }
                 ?.takeIf { it.signum() > 0 }

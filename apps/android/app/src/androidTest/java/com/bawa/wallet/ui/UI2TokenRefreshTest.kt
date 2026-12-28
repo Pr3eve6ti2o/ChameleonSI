@@ -174,7 +174,7 @@ class UI2TokenRefreshTest {
                 }
             }
         }
-        rule.onNodeWithText("No price").assertIsDisplayed()
+        rule.onNodeWithText("Market data unavailable for this token.").assertIsDisplayed()
         rule.onNodeWithText("Update failed").assertIsDisplayed()
         rule.onNodeWithTag("token-stats-retry").assertIsDisplayed()
         save("ui2-token-stats-failed-light.png")

@@ -126,6 +126,24 @@ object TokenSecurityPolicy {
         return if (parts.size == 2) "$grouped.${parts[1]}" else grouped
     }
 
+    /**
+     * Fix1226 B: may this settled signal set be cached
+     * for the throttle window? A covered chain whose
+     * Holders read failed (chip) must retry on the next
+     * page entry — caching the failure for 15 minutes
+     * turned one Blockscout/GT blip into a settled
+     * "Couldn't check" (PEPE). Uncovered chains chip by
+     * construction and cache as before; a checked
+     * Holders row caches as before.
+     */
+    fun cacheable(signals: List<Signal>?, covered: Boolean): Boolean {
+        if (signals == null) return false
+        if (!covered) return true
+        return signals.any {
+            it.key == "holders" && it.state == State.CHECKED
+        }
+    }
+
     fun evmSignals(facts: EvmFacts): List<Signal> {
         val holdersCount = facts.holdersCount
         val topShare = facts.top10SharePct

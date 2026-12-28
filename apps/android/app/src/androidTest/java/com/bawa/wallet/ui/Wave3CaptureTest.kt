@@ -78,9 +78,6 @@ class Wave3CaptureTest {
             canConnectInApp = true,
             description = "A bored ape.",
             attributes = listOf(NftAttribute("Fur", "Gold")),
-            altBuyUrl = "https://rarible.com/token/" +
-                "0xBC4CA0EdA7647A8aB7C2061c2E118A18a936f13D:7",
-            altMarketplaceName = "Rarible",
         ),
         MarketListing(
             marketplace = Marketplace.MAGIC_EDEN, chainId = -2,
@@ -95,7 +92,7 @@ class Wave3CaptureTest {
             canConnectInApp = false,
         ),
         MarketListing(
-            marketplace = Marketplace.GETGEMS, chainId = -17,
+            marketplace = Marketplace.GETIMPORTEDS, chainId = -17,
             chainName = "TON", name = "Homemade Cake #27177",
             collectionName = null, imageUrl = null,
             priceText = "2.5 TON",
@@ -321,28 +318,28 @@ class Wave3CaptureTest {
                     onClick = {}, enabled = true,
                     modifier = Modifier.weight(1f),
                     discSize = SizeTokens.ActionPillHeight,
-                    widePill = true,
+                    style = com.bawa.wallet.ui.screens.HouseQuickActionStyle(widePill = true),
                 )
                 HouseQuickAction(
                     icon = AppIcons.SendOutline, label = "Send",
                     onClick = {}, enabled = true,
                     modifier = Modifier.weight(1f),
                     discSize = SizeTokens.ActionPillHeight,
-                    widePill = true,
+                    style = com.bawa.wallet.ui.screens.HouseQuickActionStyle(widePill = true),
                 )
                 HouseQuickAction(
                     icon = AppIcons.SwapOutline, label = "Swap",
                     onClick = {}, enabled = true,
                     modifier = Modifier.weight(1f),
                     discSize = SizeTokens.ActionPillHeight,
-                    widePill = true,
+                    style = com.bawa.wallet.ui.screens.HouseQuickActionStyle(widePill = true),
                 )
                 HouseQuickAction(
                     icon = AppIcons.MoreHorizOutline, label = "More",
                     onClick = {}, enabled = true,
                     modifier = Modifier.weight(1f),
                     discSize = SizeTokens.ActionPillHeight,
-                    widePill = true,
+                    style = com.bawa.wallet.ui.screens.HouseQuickActionStyle(widePill = true),
                 )
             }
             Spacer(Modifier.height(Spacing.xl))

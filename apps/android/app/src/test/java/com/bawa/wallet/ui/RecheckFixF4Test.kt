@@ -85,7 +85,7 @@ class RecheckFixF4Test {
 
     @Test fun heroFreshnessLabelIsWired() {
         val portfolio = read("ui/screens/Portfolio.kt")
-        assertTrue(portfolio.contains("home-balance-label")) // Makeover V one-line meta
+        assertFalse(portfolio.contains("home-balance-label")) // 25 Dec caption removed // Makeover V one-line meta
         assertTrue(portfolio.contains("HeroPolicy.freshnessText"))
     }
 

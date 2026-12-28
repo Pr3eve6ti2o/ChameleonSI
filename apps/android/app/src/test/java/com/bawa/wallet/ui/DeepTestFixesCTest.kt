@@ -33,7 +33,7 @@ class DeepTestFixesCTest {
         // Both live and bundled rows use the shared bound;
         // the old 2-line cap ellipsised ordinary headlines.
         assertEquals(
-            2,
+            1, // regression065 bundled row removed
             Regex("maxLines = LEARN_HEADLINE_MAX_LINES")
                 .findAll(learn).count(),
         )

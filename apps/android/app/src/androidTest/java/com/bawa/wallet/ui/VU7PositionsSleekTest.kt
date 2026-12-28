@@ -258,9 +258,9 @@ class VU7PositionsSleekTest {
             trackedWrappers = emptyList(),
         )
         content(snapshot)
-        rule.onNodeWithText("What's included").assertIsDisplayed()
-        rule.onNodeWithText("Aave v3").assertIsDisplayed()
-        rule.onNodeWithTag("positions-total").assertIsDisplayed()
+        rule.onNodeWithText("What's included · Couldn't check").assertIsDisplayed()
+        rule.onNodeWithText("Couldn't check Aave v3").assertIsDisplayed()
+        rule.onNodeWithText("Total unavailable", substring = true).assertIsDisplayed()
         rule.onNodeWithTag("positions-retry-aave").assertIsDisplayed()
         save("vu7-positions-failed-light.png")
     }
@@ -282,7 +282,7 @@ class VU7PositionsSleekTest {
         content(snapshot)
         rule.onNodeWithTag("positions-partial-chip").assertIsDisplayed()
         rule.onNodeWithText(PositionsPolicy.PARTIAL_LINE).assertIsDisplayed()
-        rule.onNodeWithText("What's included").assertIsDisplayed()
+        rule.onNodeWithText("What's included · Partial estimate").assertIsDisplayed()
         save("vu7-positions-partial-light.png")
     }
 }

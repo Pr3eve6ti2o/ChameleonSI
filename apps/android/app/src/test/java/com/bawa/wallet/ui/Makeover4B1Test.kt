@@ -56,9 +56,15 @@ class Makeover4B1Test {
 
     @Test fun sendSelectorSymbolOnceAndFeeChip() {
         val send = read("ui/screens/Send.kt")
-        assertTrue(send.contains("value = asset?.let")) // RETEST10H VA-19 one-line hierarchy
+        // fix1224 P3: asset pill under title, symbol once.
+        assertTrue(send.contains("\"send-asset-selector\""))
         assertFalse(send.contains("\"${'$'}{it.symbol} · ${'$'}{it.balanceText}\""))
+        // Fix1224 P3 reversal 24 Dec 2026: fee tag in review.
         assertTrue(send.contains("\"send-fee-line\""))
+        assertTrue(
+            send.indexOf("\"send-fee-line\"") >
+                send.indexOf("fun SendReviewContent("),
+        )
         val keypad = read("ui/screens/AmountKeypad.kt")
         // Flat keys: no shadow tiles outweighing the amount.
         assertFalse(keypad.contains("shadowElevation"))
@@ -73,14 +79,16 @@ class Makeover4B1Test {
         assertTrue(receive.contains("\"receive-copy\""))
         assertTrue(receive.contains("\"receive-share\""))
         assertTrue(receive.contains("HouseQr("))
-        // Step 4 round 2: same shipped 256dp, named token.
-        assertTrue(receive.contains("Modifier.size(SizeTokens.QrDisplay)"))
+        // fix1224 item 9: QR size bound by QrDisplay token,
+        // applied via qrSize (height-capped on short screens).
+        assertTrue(receive.contains("SizeTokens.QrDisplay"))
+        assertTrue(receive.contains("Modifier.size(qrSize)"))
     }
 
     @Test fun swapPanelsFilledAndFigureNotDuplicated() {
         val swap = read("ui/screens/Swap.kt")
         val panel = swap.substringAfter("private fun SwapPanel")
-            .substringBefore("private fun SwapSelectorRow")
+            .substringBefore("private fun SwapPanelHeader")
         assertFalse(panel.contains("BorderStroke"))
         assertTrue(swap.contains(".substringBeforeLast(' ')"))
         assertTrue(swap.contains("\"swap-flip\""))

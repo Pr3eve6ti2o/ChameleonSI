@@ -3,6 +3,7 @@ package com.bawa.wallet.ui
 import com.bawa.wallet.market.MarketTokenCandidate
 import com.bawa.wallet.market.SearchQuery
 import com.bawa.wallet.market.TrendingPool
+import com.bawa.wallet.prices.PriceService
 import com.bawa.wallet.tokens.TokenRepository
 
 /**
@@ -63,7 +64,10 @@ object GlobalSearchPolicy {
      * mints and corrupt the dedupe/LazyColumn identity.
      */
     fun tokenKey(chainId: Long, contract: String?): String =
-        if (chainId == TokenRepository.SOLANA_CHAIN_ID && contract != null) {
+        // 0.10.65: every non-EVM sentinel identity is
+        // case-sensitive (SPL base58 -2/-3, TON base64
+        // -17); only EVM hex lowercases.
+        if (chainId < 0 && contract != null) {
             "$chainId:$contract"
         } else {
             "$chainId:${contract?.lowercase() ?: "native"}"
@@ -94,6 +98,11 @@ object GlobalSearchPolicy {
         val name: String,
         val held: Boolean,
         val registryVerified: Boolean,
+        // 0.10.65 B1/B5: "added" = held OR user-added
+        // custom. A zero-balance custom token is added
+        // (no Verified tag, "Added" label) even though
+        // held=false; a registry/native zero row is not.
+        val added: Boolean = held,
         // BH-513: held value for Your-tokens ordering
         // (largest holding first at equal rank).
         val usdValue: java.math.BigDecimal? = null,
@@ -154,7 +163,15 @@ object GlobalSearchPolicy {
         records: List<LocalTokenRecord>,
         query: String,
     ): List<LocalTokenRecord> =
-        records.mapNotNull { record ->
+        // remains066: one row per identity. The local index
+        // can carry the same token twice (a user-added
+        // custom that is also in the bundled registry);
+        // held/added wins so the surviving row states the
+        // true added state.
+        records.sortedWith(
+            compareByDescending<LocalTokenRecord> { it.held }
+                .thenByDescending { it.added },
+        ).distinctBy { it.key }.mapNotNull { record ->
             tokenRank(record.symbol, record.name, query)?.let { rank -> rank to record }
         }.sortedWith(
             compareBy<Pair<Int, LocalTokenRecord>> { it.first }
@@ -190,8 +207,12 @@ object GlobalSearchPolicy {
                 query,
             )?.let { ranks += it }
             if (chainQuery) {
+                // Chain-name-only match ranks below every
+                // symbol/name match: "CELO" must surface
+                // Celo itself before LINK/USDC families that
+                // merely have a Celo-chain member.
                 tokenRank("", member.chainName, query, allowFuzzy = false)
-                    ?.let { ranks += it }
+                    ?.let { ranks += it + 5 }
             }
         }
         return ranks.minOrNull()
@@ -213,8 +234,92 @@ object GlobalSearchPolicy {
         val seen = HashSet<String>()
         return candidates.filter { candidate ->
             val key = tokenKey(candidate.chainId, candidate.contract)
-            key !in localKeys && seen.add(key)
+            // Native-asset contract (CELO) is the local native
+            // row under another key — same asset, second price.
+            // remains066: same for Solana — the wSOL mint is
+            // the native SOL row under another key (the SOL
+            // duplicate in Market beside the Your-tokens
+            // Solana family row, regression065 capture 42).
+            val wrapped = if (candidate.chainId ==
+                TokenRepository.SOLANA_CHAIN_ID
+            ) {
+                AssetFamily.family("SOL")?.members
+                    ?.firstOrNull {
+                        it.variant == AssetFamily.Variant.WRAPPED
+                    }?.contract
+            } else {
+                PriceService.wrappedNative(candidate.chainId)
+            }
+            val nativeTwin = tokenKey(candidate.chainId, null) in localKeys &&
+                wrapped?.equals(candidate.contract, ignoreCase = true) == true
+            !nativeTwin && key !in localKeys && seen.add(key)
         }.take(capFor(Group.MARKET_MATCHES))
+    }
+
+    /**
+     * remains066: duplicate keys for what Your tokens
+     * actually renders this query — the rendered families'
+     * exact members (incl. SPL mints wSOL/USDC/USDT, which
+     * are in no EVM local record, so the old localKeys-only
+     * dedupe let Market repeat them) and the rendered
+     * non-EVM rows (held SPL mints, native SOL + its wSOL
+     * twin). Rendered-only, deliberately: a family/row
+     * that did not render (not loaded yet, capped out,
+     * query matched only the market leg) must not suppress
+     * the one market row that answers the search.
+     */
+    fun renderedDuplicateKeys(
+        familyIds: Collection<String>,
+        nonEvmRows: List<Pair<String, String?>>,
+    ): Set<String> {
+        val keys = HashSet<String>()
+        for (id in familyIds) {
+            val family = AssetFamily.family(id) ?: continue
+            for (member in family.members) {
+                keys += tokenKey(member.chainId, member.contract)
+            }
+        }
+        for ((kind, mint) in nonEvmRows) {
+            if (mint != null) {
+                keys += tokenKey(TokenRepository.SOLANA_CHAIN_ID, mint)
+            } else if (kind == "SOL") {
+                keys += tokenKey(TokenRepository.SOLANA_CHAIN_ID, null)
+            }
+        }
+        return keys
+    }
+
+    /**
+     * Batch D (25 Dec 2026): a Your-tokens row's subtitle
+     * always carries the symbol — "PEPE · Ethereum", the
+     * same identity shape market rows already render.
+     * Before, local rows showed the network alone ("Pepe /
+     * Ethereum") while clone market rows shouted the
+     * symbol ("PEPE / PEPE · Solana"), so the canonical
+     * row was the one row that did not state its symbol
+     * and a symbol-seeking tap landed on the Solana clone
+     * and its Add-token door. Dedupe only true repeats:
+     * symbol equal to the title name, or network equal to
+     * the symbol/name (native rows: "Ethereum / ETH").
+     */
+    fun tokenRowSubtitle(
+        name: String,
+        symbol: String,
+        network: String,
+    ): String? {
+        val parts = mutableListOf<String>()
+        if (symbol.isNotBlank() &&
+            symbol != name
+        ) {
+            parts += symbol
+        }
+        if (network.isNotBlank() &&
+            !network.equals(name, ignoreCase = true) &&
+            !network.equals(symbol, ignoreCase = true)
+        ) {
+            parts += network
+        }
+        return parts.joinToString(" · ").takeIf { it.isNotEmpty() }
     }
 
     // ---------- market row identity warnings ----------
@@ -371,7 +476,8 @@ object GlobalSearchPolicy {
         records: List<LocalTokenRecord>,
         address: String,
     ): List<LocalTokenRecord> =
-        records.filter { record ->
+        // remains066: custom+registry twins paste-hit once.
+        records.distinctBy { it.key }.filter { record ->
             // Batch 1: a Solana mint is case-sensitive —
             // exact match only; EVM identity is not.
             if (record.chainId == TokenRepository.SOLANA_CHAIN_ID) {
@@ -548,11 +654,6 @@ object GlobalSearchPolicy {
             "settings-networks", "Networks", "Built-in chains and your custom networks",
             listOf("networks", "network", "custom network", "rpc", "chain", "chains"),
             ActionRoute.SettingsSection("networks"),
-        ),
-        SearchAction(
-            "settings-autolock", "Auto-lock", "How long before the wallet locks itself",
-            listOf("auto-lock", "autolock", "lock", "timeout", "immediately"),
-            ActionRoute.SettingsSection("auto-lock"),
         ),
         SearchAction(
             "settings-privacy", "Privacy", "Hide balances and the display currency",

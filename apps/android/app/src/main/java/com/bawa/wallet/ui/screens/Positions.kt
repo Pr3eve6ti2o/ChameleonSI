@@ -586,10 +586,11 @@ fun PositionsContent(
             // FIX-ALL BH-511/217: one verdict decision —
             // failed legs (incl. Cosmos) outrank the
             // Ethereum-only empty state, never contradict it.
-            val verdict: String? = when (
+            val verdict = when (
                 PositionsPolicy.verdict(failedCount, snapshot.allEmpty)
             ) {
-                PositionsPolicy.Verdict.COULDNT_CHECK -> null
+                PositionsPolicy.Verdict.COULDNT_CHECK ->
+                    stringResource(R.string.positions_couldnt_check_everything)
                 PositionsPolicy.Verdict.NO_POSITIONS,
                 PositionsPolicy.Verdict.NONE -> null
             }
@@ -968,7 +969,7 @@ private fun PositionsSnapshotContent(
         )
         Spacer(Modifier.height(Spacing.xs))
         if (totals.withheld) {
-            Text("—",
+            Text(stringResource(R.string.positions_total_unavailable_aave_v3_couldn_t_be_checked_so_debt_may_be),
 // Wave25: explicit full ink.
                 color = MaterialTheme.colorScheme.onSurface,
                                 style = MaterialTheme.typography.bodyMedium,
@@ -1284,7 +1285,7 @@ private fun IncludedChipRow(
                 // FIX-ALL BH-S04: no yellow partial; the
                 // label words carry the state.
                 PositionsPolicy.CoverageChip.PARTIAL -> ChipTone.NEUTRAL
-                PositionsPolicy.CoverageChip.INCOMPLETE -> ChipTone.NEUTRAL
+                PositionsPolicy.CoverageChip.INCOMPLETE -> ChipTone.FAILED
             },
             modifier = Modifier.testTag("positions-coverage-chip"),
             wrapLabel = true,
@@ -1810,7 +1811,7 @@ private fun CosmosStakingSection(
                 // Wave38: avatar/Stake align with the first chain line.
                 verticalAlignment = if (LocalDensity.current.fontScale > 1.15f) Alignment.Top else Alignment.CenterVertically,
             ) {
-                TokenAvatar(chain.symbol, 0L, avatarSize = SizeTokens.IconDisc)
+                TokenIcon(chain.symbol, com.bawa.wallet.nonevm.CosmosChains.chainIdFor(chain.kind), null, iconSize = SizeTokens.IconDisc)
                 Spacer(Modifier.width(Spacing.md))
                 HouseValuePair(
                     modifier = Modifier.weight(1f),
@@ -1917,6 +1918,17 @@ private fun CosmosStakingSection(
                     color = MaterialTheme.colorScheme.outlineVariant,
                 )
             }
+        }
+        if (failed.isNotEmpty()) {
+            Text(
+                stringResource(R.string.positions_couldnt_check_everything), // names in Details
+                // Wave9: failed staking read is an error
+                // fact — bodyMedium, not metadata size.
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                // REDO C7 neutral
+                maxLines = Int.MAX_VALUE,
+            )
         }
     }
 }

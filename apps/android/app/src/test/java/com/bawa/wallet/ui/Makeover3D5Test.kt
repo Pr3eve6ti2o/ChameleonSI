@@ -2,6 +2,7 @@ package com.bawa.wallet.ui
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -37,7 +38,7 @@ class Makeover3D5Test {
         assertTrue(kit.contains("LiveRegionMode.Assertive"))
         assertTrue(kit.contains("LiveRegionMode.Polite"))
         // Every former hand-built ack row is HouseAckRow now:
-        // 15 call sites across 10 files (+1 swap estimate ack, autoroutes) (kit definition
+        // 16 call sites across 10 files (+1 swap estimate ack, autoroutes; +1 SPL chunked ack remains067) (kit definition
         // excluded by counting call sites with text =).
         val ackFiles = listOf(
             "Activity", "AddToken", "AllowlistGate", "BatchSend",
@@ -56,7 +57,7 @@ class Makeover3D5Test {
                 src.contains("Checkbox("),
             )
         }
-        assertEquals(15, calls)
+        assertEquals(17, calls) // news068 +1 unscreened-recipient ack
         // Field errors announce.
         val field = read("ui/FieldComposition.kt")
         assertTrue(field.contains("LiveRegionMode.Assertive"))
@@ -127,10 +128,11 @@ class Makeover3D5Test {
     }
 
     @Test fun sendShortfallBlockerAndWatchSelectionClear() {
-        // Known shortfall blocks on the button, named.
+        // Fix1224 P3 reversal 24 Dec 2026: CTA always Next/Get quote; blocker is a reason line (null = ready).
+        // Known shortfall blocks, named on the reason line.
         assertEquals(
             "Not enough ETH",
-            MoneyScreensPolicy.sendCtaLabel(
+            MoneyScreensPolicy.sendBlockerReason(
                 true, true, true, shortfallSymbol = "ETH",
             ),
         )
@@ -141,13 +143,10 @@ class Makeover3D5Test {
         )
         // No shortfall known: unchanged ready behaviour, and
         // earlier blockers still win in order.
-        assertEquals(
-            "Review",
-            MoneyScreensPolicy.sendCtaLabel(true, true, true),
-        )
+        assertNull(MoneyScreensPolicy.sendBlockerReason(true, true, true))
         assertEquals(
             "Enter amount",
-            MoneyScreensPolicy.sendCtaLabel(
+            MoneyScreensPolicy.sendBlockerReason(
                 true, true, false, shortfallSymbol = "ETH",
             ),
         )

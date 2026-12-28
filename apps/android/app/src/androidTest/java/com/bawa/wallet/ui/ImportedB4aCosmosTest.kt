@@ -60,7 +60,7 @@ import wallet.core.jni.CoinType
  *
  * TEST VECTORS: pure-Python BIP39/BIP32/secp256k1 from the
  * test mnemonic "abandon"×23 + " art", account 0
- * (~/workspace/importedb4a-vectors.py) — not WalletCore output.
+ * (~/workspace/gemb4a-vectors.py) — not WalletCore output.
  * The Cosmos Hub vector is additionally confirmed by the
  * chain itself: the LCD reports the pubkey
  * 02ba66a84c… for cosmos1r5v5…, exactly the vector's
@@ -432,13 +432,10 @@ class ImportedB4aCosmosTest {
         scrollToRow("Cosmos Hub")
         rule.onNodeWithText("Cosmos Hub").performClick()
         rule.waitUntilExactlyOneExists(hasTestTag("nonevm-qr"), 20_000)
-        // The address renders grouped (AddressFormat.grouped
-        // — 4-character chunks), never as one raw string, so
-        // the assertion pins the grouped form.
+        // fix1224 item 13: detail-cluster address is one
+        // ungrouped string (P3 deletes the cluster).
         assertTrue(
-            rule.onAllNodesWithText(
-                com.bawa.wallet.ui.AddressFormat.grouped(atomAddress),
-            ).fetchSemanticsNodes().isNotEmpty(),
+            rule.onAllNodesWithText(atomAddress).fetchSemanticsNodes().isNotEmpty(),
         )
         save("upstream-b4a-atom-receive.png")
     }

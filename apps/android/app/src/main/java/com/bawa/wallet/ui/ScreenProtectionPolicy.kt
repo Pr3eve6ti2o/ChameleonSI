@@ -51,26 +51,35 @@ enum class AppSurface {
 
 object ScreenProtectionPolicy {
 
-    /** Every surface in the closed set is secure-flagged. */
-    fun flagSecure(surface: AppSurface): Boolean = when (surface) {
-        AppSurface.ONBOARDING,
-        AppSurface.UNLOCK,
-        AppSurface.WALLET,
-        AppSurface.OVERLAY -> true
-    }
+    /**
+     * Bawa, 25 Dec 2026: "Allow screenshots" in Mini
+     * features, OFF by default. ON clears FLAG_SECURE on the
+     * ordinary wallet surfaces only. Onboarding (phrase
+     * create/import/backup) and the unlock gate are secure
+     * regardless of the toggle, and a revealed recovery
+     * phrase inside Settings forces the flag back on while
+     * visible (see [windowFlagSecure] sensitiveVisible).
+     */
+    fun flagSecure(surface: AppSurface, allowScreenshots: Boolean = false): Boolean =
+        when (surface) {
+            AppSurface.ONBOARDING,
+            AppSurface.UNLOCK -> true
+            AppSurface.WALLET,
+            AppSurface.OVERLAY -> !allowScreenshots
+        }
 
-    /** The whole-app decision MainActivity applies at window
-     *  creation: the single window hosts every surface above,
-     *  so the window is flagged iff every surface is. Pinned
-     *  by test — if a future surface ever opts out, this
-     *  function must stop being a constant first. */
-    fun windowFlagSecure(): Boolean =
-        AppSurface.entries.all { flagSecure(it) }
+    /** The whole-window decision MainActivity applies live:
+     *  secure unless screenshots are allowed AND no sensitive
+     *  surface (onboarding/unlock gate, revealed phrase) is
+     *  currently visible. Default (toggle off) is secure. */
+    fun windowFlagSecure(
+        allowScreenshots: Boolean = false,
+        sensitiveVisible: Boolean = false,
+    ): Boolean = sensitiveVisible || !allowScreenshots
 
-    /** The statement Security settings shows for this control.
-     *  It is a statement, not a toggle: there is no off. */
+    /** The statement Security settings shows for this control. */
     const val SETTINGS_LINE: String =
-        "Screenshots and screen recording are blocked on every screen of this wallet, " +
-            "including the recovery phrase and signing reviews. This can't be turned off. " +
-            "To share your receive address, copy it or use Share on the Receive screen instead of a screenshot."
+        "Screenshots and screen recording are blocked by default. " +
+            "Allow screenshots in Additional features > Privacy to turn that off for ordinary screens. " +
+            "The recovery phrase and unlock screens stay blocked either way."
 }

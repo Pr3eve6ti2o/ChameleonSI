@@ -21,6 +21,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.platform.app.InstrumentationRegistry
 import com.bawa.wallet.MainActivity
@@ -96,10 +97,18 @@ class QA2BSendSwapTest {
             QA2.save(rule, "12c-send-form-state")
         }
         QA2.step("send-fee-sheet") {
+            // Fix1224 P3: fee row lives in review now.
+            rule.onNodeWithTag("send-review-cta").performClick()
+            QA2.sleep(2_500)
+            rule.waitForIdle()
+            QA2.save(rule, "12d-send-review")
+            rule.onNodeWithTag("send-fee-line").performScrollTo()
             rule.onNodeWithTag("send-fee-line").performClick()
             QA2.sleep(1_200)
             rule.waitForIdle()
-            QA2.save(rule, "12d-send-fee-sheet")
+            QA2.save(rule, "12e-send-fee-sheet")
+            back()
+            QA2.sleep(600)
             back()
         }
         QA2.step("batch-open") {

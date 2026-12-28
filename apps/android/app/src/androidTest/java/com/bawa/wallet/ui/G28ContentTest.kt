@@ -80,7 +80,8 @@ class G28ContentTest {
         rule.onNodeWithTag("net-worth-card").assertIsDisplayed()
         // VA-06: combined figure once, under Total assets
         // (group header carries name + chevron only).
-        assertEquals(1, rule.onAllNodesWithText("≥$157.00").fetchSemanticsNodes().size)
+        // fix1224 R8: complete coverage, plain total (no ≥).
+        assertEquals(1, rule.onAllNodesWithText("$157.00").fetchSemanticsNodes().size)
         rule.onNodeWithText("Total assets").assertIsDisplayed()
         rule.onNodeWithText("≥$100.00").assertIsDisplayed()
         rule.onNodeWithText("$57.00").assertIsDisplayed()
@@ -88,11 +89,13 @@ class G28ContentTest {
         // the row figure itself carries the ≥ floor.
         assertEquals(
             1,
-            rule.onAllNodesWithText("1 holding has no price yet", substring = true)
+            rule.onAllNodesWithText("Excludes 1 unpriced holding", substring = true)
                 .fetchSemanticsNodes().size,
         )
-        rule.onNodeWithText("BTC/SOL: current account only", substring = true)
-            .assertIsDisplayed()
+        assertTrue(
+            rule.onAllNodesWithText("BTC/SOL: current account only", substring = true)
+                .fetchSemanticsNodes().isEmpty(),
+        )
         g28SaveCapture(rule, "g28-accounts-networth.png")
     }
 

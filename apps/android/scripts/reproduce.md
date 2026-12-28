@@ -19,7 +19,7 @@ investigate before delivering.
 ## What makes it reproducible here
 
 - One pinned signing keystore (`keystore/bawa-debug.keystore`,
-  certificate SHA-256 `6a4801327f4d2a17a2fdf628da9b114621d786d7ec959cd298ad73b39fc70329…`, attested by `apps/android/scripts/verify.sh`)
+  certificate SHA-256 `6a480132…` (the Bawa pinned debug identity), attested by `apps/android/scripts/verify.sh`)
   — no per-machine debug key.
 - AGP ABI splits produce the deliverable; the hand-slim
   recipe that recompressed `resources.arsc` was retired in
@@ -27,7 +27,7 @@ investigate before delivering.
   alike).
 - No build-time timestamps, random seeds or machine paths
   are embedded by the app's own code or resources; the
-  version catalogue pins every dependency version.
+  version catalog pins every dependency version.
 - The WalletCore AAR is built from source and SHA-256
   pinned (B01–B12 record), so the native library does not
   drift between machines.

@@ -23,7 +23,7 @@ import org.junit.Test
  * TEST VECTORS: computed 9 Dec 2026 by an independent
  * pure-Python BIP39/BIP32/secp256k1 implementation from the
  * test mnemonic "abandon"×23 + " art", account 0, index 0
- * (script ~/workspace/importedb3-vectors.py). They are NOT
+ * (script ~/workspace/gemb3-vectors.py). They are NOT
  * WalletCore output — the instrumented test asserts
  * WalletCore agrees with them on-device.
  *
@@ -67,7 +67,7 @@ class ImportedB3UtxoChainsTest {
 
     @Test
     fun registryMatchesImportedChainData() {
-        val byUpstreamName = mapOf(
+        val byImportedName = mapOf(
             "BCH" to "BitcoinCash",
             "LTC" to "Litecoin",
             "DOGE" to "Doge",
@@ -89,7 +89,7 @@ class ImportedB3UtxoChainsTest {
             "ZEC" to "t1",
         )
         for (chain in UtxoChains.ALL) {
-            val upstream = ImportedChainData.byUpstreamName(byUpstreamName.getValue(chain.kind))
+            val upstream = ImportedChainData.byImportedName(byImportedName.getValue(chain.kind))
             assertNotNull("no Upstream entry for ${chain.kind}", upstream)
             upstream!!
             assertEquals(chain.kind, chain.pathForAccount0(), upstream.derivationPath)
@@ -305,7 +305,7 @@ class ImportedB3UtxoChainsTest {
     }
 
     @Test
-    fun explorerEndpointsContainNoUpstreamHost() {
+    fun explorerEndpointsContainNoImportedHost() {
         val forbidden = listOf(
             "gemnodes", "api.gemwallet.com", "gemwallet.com",
             "assets.gemwallet.com", "gemwallet",
@@ -316,7 +316,7 @@ class ImportedB3UtxoChainsTest {
                 assertFalse("Upstream endpoint string in $url", url.contains(bad))
             }
         }
-        // The LTC leg is the esplora family, not an upstream node.
+        // The LTC leg is the esplora family, not a Upstream node.
         assertEquals("https://litecoinspace.org/api", UtxoExplorerEndpoints.LITECOINSPACE)
     }
 

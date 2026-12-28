@@ -267,7 +267,7 @@ class ApprovalsServiceTest {
     fun scanDeduplicatesDuplicateTokenInputs() {
         val fake = com.bawa.wallet.chains.FakeRpc()
         fake.handler = { throw com.bawa.wallet.chains.RpcException("endpoint down") }
-        val service = ApprovalsService(rpcFor = { fake.client(it) })
+        val service = ApprovalsService(rpcFor = { fake.client(it) }, indexerBaseFor = { "" }, routescanOverride = { _, _ -> null })
         val usdc = TokenInfo(8453, "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", "USDC", "USD Coin", 6)
         val usdcAgain = TokenInfo(8453, "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913", "USDC", "USD Coin", 6)
         val weth = TokenInfo(8453, "0x4200000000000000000000000000000000000006", "WETH", "Wrapped Ether", 18)
@@ -403,7 +403,7 @@ class ApprovalsServiceTest {
                 else -> throw com.bawa.wallet.chains.RpcException("unexpected " + req.method)
             }
         }
-        val service = ApprovalsService(rpcFor = { fake.client(it) })
+        val service = ApprovalsService(rpcFor = { fake.client(it) }, indexerBaseFor = { "" }, routescanOverride = { _, _ -> null })
         val scan = kotlinx.coroutines.runBlocking {
             service.scan(com.bawa.wallet.chains.Chain.BASE, owner, emptyList())
         }
@@ -437,7 +437,7 @@ class ApprovalsServiceTest {
                 else -> throw com.bawa.wallet.chains.RpcException("unexpected")
             }
         }
-        val service = ApprovalsService(rpcFor = { fake.client(it) })
+        val service = ApprovalsService(rpcFor = { fake.client(it) }, indexerBaseFor = { "" }, routescanOverride = { _, _ -> null })
         val usdc = TokenInfo(8453, "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", "USDC", "USD Coin", 6)
         val scan = kotlinx.coroutines.runBlocking {
             service.scan(com.bawa.wallet.chains.Chain.BASE, owner, listOf(usdc))

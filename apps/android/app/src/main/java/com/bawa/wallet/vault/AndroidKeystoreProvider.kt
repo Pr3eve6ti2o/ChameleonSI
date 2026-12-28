@@ -122,12 +122,8 @@ object AndroidKeystoreProvider {
         if (android.os.Build.VERSION.SDK_INT >= 28) {
             try {
                 val key = generateKey(STRONGBOX_ALIAS, strongBox = true)
-                // Error-fix 2026-12-25: commit(), not apply() —
-                // the marker must be on disk before anything
-                // is wrapped under this key, or process death
-                // strands the blob under an unmarked alias.
                 runCatching {
-                    prefs?.edit()?.putBoolean(KEY_ALIAS_MARKER, true)?.commit()
+                    prefs?.edit()?.putBoolean(KEY_ALIAS_MARKER, true)?.apply()
                 }
                 return key
             } catch (e: StrongBoxUnavailableException) {
@@ -178,20 +174,10 @@ object AndroidKeystoreProvider {
     /** After a re-seal under the pending StrongBox key persisted. */
     fun commitStrongBoxMigration() {
         if (loadKey(STRONGBOX_ALIAS) == null) return
-        // Error-fix 2026-12-25: the marker commit must land
-        // on disk BEFORE the old key is deleted. apply()
-        // updates memory immediately (so the old check passed)
-        // but flushes asynchronously; process death in between
-        // left marker=false with the old key gone and the blob
-        // wrapped under the StrongBox alias — device unlock
-        // stranded. Only a successful synchronous commit may
-        // delete the old key; on failure both keys stay and
-        // loadKey() still finds the StrongBox key via the
-        // marker-or-fallback read.
-        val committed = runCatching {
-            prefs?.edit()?.putBoolean(KEY_ALIAS_MARKER, true)?.commit()
-        }.getOrNull() == true
-        if (committed) deleteKey(KEY_ALIAS)
+        runCatching {
+            prefs?.edit()?.putBoolean(KEY_ALIAS_MARKER, true)?.apply()
+        }
+        if (markerStrongBox()) deleteKey(KEY_ALIAS)
     }
 
     /** A re-seal that did not persist: drop the pending key. */

@@ -253,4 +253,20 @@ class AmountEntryPolicyTest {
         val tokenSide = AmountEntryPolicy.toggle(s, AmountMode.TOKEN)
         assertEquals("", AmountEntryPolicy.displayText(tokenSide, 18, null, rate))
     }
+
+    @Test
+    fun setTextSanitisesSystemKeyboardInput() {
+        // nochips079: Swap amount field (no numeric pad).
+        var s = AmountEntryPolicy.setText(AmountEntryState(), "1,234.56")
+        assertEquals("1234.56", s.tokenText)
+        s = AmountEntryPolicy.setText(s, "007")
+        assertEquals("7", s.tokenText)
+        s = AmountEntryPolicy.setText(s, ".5")
+        assertEquals("0.5", s.tokenText)
+        s = AmountEntryPolicy.setText(s, "1.2.3abc")
+        assertEquals("1.23", s.tokenText)
+        s = AmountEntryPolicy.setText(s, "")
+        assertEquals("", s.tokenText)
+        assertEquals(AmountMode.TOKEN, s.authoritative)
+    }
 }

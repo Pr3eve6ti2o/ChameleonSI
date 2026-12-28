@@ -130,18 +130,18 @@ class ContinuationBatch6VisualTest {
         val unified = portfolio.substringAfter("fun UnifiedTokenScreen(")
             .substringBefore("fun AssetRowContent(")
         // Name wraps instead of ellipsising.
-        assertTrue(unified.contains("maxLines = 2")) // mega header: name wraps two lines, never ellipsised
+        assertTrue(screen("TokenPageAnatomy.kt").contains("maxLines = 2")) // fix1224 identity anatomy
         // One TalkBack stop per member row.
         assertTrue(
             unified.contains(".semantics(mergeDescendants = true) {}"),
         )
         // Combined amount is tabular figures, tagged.
-        assertTrue(unified.contains("typography.bodyLarge.asFigures()"))
+        assertTrue(screen("TokenPageAnatomy.kt").contains("typography.bodyMedium.asFigures()"))
         assertTrue(unified.contains("unified-detail-amount"))
         // Mega: chart + Send/Swap/Receive on the highest
         // held member landed (Bawa unified direction);
         // member rows still act on the tapped chain.
-        assertTrue(unified.contains("HouseQuickAction("))
+        assertTrue(unified.contains("TokenActionPills("))
         assertTrue(unified.contains("UnifiedChartSection("))
         assertTrue(unified.contains("clickable(role = Role.Button)"))
     }

@@ -1,16 +1,17 @@
 ---
 name: perfect-android-wallet
-description: Build, rebuild, fix, verify and deliver a perfect non-custodial Android crypto wallet (native Kotlin/Compose) from a few prompts. Canonical skill for the Bawa Android wallet (apps/android, com.bawa.wallet). Use for any Android wallet creation, UI makeover, bug hunt, feature batch, chain addition, or delivery. Encodes the owner's law, ten criteria, hard UI rules, template variants T1-T6, design foundation, section anatomy, architecture blueprint, solid-backend checklist, safety gates, build/verify discipline, and failure lessons so a fresh agent never has to re-derive them.
+description: Build, rebuild, fix, verify and deliver a perfect non-custodial Android crypto wallet (native Kotlin/Compose) from a few prompts. Canonical skill for the Bawa Android wallet (apps/android, com.bawa.wallet). Use for any Android wallet creation, UI makeover, bug hunt, feature batch, chain addition, or delivery. Encodes the owner's law, ten criteria, hard UI rules, template variants T1-T6 for choosing a wallet presentation in a few prompts (applying one is a section-loop programme, not seconds), design foundation, section anatomy, architecture blueprint, solid-backend checklist, safety gates, VM build/verify discipline, skills/repos arsenal, failure lessons, and owner-only decisions — distilled from the full Bawa wallet programme (Dec 2026, through 0.10.84) so a fresh agent never has to re-derive it.
 ---
 
-> **2026-12-24 merge (canonical — read first, supersedes history below):**
+# Perfect Android Wallet
+
+> **2026-12-28 update (canonical — read first, supersedes history below):**
 > This skill is the canonical Android skill for Bawa. The wallet it
-> describes now lives at `apps/android` in the Bawa repo: package
-> `com.bawa.wallet`, app name **Bawa wallet**, 0.11.0 / versionCode 66,
+> describes lives at `apps/android` in the Bawa repo: package
+> `com.bawa.wallet`, app name **Bawa wallet**, 0.10.84 / versionCode 106
+> (replacing the 0.11.0 / versionCode 66 tree merged 2026-12-24),
 > Kotlin 2.0.21, AGP 8.9.3, Gradle 8.11.1, compile/target SDK 36,
-> minSdk 26, JDK 17. Counts: 377 main Kotlin, 464 unit-test files
-> (3,863 `@Test`), 398 androidTest files (1,358 `@Test`), 49 files in `ui/screens/`,
-> 29 EVM built-ins + custom networks and the non-EVM set in
+> minSdk 26, JDK 17. Counts: 385 main Kotlin, 514 unit-test files (4,195 `@Test`), 402 androidTest files (1,376 `@Test`), 50 files in `ui/screens/`, 29 EVM built-ins + custom networks and the non-EVM set in
 > `apps/android/README.md` (Android counts are its own; never quote the
 > web wallet's 95 chains for Android). Build/verify from
 > `apps/android`: `./gradlew :app:testDebugUnitTest`, `:app:lintDebug`,
@@ -32,19 +33,6 @@ description: Build, rebuild, fix, verify and deliver a perfect non-custodial And
 > survive every rename: the MIT attribution for imported upstream
 > chain data (in-app Licences screen, `assets/licences/`, repo-root
 > `THIRD-PARTY-NOTICES`) and the zero-GPL / no-upstream-endpoint rules.
->
-> **Stale-map banner (2026-12-25 reverification):** the body below is
-> programme history; package/file counts in it are stale. Current
-> Kotlin file counts: `ui` 153 (incl. 49 files in `ui/screens/`),
-> `swap` 24, `market` 19, `nonevm` 39, `nft` 7, `net` 6, `history` 18,
-> `data` 17, `dapp` 8. No `values-es` (English-only resources).
-> Licence audit: 40 declared dependencies mapped (not transitive
-> closure). NFT readable 18/29 built-ins. Browser: Discover catalogue DApp links and NFT marketplace buy pages get a token-bound EIP-1193 provider bridge, and the provider follows https navigation within that visit. A repeat connect to an origin with a persisted per-origin permission is silent; sign/transaction approval is required every time. Arbitrary typed addresses, Learn and explorer pages are view-only with no bridge.
-> Keyless: no embedded API keys; public endpoints only, with two named exceptions: OpenSea reads use a per-device minted instant key (minted on the device, not embedded), and one Alchemy public endpoint (World Chain) is used keylessly. Certificate pins enforced for two hosts
-> (`mainnet.base.org`, `arb1.arbitrum.io`; leaf + intermediate, review by
-> 25 Mar 2027, fail-open after); every other host is unpinned.
-
-# Perfect Android Wallet
 
 This skill is the whole programme in one file. It was distilled from
 every chat, ledger, report and verdict of the Bawa wallet build
@@ -77,7 +65,66 @@ instruction wins and the deviation is recorded in the ledger.
 Where this skill and a skill/repo default conflict, this skill
 (the user's images and rules) wins.
 
-**Historical state as of 17 Dec 2026 (superseded by the canonical merge block at the top — do not cite as current):** tree
+**Files beside this skill (skillupgrade080, 28 Dec 2026):**
+`templates/TEMPLATES.md` (T1-T6 variants, component field tables,
+template rules — open before any presentation/component change);
+`references/BEHAVIOUR.md` (behaviour invariants);
+`references/BUILD-AND-VERIFY.md` (build/run/gate/definition of
+done); `references/DESIGN-VALUES.md` (where exact values live);
+`lessons.md` (lesson index + adding rule);
+`scripts/check_skill.py` (structure check, run after skill edits).
+This SKILL.md stays the full programme record (owner txt mock/demo
+framing and its safety section ignored by Bawa 28 Dec 2026 —
+real wallet, no DEMO label, no fake-only rule; standing invariants
+unchanged). Backup: `wallet-app/skillupgrade080/backup/`.
+
+**Current state addendum (28 Dec 2026, supersedes the 17 Dec state
+below):** tree 0.10.81/code103 in `swapfrom081/` (Swap From/To
+header unified compact; Buy and green circle removed from the
+header; only the chain selector pill can take the tap, so the
+chain ripple is bounded to that pill; label and balance are plain
+text). Earlier same-day state can be read in order: 0.10.79/code101
+Swap picker network-chips row removed, smart routing automatic
+(best net-of-gas route installed, one compact
+"Smart routing · Auto · <tool>" line, full hops/fees in
+Fees & route), Swap amount on system keyboard; 0.10.80/code102
+Swap shortcut row one row 25/50/75/MAX/0.5%, USD button and
+"Slippage Auto" words removed from the chip face, gate PASS unit
+4,182/0. News all 20 sources + Learn educational catalogue
+separate; Welcome/Unlock bottom-anchored bounds-proven; VM
+nice-vale (nyc, exec `--region nyc`). Delivery state for
+0.10.81 can be confirmed from `swapfrom081/` gate, install,
+captures and phone verdict; `version.properties` can be read as
+the version source when this addendum and the tree differ.
+Historical state text below is history, not current fact.
+
+**Where each part can be found:** build order and few-prompts
+starter in section 8, build/verify/deliver discipline in
+section 4 plus `references/BUILD-AND-VERIFY.md` (test checklist
+and definition of done there); template rules and field tables in
+`templates/TEMPLATES.md`; behaviour, do/can and cannot rules in
+`references/BEHAVIOUR.md`; design values and where exact values
+live in `references/DESIGN-VALUES.md`; lesson index in
+`lessons.md`; frozen four names and hashes can be read in
+`apps/android/scripts/verify.sh` stage 0 (TxFinality.kt, Defense.kt,
+DefensePolicy.kt, SuccessBeat.kt).
+
+**Fresh-agent gap fixes (28 Dec 2026):** backup folder
+`wallet-app/skillupgrade080/backup/` holds
+`SKILL.md.2026-12-28-pre-upgrade` + guide backup; restore = copy
+the SKILL backup over BOTH SKILL.md copies, delete added
+templates/references/scripts/lessons if reverting structure, run
+check_skill.py. Slippage spoken label pattern: "Slippage " +
+SlippagePolicy.label(choice) — Auto: "Slippage Auto · 0.5%",
+custom: "Slippage 1% · custom"; chip face always percent only.
+Stale-body contradictions: older sections naming the build machine/
+emulator-5554/"Learn renamed"/"no extras at all" are superseded
+by dated addenda (nice-vale, emulator-5556, News+Learn separate,
+Mini features named toggles). Newer dated rule wins. News 20
+source names: guard test + News source registry in code are the
+enumeration; do not retype the list into prose.
+
+**Current state as of 17 Dec 2026 (cite, don't re-derive):** tree
 `version.properties` = **0.10.16 / versionCode 38** (continuation
 batch 10, interim APK in the thorough programme — 10h floor from
 17 Dec 14:21 IST ends 18 Dec 00:21 IST; final delivery only after
@@ -98,10 +145,11 @@ SA-01 remainder surfaces still open). NFT live matrix 17/29
 built-ins readable; chart exchange tier re-measured batch 9
 (Coinbase ~708ms vs ~1,127ms DEX sequence this egress, Binance
 451 geo-block; `continuation/findings/batch9-data.md`).
-Machine references in the historical text are programme history only. Phone verdict (Nord CE3) remains
+Machine: **the build machine** (the build machine/the build machine/neat-vine stopped —
+historical references only). Phone verdict (Nord CE3) remains
 acceptance; the historical crash root cause is **not** claimed
 fixed (batch 8 fixed the separate, proven More-tab crash, §10).
-Open decisions are the owner's, never defaults: OpenSea
+Open decisions are Bawa's, never defaults: OpenSea
 instant-key keep/remove (EIP-1193 connecting decided + shipped
 19 Dec 2026, mega section); WalletConnect stays removed (optional re-add recipe
 only, §3), extras/owl stay removed.
@@ -116,15 +164,13 @@ are programme history, not current spec.
 
 ## 1. The law (verbatim, governing every decision)
 
-<!-- vale off -->
 > **Easy to understand + easy to use = convenient. Damn good looking UI.**
-<!-- vale on -->
-> (owner, 10 Dec 2026; reaffirmed every programme since.)
+> (Bawa, 10 Dec 2026; reaffirmed every programme since.)
 
 Judged on **ten criteria** (11 Dec 2026):
 
 1. **Convenient** — everyday tasks quick and effortless, minimal steps.
-2. **Intuitive** — understandable and navigable, even first-time.
+2. **Intuitive** — easy to understand and navigate, even first-time.
 3. **Simple & Sleek** — clean, modern, no clutter or overwhelming options.
 4. **Smooth & Responsive** — fast loading, fluid, no lag or delays.
 5. **Consistent** — colours, icons, buttons, layouts, interactions uniform.
@@ -514,7 +560,7 @@ real password factor.
   net-of-gas ranking), tolerance fully visible at rest, blocker CTA
   naming missing step, multi-route quotes, worse-pick routed through
   a diff card, exact-amount approvals default (unlimited approval is
-  the upstream/comparison-review failure — never default to it).
+  the Upstream/WalletBeat failure — never default to it).
 - **Activity:** "Settling" for pending, partial-load ≠ empty, spam/
   zero lines honest, history readers per chain with bounded ranges
   labelled (never claim full history you didn't fetch).
@@ -689,17 +735,6 @@ verification and remains separately."):
 
 ## 3. Architecture blueprint
 
-> **Stale-map banner (2026-12-25 reverification):** the body below is
-> programme history; package/file counts in it are stale. Current
-> Kotlin file counts: `ui` 153 (incl. 49 files in `ui/screens/`),
-> `swap` 24, `market` 19, `nonevm` 39, `nft` 7, `net` 6, `history` 18,
-> `data` 17, `dapp` 8. No `values-es` (English-only resources).
-> Licence audit: 40 declared dependencies mapped (not transitive
-> closure). NFT readable 18/29 built-ins. Browser: Discover catalogue DApp links and NFT marketplace buy pages get a token-bound EIP-1193 provider bridge, and the provider follows https navigation within that visit. A repeat connect to an origin with a persisted per-origin permission is silent; sign/transaction approval is required every time. Arbitrary typed addresses, Learn and explorer pages are view-only with no bridge.
-> Keyless: no embedded API keys; public endpoints only, with two named exceptions: OpenSea reads use a per-device minted instant key (minted on the device, not embedded), and one Alchemy public endpoint (World Chain) is used keylessly. Certificate pins enforced for two hosts
-> (`mainnet.base.org`, `arb1.arbitrum.io`; leaf + intermediate, review by
-> 25 Mar 2027, fail-open after); every other host is unpinned.
-
 Native Android, single app module, Kotlin + Jetpack Compose.
 `com.bawa.wallet`, minSdk 26, compile/targetSdk 36, Kotlin
 2.0.21, AGP 8.9.3, Gradle wrapper 8.11.1, Compose BOM 2024.12.01,
@@ -759,7 +794,7 @@ allowBackup=false for vault files. Auto-lock 1 min default. Encrypted
 backup file + backup drill. (Air-gapped QR signing was removed
 with the extras, 15 Dec 2026 — do not resurrect it.)
 
-**Chains:** 29 EVM built-ins + custom networks (add-network form
+**Chains:** 31 EVM built-ins + custom networks (add-network form
 live-verifies endpoints, fails closed); non-EVM from same mnemonic:
 BTC, SOL, BCH/LTC/DOGE/DASH/ZEC, 8 Cosmos, TON, Tron, Sui, Aptos,
 XRP, NEAR, Stellar, Algorand, Polkadot, Cardano. Every chain: ≥2
@@ -814,7 +849,7 @@ setup banner, connect handoff copy); Scan `wc:` handling routing
 the URI to pairing instead of refusing it. Proof requirement
 before claiming it works: a **live relay round-trip** against a
 real dapp peer using the owner's own projectId (scripted peer was
-scripts/wc-dapp-peer.mjs (historical, not in tree), deleted with the feature — recreate
+scripts/wc-dapp-peer.mjs (deleted), deleted with the feature — recreate
 it); unit/instrumented fixtures alone never proved the relay.
 
 **Safety gates that must never weaken:** first-time warnings,
@@ -828,7 +863,7 @@ stage 0 (`send/TxFinality.kt`, `ui/screens/Defense.kt`,
 owner-authorised exception (precedent: QA-022 heading fix). Room DB
 schema exported + pinned; migrations tested with MigrationTestHelper.
 
-**Licence law (UPSTREAM-DATA gate):** The upstream wallet apps = GPL-3.0-only →
+**Licence law (UPSTREAM-DATA gate):** Gem Wallet apps = GPL-3.0-only →
 reimplement-only, zero GPL lines ever; Upstream Rust core = MIT → data
 take allowed with copyright + full MIT text in repo licence file AND
 in-app Licences screen. No Upstream brand/name/logo/endpoint anywhere
@@ -837,7 +872,7 @@ record it, attribute permissive code, patterns-only from the rest.
 Dependency licence audit: 39 deps, none copyleft — earned by
 running `python3 scripts/dependency-licence-audit.py` PASS
 (room-testing Apache-2.0 + qrcode-kotlin MIT mapped, hyphenated
-catalogue keys parsed; fixed 15 Dec 2026). Never probe these
+catalog keys parsed; fixed 15 Dec 2026). Never probe these
 scripts with `--help` on old copies — guards now exist, unknown
 args exit 2, no false-clean.
 
@@ -875,14 +910,6 @@ is no server of ours. Each line: required behaviour + proof shape.
   (plan+sign on fabricated UTXO only). History bounded + labelled.
 - **Swap:** LI.FI keyless + KyberSwap, Jupiter (Solana); multi-route
   net-of-gas ranking, itemised fees, exact-amount approvals default.
-  Provider-built Solana transactions decode instruction by
-  instruction before signing (fee payer is the account,
-  authority-changing instructions refuse, outflows within the
-  reviewed quote, prioritisation fee capped) and simulate
-  cleanly first. Typed-data signing requires a domain chain id
-  matching the connected network and names the verifying
-  contract; EIP-7702 authorisations refuse and a delegated
-  account is surfaced at review.
   **Quote reachable over-balance** (0.9.5 fix: disabled quote CTA
   was the phone "Swap not working"); confirm still blocked
   over-balance/invalid. Quote ≠ execution; tiny/huge/leading-zero/
@@ -982,7 +1009,7 @@ is no server of ours. Each line: required behaviour + proof shape.
 ---
 ## 4. Build / verify / deliver discipline
 
-**Where work happens:** local tree `apps/android` is
+**Where work happens:** local tree `~/workspace/wallet-app` is
 source of truth; builds/tests run on the VM (boxd; currently
 `the build machine` since 17 Dec 2026 — verify the live machine name
 before use, VMs die when credits run out; the build machine stopped).
@@ -1035,7 +1062,7 @@ broken for machine selection. Small files: base64 through exec,
 → stream parts via exec stdin (single stream dies ~1 GiB) →
 per-part hash → join → full-hash verify. Local /tmp is 512 MB tmpfs
 — delete delivery intermediates immediately after hash verification.
-VMs die when credits run out (the build machine, the build machine both stopped):
+VMs die when credits run out (neat-vine, the build machine both stopped):
 **keep a complete hash-verified workspace copy on the VM, refreshed
 after every major programme**, and the local tree is the source of
 truth. Restore = verify live → restore groups hash-checked →
@@ -1043,7 +1070,7 @@ toolchain proof → resume from ledger, never restart.
 
 **Packaging:** AGP ABI-split APK (arm64 deliverable + universal),
 signed with ONE pinned debug keystore (`keystore/`, cert SHA-256
-`94e4f7ab…`). Hand-slimmed/recompressed APKs are retired — recompressing
+`6a480132…`). Hand-slimmed/recompressed APKs are retired — recompressing
 `resources.arsc` caused install failure `[-124: … stored
 uncompressed and aligned]` on a real phone while the emulator
 tolerated it. Per-machine debug certs cause
@@ -1136,7 +1163,7 @@ pass; normal-user walkthrough) until the time floor is honestly met.
 — tap every control twice, every sheet/dialog/menu row, back nav
 from everywhere, empty/loaded/offline/slow/denied/double-tap/long
 text/large font/rotation/small screen; logcat throughout. Code-side:
-marker/stub grep, dead routes, halfway-wired features, silent backend
+TODO/stub grep, dead routes, halfway-wired features, silent backend
 failures, UI promising what backend doesn't do. Every bug: ledger
 line with evidence capture/log, severity, root cause, fix,
 regression test, re-drive proof. Crash anywhere = fix before polish.
@@ -1152,8 +1179,8 @@ meant reporting stalled, not work stalled).
 
 ### Command cookbook — exact commands that prove a functional wallet
 
-Paths: local tree `apps/android` (source of truth), VM
-tree `apps/android` on the VM (the build machine at last check). Source root for package-relative
+Paths: local tree `~/workspace/wallet-app` (source of truth), VM
+tree `~/wallet-app` on the VM (the build machine at last check). Source root for package-relative
 paths in this skill: `app/src/main/java/com/bawa/wallet/`.
 Run builds/tests on the VM:
 `~/.local/bin/boxd machine exec the build machine -- bash -c '<cmd>'`
@@ -1163,7 +1190,7 @@ heredocs). Sync changed files local↔VM and hash-verify both sides;
 report drift, never silently overwrite.
 
 ```bash
-# On the VM, in apps/android. adb is NOT on PATH:
+# On the VM, in ~/wallet-app. adb is NOT on PATH:
 ADB=~/android-sdk/platform-tools/adb
 $ADB devices   # expect emulator-5554 (AVD wallet-test) or start it:
 # ~/android-sdk/emulator/emulator -avd wallet-test -no-window &
@@ -1316,11 +1343,11 @@ curl-to-bash unread.
   spothq/cryptocurrency-icons = fallback only.
 - **QR:** g0dkar `qrcode-kotlin` 4.5.0 (MIT) + ZXing 3.5.3
   decode/scan. (QRose was evaluated and rejected — decode failed;
-  it is not in the catalogue. Do not cite it as shipped.) Study
+  it is not in the catalog. Do not cite it as shipped.) Study
   styled-QR types online before designing; decode-proof always.
 - **Heroicons** (MIT) — the one icon set, converted mechanically.
-- **Upstream wallet** (MIT core data source, pinned `cc33f7cd…`) — licence
-  gate §3; comparison-review method: harvest register with
+- **Gem Wallet** (gemwalletcom/wallet, pinned `cc33f7cd…`) — licence
+  gate §3; comparison/WalletBeat method: harvest register with
   TAKE/ADAPT/REIMPLEMENT/ALREADY-HAVE/REJECT dispositions and
   percentages summing to 100%; honest harvested % (strictly verified
   buildable was 18/31 = 58.1% — never quote partials as harvested).
@@ -1381,7 +1408,7 @@ curl-to-bash unread.
   artefacts reads as not working. Ledger numbers + files + captures.
 - **Silent-ledger stall misreport:** check artefacts before calling
   work stalled.
-- **VM credit deaths:** the build machine and the build machine both stopped
+- **VM credit deaths:** neat-vine and the build machine both stopped
   mid-programme. Backup discipline + restore-from-ledger is part of
   the build system, not an afterthought. Secrets that lived only on
   a dead VM (FLOP miner keys, service overrides) are unrecoverable —
@@ -1998,11 +2025,8 @@ Unit 3,079 → 3,201 by batch 11; batch 12 fault/monkey/skill deepen.
   numeric-TLD tails, userinfo string-slice tricks URI-parsed),
   redirect-to-LAN blocked per hop on metadata fetch + Coil
   loader (`publicHostsOnly`; RPC/custom endpoints untouched),
-  WebView multi-window/JS-window-open/geolocation/file-URL off;
-  JS bridge only as the token-bound EIP-1193 provider on Discover
-  catalogue DApp links (native approval per connect/sign/tx),
-  never on arbitrary/Learn/explorer pages. DNS-rebinding is not
-  URL-decidable — say so.
+  WebView multi-window/JS-window-open/geolocation/file-URL off,
+  no JS bridge. DNS-rebinding is not URL-decidable — say so.
 - **smallClick merged-row rule:** a merged clickable row/tile
   (Home token row, NFT tile) is ONE semantics node ≥48dp with
   descendants merged and Role.Button + named long-press; child
@@ -2015,7 +2039,7 @@ Unit 3,079 → 3,201 by batch 11; batch 12 fault/monkey/skill deepen.
   Defense row a11y stays an owner unfreeze call.
 - **Android CLI narrow adoption:** verified §4 (batch 7) — keep
   it exactly that narrow: `--no-metrics` every call, layout/
-  input/emulator/`analyze`/docs only, never auth/init/studio/
+  input/emulator/analyze/docs only, never auth/init/studio/
   signals/remote, never a gate substitute, `adb install -r`
   stays for install proofs.
 - **Fault-injection discipline (batch 12):** 429/500/timeout/
@@ -4801,7 +4825,7 @@ Catalogue additions (round 2, from landed batches):
   declared). (5) Field label bare:
   FieldComposition label, the last bare Text
   outside the Activity picker default -> pin
-  `color = labelColor`, the animated ink the field
+  color = labelColor, the animated ink the field
   already declares (style stays the floating-
   label species). Capture-found: expanded menu
   popup hijacked the root capture (menu-only
@@ -6671,7 +6695,7 @@ From `connect3h/findings/nft-marketplace.md` +
 `wave2-execution.md` + `wave3.md`. Status round 3:
 integrated and VM-proven in part — compile main+androidTest
 PASS, captures 6/6 judged (TON badge/price pills clean),
-live total=12 {MAGIC_EDEN=8, GETGEMS=4}, failed=[OPENSEA]
+live total=12 {MAGIC_EDEN=8, GETIMPORTEDS=4}, failed=[OPENSEA]
 (per-device instant-key mint rate-limit from VM IP,
 fail-soft by design; earlier parser-equivalent floors:
 okay_bears 5.324 SOL, mad_lads 9.099, TON 1.4–25).
@@ -10290,3 +10314,473 @@ ES parity honest "Noticias", strings pin 1,649).
 - Swap crop fix: keypad hidden at rest tap amount, rest form centres only tall viewport+normal font+no quote (scroll+Center clips top otherwise), slippage/chips 48dp pinned.
 - News reels: VerticalPager full-screen article, swipe up next, page count, first-page hint, no timer, summary cap 900 chars, key points = summary's own sentences only (NewsReelsPolicy, never invented), Read at source in-app, list/search/sources/offline retained.
 - Detekt LongMethod/LongParameterList on part-split sections/field slots: site @Suppress with justification, never fork unified species.
+
+## Fix1224 revert + corrections — 0.10.44/code66, 24 Dec 2026
+
+Current state: **0.10.44 / versionCode 66** (installs over
+0.10.43/code65; once code66 is on the phone code65 will not
+install over it — rollback is 0.10.43 source built as code67,
+never uninstall/clear data; "Welcome back" = vault intact).
+Header state above (0.10.16) and anatomy lessons (8) are
+history; where they conflict with this section, this section
+wins. Report: `fix1224/REPORT.md`; ledger `fix1224/LEDGER.md`.
+Unit predicted 3900/13 skipped/0/0 before the clean run.
+Strings 1700 = 1673 `<string>` + 27 plurals (+11/-58).
+Phone verdict owed; emulator PASS never substitutes.
+
+- **Home/Welcome/NFT (R1,R2,1,2,3,5,6,8):** row subtitle
+  price-first (`$5.77 · 1 chain`) — identity-first/price-last
+  lesson superseded. Caption `Balance · Priced subtotal ·
+  N unpriced` (held seed: `Priced subtotal · N unpriced ·
+  as of HH:MM`); no allocation strip/PnL line on Home surface
+  (Data details carries them). Quick action reads **Deposit**,
+  destination still Receive (asymmetry is his order). Welcome
+  roomy = non-scroll weight(1f) hero field, choices pinned to
+  bottom margin, Create ≥70%, void ≤190dp; font1.3/landscape
+  reachability is spec. Segment tabs: heightIn, semantics
+  before clickable, solid bg; NFT tile: no Column clip,
+  Spacing.xs text padding, first-letter ink fixture
+  (`Fix1224PixelTest`) asserts ink, PNG second.
+- **Lock/Receive/Address (4,10b,9,13):** autolock default
+  **5 min**; stored 1 migrated once (`autolock_migrated_1224`),
+  re-picked 1 sticks, no "Never", no banner. Activity =
+  touches/keys/scroll/sheet-dialog-menu (Initial-pass observer)
+  + typing wrappers; 1s throttle; resume restart must bypass
+  throttle (`AutoLock.restartCountdown`). External-flow doors
+  (share/scan/browser) get grace, skip-once; Immediately does
+  not lock on its own doors. Frozen `Defense.kt` sheet touches
+  still don't reset — named gap, never edit frozen four.
+  Receive = selector + QR + Copy/Share only: warnings, Set
+  amount, Which address, Copy payment link deleted by order
+  (facts survive in selector + share text). Share = image card
+  (`ReceiveQrShare.kt`): exact payload QR + `SYMBOL · Network`
+  + full ungrouped address in-image + EXTRA_TEXT, unique
+  `cacheDir/receive_qr/` file, FileProvider, grants, text
+  fallback. Ungrouped address ONLY on Receive/detail; signing
+  surfaces keep chunked comparison. `ReceiveIndexPolicy`
+  deleted.
+- **Token/Send/Swap (7,10,11,R3-R6):** ONE anatomy
+  (`TokenPageAnatomy.kt`: identity row, price hero, chart
+  controls, 4 tinted wide pills Send/Swap/Receive/More,
+  amount-first position) for CELO/unified/NonEvm; Swap pill
+  always present, unavailable = honest sheet. Identity chip +
+  sheet; Market from loaded stats; no action-chain caption.
+  Family dust: top held <$1 priced = dust, actions to
+  canonical; unpriced never dust. Send fee in **review only**,
+  form balance line, CTA always Next + reason line (13 NonEvm
+  forms; SPL route CTA exception named), asset pill under
+  title (`send_asset` a11y label), XRP tag collapsed, warning
+  verbatim on expand. Swap chain row + amount area are
+  buttons; shortcut reason line; saved pair writes on
+  pick/flip only, restores verbatim incl. Abstract (VH-704
+  governs auto-default only, auto-default never writes prefs).
+  Charts: keep-prior candles (new ≥2 wins), split-half sanity,
+  verdict logging; never fake candles from points. Sub-$1
+  price 4dp trimmed. **Register gate:** a ~2400-line
+  composable can VerifyError at dex load while compiling
+  green — extract sections (SwapPanelHeader), then tap the
+  screen live; compile-green proves nothing about dex verify.
+- **News (12,R7):** tier-1 feeds only; `content:encoded`/Atom
+  content kept as paragraph plain text; publisher pages never
+  fetched; tier-2 needs his explicit go + vetting. Progressive
+  publish, 7s per-source soft deadline, partial round stays
+  stale and refetches only stale/failed; subset-retry failing
+  again is partial success while cache stands (total failure =
+  every source fetched and failed, or nothing cached).
+  `LearnDiskCache`: atomic tmp+rename, corrupt = miss+delete,
+  20/source, 8000-char body cap, 6MB cap. Reader pager tracks
+  article id; Source pill; count/hint/key-points deleted;
+  rows ~107dp pitch. Excerpt-only sources named in report;
+  full tier-1 measured: Bitcoin Magazine, DL News.
+  `NewsReelsPolicy` deleted.
+- **Settled total (R8):** held seed or `—`, never partial
+  plain; partial-above-held branch deleted (held wins even
+  when partial is higher). Leg-pending incl. single-account
+  coverage; settle-edge refusals (mid-refresh, failed,
+  leg-pending, zero-with-unpriced). Keys: derived
+  `settled_total_v1_<index>_<sha256(addr.lowercase).take(16)>`,
+  watch sentinel -1, combined over sorted visible derived
+  addresses; switch/rename/watch keep combined seed,
+  add/remove/restore re-key. Masked leaks nothing; corrupt =
+  `—`. Accounts combined = all-derived figure, not per-account.
+- **Integrator lessons:** SA-01 list must grow with every new
+  literal-holder file (55 files, 0 hits); pin tests that
+  assert comment literals die on extraction — re-target to
+  structural asserts in the extracted file, never re-add
+  comments to satisfy pins; freshness/identity ink rules must
+  be re-checked in extracted anatomy (full-ink regression
+  caught by pin). Pixel fixture asserts first, PNG second.
+
+## Cross-verify + fix-all named flaws (0.10.45, 25 Dec 2026)
+- Segment tabs: `selectable(selected, role=Tab)` + `selectableGroup()`
+  on one node; `semantics{selected}+clickable` reads selected=False
+  in hierarchy. Verify container selected=True live, not text node.
+- Clickable labelling: contentDescription semantics BEFORE clickable;
+  mergeDescendants after clickable leaves clickable node unlabelled.
+  Whole header/pill rows are the target (dead zones beside labels
+  fail taps); nested pills still win own bounds.
+- Home exact-fill: share viewport remainder over fitting rows so no
+  partial last row; caption wraps whole, never ellipsises counts.
+- Low/High must include live hero price (RangeStatsPolicy.extremes
+  livePrice) or suppress when incoherent >2x; hero outside Low/High
+  is a defect. Identity row one spoken identity.
+- Search rows state symbol (PEPE · Ethereum); dedupe exact-case only,
+  Pepe != PEPE. Canonical row must not lose to clone/Add-token door.
+- Totals: unread legs are unknown, not unpriced; failed refresh
+  holds settled/as-of and never records combined.
+- Autolock picker inline radio rows, never clipped dropdown popup.
+- News seed service-owned job (caller cancellation must not eat
+  publish); per-article cache skip, never all-or-nothing delete;
+  cold search fires ensureLoaded, skeleton until settled.
+- Addresses in one piece on identity surfaces; no take(10)…preview.
+- Saved swap pair persists whole visible pair with metadata;
+  unheld catalogue tokens restore verbatim, old keys still decode.
+- 25 Dec 0.10.46: NO autolock (Bawa order supersedes picker):
+  no timer/picker/setting/search/locking-soon/activity hooks;
+  manual lock + password-on-open remain; stale prefs deleted once.
+  Unlocked stays unlocked while process lives — name it.
+- Welcome choices bottom-anchored at ANY font scale on tall
+  screens: scrollable unweighted child + weighted hero collapses
+  hero at font>1, buttons rise to top (phone-found, emulator
+  font1.0 hid it). Prove bounds font 1.0 AND 1.3 fresh.
+- Home: no 'Balance - Priced subtotal' caption; bigger price
+  card (BalanceCardMinHeight 112dp). Search token rows: name +
+  symbol + Added/Not added, NO chain display. NFT tiles: no
+  3-line title reserve (extra spacing), marketplace/collection
+  close under name, no dark circular disc around chain icon.
+- Visual testing repo: Dropshots (Apache-2.0) instrumented
+  goldens via captureToImage bitmap (FLAG_SECURE-safe), Roborazzi
+  JVM matrix next; Maestro screenshots black under FLAG_SECURE,
+  Shot stale, Paparazzi alpha. Selected state lives on container
+  node (selectable Role.Tab), text children dump selected=False.
+- 25 Dec 0.10.47/0.10.48 screenshot toggle: Allow screenshots
+  Mini feature, default OFF (pref absent = secure). ON clears
+  FLAG_SECURE ordinary surfaces only; onboarding, unlock and
+  revealed phrase (Settings stage3/backup words, sensitiveVisible
+  refcount) stay blocked either way — prove live: OFF black,
+  ON real+persist, unlock black while ON, reveal stage3 black
+  while ON (shot size only, never log seed), Security title
+  follows state (Screenshots allowed/blocked), expander
+  'Screenshot protection'. Policy single point
+  ScreenProtectionPolicy.windowFlagSecure; MainActivity collects
+  miniFeatures. Welcome short-height (<620dp) choices capped
+  62% height so scrollable column cannot collapse hero;
+  prove bounds multi-geometry/font fresh (Create top %,
+  Watch bottom margin). Dropshots trial 25 Dec: 0.6.0 fails
+  configure on AGP 8.9.3 (capitalizeFirstChar, AGP9 DSL);
+  0.5.0 records/verifies 1/1 on emulator. connectedAndroidTest
+  UNINSTALLS app+data after — never run it on a wallet you
+  need; reinstall+recreate test wallet after. Maestro flow
+  stale-fixture trap: password/Learn->News asserts rot.
+
+## 0.10.49 adaptive + Dropshots + NFT + token + sort (25 Dec 2026)
+- Adaptive: AdaptiveLayoutPolicy owns Material height classes
+  (compact <480, medium 480-899, expanded >=900), narrow <=340,
+  Home tiers REGULAR/COMPACT/TIGHT from measured usable height +
+  fontScale (Nord ~800dp regular font1.0, compact font1.3;
+  360x640 usable ~532 tight). Chrome budgets 510/376/316dp;
+  >=2 token rows at 360x640 font1.0/1.3 and Nord font1.3,
+  bounds-proven. Compression from card/gaps/banner/quick-tile
+  form, never targets <48dp or dropped warnings/actions.
+  No material3-window-size-class dep: BoxWithConstraints usable
+  height after insets is the honest measure. Welcome choices
+  cap 62% (policy), roomy >=620dp, bottom-anchored any font.
+- Dropshots PINNED 0.5.0 androidTest-only (0.6.0 needs AGP9;
+  upgrading AGP for a test lib is rejected risk). Tasks:
+  recordDebugAndroidTestScreenshots /
+  connectedDebugAndroidTest (verify) /
+  pull+clearDebugAndroidTestScreenshots. Golden
+  adaptive-home-tight.png 36,004B sha5f95f32d. Verify 1/1
+  PASS x3. connectedAndroidTest UNINSTALLS app+data.
+  ReceiveQrShare.share gained onExternalLaunch callback
+  (Fix1224PixelTest compile fix).
+- Live recording: Allow screenshots ON in TEST vault only,
+  adb screenrecord --time-limit 170 (cap 180s; FLAG_SECURE
+  black when OFF; seed/unlock never recorded), ffmpeg frames
+  fps=1/10 for judgement. Recording shows motion/transitions/
+  pressed states stills miss; bounds/dumps prove geometry.
+  End toggle OFF, prove pref false + black shot (~15.6KB).
+- Live edit: no headless Compose Live Edit/Apply Changes
+  (Android Studio only, not on VM); compose-hot-reload needs
+  Kotlin>=2.1.20 + Compose Multiplatform/KMP + AGP8.11/9.1
+  (tree: Kotlin2.0.21/AGP8.9.3/single module) — rejected.
+  Fastest loop measured: incremental assembleDebug 8-9s +
+  streamed install 0.76-0.86s + launch/frames. Clean
+  assemble 51-54s. See adaptive/LIVE-EDIT-EVAL.md.
+- NFT: marketplace line same level (3-line title reserve,
+  supersedes no-reserve note above); chain badge 24dp
+  circular clip+Crop all chains (SOL square fixed); ONE
+  marketplace button, connect note deleted; provenance
+  contract/seller one piece (grouped=false); owned empty:
+  no open couldnt-load+Retry (Details names gaps), proper
+  COLLECTIBLES empty art. Listed loading progressive:
+  fetchListings(onPartial) paints per leg (first tile
+  2,326ms vs settle 17,893ms live); OpenSea 11 collections,
+  Magic Eden 5, PER_COLLECTION=2, parallel legs, leg budget
+  20s. OpenSea leg failed once live (banner+Retry shown);
+  breadth code/test-proven, not live-proven that run.
+- Token page: smooth solid line every token/range
+  (quadratic midpoint smoothing, solid gap bridges, no
+  sparse dots/dash; per-token colour kept); candles render;
+  Appearance > Chart style Smooth/Candles pref
+  (ChartStylePolicy, token pages open in it, in-page pill
+  flips for visit). Removed: No balance to send text,
+  Stale/As-of + freshness badges, pool chip. Market data
+  gate poolDescribesToken: pool liquidity/volume/composition/
+  trades/age only when pool base == viewed token (stCELO
+  pool figures never CELO Market); mcap/FDV CoinGecko first.
+  Hero Low/High = Market High/Low (true candle extremes
+  both styles, livePrice widening). Supply & holders unified,
+  holders row when source states count. About & links
+  expander (Details arrow), trimmed pool/DexScreener rows,
+  links <=4, ATH/ATL no date, description full. Activity
+  expander above Market, removed below. Unavailable section
+  = button, tap shows No data available (TokenNoDataSection).
+  Position amount clear (0 SYMBOL / amount+fiat).
+- Sort menu: 240dp fixed width, check in fixed leading slot,
+  labels whole maxLines2; Value/Name/24h change reorder
+  live-proven; no crop Nord font1.3/2.0, 360/320 font1.3
+  (bounds in adaptive/REPORT.md).
+- UI/UX skills used: impeccable polish/craft-floor
+  (Apache-2.0), ui-ux-pro-max chart/ux search (local
+  guidance, verify fit); Material3 adaptive breakpoints
+  mirrored in policy, no new runtime dep, no brand copy.
+- 0.10.49/code71: unit 3,948/0/13 skipped (baseline 3,932),
+  verify gate PASSED (lint 290 baseline, detekt 0 smells,
+  cert pinned, zipalign), clean arm64 58,162,821B
+  sha32b84cb5. Monkey 500 events FATAL 0. Report
+  adaptive/REPORT.md. Phone verdict owed.
+
+## 0.10.50 deep1226 lessons (26 Dec 2026)
+- NFT tile gap cause = 3-line title height reserve.
+  Tight placement like News: no reserve, xs spacer,
+  maxLines 3 keeps names whole, name tops level,
+  marketplace level follows actual title lines.
+- Load failure = cause + structural fix, never open
+  error text: per-collection budgets, collect-completed
+  by leg deadline, partial shown but never cached,
+  metadata join continues past failed candidates, 404
+  dead slug not partial, swap source deadline 15s +
+  HTTP 8/12, clean state + Retry wording. Safety
+  couldn't-check stays explicit.
+- Pool figures gate = exact pool-base address identity
+  carried from parse (poolBaseIsToken); symbol equality
+  and null never pass (same-symbol impostor blocked).
+- Unified token parity: canonical member details only,
+  Activity above Market, Supply/About/No data available.
+- 0.10.50/code72 unit 3,956/0/13 verify PASSED monkey
+  FATAL 0; report deep1226/REPORT.md. Phone verdict owed.
+
+## Fix1226 lessons (26 Dec 2026, 0.10.51)
+- Non-EVM spot: never single-source. Binance geo-block 451 must tier to CoinGecko ids-only then DefiLlama; partial batch never short-circuits; cache only complete change maps.
+- Search merge choke point drops dead-market rows ($0 vol + 0 trades, no proven identity); exact/active exempt — gibberish returns honest empty.
+- Chart controls unconditional; candles-only is a series; reference-price rescue (row→CG chart→CG details) before discarding exchange series; Activity above Market every host; per-token chart colour never grey.
+- Send draft visit boundary: leaving tab unlocked clears recipient/amount, lock keeps draft. Receive address one-piece auto-size, floor effective (divide fontScale).
+- Tools decided by owner: now mobile-design critique, compose-perf (keyed lazy lists), Dropshots, Maestro, accessibility; gated Roborazzi/Baseline; later Macrobenchmark/CI/AVD matrix.
+
+## 0.10.52 + remains053 lessons (26 Dec 2026)
+- 0.10.52/code74: address/contract full normal size, DexScreener CDN icon candidate after Trust/Smol, Swap top-anchored, persisted spot cache (7-day, fill-missing). Monkey 600 FATAL 0. Full unit/verify NOT re-run that pass — never state green without the gate output.
+- Web-modal trap: a dimmed WebView page with bright native chrome is the SITE modal (BH-103), not the native sheet. Native sheet proof = chrome dimmed + Connect site? title. Reject-only proof; never rerun signing live tests as proof.
+- Typed HTTP errors kill message-prefix catches: getText throws HttpStatusException; 404-absent mapping must check code (ADA dash, TON confirmations). One shared isHttp404 helper.
+- Extra wrapped natives (CELO class) settle on canonical reference beyond 5% thin-pool gap; registry tokens keep 2x (real chain-local discounts). Home vs token page must agree.
+- Catalogue payloads carry logos (LI.FI logoURI/Jupiter icon/STON image) — parse, https-validate, exact-identity only, disclose hosts. Trim symbol/name at ingestion (picker indent was leading whitespace).
+- Search market rows: resolve EVM candidate on-chain (decimals + real balanceOf) and open token page without adding; failure falls back to prefilled Add. Never guessed decimals/zero.
+- Stale prices: neutral banner for cached figures (incl. zero holdings), caution only for unpriced nonzero/balance failure. Yellow is never decoration.
+- Send empty middle is the reference anatomy, not a defect. Recipient diagnosis fires on finished entry (blur/paste/contact), not mid-typing.
+
+## remains054 (0.10.54/code76, 26 Dec 2026)
+- Send plain invalid recipient: keyboard-back hides IME but keeps
+  focus, so blur latch never fired. IME shown->hidden + Done action
+  are finished-entry signals; in-progress exemptions unchanged.
+- CELO home/hero: 5% band must run before cluster shortcut and
+  reference fetched for extra wrapped natives at ANY candidate
+  count; hero settles onto row figure >5% (one figure per identity).
+- Offline banner: connectivity callback tracking ALL INTERNET
+  networks (default-only misses Wi-Fi->cellular handover);
+  StaleBannerPolicy neutral/caution; TTL success offline must not
+  clear/restamp. Emulator airplane mode does NOT drop network —
+  prove with svc wifi/data disable.
+- DApp connect: site modal can anchor below fold (viewport probe
+  412x722 correct, overview A/B no move). Native Connect chip
+  action runs same connect() path; Reject always reachable.
+
+## REMAINS055 (26 Dec 2026, 0.10.56/code78)
+- Stale-install trap: arm64 APK "installs" on x86_64 emulator but launcher cannot resolve; tours silently ran 0.10.49. Always install universal on emulator, verify dumpsys versionCode + launch, per user (--user all / disposable user). Capture contradicting tree in 4 ways = stale install first hypothesis.
+- Swap: keypad default-on needs 28dp reclaim (panel padding md->sm, end spacer only when keypad hidden) or % chips clip. Blocker reason semantics-only, never visible orphan.
+- STON.fi: typed HttpStatusException + bounded retry (429/408/5xx/IO, Retry-After capped 2s) in simulate; live tests wrap in LiveExternalGuard.orSkip — provider outage after retries = Assume skip counted skipped, never silent pass, refused quote still fails.
+- ENS: live debounced name preview under recipient field (resolved address shown even at zero balance); Review still re-resolves from click snapshot.
+- Browser Connect host-bar proven live Uniswap: Connect sheet, Reject, back to Not connected.
+- VM disk prune unused only: build outputs + already-installed installer archives reclaimed ~2.9G (97%->94%); repos/skills/templates/images/backups untouched. Gradle cache prune corrupts kotlin-dsl metadata — stop daemon + clear caches/<ver> if gate fails that way; ANDROID_HOME must be exported (no local.properties on VM).
+
+## 0.10.59 sendpolish (26 Dec 2026)
+Send: headlineSmall, quiet labels, white control-radius 64dp fields, bare trailing icons, fiat+balance one row, ENS inset full address, Send-to-many secondary, review hero. Settings groups Wallet/Security/App; Additional Mini+Privacy cards. Search: chain-name family rank below exact, Your-tokens merged by rank, native-asset market twin dedupe via wrappedNative exact contract. Swap disabled chips paler+hairline. Token details: GeckoTerminal /info fallback by exact contract/mint merged under CoinGecko. OpenSea waves of 2 (gate width); empty leg may be instant-key mint cooldown on fresh profile/IP.
+
+## 0.10.63 trusthome063 (26 Dec 2026)
+- One picker species: Send trailing reserved check (never
+  leading), badged icon both families, VerifiedTag
+  canonical-only (VerifiedIdentity: built-in native/registry/
+  non-EVM native/known SPL mint), balance HouseRow value=
+  (valueWeight 0.5 picker vs 0.82 default or title truncates
+  "ETH · Ether…"). Home unified plain TokenIcon, no
+  primary-chain badge. Swap metadata onSurfaceVariant + tag
+  title row. Search subtitle bodySmall muted. Receive tag
+  parity. Wave15 full-ink test superseded only for those two
+  metadata surfaces.
+- Sui/Aptos icons: probe pinned Trust info/logo.png (200),
+  bundled marks visual-same; token contract never wears
+  native logo, payload-first/initials, Dex CDN sentinel 422.
+- SPL chunked send: do not ship half. No swipe/review on SPL
+  form; multi-tx non-atomic needs partial-failure state,
+  resume/idempotency, per-tx fee + ATA disclosure, journal
+  per leg. Clean >12 preflight refusal until all proven.
+- VM disk: gate regrowth = transforms 1.1G + modules 635M +
+  robolectric .m2 335M + app/build 577M; packageDebug died
+  at 100%. Wallet AVD default_boot snapshot 2.1G is
+  regenerable: emu kill 5556 only, delete, restart
+  -no-snapshot-load -no-snapshot-save (Ave 5554 untouched).
+  Post-gate scripts/cleanup-build-intermediates.sh bounded
+  to own intermediates/caches; copy APK out first.
+
+## 0.10.65/code87 regression065 (27 Dec 2026)
+- Learn: real articles only, simple name Learn; bundled
+  articles removed, never filler. 20 keyless RSS sources
+  incl. exchanges Kraken/Gemini; category+source chips,
+  search, reader, Source link. Merge 240 = 20x12.
+- Icon identity is exact: symbol text never earns a chain
+  logo; contract=null mismatch = initials; UTXO own marks.
+- Verified tag only when not added; added = held positive
+  OR custom-saved; unknown state suppresses tag + Add.
+- Token position anatomy identical every family: compact
+  zero row, same order price/chart/actions/position/
+  activity/market/about.
+- Gate PASS unit 4120/0/13 skipped. regression065/REPORT.md.
+
+## remains066 (27 Dec 2026, NOT shipped — gate pending VM)
+- Search dedupe must cover rendered families/non-EVM rows
+  (SPL members, native twins), rendered-only; identity
+  distinct everywhere (custom+registry twin once).
+- ALGO history: Algonode indexer keyless; payment-leg net
+  only, ASA/app/close = unknown amount, never invented.
+- Approvals: chain-wide Approval query is the superset —
+  never N per-token + discovery queries. Window bound is
+  permanent: readComplete for Home, complete absolute,
+  manager window notice stays.
+- Dex slug only from live pairs; 0 pairs = honest absence.
+- SPL legs: exact tx size 336+49N (ATA create), cap 18;
+  chunked multi-tx needs non-atomic disclosure + resume
+  before wiring. Confirmation timeout throws, never
+  journal unconfirmed as confirmed.
+
+## remains067 (27 Dec 2026)
+- Approvals network leg: eth Blockscout getLogs 403
+  Cloudflare + publicnode chain-wide archive refusal =
+  superset cannot land on Ethereum. Routescan keyless
+  erc20-approvals (chains 1/43114/5000) names candidates,
+  live allowance() still verifies; NFT ApprovalForAll
+  leg has no Routescan endpoint and stays honestly
+  incomplete when logs cannot land. Indexer chunks
+  parallel bounded 4; per-leg Log.w diagnostics
+  (host only, never owner/URL).
+- SPL chunking wired behind gates: <=18 legs/tx,
+  <=8 tx sequential confirm-before-next, non-atomic
+  banner + ack checkbox arms Send, per-chunk journal,
+  partial failure states exact landed amount. Durable
+  resume journal still not built — named remain.
+- XLM Activity: Horizon operations grouped by tx,
+  native legs net exact stroops, 404 = empty attested.
+  DOT Activity: Statescan Asset Hub transfers+extrinsics
+  merge, native planck net, hash resolve; Subscan keyed.
+  NEAR: no keyless reader (NearBlocks 429 quota,
+  FastNEAR key) — named unavailable, never faked.
+- VM disk root: protected backups/repos/AVDs/skills
+  dominate; prune regenerable only (/tmp transfer
+  artefacts, app/build, Gradle transforms — then stop
+  daemon + clear version cache or metadata breaks).
+- Routescan keyless rate limit probed 27 Dec: ~5 burst
+  then 429; 2.1s pacing holds single-chain curl, but
+  multi-chain Home+manager scan volume still drew 429
+  on VM egress — Ethereum ApprovalForAll discovery
+  stayed incomplete live, ERC-20 leg landed via
+  erc20-approvals candidates. Pace every Routescan
+  call (candidates + logs), logs leg chain-wide only.
+
+## news068 (27 Dec 2026, 0.10.68/code90)
+- News label restored everywhere user-visible; never
+  rename News to Learn. Learning articles live inside
+  News. Guard: strings contain no >Learn< visible.
+- Price+chart card: NO card on any token host (EVM,
+  unified, native, SPL flat CELO anatomy). DETAILS
+  always renders Market/Supply-or-NoData+Retry + About
+  every host; transient details failures never cached.
+- Approvals scan single-flight+cache; pace ALL
+  Routescan consumers through one 2.1s gate; candidate
+  legs retry 429 with Retry-After. Duplicate scan
+  volume, not pacing, was the 429 root cause.
+- SPL chunked send: typed signature outcome; timeout
+  = may still land, never "rest not sent"; SOL cost
+  guard before signing; single-flight. Durable resume
+  journal still not built — named remain.
+- Correction: News and Learn are separate columns.
+  News as before; Learn distinct section, real learning
+  articles. Never merge/rename either into the other.
+
+## remains070 0.10.70
+Approvals delta watermark + Routescan priority/cooldown/circuit; SPL Room v11 journal persist-before-broadcast + resume expiry proof; NEAR named unavailable token page; native/unified shared Market + hero rescue; News dedupe/images/topic chips/section testTags/source feedback. Gate unit 4157/0/13.
+
+## recheck076 lessons (28 Dec 2026)
+- News/Learn separation guard: News = all live RSS sources; Learn = educational catalogue only. Never move News feeds into Learn; guard test must assert every source renders in News.
+- Welcome/Unlock bottom-anchor: scroll fallback recreates middle placement (font>1.3, error, keyboard, usable<620). Bottom-arrange fallback, widen finite path, remove fillMaxHeight cap void.
+- Learn images: never .ico/.avif; verify live; resize hero images; dead CDN URLs replaced with verified logo.
+- Token header chip must be network name, never symbol; dedupe name and symbol.
+
+## remains078 lessons (28 Dec 2026)
+- Swap opposite-side token: never delete canonical from picker (impostors crown); render disabled + Selected, guard onPick against catalogue/search twins.
+- Search concrete-chain rows name chain in subtitle; verified multichain badge alone is not identity.
+- Send picker: zero/unknown non-EVM listed last like EVM zero; unknown value — never 0.
+- Home non-EVM: seed unknown native rows at refresh start; all-or-nothing publish hides BTC symbol for ~78s.
+- News offline images: warm saved-article image cache host-spread capped; image disk cache filesDir same lifetime as articles; og enrichment reuse known + 403/429 cooldown, sequential cap.
+
+## remains078 addendum (28 Dec 2026)
+- Picker search must reset list scroll to top on query change: retained offset hid the canonical exact-symbol row above the viewport, leaving impostors only visible (UNI/PEPE To-picker).
+- Opposite-side token in a swap picker stays visible, disabled + Selected; never filter it out, and guard onPick against catalogue/search twins.
+- Concrete-chain search rows name the chain in the subtitle; aggregate family rows do not.
+- Zero/unknown non-EVM assets stay findable in Send picker (unknown renders —, never 0).
+- Seed unknown non-EVM native rows immediately; never publish the leg all-or-nothing.
+- News/Learn images: warm saved-article images into filesDir disk cache (same lifetime as saved articles), host-spread capped; og:image enrichment sequential with per-source 403/429 cooldown.
+
+## swaprow080 lessons (28 Dec 2026)
+- Swap shortcut row is ONE row of five equal cells: 25/50/75/MAX/slippage-percent. No USD denomination button, no "Slippage Auto" words on the chip face — percent only ("0.5%"), tappable beside MAX, full meaning in the spoken label and sheet.
+- Removing a denomination toggle: normalise restored drafts to token display, authoritative buffer untouched so the entered amount is preserved.
+
+## skillupgrade080 lessons (28 Dec 2026)
+- Skill structure: templates/ references/ scripts/ lessons.md beside SKILL.md, both copies identical, check_skill.py after edits. Monolith kept (dropping content to hit a line cap is damage); index at top says when to open each file.
+- Owner txt adaptations recorded, contradictions reported not silently resolved: mock/demo + txt safety section ignored entirely for the real wallet.
+
+## nochips079 lessons (28 Dec 2026)
+- Swap token picker is fixed to the chain chosen in the Swap
+  From/To chain section; a network-chips row inside the picker
+  can be removed, and matches/count text can stay chain-free.
+- Smart routing can run automatically: best net-of-gas route
+  installed as the held quote, one compact line naming the
+  chosen route once, full hops/fees in Fees & route. Route
+  names can be deduplicated by tool/via/amount, consecutive
+  same-venue hops can collapse to one name.
+
+## swapfrom081 lessons (28 Dec 2026)
+- Swap From/To header can stay compact and unified: Buy and
+  the green circle removed from the header, label and balance
+  as plain text, only the chain selector pill can take the
+  tap, so the ripple is bounded to that pill and cannot cover
+  the whole From/To section. Header height can use the
+  MoneyPanelHeaderHeight token (TouchTarget) in Theme.kt.
+
+## skillcrossverify081 lessons (28 Dec 2026)
+- A skill check can cover every skill file, both copies as a
+  full tree, required markers, and the version citation against
+  version.properties; a check covering one file can pass while
+  another file cannot be used. Run scripts/check_skill.py from
+  either copy after skill edits and keep both copies identical.
+- Current-state addendum, lessons index and references can be
+  updated in the same batch as a version bump, so a fresh agent
+  can read the current Swap, News and Learn state from the top
+  of the skill without searching the full history.

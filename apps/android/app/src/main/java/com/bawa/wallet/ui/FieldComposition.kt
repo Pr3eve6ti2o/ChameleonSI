@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TextField
@@ -188,6 +189,11 @@ fun HouseField(
     passwordField: Boolean = false,
 ) {
     val scheme = MaterialTheme.colorScheme
+    // fix1224 item 4: typing is activity (soft-IME commits
+    // never reach Activity.onUserInteraction). Programmatic
+    // value sets also note — accepted: it only ever delays a
+    // lock while unlocked UI composes a field change.
+    val vm = com.bawa.wallet.dapp.LocalWalletViewModel.current
     var focused by remember { mutableStateOf(false) }
     // BH-022: every password field carries a show/hide toggle
     // (feedback only — masking policy and gates unchanged).
@@ -238,7 +244,7 @@ fun HouseField(
     )
     TextField(
         value = value,
-        onValueChange = onValueChange,
+        onValueChange = { onValueChange(it) },
         label = {
             if (labelContent != null) labelContent() else Text(
                 label,
@@ -404,10 +410,12 @@ fun HouseField(
  */
 @Composable
 fun SendFieldLabel(text: String) {
+    // Send polish 0.10.59: reference anatomy — quiet
+    // semibold label, field carries the hierarchy.
     Text(
         text,
-        style = MaterialTheme.typography.bodyLarge,
-        color = MaterialTheme.colorScheme.onSurface,
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 }
 
@@ -426,8 +434,14 @@ fun HouseOutlinedField(
     description: String? = null,
     isError: Boolean = false,
     onFocusChange: ((Boolean) -> Unit)? = null,
+    // REMAINS054: IME Done is a finished-entry signal the
+    // focus system never delivers (keyboard-back/Done keep
+    // focus), so fields that diagnose on finish need it.
+    onDone: (() -> Unit)? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
+    // fix1224 item 4: typing is activity (see HouseField).
+    val vm = com.bawa.wallet.dapp.LocalWalletViewModel.current
     var focused by remember { mutableStateOf(false) }
     val chrome = FieldCompositionPolicy.chromeState(
         isError = isError, enabled = enabled, focused = focused,
@@ -441,7 +455,7 @@ fun HouseOutlinedField(
     val borderColor by animateColorAsState(borderTarget, focusSpec)
     androidx.compose.material3.OutlinedTextField(
         value = value,
-        onValueChange = onValueChange,
+        onValueChange = { onValueChange(it) },
         placeholder = {
             Text(
                 placeholder,
@@ -458,8 +472,11 @@ fun HouseOutlinedField(
         readOnly = readOnly,
         singleLine = singleLine,
         keyboardOptions = keyboardOptions,
+        keyboardActions = KeyboardActions(
+            onDone = { onDone?.invoke() },
+        ),
         trailingIcon = trailingIcon,
-        shape = MaterialTheme.shapes.large,
+        shape = MaterialTheme.shapes.small,
         isError = isError,
         textStyle = MaterialTheme.typography.bodyLarge,
         colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
@@ -472,6 +489,10 @@ fun HouseOutlinedField(
             disabledTextColor = scheme.onSurfaceVariant,
             errorTextColor = scheme.onErrorContainer,
             cursorColor = scheme.primary,
+            focusedContainerColor = scheme.surface,
+            unfocusedContainerColor = scheme.surface,
+            disabledContainerColor = scheme.surface,
+            errorContainerColor = scheme.surface,
             errorCursorColor = scheme.error,
             focusedPlaceholderColor = scheme.onSurfaceVariant,
             unfocusedPlaceholderColor = scheme.onSurfaceVariant,

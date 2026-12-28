@@ -1,6 +1,5 @@
 package com.bawa.wallet.ui
 
-import com.bawa.wallet.vault.AutoLock
 import com.bawa.wallet.vault.Vault
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -40,141 +39,11 @@ class FixAllBatchDTest {
 
     // ---------- BH-201: reconfigure applies immediately ----------
 
-    @Test
-    fun reconfigureToImmediatelyLocksOnNextBackground() {
-        val vault = unlockedVault()
-        val scope = CoroutineScope(Dispatchers.Default)
-        try {
-            var lockedCallbacks = 0
-            val autoLock = AutoLock(
-                vault, scope, AutoLock.timeoutMillisForMinutes(30),
-                onLocked = { lockedCallbacks++ },
-            )
-            autoLock.onActivity()
-            autoLock.onBackgrounded()
-            assertTrue("timed option ignores backgrounding", vault.isUnlocked)
-            // The Settings change, applied to the running timer.
-            autoLock.reconfigure(AutoLock.timeoutMillisForMinutes(0))
-            assertTrue("reconfigure itself never locks", vault.isUnlocked)
-            autoLock.onBackgrounded()
-            assertFalse(
-                "Immediately must lock on backgrounding without a re-unlock",
-                vault.isUnlocked,
-            )
-            assertEquals("gate callback fires synchronously", 1, lockedCallbacks)
-        } finally {
-            scope.cancel()
-        }
-    }
 
-    @Test
-    fun reconfigureToTimedRearmsCountdown() {
-        val vault = unlockedVault()
-        val scope = CoroutineScope(Dispatchers.Default)
-        try {
-            val autoLock = AutoLock(vault, scope, 0L)
-            autoLock.onActivity()
-            autoLock.reconfigure(60L)
-            val deadline = System.currentTimeMillis() + 5_000
-            while (vault.isUnlocked && System.currentTimeMillis() < deadline) {
-                Thread.sleep(10)
-            }
-            assertFalse("new timed value counts from reconfigure", vault.isUnlocked)
-        } finally {
-            scope.cancel()
-        }
-    }
-
-    // ---------- BH-004: warning before the lock ----------
-
-    @Test
-    fun warningLeadIsQuarterCappedAt15s() {
-        assertEquals(15_000L, AutoLock.warningLeadMillis(60_000L))
-        assertEquals(15_000L, AutoLock.warningLeadMillis(1_800_000L))
-        assertEquals(0L, AutoLock.warningLeadMillis(0L))
-        assertTrue(AutoLock.warningLeadMillis(40_000L) in 1 until 40_000L)
-    }
-
-    @Test
-    fun warningFiresBeforeLockAndActivityCancelsIt() {
-        val vault = unlockedVault()
-        val scope = CoroutineScope(Dispatchers.Default)
-        try {
-            var warnings = 0
-            val autoLock = AutoLock(
-                vault, scope, 4_000L,
-                onWarning = { warnings++ },
-            )
-            autoLock.onActivity()
-            // Lead is 1s; warning at ~3s, lock at 4s. Poll for
-            // the warning instead of sleeping a fixed span: the
-            // old 200ms timeout left 30ms margins on both sides
-            // of the sleep, so a loaded CI runner that woke the
-            // test thread late saw the vault already locked
-            // (Android unit job red on c967e72 with no Android
-            // change since the previous green run). Margins are
-            // now ~1s, and the assertions are unchanged.
-            val warnDeadline = System.currentTimeMillis() + 10_000
-            while (warnings == 0 && System.currentTimeMillis() < warnDeadline) {
-                Thread.sleep(25)
-            }
-            assertEquals(1, warnings)
-            assertTrue("still unlocked during the warning", vault.isUnlocked)
-            autoLock.onActivity() // the tap that stays unlocked
-            // Past the old deadline (at most 1s away), well
-            // before the re-armed warning at ~3s.
-            Thread.sleep(2_000)
-            assertEquals(1, warnings)
-            assertTrue("activity re-arms past the old deadline", vault.isUnlocked)
-            autoLock.stop()
-        } finally {
-            scope.cancel()
-        }
-    }
 
     // ---------- BH-301/118: resume deadline check ----------
 
-    @Test
-    fun resumePastDeadlineLocksSynchronously() {
-        val vault = unlockedVault()
-        val scope = CoroutineScope(Dispatchers.Default)
-        try {
-            var now = 1_000_000L
-            var lockedCallbacks = 0
-            val autoLock = AutoLock(
-                vault, scope, 60_000L,
-                onLocked = { lockedCallbacks++ },
-                clock = { now },
-            )
-            autoLock.onActivity()
-            now += 30_000L
-            assertFalse(autoLock.checkDeadlineOnResume())
-            assertTrue(vault.isUnlocked)
-            // Frozen past the deadline, then resumed.
-            now += 31_000L
-            assertTrue(autoLock.checkDeadlineOnResume())
-            assertFalse(vault.isUnlocked)
-            assertEquals(1, lockedCallbacks)
-        } finally {
-            scope.cancel()
-        }
-    }
 
-    @Test
-    fun resumeCheckNeverLocksImmediatelyOption() {
-        val vault = unlockedVault()
-        val scope = CoroutineScope(Dispatchers.Default)
-        try {
-            var now = 0L
-            val autoLock = AutoLock(vault, scope, 0L, clock = { now })
-            autoLock.onActivity()
-            now += 10_000_000L
-            assertFalse(autoLock.checkDeadlineOnResume())
-            assertTrue(vault.isUnlocked)
-        } finally {
-            scope.cancel()
-        }
-    }
 
     // ---------- BH-601: quiz failure is explicit, oracle capped ----------
 
@@ -259,30 +128,7 @@ class FixAllBatchDTest {
         assertTrue(onboarding.contains("createPath = createPath"))
     }
 
-    @Test
-    fun autoLockAppliesLiveWithOnScreenConfirmation() {
-        val settings = src("ui/screens/Settings.kt")
-        assertTrue(settings.contains("vm.applyAutoLockMinutes(minutes)"))
-        assertTrue(settings.contains("auto-lock-applied"))
-        val vm = src("ui/WalletViewModel.kt")
-        assertTrue(vm.contains("fun applyAutoLockMinutes"))
-        assertTrue(vm.contains("fun onAppResumed"))
-        assertTrue(vm.contains("lockWarningDeadline"))
-        val main = src("MainActivity.kt")
-        assertTrue(main.contains("vm.onAppResumed()"))
-        val root = src("ui/AppRoot.kt")
-        assertTrue(root.contains("lock-warning"))
-        // No fade-through into the lock (unlocked flash).
-        assertTrue(root.contains("targetState == Gate.LOCKED"))
-        // Navigation preserved across the lock.
-        assertTrue(root.contains("preservedNavTab"))
-    }
 
-    @Test
-    fun pickerMarksCurrentChoiceSelected() {
-        val kit = src("ui/screens/HouseKit.kt")
-        assertTrue(kit.contains("selected = isCurrent"))
-    }
 
     @Test
     fun watchFormClosesAndPinnedCtaYields() {

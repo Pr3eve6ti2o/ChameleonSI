@@ -174,7 +174,16 @@ SA01_HITS="$({ grep -hE '(Text\(|label =|title =|heading =|contentDescription =|
     "$SRC/ui/ExplorerOpener.kt" \
     "$SRC/ui/screens/PullToRefresh.kt" \
     "$SRC/send/SendErrorPolicy.kt" "$SRC/ui/CleanErrors.kt" \
-    "$SRC/swap/ImpactPolicy.kt" || true; } \
+    "$SRC/swap/ImpactPolicy.kt" \
+    "$SRC/ui/screens/TokenPageAnatomy.kt" \
+    "$SRC/ui/ReceiveQrShare.kt" \
+    "$SRC/ui/screens/NftMarketplace.kt" \
+    "$SRC/ui/HomePolicy.kt" \
+    "$SRC/ui/MoneyScreensPolicy.kt" \
+    "$SRC/ui/FamilyActionPolicy.kt" \
+    "$SRC/discover/LearnDiskCache.kt" \
+    "$SRC/ui/SettledTotalStore.kt" \
+    "$SRC/ui/SwapSavedPairPolicy.kt" || true; } \
     | { grep -v 'label = "onboarding-step"' || true; } \
     | { grep -v 'subtitle = "${entry.address' || true; } \
     | { grep -v 'Text("${option.symbol}' || true; } \
@@ -196,12 +205,13 @@ SA01_HITS="$({ grep -hE '(Text\(|label =|title =|heading =|contentDescription =|
     | { grep -v 'label = "quick-action-strong-scale"' || true; } \
     | { grep -v 'label = "mascot-bob' || true; } \
     | { grep -v 'title = "${entry.symbol}' || true; } \
-    | { grep -v 'title = "${option.symbol}' || true; } | wc -l)"
+    | { grep -v 'title = "${option.symbol}' || true; } \
+    | { grep -v 'contentDescription = "$newsLabel, ${article.source}"' || true; } | wc -l)"
 if [ "$SA01_HITS" -ne 0 ]; then
-    echo "FAIL: $SA01_HITS hardcoded user strings back in Unlock/Onboarding/Settings/Swap/Send/Positions/NonEvm/SolanaExtras/NonEvmHistory/Portfolio/ScamGate/WatchOnly/Accounts/Activity/BatchSend/ResultScreen/SwapPickerSheet/Collectibles/Discover/GlobalSearch/More/Receive/LearnLiveUi/AddToken/ReplacementReview/Contacts/AmountKeypad/Approvals/AddressBlock/InAppBrowser/PoisoningTakeover/SimulationCard/XpubAddresses/Scan/StepUpChallenge/Widgets/AllowlistGate/ChainDirectoryPicker/HouseKit/About/AdditionalFeatures/ExplorerOpener/PullToRefresh/SendErrorPolicy/CleanErrors/ImpactPolicy (SA-01). STOP." >&2
+    echo "FAIL: $SA01_HITS hardcoded user strings back in Unlock/Onboarding/Settings/Swap/Send/Positions/NonEvm/SolanaExtras/NonEvmHistory/Portfolio/ScamGate/WatchOnly/Accounts/Activity/BatchSend/ResultScreen/SwapPickerSheet/Collectibles/Discover/GlobalSearch/More/Receive/LearnLiveUi/AddToken/ReplacementReview/Contacts/AmountKeypad/Approvals/AddressBlock/InAppBrowser/PoisoningTakeover/SimulationCard/XpubAddresses/Scan/StepUpChallenge/Widgets/AllowlistGate/ChainDirectoryPicker/HouseKit/About/AdditionalFeatures/ExplorerOpener/PullToRefresh/SendErrorPolicy/CleanErrors/ImpactPolicy/TokenPageAnatomy/ReceiveQrShare/NftMarketplace/HomePolicy/MoneyScreensPolicy/FamilyActionPolicy/LearnDiskCache/SettledTotalStore/SwapSavedPairPolicy (SA-01, 55 files fix1224). STOP." >&2
     exit 1
 fi
-echo "SA-01 slices intact: 0 hardcoded user strings in Unlock/Onboarding/Settings/Swap/Send/Positions/NonEvm/SolanaExtras/NonEvmHistory/Portfolio/ScamGate/WatchOnly/Accounts/Activity/BatchSend/ResultScreen/SwapPickerSheet/Collectibles/Discover/GlobalSearch/More/Receive/LearnLiveUi/AddToken/ReplacementReview/Contacts/AmountKeypad/Approvals/AddressBlock/InAppBrowser/PoisoningTakeover/SimulationCard/XpubAddresses/Scan/StepUpChallenge/Widgets/AllowlistGate/ChainDirectoryPicker/HouseKit/About/AdditionalFeatures/ExplorerOpener/PullToRefresh/SendErrorPolicy/CleanErrors/ImpactPolicy."
+echo "SA-01 slices intact: 0 hardcoded user strings in Unlock/Onboarding/Settings/Swap/Send/Positions/NonEvm/SolanaExtras/NonEvmHistory/Portfolio/ScamGate/WatchOnly/Accounts/Activity/BatchSend/ResultScreen/SwapPickerSheet/Collectibles/Discover/GlobalSearch/More/Receive/LearnLiveUi/AddToken/ReplacementReview/Contacts/AmountKeypad/Approvals/AddressBlock/InAppBrowser/PoisoningTakeover/SimulationCard/XpubAddresses/Scan/StepUpChallenge/Widgets/AllowlistGate/ChainDirectoryPicker/HouseKit/About/AdditionalFeatures/ExplorerOpener/PullToRefresh/SendErrorPolicy/CleanErrors/ImpactPolicy/TokenPageAnatomy/ReceiveQrShare/NftMarketplace/HomePolicy/MoneyScreensPolicy/FamilyActionPolicy/LearnDiskCache/SettledTotalStore/SwapSavedPairPolicy (55 files)."
 # QG-04: dependency lockfile (app/build.gradle.kts enables
 # lockAllConfigurations). The lock state is generated, never
 # hand-written. Exact generation command (run on the build

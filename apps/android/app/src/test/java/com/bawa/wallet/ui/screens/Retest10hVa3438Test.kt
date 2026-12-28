@@ -72,11 +72,13 @@ class Retest10hVa3438Test {
         assertEquals(3, rows.size)
         assertTrue(rows[0] is FeedRow.Single)
         assertTrue(rows[1] is FeedRow.Single)
-        val group = rows[2] as FeedRow.DustGroup
-        assertEquals(listOf(dust), group.entries)
+        // audit075 min-2: lone zero stays a Single (no
+        // one-entry group) but still sits below real rows.
+        val lone = rows[2] as FeedRow.Single
+        assertEquals(dust, lone.entry)
         // Real order preserved, nothing dropped.
         assertEquals(
-            listOf("0xr1", "0xr2"),
+            listOf("0xr1", "0xr2", "0xd1"),
             rows.filterIsInstance<FeedRow.Single>().map { it.entry.item.hash },
         )
     }

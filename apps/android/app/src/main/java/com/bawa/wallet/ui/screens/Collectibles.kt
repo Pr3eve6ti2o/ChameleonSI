@@ -10,6 +10,8 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -26,7 +28,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.selected
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -292,48 +293,119 @@ fun nftPartialNotice(
     savedNames: List<String> = emptyList(),
     retryInMinutes: Int? = null,
 ): List<NftNoticePart>? {
-    // Owner 2026-12-27: no Partial/Unavailable/Not checked
-    // visual. Settled gaps carry no open negative line;
-    // Details (nftCoverageDetails) names them, with Retry
-    // inside the sheet. Loading keeps Checking…; the
-    // hidden-spam explanation stays when the gallery is
-    // otherwise empty; saved holdings say they are updating.
-    if (visibleCount == 0 && hiddenCount > 0 && pending == 0) {
-        return listOf(NftNoticePart.Plural(
+    val parts = mutableListOf<NftNoticePart>()
+    if (visibleCount == 0 && hiddenCount > 0) {
+        parts += NftNoticePart.Plural(
             R.plurals.collectibles_notice_hidden_spam, hiddenCount, listOf(hiddenCount),
-        ))
+        )
     }
-    if (pending > 0) {
-        return listOf(NftNoticePart.Text(R.string.common_checking))
+    when {
+        degradedNames.size == 1 ->
+            parts += NftNoticePart.Text(
+                R.string.collectibles_notice_degraded_named,
+                listOf(degradedNames.first()),
+            )
+        degradedNames.size > 1 ->
+            parts += NftNoticePart.Plural(
+                R.plurals.collectibles_notice_degraded_chains,
+                degradedNames.size,
+                listOf(degradedNames.size),
+            )
     }
     if (savedNames.isNotEmpty()) {
-        return listOf(NftNoticePart.Text(
-            R.string.collectibles_notice_saved_updating_more,
-        ))
+        parts += if (savedNames.size == 1) {
+            NftNoticePart.Text(
+                R.string.collectibles_notice_saved_updating,
+                listOf(savedNames.first()),
+            )
+        } else {
+            NftNoticePart.Text(
+                R.string.collectibles_notice_saved_updating_more,
+            )
+        }
+    }
+    if (failed > 0 && includeFailed) {
+        parts += when {
+            failedNames.isEmpty() -> NftNoticePart.Text(
+                R.string.collectibles_notice_some_couldnt_load,
+            )
+            failedNames.size <= 3 -> NftNoticePart.Text(
+                R.string.collectibles_notice_couldnt_load_named,
+                listOf(failedNames.joinToString(", ")),
+            )
+            else -> NftNoticePart.Text(
+                R.string.collectibles_notice_couldnt_load_more,
+                listOf(
+                    failedNames.take(3).joinToString(", "),
+                    failedNames.size - 3,
+                ),
+            )
+        }
+    }
+    if (retryInMinutes != null && retryInMinutes > 0) {
+        parts += NftNoticePart.Text(
+            R.string.collectibles_notice_retry_in, listOf(retryInMinutes),
+        )
+    }
+    if (pending > 0) {
+        parts += NftNoticePart.Plural(
+            R.plurals.collectibles_notice_still_checking, pending, listOf(pending),
+        )
+    }
+    if (unavailable > 0) {
+        parts += if (unavailableNames.isEmpty()) {
+            NftNoticePart.Text(R.string.collectibles_notice_some_cant_be_checked)
+        } else {
+            // Name up to three, count the rest: specific
+            // without turning the quiet line into a roster.
+            val named = unavailableNames.take(3).joinToString(", ")
+            val rest = unavailableNames.size - 3
+            if (rest > 0) {
+                NftNoticePart.Text(
+                    R.string.collectibles_notice_cant_check_more, listOf(named, rest),
+                )
+            } else {
+                NftNoticePart.Text(
+                    R.string.collectibles_notice_cant_check_named, listOf(named),
+                )
+            }
+        }
     }
     if (truncated) {
-        return listOf(NftNoticePart.Text(
-            R.string.collectibles_notice_more_than_shown,
-        ))
+        parts += NftNoticePart.Text(R.string.collectibles_notice_more_than_shown)
     }
-    return null
+    if (parts.isEmpty()) return null
+    // REDO C7: open surface = one quiet line; chain names live in Details
+    // (nftCoverageDetails). Hidden-spam explanation stays when empty.
+    val hidden = parts.firstOrNull { it is NftNoticePart.Plural &&
+        it.res == R.plurals.collectibles_notice_hidden_spam }
+    // BH-216: hidden-spam explanation stands alone even
+    // when no-route chains also exist — it must not morph
+    // into a permanent "couldn't load" line.
+    if (visibleCount == 0 && hidden != null && failed == 0 && pending == 0) {
+        return listOf(hidden)
+    }
+    return listOf(NftNoticePart.Text(
+        if (pending > 0) R.string.common_checking
+        else R.string.collectibles_notice_some_couldnt_load))
 }
 
-/** Details sheet content: Checked count + names, off the open surface. */
+/** REDO C7 Details sheet content: chains named verbatim, off the open surface. */
 fun nftCoverageDetails(
     failedNames: List<String>, unavailableNames: List<String>,
     degradedNames: List<String>, savedNames: List<String>,
-    checkedCount: Int = 0,
+    // Batch D: typed-failure retry time, Details only —
+    // the open surface stays one clean line (REDO C7),
+    // but the wait is stated where gaps are named.
+    retryInMinutes: Int? = null,
 ): List<String> = buildList {
-    if (checkedCount > 0) {
-        add("Checked $checkedCount " + if (checkedCount == 1) "chain" else "chains")
-    }
-    val notIncluded = (failedNames + unavailableNames).distinct()
-    if (notIncluded.isNotEmpty()) {
-        add("Not included: " + notIncluded.joinToString(", "))
-    }
+    if (failedNames.isNotEmpty()) add("Not shown: " + failedNames.joinToString(", "))
+    if (unavailableNames.isNotEmpty()) add("Can't check: " + unavailableNames.joinToString(", "))
     if (degradedNames.isNotEmpty()) add("Showing saved: " + degradedNames.joinToString(", "))
-    if (savedNames.isNotEmpty()) add("Loading: " + savedNames.joinToString(", "))
+    if (savedNames.isNotEmpty()) add("Updating: " + savedNames.joinToString(", "))
+    if (retryInMinutes != null && retryInMinutes > 0) {
+        add("Retry in $retryInMinutes min")
+    }
 }
 
 /**
@@ -351,9 +423,13 @@ fun nftShowOpenNotice(failed: Int, hiddenCount: Int, visibleCount: Int): Boolean
     // failed chain earns no open "Some networks couldn't
     // load" banner above the grid — the count's "+" and
     // the Details door carry it, pull-to-refresh retries.
-    // The open line remains only when the gallery is empty
-    // (failure/hidden-spam is the explanation for emptiness).
-    visibleCount == 0 && (failed > 0 || hiddenCount > 0)
+    // 25 Dec NFT orders: the open "Some networks couldn't
+    // load" + Retry row is removed entirely, empty gallery
+    // included — Details names every gap one tap away and
+    // pull-to-refresh retries. Only the hidden-spam
+    // explanation (why a checked-empty gallery is empty)
+    // still earns an open line.
+    visibleCount == 0 && hiddenCount > 0 && failed == 0
 
 /** BH-S03: the coverage honesty policy, wired — the state
  *  behind the count/Details presentation. */
@@ -732,12 +808,12 @@ fun CollectiblesSegment(
         // key, Magic Eden/Getgems are keyless. Returning
         // from the buy browser refreshes owned collectibles
         // so a bought NFT displays here.
-        marketLoader = {
+        marketLoader = { onPartial ->
             com.bawa.wallet.nft.NftMarketplaceService(
                 openSeaJson = { path ->
                     vm.services().nftService.openSeaJson(path)
                 },
-            ).fetchListings()
+            ).fetchListings(onPartial)
         },
         onMarketReturn = { vm.refreshNfts() },
         onWebViewOpenChange = onWebViewOpenChange,
@@ -771,7 +847,7 @@ fun CollectiblesSegmentContent(
     onReceive: () -> Unit = {},
     // Connect3h marketplace, defaulted like the G20
     // parameters: fixtures keep the plain empty state.
-    marketLoader: (suspend () -> com.bawa.wallet.nft.MarketResult)? = null,
+    marketLoader: (suspend ((com.bawa.wallet.nft.MarketResult) -> Unit) -> com.bawa.wallet.nft.MarketResult)? = null,
     onMarketReturn: () -> Unit = {},
     onWebViewOpenChange: (Boolean) -> Unit = {},
     onOpenMarketListing: ((com.bawa.wallet.nft.MarketListing) -> Unit)? = null,
@@ -1007,7 +1083,12 @@ fun CollectiblesSegmentContent(
             userChose = userChoseTab,
         )
         Row(
+            // selectableGroup: Owned/Listed are one tab
+            // group in the hierarchy; each tab carries
+            // Selected via selectable() (S4 rerun leg —
+            // selected read None/False for every tab).
             modifier = Modifier.fillMaxWidth()
+                .selectableGroup()
                 .heightIn(min = SizeTokens.TouchTarget),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
@@ -1147,6 +1228,9 @@ private fun NftHeaderTab(
     alignEnd: Boolean = false,
     onClick: () -> Unit,
 ) {
+    val tabInteraction = remember {
+        androidx.compose.foundation.interaction.MutableInteractionSource()
+    }
     Column(
         horizontalAlignment = if (alignEnd) {
             Alignment.End
@@ -1154,10 +1238,21 @@ private fun NftHeaderTab(
             Alignment.Start
         },
         modifier = modifier.heightIn(min = SizeTokens.TouchTarget)
-            .clickable(role = Role.Tab) { onClick() }
-            .semantics(mergeDescendants = true) { this.selected = selected }
+            // S4 (0.10.44 rerun): selectable() puts
+            // Selected + Role.Tab + OnClick on one
+            // semantics node — the form the accessibility
+            // delegate maps to isSelected in the live
+            // hierarchy. Explicit interaction source +
+            // null indication match the Home tabs and
+            // keep the underline-only pressed treatment.
+            .selectable(
+                selected = selected,
+                interactionSource = tabInteraction,
+                indication = null,
+                role = Role.Tab,
+            ) { onClick() }
             .testTag(testTag)
-            .padding(top = Spacing.sm, end = Spacing.sm),
+            .padding(top = Spacing.xs, end = Spacing.sm),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -1180,7 +1275,7 @@ private fun NftHeaderTab(
                 )
             }
         }
-        Spacer(Modifier.height(Spacing.sm))
+        Spacer(Modifier.height(Spacing.xs))
         Box(
             modifier = Modifier.fillMaxWidth()
                 .height(SizeTokens.RingStroke)
@@ -1299,6 +1394,37 @@ fun nftImageRequest(url: String?, maxSizePx: Int): ImageRequest {
  * onLoaded/onFailed report the final outcome so tiles keep
  * their placeholder logic. Size-bounded as before.
  */
+/** images071: shared remote artwork with IPFS rotation for
+ * search/marketplace surfaces (previously one attempt). */
+@Composable
+fun RemoteArtwork(
+    imageUrl: String?,
+    maxSizePx: Int,
+    contentScale: ContentScale,
+    modifier: Modifier = Modifier,
+    onLoaded: () -> Unit = {},
+    onFailed: () -> Unit = {},
+) {
+    val urls = remember(imageUrl) {
+        com.bawa.wallet.nft.NftMedia.fallbackUrls(imageUrl)
+    }
+    var attempt by remember(imageUrl) { mutableIntStateOf(0) }
+    if (urls.isEmpty()) {
+        LaunchedEffect(imageUrl) { onFailed() }
+        return
+    }
+    AsyncImage(
+        model = nftImageRequest(urls.getOrNull(attempt), maxSizePx),
+        contentDescription = null,
+        contentScale = contentScale,
+        onSuccess = { onLoaded() },
+        onError = {
+            if (attempt + 1 < urls.size) attempt++ else onFailed()
+        },
+        modifier = modifier,
+    )
+}
+
 @Composable
 fun NftArtwork(
     item: NftItem,
@@ -1516,20 +1642,48 @@ private fun NftAllBody(
     val retryableUnavailable = unavailable.filter {
         it.second.unavailableRetryable
     }
-    val retryChains = (failed.map { it.first } + degradedChains +
+    // Integration remains: a failed chain inside a typed
+    // rate-limit/cooldown/blocked window offers no manual
+    // Retry yet — tapping it burns the limited budget.
+    // The notice already states the wait (retryInMinutes)
+    // and the bounded auto-retry below fires when due.
+    val retryableFailed = failed.filter {
+        val kind = it.second.failureKind
+        kind == null || com.bawa.wallet.nft.NftFailure(
+            kind, it.second.retryAtMs,
+        ).manualRetryAllowed(System.currentTimeMillis())
+    }
+    val retryChains = (retryableFailed.map { it.first } + degradedChains +
         retryableUnavailable.map { it.first })
         .distinctBy { it.chainId }
     val savedChains = sections.filter { it.second.saved && it.second.loading }
     val retryAtMs = sections.mapNotNull { it.second.retryAtMs }
         .filter { it > System.currentTimeMillis() }.minOrNull()
-    // Auto-retry once when a mint cooldown expires while
-    // the gallery is open.
+    // Batch D bounded auto-retry: when a cooldown/rate
+    // window expires while the gallery is open, retry
+    // only the chains actually due, at most
+    // MAX_AUTO_RETRIES times per visit — a fresh cooldown
+    // replacing the old one must not loop forever.
+    var autoRetries by remember { mutableIntStateOf(0) }
     LaunchedEffect(retryAtMs) {
         val at = retryAtMs ?: return@LaunchedEffect
+        if (autoRetries >= com.bawa.wallet.nft.NftFailures.MAX_AUTO_RETRIES) {
+            return@LaunchedEffect
+        }
         val wait = at - System.currentTimeMillis()
-        if (wait in 1..(30L * 60 * 1000)) {
+        if (wait in 1..com.bawa.wallet.nft.NftFailures.MAX_RETRY_WAIT_MS) {
             kotlinx.coroutines.delay(wait + 250)
-            retryableUnavailable.forEach { onRetryChain(it.first) }
+            autoRetries++
+            // Due chains from BOTH legs: unavailable
+            // cooldowns and typed failed chains whose
+            // retryAt just passed.
+            (retryableUnavailable + failed)
+                .filter {
+                    (it.second.retryAtMs ?: 0L) in
+                        1..System.currentTimeMillis()
+                }
+                .distinctBy { it.first.chainId }
+                .forEach { onRetryChain(it.first) }
         }
     }
     fun notice(includeFailed: Boolean = true): List<NftNoticePart>? = nftPartialNotice(
@@ -1558,8 +1712,9 @@ private fun NftAllBody(
         unavailableNames = unavailable.map { it.first.name },
         degradedNames = degradedChains.map { it.name },
         savedNames = savedChains.map { it.first.name },
-        checkedCount = sections.count {
-            !it.second.loading && !it.second.unavailable && it.second.error == null
+        retryInMinutes = retryAtMs?.let {
+            ((it - System.currentTimeMillis() + 59_999L) / 60_000L)
+                .toInt().coerceAtLeast(1)
         },
     )
     var showCoverage by remember { mutableStateOf(false) }
@@ -1614,16 +1769,6 @@ private fun NftAllBody(
                             line,
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurface,
-                        )
-                    }
-                    if (retryChains.isNotEmpty()) {
-                        HouseSecondaryButton(
-                            label = stringResource(R.string.common_retry),
-                            testTag = "nft-coverage-retry",
-                            onClick = {
-                                showCoverage = false
-                                retryChains.forEach(onRetryChain)
-                            },
                         )
                     }
                 }
@@ -1744,6 +1889,14 @@ private fun CollectiblesEmptyState(onReceive: () -> Unit) {
         actionLabel = stringResource(R.string.common_receive),
         actionTestTag = "nft-empty-receive",
         onAction = onReceive,
+        // 25 Dec NFT orders: proper NFT picture icon, not
+        // the spectacles default.
+        art = {
+            EmptyStateArt(
+                EmptyScene.COLLECTIBLES,
+                SizeTokens.EmptyArtSmall,
+            )
+        },
     )
 }
 
@@ -1984,9 +2137,6 @@ private fun NftTile(
     // (was 32/38.1/40dp uneven). maxLines stays 3 and the
     // fitted budget stays 60 chars — uniformity is bought
     // with reserve, never by cutting a name shorter.
-    val titleMinHeight = with(androidx.compose.ui.platform.LocalDensity.current) {
-        MaterialTheme.typography.titleSmall.lineHeight.toDp() * 3
-    }
     val collectionLineHeight = with(androidx.compose.ui.platform.LocalDensity.current) {
         MaterialTheme.typography.bodySmall.lineHeight.toDp()
     }
@@ -2003,9 +2153,13 @@ private fun NftTile(
             // (name + chain badge merged), announced as
             // a button; the long-press menu stays a
             // named action.
-            // Wave31: tile ripple clipped to panel
-            // radius + paired onSurface ink.
-            .clip(MaterialTheme.shapes.large)
+            // FIX1224 item 3 (24 Dec): no clip on the
+            // tile Column — the 28dp panel arc sliced
+            // the bottom line's first/last glyph. Art
+            // Box clip below stays; ripple is
+            // rectangular, accepted. Semantics before
+            // clickable so the tile exposes OnClick.
+            .semantics(mergeDescendants = true) {}
             .combinedClickable(
                 interactionSource = null,
                 indication = androidx.compose.material3.ripple(
@@ -2015,8 +2169,7 @@ private fun NftTile(
                 onLongClickLabel = stringResource(R.string.collectibles_options_for, item.displayName),
                 onLongClick = { menuOpen = true },
                 role = Role.Button,
-            )
-            .semantics(mergeDescendants = true) {},
+            ),
     ) {
         Box(
             modifier = Modifier.fillMaxWidth().aspectRatio(1f)
@@ -2172,55 +2325,41 @@ private fun NftTile(
             }
             if (badgeLogo != null || badgeBrand != null) {
                 val logo = badgeLogo
-                Surface(
-                    shape = CircleShape,
-                    // VA-29: surfaceVariant disc, not white —
-                    // the white disc was the brightest element
-                    // on dark art. Border keeps the disc
-                    // defined on light art / dark logos.
-                    color = MaterialTheme.colorScheme.surfaceVariant,
-                    // Wave29: chain badge surface content ink explicit.
-                    contentColor = MaterialTheme.colorScheme.onSurface,
-                    border = androidx.compose.foundation.BorderStroke(
-                        SizeTokens.RingStroke / 2,
-                        MaterialTheme.colorScheme.outlineVariant,
+                // 25 Dec NFT orders: even smaller (24dp),
+                // clipped circular like the listed tile.
+                androidx.compose.foundation.Image(
+                    painter = androidx.compose.ui.res.painterResource(
+                        if (badgeLogo != null) {
+                            chainResource(badgeLogo)
+                        } else {
+                            brandResource(badgeBrand!!)
+                        },
                     ),
+                    contentDescription = chainName,
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                     modifier = Modifier.align(Alignment.BottomStart)
                         .padding(Spacing.sm)
-                        .size(SizeTokens.DiscSmall)
+                        .size(SizeTokens.NftChainBadge)
+                        .clip(CircleShape)
                         .testTag("nft-chain-badge-$tileKey"),
-                ) {
-                    androidx.compose.foundation.Image(
-                        painter = androidx.compose.ui.res.painterResource(
-                            if (logo != null) {
-                                chainResource(logo)
-                            } else {
-                                brandResource(badgeBrand!!)
-                            },
-                        ),
-                        contentDescription = chainName,
-                        modifier = Modifier.padding(Spacing.xs).clip(CircleShape),
-                    )
-                }
+                )
             }
             }
         }
-        // Title below the art: full width, one line reserved,
-        // two allowed so long names are not cut to one line
-        // by the badge or the card edge.
+        // REDO C6 fitted; tile identity steps down at
+        // large font. 26 Dec: tight like News — name at
+        // real line count (max 3, never cut), collection
+        // tight under it. No 3-line reserve gap.
         Text(
             com.bawa.wallet.ui.NftTileText.fitted(item.displayName),
-            // Wave27: tile identity steps down at
-            // large font so the 2-line tile cap holds
-            // whole names (Learn headline species).
-            style = MaterialTheme.typography.titleSmall, // REDO C6 fitted 15sp
+            style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 3,
             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             modifier = Modifier.fillMaxWidth()
-                .heightIn(min = titleMinHeight)
-                .padding(top = Spacing.sm),
+                .padding(top = Spacing.sm, start = Spacing.sm, end = Spacing.sm),
         )
+        Spacer(Modifier.height(Spacing.xs))
         // Mega NFT polish: collection under the name,
         // marketplace anatomy (muted, one line). Anatomy
         // integration: the slot is reserved even when the
@@ -2228,6 +2367,9 @@ private fun NftTile(
         // end at the same height.
         Box(
             modifier = Modifier.fillMaxWidth()
+                // sm side padding, aligned with the title
+                // above (first-letter crop follow-up).
+                .padding(horizontal = Spacing.sm)
                 .heightIn(min = collectionLineHeight),
         ) {
             com.bawa.wallet.ui.NftTileText.collectionLine(
@@ -2669,14 +2811,14 @@ fun NftDetailContent(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurface,
         )
-        AddressBlock(address = item.contract, testTag = "nft-contract-address")
+        AddressBlock(address = item.contract, testTag = "nft-contract-address", grouped = false)
         HouseInfoRow(stringResource(R.string.collectibles_token_id), item.tokenId, valueMono = true, reflow = true)
         if (ownerAddress != null) {
             Text(stringResource(R.string.collectibles_owner),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface,
             )
-            AddressBlock(address = ownerAddress, testTag = "nft-owner-address")
+            AddressBlock(address = ownerAddress, testTag = "nft-owner-address", grouped = false)
             Text(
                 if (preflight is NftPreflight.Ready) {
                     stringResource(R.string.collectibles_owner_verified)

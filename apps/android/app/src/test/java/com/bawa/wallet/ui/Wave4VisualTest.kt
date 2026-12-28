@@ -53,20 +53,20 @@ class Wave4VisualTest {
         val learn = read("ui/screens/LearnLiveUi.kt")
         // Live, skeleton and bundled all reserve LearnThumb.
         assertTrue(
-            learn.split("SizeTokens.LearnThumb").size - 1 >= 3,
+            learn.split("SizeTokens.LearnThumb").size - 1 >= 2 // regression065 bundled removed,
         )
-        assertTrue(learn.contains("AppIcons.ExploreOutline"))
+        assertFalse(learn.contains("BundledArticleRow"))
         assertTrue(
             learn.contains("article.source.take(1).uppercase()"),
         )
     }
 
     @Test
-    fun receiveChevronHouseSpecies() {
+    fun receiveNoChevronHouseSpecies() {
         val receive = read("ui/screens/Receive.kt")
         val row = receive.substringAfter("fun ReceiveAssetRow")
             .substringBefore("HorizontalDivider")
-        assertTrue(row.contains("SizeTokens.GlyphSmall"))
+        assertFalse(row.contains("ChevronRightOutline"))
         assertTrue(row.contains("colorScheme.onSurface"))
     }
 

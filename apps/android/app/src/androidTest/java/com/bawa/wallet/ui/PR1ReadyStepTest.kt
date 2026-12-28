@@ -174,7 +174,7 @@ class PR1ReadyStepTest {
     @Test
     fun create_readyStep_receiveOpensReceive() {
         createToReadyStep()
-        rule.onNodeWithText("Your wallet is ready").assertIsDisplayed()
+        rule.onNodeWithText("Wallet ready").assertIsDisplayed()
         assertNoProgressHeader()
         rule.onNodeWithTag("ready-address").assertExists()
         save("pr1-ready-create-light.png")
@@ -206,7 +206,7 @@ class PR1ReadyStepTest {
     @Test
     fun create_readyStepSkip_createdEmptyHomeHasNoRestoreNote() {
         createToReadyStep()
-        rule.onNodeWithText("Your wallet is ready").assertIsDisplayed()
+        rule.onNodeWithText("Wallet ready").assertIsDisplayed()
         assertNoProgressHeader()
         save("pr1-ready-create-dark.png")
         skipToPortfolio()

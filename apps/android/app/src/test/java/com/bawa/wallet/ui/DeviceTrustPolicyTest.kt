@@ -106,11 +106,11 @@ class DeviceTrustPolicyTest {
 
     @Test
     fun warnBannerNamesTheFirstFindingAndTheSettingsPath() {
+        // swapquote082: device warning banner removed
+        // completely from signing surfaces (Bawa);
+        // findings stay in Settings → Device trust.
         val report = DeviceTrustPolicy.evaluate(DeviceTrustSignals(testKeysBuild = true))
-        val banner = DeviceTrustPolicy.signingBannerText(report)
-        assertTrue(banner!!.startsWith("Device warning: "))
-        assertTrue(banner.contains(DeviceTrustPolicy.FINDING_TEST_KEYS))
-        assertTrue(banner.contains("Device trust"))
+        assertNull(DeviceTrustPolicy.signingBannerText(report))
         assertEquals(DeviceTrustPolicy.SETTINGS_WARN_LINE, DeviceTrustPolicy.settingsHeadline(report))
     }
 

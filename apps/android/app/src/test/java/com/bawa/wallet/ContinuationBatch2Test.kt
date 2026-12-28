@@ -92,16 +92,17 @@ class ContinuationBatch2Test {
         val portfolio = screen("Portfolio.kt")
         assertFalse(portfolio.contains("freshness-price-live"))
         assertFalse(portfolio.contains("freshness-chart-live"))
-        assertTrue(portfolio.contains("unifiedFreshness"))
-        assertTrue(portfolio.contains("TokenFreshnessPolicy.worstLine"))
+        // 26 Dec: freshness line removed entirely.
+        assertFalse(portfolio.contains("unifiedFreshness"))
+        assertTrue(portfolio.contains("freshnessText = null"))
         // Range + Line/Candles share one row; tags kept.
-        assertTrue(portfolio.contains("testTag = \"chart-range-segment\""))
-        assertTrue(portfolio.contains("testTag = \"chart-mode-segment\""))
-        val rangeRow = portfolio
-            .substringAfter("VA-07: range + Line/Candles share one row")
-            .substringBefore("DU-2")
-        assertTrue(rangeRow.contains("chart-range-segment"))
-        assertTrue(rangeRow.contains("chart-mode-segment"))
+        assertTrue(portfolio.contains("range = \"chart-range-segment\""))
+        assertTrue(portfolio.contains("mode = \"chart-mode-segment\""))
+        // fix1224: range+toggle one row in TokenChartControls.
+        val rangeRow = screen("TokenPageAnatomy.kt")
+            .substringAfter("fun TokenChartControls(")
+        assertTrue(rangeRow.contains("HouseCompactSegment("))
+        assertTrue(rangeRow.contains("testTag = tags.mode"))
         // Chart 200 -> 168dp, skeleton matches (no jump).
         assertEquals(200f, SizeTokens.ChartHeight.value)
         assertEquals(200f, SizeTokens.SkeletonChartHeight.value)
@@ -109,7 +110,7 @@ class ContinuationBatch2Test {
         assertTrue(
             portfolio.indexOf("chart-range-segment") <
                 portfolio.indexOf(
-                    "label = stringResource(R.string.nav_send)",
+                    "TokenActionPills(",
                     portfolio.indexOf("chart-range-segment"),
                 ),
         )
@@ -456,7 +457,7 @@ class ContinuationBatch2Test {
             // batch3 minor12h: +31 route/token-detail, -3 stepper.
             // batch4 minor12h: +5 NFT partial-notice strings;
             // batch8 minor12h: +3 too-new/hide-token strings.
-            assertEquals(1706, // no-partial 27 Dec: -15 strings // spec 23 Dec +11 send/news strings
+            assertEquals(1701, // route084 -1 (fees/relay out, estimate in)
              Regex("<string name=").findAll(xml).count()) // +31 executable-autoroutes // -2 orphaned collectibles_price/marketplace deleted EN+ES (Integration2) // +8 Wave3 cross destination review // +2 connect chip (connect3h), +15 mega integration (NFT marketplace 12 + bonding 2 + cross-swap/Learn net 1)
         }
     }

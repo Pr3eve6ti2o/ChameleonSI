@@ -14,7 +14,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.concurrent.atomic.AtomicInteger
@@ -184,7 +183,8 @@ class Batch5DataHygieneTest {
     fun partialNoticeNamesUncheckedChains() {
         // REDO C7: open surface one quiet line; names in Details.
         val names = NftService.unreadableChains(Chain.BUILT_INS).map { it.name }
-        assertNull(
+        assertEquals(
+            listOf(NftNoticePart.Text(R.string.collectibles_notice_some_couldnt_load)),
             nftPartialNotice(pending = 0, failed = 0, unavailable = names.size,
                 truncated = false, unavailableNames = names),
         )

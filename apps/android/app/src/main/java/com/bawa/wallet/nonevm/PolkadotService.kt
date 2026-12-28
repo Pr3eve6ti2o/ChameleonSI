@@ -414,7 +414,11 @@ object XxHash64 {
 object PolkadotEndpoints {
     const val RPC = "https://polkadot-asset-hub-rpc.polkadot.io"
 
+    /** remains067: Statescan Asset Hub history API
+     *  (keyless; Subscan requires a key). */
+    const val STATESCAN = "https://ahp-api.statescan.io"
+
     /** Every Polkadot base URL the service uses — pinned by test
      *  to contain no Upstream service string. */
-    val ALL = listOf(RPC)
+    val ALL = listOf(RPC, STATESCAN)
 }

@@ -81,7 +81,7 @@ class CleanErrorsTest {
             assertTrue(
                 raw,
                 CleanErrors.line(raw, CleanErrors.Context.LOAD, "history").en()
-                    .contains("Check your connection"),
+                    .contains("Connection unavailable"),
             )
         }
     }
@@ -90,11 +90,11 @@ class CleanErrorsTest {
     fun rateLimitAndLoadCopyAreClean() {
         assertTrue(
             CleanErrors.line("HTTP 429", CleanErrors.Context.LOAD, "history").en()
-                .startsWith("Too many requests"),
+                .startsWith("Rate limited"),
         )
         assertTrue(
             CleanErrors.line("Blockscout HTTP 403", CleanErrors.Context.LOAD, "collectibles").en()
-                .startsWith("Couldn't load collectibles"),
+                .startsWith("No collectibles shown"),
         )
     }
 }

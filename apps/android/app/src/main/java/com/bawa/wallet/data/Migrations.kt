@@ -26,7 +26,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  * v9 (UI2-7 / AUD-050): history_entries.timestampMillis becomes
  * nullable (table rebuilt by [MIGRATION_8_9], rows carried over;
  * stored 0s — which only the old parse fallback could write —
- * become NULL, the honest unknown).
+ * become NULL, the honest unknown) -> v10 custom_tokens gains a
+ * nullable tokenProgram column ([MIGRATION_9_10]; SPL customs
+ * persist classic vs Token-2022, existing rows stay NULL).
  * The balances table itself never changed shape.
  */
 val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -167,4 +169,33 @@ val MIGRATION_8_9 = object : Migration(8, 9) {
     }
 }
 
-val ALL_MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
+/**
+ * Token-2022 persistence: custom_tokens.tokenProgram (nullable
+ * TEXT, appended last — the same column order Room generates
+ * for a fresh v10 table). Existing rows keep NULL: an SPL
+ * custom added before v10 was only ever displayed under the
+ * classic program, and reads map NULL back to classic; the
+ * next re-add of a Token-2022 mint writes its real program.
+ * EVM customs never set it.
+ */
+val MIGRATION_9_10 = object : Migration(9, 10) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "ALTER TABLE `custom_tokens` ADD COLUMN `tokenProgram` TEXT",
+        )
+    }
+}
+
+/**
+ * remains070: spl_send_journal (durable chunked-send
+ * plan/signature/expiry record). Pure addition.
+ */
+val MIGRATION_10_11 = object : Migration(10, 11) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `spl_send_journal` (`sendId` TEXT NOT NULL, `chunkIndex` INTEGER NOT NULL, `chunkCount` INTEGER NOT NULL, `owner` TEXT NOT NULL, `mint` TEXT NOT NULL, `symbol` TEXT NOT NULL, `decimals` INTEGER NOT NULL, `tokenProgram` TEXT NOT NULL, `recipient` TEXT NOT NULL, `recipientAta` TEXT NOT NULL, `totalRaw` TEXT NOT NULL, `chunkRaw` TEXT NOT NULL, `legs` TEXT NOT NULL, `createAta` INTEGER NOT NULL, `signature` TEXT, `blockhash` TEXT, `lastValidBlockHeight` INTEGER NOT NULL, `state` TEXT NOT NULL, `usdPrice` TEXT, `createdAtMillis` INTEGER NOT NULL, `updatedAtMillis` INTEGER NOT NULL, PRIMARY KEY(`sendId`, `chunkIndex`))",
+        )
+    }
+}
+
+val ALL_MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11)

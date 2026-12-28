@@ -2,6 +2,7 @@ package com.bawa.wallet.nonevm
 
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -82,6 +83,16 @@ object NonEvmHistory {
         "BCH", "LTC", "DOGE", "DASH", "ZEC",
         "ATOM", "OSMO", "TIA", "INJ", "SEI", "RUNE", "CACAO", "NOBLE",
         "TON", "TRX", "SUI", "APT", "ADA",
+        // remains066: ALGO via Algonode indexer.
+        "ALGO",
+        // remains067: XLM (Horizon operations) and DOT
+        // (Statescan Asset Hub) — keyless, probed live
+        // 27 Dec 2026. NEAR stays absent: NearBlocks
+        // anonymous quota 429s after ~4 requests and
+        // FastNEAR requires a key; a reader that works
+        // in demo and 429s in hand is worse than the
+        // named-unavailable state.
+        "XLM", "DOT",
     )
 
     const val MAX_ITEMS: Int = 20
@@ -105,11 +116,10 @@ object NonEvmHistory {
             "SUI" -> suiHistory(address)
             "APT" -> aptosHistory(address)
             "ADA" -> cardanoHistory(address)
-            "CACAO" -> throw HistoryUnavailable(
-                "Mayachain history is unavailable: both public Mayachain " +
-                    "nodes disable address transaction search (HTTP 403). " +
-                    "Your balance and sends are unaffected.",
-            )
+            "ALGO" -> algorandHistory(address)
+            "XLM" -> stellarHistory(address)
+            "DOT" -> polkadotHistory(address)
+            "CACAO" -> mayachainHistory(address)
             else -> {
                 val chain = CosmosChains.byKind(kind)
                     ?: throw HistoryUnavailable("No history reader for $kind.")
@@ -174,11 +184,25 @@ object NonEvmHistory {
     }
 
     private suspend fun blockchairHistory(slug: String, address: String): List<NonEvmHistoryItem> {
-        val root = NonEvmHttp.parse(
-            NonEvmHttp.getText(
-                "${UtxoExplorerEndpoints.BLOCKCHAIR}/$slug/dashboards/address/$address?limit=$MAX_ITEMS",
-            ),
-        ).jsonObject
+        // route083: Blockchair first-hit HTTP 500 is flaky
+        // (live 28 Dec: 500 then 200 minutes later); one
+        // short-delay retry before naming failure.
+        val root = try {
+            NonEvmHttp.parse(
+                NonEvmHttp.getText(
+                    "${UtxoExplorerEndpoints.BLOCKCHAIR}/$slug/dashboards/address/$address?limit=$MAX_ITEMS",
+                ),
+            ).jsonObject
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            delay(800)
+            NonEvmHttp.parse(
+                NonEvmHttp.getText(
+                    "${UtxoExplorerEndpoints.BLOCKCHAIR}/$slug/dashboards/address/$address?limit=$MAX_ITEMS",
+                ),
+            ).jsonObject
+        }
         val hashes = NonEvmHistoryParses.parseBlockchairHashes(root, address)
         if (hashes.isEmpty()) return emptyList()
         // One detail call per hash, concurrent, capped — the
@@ -213,6 +237,113 @@ object NonEvmHistory {
             ),
         ).jsonObject
         return NonEvmHistoryParses.parseSoChain(root).take(MAX_ITEMS)
+    }
+
+    // ---------- Mayachain (route083) ----------
+
+    /**
+     * Maya Midgard actions index (keyless, probed live
+     * 28 Dec 2026): send/swap/refund actions for the
+     * address. LCD tx-search stays disabled upstream, so
+     * this is actions-index coverage; amounts are the
+     * MAYA.CACAO legs in/out of the address, signed.
+     */
+    private suspend fun mayachainHistory(
+        address: String,
+    ): List<NonEvmHistoryItem> {
+        require(address.startsWith("maya1")) {
+            "Invalid Mayachain address"
+        }
+        val root = NonEvmHttp.parse(
+            NonEvmHttp.getText(
+                "https://midgard.mayachain.info/v2/actions" +
+                    "?address=$address&limit=$MAX_ITEMS",
+            ),
+        ).jsonObject
+        val actions = runCatching {
+            root["actions"]?.jsonArray
+        }.getOrNull() ?: throw IllegalStateException(
+            "Mayachain history shape unreadable",
+        )
+        fun legs(
+            action: JsonObject,
+            key: String,
+        ): List<Pair<String, BigInteger>> {
+            val arr = runCatching {
+                action[key]?.jsonArray
+            }.getOrNull() ?: return emptyList()
+            return arr.mapNotNull { el ->
+                val leg = runCatching {
+                    el.jsonObject
+                }.getOrNull() ?: return@mapNotNull null
+                val legAddress = runCatching {
+                    leg["address"]?.jsonPrimitive?.content
+                }.getOrNull() ?: return@mapNotNull null
+                val coins = runCatching {
+                    leg["coins"]?.jsonArray
+                }.getOrNull() ?: return@mapNotNull null
+                var total = BigInteger.ZERO
+                for (coinEl in coins) {
+                    val coin = runCatching {
+                        coinEl.jsonObject
+                    }.getOrNull() ?: continue
+                    val asset = runCatching {
+                        coin["asset"]?.jsonPrimitive?.content
+                    }.getOrNull()
+                    if (asset != "MAYA.CACAO") continue
+                    val amount = runCatching {
+                        coin["amount"]?.jsonPrimitive?.content
+                            ?.toBigIntegerOrNull()
+                    }.getOrNull() ?: continue
+                    total += amount
+                }
+                legAddress to total
+            }
+        }
+        return actions.mapNotNull { el ->
+            val action = runCatching {
+                el.jsonObject
+            }.getOrNull() ?: return@mapNotNull null
+            val ins = legs(action, "in")
+            val outs = legs(action, "out")
+            val sent = ins.filter { it.first == address }
+                .sumOf { it.second }
+            val received = outs.filter { it.first == address }
+                .sumOf { it.second }
+            if (sent.signum() == 0 && received.signum() == 0) {
+                return@mapNotNull null
+            }
+            val hash = ins.firstOrNull {
+                it.first == address
+            }?.let {
+                runCatching {
+                    action["in"]?.jsonArray?.firstOrNull()
+                        ?.jsonObject?.get("txID")
+                        ?.jsonPrimitive?.content
+                }.getOrNull()
+            }?.takeIf { it.isNotBlank() }
+                ?: runCatching {
+                    action["out"]?.jsonArray?.firstOrNull()
+                        ?.jsonObject?.get("txID")
+                        ?.jsonPrimitive?.content
+                }.getOrNull()?.takeIf { it.isNotBlank() }
+                ?: return@mapNotNull null
+            val dateNs = runCatching {
+                action["date"]?.jsonPrimitive?.content
+                    ?.toLongOrNull()
+            }.getOrNull()
+            val counterparty = (ins + outs)
+                .firstOrNull { it.first != address }?.first
+            NonEvmHistoryItem(
+                hash = hash,
+                timestampMillis = dateNs?.div(1_000_000),
+                amountRaw = received - sent,
+                counterparty = counterparty,
+                status = runCatching {
+                    action["status"]?.jsonPrimitive?.content
+                }.getOrNull(),
+            )
+        }.take(MAX_ITEMS)
     }
 
     // ---------- Cosmos ----------
@@ -326,6 +457,98 @@ object NonEvmHistory {
             NonEvmHttp.postJson("${CardanoEndpoints.KOIOS}/tx_info", infoBody),
         ).jsonArray
         return NonEvmHistoryParses.parseKoiosTxInfos(infos, stubs, address)
+    }
+
+    private suspend fun algorandHistory(address: String): List<NonEvmHistoryItem> {
+        require(address.matches(Regex("[A-Z2-7]{58}"))) {
+            "Invalid Algorand address"
+        }
+        val root = NonEvmHttp.parse(
+            NonEvmHttp.getText(
+                "${AlgorandEndpoints.INDEXER}/v2/accounts/$address" +
+                    "/transactions?limit=$MAX_ITEMS",
+            ),
+        ).jsonObject
+        return NonEvmHistoryParses.parseAlgorandTransactions(root, address)
+    }
+
+    // ---------- NEAR / XLM / DOT (remains067) ----------
+
+    private suspend fun stellarHistory(address: String): List<NonEvmHistoryItem> {
+        require(address.matches(Regex("G[A-Z2-7]{55}"))) {
+            "Invalid Stellar address"
+        }
+        val text = try {
+            NonEvmHttp.getText(
+                "https://horizon.stellar.org/accounts/$address" +
+                    "/operations?order=desc&limit=50" +
+                    "&include_failed=true",
+            )
+        } catch (e: Exception) {
+            // Horizon 404 = never-seen account attestation.
+            if (NonEvmHttp.isHttp404(e)) return emptyList()
+            throw e
+        }
+        val root = NonEvmHttp.parse(text).jsonObject
+        return NonEvmHistoryParses.parseStellarPayments(root, address)
+            .take(MAX_ITEMS)
+    }
+
+    private suspend fun polkadotHistory(address: String): List<NonEvmHistoryItem> {
+        require(address.matches(Regex("[1-9A-HJ-NP-Za-km-z]{46,48}"))) {
+            "Invalid Polkadot address"
+        }
+        // Asset Hub (the wallet's DOT chain), Statescan
+        // keyless frontend API; Subscan requires a key.
+        val base = "${PolkadotEndpoints.STATESCAN}/accounts/$address"
+        val (transfers, extrinsics) = coroutineScope {
+            val t = async {
+                NonEvmHttp.parse(
+                    NonEvmHttp.getText(
+                        "$base/transfers?page=0&page_size=$MAX_ITEMS",
+                    ),
+                ).jsonObject
+            }
+            val e = async {
+                NonEvmHttp.parse(
+                    NonEvmHttp.getText(
+                        "$base/extrinsics?page=0&page_size=$MAX_ITEMS",
+                    ),
+                ).jsonObject
+            }
+            t.await() to e.await()
+        }
+        val merged = NonEvmHistoryParses.parseStatescanMerged(
+            transfers, extrinsics, address,
+        )
+        // Transfer-only rows carry no extrinsic hash;
+        // resolve each concurrently, or the row keeps
+        // its "height-index" id and no explorer claim
+        // is made for it downstream (hash shape check).
+        return coroutineScope {
+            merged.map { item ->
+                async {
+                    if (item.hash.startsWith("0x")) {
+                        item
+                    } else {
+                        val resolved = runCatching {
+                            val root = NonEvmHttp.parse(
+                                NonEvmHttp.getText(
+                                    PolkadotEndpoints.STATESCAN +
+                                        "/extrinsics/${item.hash}",
+                                ),
+                            ).jsonObject
+                            root["hash"]?.jsonPrimitive?.content
+                        }.getOrNull()
+                        if (resolved != null) {
+                            item.copy(hash = resolved)
+                        } else {
+                            item
+                        }
+                    }
+                }
+            }.map { it.await() }
+        }.take(MAX_ITEMS)
     }
 
     /** URL-encodes a Cosmos tx-search predicate value. */
@@ -488,6 +711,378 @@ object NonEvmHistoryParses {
         }
     }
 
+
+    // ---------- Algorand (remains066) ----------
+
+    /**
+     * Algonode indexer account transactions. Signed
+     * microAlgo net from payment legs only (top-level +
+     * inner, recursive): receiver +, sender −, self 0.
+     * ASA/app/keyreg legs state no ALGO amount (null,
+     * honest "Transaction"). Close-remainder legs are
+     * exact via close-amount (microAlgos sent to
+     * close-remainder-to, per indexer spec).
+     */
+    fun parseAlgorandTransactions(
+        root: JsonObject,
+        address: String,
+    ): List<NonEvmHistoryItem> {
+        val txs = root["transactions"]?.jsonArray
+            ?: throw IllegalStateException("Algorand indexer shape unreadable")
+        return txs.mapNotNull { el ->
+            val tx = runCatching { el.jsonObject }.getOrNull()
+                ?: return@mapNotNull null
+            val hash = tx["id"]?.jsonPrimitive?.content
+                ?: return@mapNotNull null
+            var net = BigInteger.ZERO
+            var sawPayment = false
+            var underivable = false
+            var counterparty: String? = null
+            fun walk(node: JsonObject) {
+                val sender = node["sender"]?.jsonPrimitive?.content
+                val pay = node["payment-transaction"]?.let {
+                    runCatching { it.jsonObject }.getOrNull()
+                }
+                if (pay != null) {
+                    val receiver = pay["receiver"]?.jsonPrimitive?.content
+                    val amount = pay["amount"]?.jsonPrimitive?.content
+                        ?.toBigIntegerOrNull()
+                    val closeTo = pay["close-remainder-to"]
+                        ?.jsonPrimitive?.content
+                    val closeAmount = pay["close-amount"]
+                        ?.jsonPrimitive?.content?.toBigIntegerOrNull()
+                    if (closeTo != null && closeAmount == null &&
+                        (closeTo == address || sender == address)
+                    ) {
+                        underivable = true
+                    }
+                    if (amount != null && (sender == address ||
+                            receiver == address || closeTo == address)
+                    ) {
+                        sawPayment = true
+                        if (receiver == address) net += amount
+                        if (sender == address) net -= amount
+                        if (closeTo == address && closeAmount != null) {
+                            net += closeAmount
+                        }
+                        if (sender == address && closeTo != null &&
+                            closeAmount != null
+                        ) {
+                            net -= closeAmount
+                        }
+                        if (counterparty == null) {
+                            counterparty = if (sender == address) receiver else sender
+                        }
+                    }
+                }
+                for (inner in node["inner-txns"]?.jsonArray
+                    ?: JsonArray(emptyList())) {
+                    runCatching { inner.jsonObject }.getOrNull()?.let(::walk)
+                }
+            }
+            walk(tx)
+            val sender = tx["sender"]?.jsonPrimitive?.content
+            NonEvmHistoryItem(
+                hash = hash,
+                timestampMillis = tx["round-time"]?.jsonPrimitive?.content
+                    ?.toLongOrNull()?.times(1000),
+                amountRaw = if (sawPayment && !underivable) net else null,
+                counterparty = counterparty
+                    ?: if (sender == address) null else sender,
+                status = "Confirmed",
+            )
+        }
+    }
+
+    // ---------- NEAR / XLM / DOT (remains067) ----------
+
+    /**
+     * Horizon operations: native XLM legs only state an
+     * amount (stroops, 7dp decimal text converted
+     * exactly); issued-asset payments and account
+     * creations with a starting balance in another
+     * shape state null. create_account funding the
+     * account is a native receive.
+     */
+    fun parseStellarPayments(
+        root: JsonObject,
+        address: String,
+    ): List<NonEvmHistoryItem> {
+        val records = runCatching {
+            root["_embedded"]?.jsonObject
+                ?.get("records")?.jsonArray
+        }.getOrNull()
+            ?: throw IllegalStateException("Horizon shape unreadable")
+        // Group operations by transaction, newest first
+        // (Horizon order), netting native legs per tx.
+        val byHash = LinkedHashMap<String, MutableList<JsonObject>>()
+        for (el in records) {
+            val op = runCatching { el.jsonObject }.getOrNull()
+                ?: continue
+            val hash = op["transaction_hash"]
+                ?.jsonPrimitive?.content ?: continue
+            byHash.getOrPut(hash) { mutableListOf() } += op
+        }
+        return byHash.map { (hash, ops) ->
+            stellarTxItem(hash, ops, address)
+        }
+    }
+
+    private fun stellarTxItem(
+        hash: String,
+        ops: List<JsonObject>,
+        address: String,
+    ): NonEvmHistoryItem {
+        var net = BigInteger.ZERO
+        var sawNative = false
+        var counterparty: String? = null
+        fun leg(from: String?, to: String?, stroops: BigInteger?) {
+            if (stroops == null) return
+            if (to == address) { net += stroops; sawNative = true }
+            if (from == address) { net -= stroops; sawNative = true }
+            if (counterparty == null && sawNative) {
+                counterparty = if (from == address) to else from
+            }
+        }
+        fun stroopsOf(text: String?): BigInteger? = text
+            ?.let { runCatching { BigDecimal(it) }.getOrNull() }
+            ?.let {
+                runCatching {
+                    it.movePointRight(7).toBigIntegerExact()
+                }.getOrNull()
+            }
+        for (op in ops) {
+            val type = op["type"]?.jsonPrimitive?.content
+            when (type) {
+                "payment", "path_payment_strict_receive",
+                "path_payment_strict_send" -> {
+                    if (op["asset_type"]?.jsonPrimitive?.content ==
+                        "native"
+                    ) {
+                        leg(
+                            op["from"]?.jsonPrimitive?.content,
+                            op["to"]?.jsonPrimitive?.content,
+                            stroopsOf(
+                                op["amount"]?.jsonPrimitive?.content,
+                            ),
+                        )
+                    }
+                    if (op["source_asset_type"]
+                            ?.jsonPrimitive?.content == "native"
+                    ) {
+                        // Source leg debits the sender:
+                        val src = stroopsOf(
+                            op["source_amount"]
+                                ?.jsonPrimitive?.content,
+                        )
+                        if (src != null &&
+                            op["from"]?.jsonPrimitive?.content ==
+                            address
+                        ) {
+                            net -= src
+                            sawNative = true
+                            if (counterparty == null) {
+                                counterparty = op["to"]
+                                    ?.jsonPrimitive?.content
+                            }
+                        }
+                    }
+                }
+                "create_account" -> leg(
+                    op["funder"]?.jsonPrimitive?.content,
+                    op["account"]?.jsonPrimitive?.content,
+                    stroopsOf(
+                        op["starting_balance"]
+                            ?.jsonPrimitive?.content,
+                    ),
+                )
+                "claim_claimable_balance" -> {
+                    if (op["asset_type"]?.jsonPrimitive?.content ==
+                        "native"
+                    ) {
+                        leg(
+                            null,
+                            op["claimant"]?.jsonPrimitive?.content,
+                            stroopsOf(
+                                op["amount"]?.jsonPrimitive?.content,
+                            ),
+                        )
+                    }
+                }
+                "invoke_host_function" -> {
+                    val changes = runCatching {
+                        op["asset_balance_changes"]?.jsonArray
+                    }.getOrNull() ?: JsonArray(emptyList())
+                    for (changeEl in changes) {
+                        val change = runCatching {
+                            changeEl.jsonObject
+                        }.getOrNull() ?: continue
+                        if (change["asset_type"]
+                                ?.jsonPrimitive?.content != "native"
+                        ) {
+                            continue
+                        }
+                        leg(
+                            change["from"]?.jsonPrimitive?.content,
+                            change["to"]?.jsonPrimitive?.content,
+                            stroopsOf(
+                                change["amount"]
+                                    ?.jsonPrimitive?.content,
+                            ),
+                        )
+                    }
+                }
+                else -> {
+                    if (counterparty == null) {
+                        val src = op["source_account"]
+                            ?.jsonPrimitive?.content
+                        if (src != null && src != address) {
+                            counterparty = src
+                        }
+                    }
+                }
+            }
+        }
+        val first = ops.first()
+        return NonEvmHistoryItem(
+            hash = hash,
+            timestampMillis = parseInstant(
+                first["created_at"]?.jsonPrimitive?.content,
+            ),
+            amountRaw = if (sawNative) net else null,
+            counterparty = counterparty,
+            status = if (
+                first["transaction_successful"]
+                    ?.jsonPrimitive?.content == "false"
+            ) {
+                "Failed"
+            } else {
+                "Confirmed"
+            },
+        )
+    }
+
+
+    /**
+     * Statescan Asset Hub merge (remains067): transfer
+     * legs (native DOT only, planck integer text)
+     * merged with own extrinsics by (height, index).
+     * Extrinsics-only rows (vote/bond/failed) state no
+     * amount; failed own extrinsic states Failed.
+     * Transfer-only rows keep the "height-index" id
+     * until the reader resolves the extrinsic hash.
+     * Subscan requires a key (probed 27 Dec 2026).
+     */
+    fun parseStatescanMerged(
+        transfersRoot: JsonObject,
+        extrinsicsRoot: JsonObject,
+        address: String,
+    ): List<NonEvmHistoryItem> {
+        val transfers = transfersRoot["items"]?.jsonArray
+            ?: throw IllegalStateException("Statescan shape unreadable")
+        val extrinsics = extrinsicsRoot["items"]?.jsonArray
+            ?: throw IllegalStateException("Statescan shape unreadable")
+        data class Row(
+            var hash: String,
+            var timestampMillis: Long?,
+            var net: BigInteger,
+            var sawNative: Boolean,
+            var counterparty: String?,
+            var status: String,
+            val height: Long,
+            val index: Long,
+        )
+        val rows = LinkedHashMap<String, Row>()
+        fun keyOf(item: JsonObject): Triple<String, Long, Long>? {
+            val indexer = runCatching {
+                item["indexer"]?.jsonObject
+            }.getOrNull() ?: return null
+            val height = indexer["blockHeight"]
+                ?.jsonPrimitive?.content?.toLongOrNull()
+                ?: return null
+            val index = indexer["extrinsicIndex"]
+                ?.jsonPrimitive?.content?.toLongOrNull() ?: 0L
+            return Triple("$height-$index", height, index)
+        }
+        for (el in transfers) {
+            val item = runCatching { el.jsonObject }.getOrNull()
+                ?: continue
+            val (key, height, index) = keyOf(item) ?: continue
+            val row = rows.getOrPut(key) {
+                Row(
+                    hash = key,
+                    timestampMillis = runCatching {
+                        item["indexer"]?.jsonObject
+                            ?.get("blockTime")?.jsonPrimitive?.content
+                            ?.toLongOrNull()
+                    }.getOrNull(),
+                    net = BigInteger.ZERO,
+                    sawNative = false,
+                    counterparty = null,
+                    status = "Confirmed",
+                    height = height,
+                    index = index,
+                )
+            }
+            if (item["isNativeAsset"]?.jsonPrimitive?.content !=
+                "true"
+            ) {
+                continue
+            }
+            val balance = item["balance"]?.jsonPrimitive?.content
+                ?.toBigIntegerOrNull() ?: continue
+            val from = item["from"]?.jsonPrimitive?.content
+            val to = item["to"]?.jsonPrimitive?.content
+            if (to == address) { row.net += balance; row.sawNative = true }
+            if (from == address) { row.net -= balance; row.sawNative = true }
+            if (row.counterparty == null && row.sawNative) {
+                row.counterparty = if (from == address) to else from
+            }
+        }
+        for (el in extrinsics) {
+            val item = runCatching { el.jsonObject }.getOrNull()
+                ?: continue
+            val (key, height, index) = keyOf(item) ?: continue
+            val row = rows.getOrPut(key) {
+                Row(
+                    hash = key,
+                    timestampMillis = runCatching {
+                        item["indexer"]?.jsonObject
+                            ?.get("blockTime")?.jsonPrimitive?.content
+                            ?.toLongOrNull()
+                    }.getOrNull(),
+                    net = BigInteger.ZERO,
+                    sawNative = false,
+                    counterparty = null,
+                    status = "Confirmed",
+                    height = height,
+                    index = index,
+                )
+            }
+            item["hash"]?.jsonPrimitive?.content
+                ?.takeIf { it.startsWith("0x") }
+                ?.let { row.hash = it }
+            if (item["isSuccess"]?.jsonPrimitive?.content ==
+                "false"
+            ) {
+                row.status = "Failed"
+            }
+        }
+        return rows.values
+            .sortedWith(
+                compareByDescending<Row> { it.height }
+                    .thenByDescending { it.index },
+            )
+            .map { row ->
+                NonEvmHistoryItem(
+                    hash = row.hash,
+                    timestampMillis = row.timestampMillis,
+                    amountRaw = if (row.sawNative) row.net else null,
+                    counterparty = row.counterparty,
+                    status = row.status,
+                )
+            }
+    }
 
     // ---------- esplora (LTC) ----------
 

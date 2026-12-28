@@ -27,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -46,6 +47,7 @@ import com.bawa.wallet.R
 import com.bawa.wallet.nft.MarketListing
 import com.bawa.wallet.nft.MarketResult
 import com.bawa.wallet.nft.Marketplace
+import com.bawa.wallet.nft.NftFailures
 import com.bawa.wallet.nft.NftMarketplacePolicy
 import com.bawa.wallet.ui.theme.AlphaTokens
 import com.bawa.wallet.ui.theme.SizeTokens
@@ -212,7 +214,7 @@ fun MarketOverlay(
 @Composable
 fun NftMarketplaceSection(
     query: String,
-    loader: suspend () -> MarketResult,
+    loader: suspend ((MarketResult) -> Unit) -> MarketResult,
     onOpenListing: (MarketListing) -> Unit = {},
     onOpenBrowse: (MarketBrowse) -> Unit = {},
     // Fixture/capture seam: render this result, no fetch.
@@ -232,6 +234,17 @@ fun NftMarketplaceSection(
     }
     var loadFailed by remember(initialResult) { mutableStateOf(false) }
     var attempt by remember { mutableIntStateOf(0) }
+    // Batch D: typed failure clock + bounded auto-retry
+    // budget for this visit (see NftFailures).
+    var nowMs by remember {
+        mutableLongStateOf(System.currentTimeMillis())
+    }
+    var autoRetries by remember { mutableIntStateOf(0) }
+    // 26 Dec breadth: page the fetched grid instead of
+    // rendering every tile (art joins) at once.
+    var visibleCount by remember(filter, query, attempt) {
+        mutableIntStateOf(24)
+    }
 
     LaunchedEffect(initialResult, attempt) {
         if (initialResult != null) {
@@ -249,7 +262,10 @@ fun NftMarketplaceSection(
         loading = true
         loadFailed = false
         try {
-            val fresh = loader()
+            // 25 Dec NFT speed: paint each marketplace leg
+            // as it lands; the slowest leg no longer gates
+            // the first tiles (was all-or-nothing, 25s cap).
+            val fresh = loader { partial -> result = partial }
             result = fresh
             MarketListingsCache.put(fresh)
             loadFailed = fresh.listings.isEmpty()
@@ -272,6 +288,42 @@ fun NftMarketplaceSection(
     } else {
         searched.filter { it.marketplace == filter }
     }
+    // Batch D clean UI: one typed failure drives the
+    // retry surface — "Retry in N min" while a rate/
+    // cooldown window runs, no Retry button to hammer
+    // with, and at most MAX_AUTO_RETRIES automatic
+    // retries when the window expires. No raw error,
+    // host or code ever reaches this surface.
+    val marketFailure = result?.failures?.values
+        ?.let { NftFailures.mostActionable(it.toList()) }
+    val retryWaitMinutes = marketFailure?.retryInMinutes(nowMs)
+    val canRetry = marketFailure?.manualRetryAllowed(nowMs) ?: true
+    val retryDetail = retryWaitMinutes?.let {
+        stringResource(R.string.collectibles_notice_retry_in, it)
+    }
+    LaunchedEffect(marketFailure?.retryAtMs, attempt) {
+        if (initialResult != null) return@LaunchedEffect
+        val failure = marketFailure ?: return@LaunchedEffect
+        val delayMs = NftFailures.autoRetryDelayMs(
+            failure, System.currentTimeMillis(), autoRetries,
+        )
+        if (delayMs == null) {
+            // Budget spent or wait unbounded: still flip
+            // the clock at the deadline so manual Retry
+            // appears exactly when it becomes sensible.
+            val at = failure.retryAtMs
+            val wait = (at ?: 0L) - System.currentTimeMillis()
+            if (failure.waitsForRetryAt && wait in 1..NftFailures.MAX_RETRY_WAIT_MS) {
+                kotlinx.coroutines.delay(wait + 250)
+                nowMs = System.currentTimeMillis()
+            }
+            return@LaunchedEffect
+        }
+        kotlinx.coroutines.delay(delayMs + 250)
+        nowMs = System.currentTimeMillis()
+        autoRetries++
+        attempt++
+    }
     // C1: search is per-tab — a Listed search with no
     // matches says so here with Clear, never a blank tab.
     if (!loading && query.isNotBlank() && searched.isEmpty()) {
@@ -292,16 +344,20 @@ fun NftMarketplaceSection(
                         failed.joinToString(", ") { it.displayName },
                     )
                 },
-                actionLabel = if (result?.failed?.isNotEmpty() == true) {
-                    stringResource(R.string.common_retry)
-                } else {
-                    stringResource(R.string.collectibles_clear_search)
+                actionLabel = when {
+                    result?.failed?.isNotEmpty() == true && canRetry ->
+                        stringResource(R.string.common_retry)
+                    result?.failed?.isNotEmpty() == true -> null
+                    else -> stringResource(
+                        R.string.collectibles_clear_search,
+                    )
                 },
                 actionTestTag = "nft-market-clear-search",
-                onAction = if (result?.failed?.isNotEmpty() == true) {
-                    { attempt += 1 }
-                } else {
-                    onClearQuery
+                onAction = when {
+                    result?.failed?.isNotEmpty() == true && canRetry ->
+                        ({ attempt += 1 })
+                    result?.failed?.isNotEmpty() == true -> null
+                    else -> onClearQuery
                 },
             )
         }
@@ -328,9 +384,14 @@ fun NftMarketplaceSection(
                     R.string.collectibles_couldnt_load_listings,
                 ),
                 compact = true,
-                actionLabel = stringResource(R.string.common_retry),
+                detail = retryDetail,
+                actionLabel = if (canRetry) {
+                    stringResource(R.string.common_retry)
+                } else {
+                    null
+                },
                 actionTestTag = "nft-market-retry",
-                onAction = { attempt++ },
+                onAction = if (canRetry) ({ attempt++ }) else null,
             )
             else -> {
                 // BH-212: chips are the supported
@@ -370,33 +431,15 @@ fun NftMarketplaceSection(
                         Spacer(Modifier.size(Spacing.xs))
                     }
                 }
-                // BH-212: a failed leg is named ABOVE the
-                // grid (first screen) with Retry — it used
-                // to sit below the grid, off-screen.
-                result?.failed?.takeIf { it.isNotEmpty() }?.let { failed ->
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text(
-                            stringResource(
-                                R.string.collectibles_market_unavailable,
-                                failed.joinToString(", ") { it.displayName },
-                            ),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.weight(1f)
-                                .testTag("nft-market-partial"),
-                            maxLines = Int.MAX_VALUE,
-                        )
-                        HouseSecondaryButton(
-                            label = stringResource(R.string.common_retry),
-                            testTag = "nft-market-retry-leg",
-                            onClick = { attempt++ },
-                        )
-                    }
-                }
+                // FIX1226-C: no partial-error row above the
+                // listings. BH-212 named the failed leg there
+                // so it could not be missed, but it pushed
+                // the grid down and duplicated the state
+                // block when the failed market was selected
+                // or nothing showed. Clean reposition: the
+                // quiet named line + Retry sits BELOW the
+                // grid (else branch); empty/selected-failed
+                // states already name it in their block.
                 when {
                     filter != null && filter in (result?.failed ?: emptySet()) ->
                         HouseStateBlock(
@@ -405,23 +448,93 @@ fun NftMarketplaceSection(
                                 filter!!.displayName,
                             ),
                             compact = true,
-                            actionLabel = stringResource(R.string.common_retry),
+                            detail = retryDetail,
+                            actionLabel = if (canRetry) {
+                                stringResource(R.string.common_retry)
+                            } else {
+                                null
+                            },
                             actionTestTag = "nft-market-retry-selected",
-                            onAction = { attempt++ },
+                            onAction = if (canRetry) {
+                                ({ attempt++ })
+                            } else {
+                                null
+                            },
                         )
                     shown.isEmpty() && !loading -> HouseStateBlock(
                         heading = stringResource(
                             R.string.collectibles_couldnt_load_listings,
                         ),
                         compact = true,
-                        actionLabel = stringResource(R.string.common_retry),
+                        detail = retryDetail,
+                        actionLabel = if (canRetry) {
+                            stringResource(R.string.common_retry)
+                        } else {
+                            null
+                        },
                         actionTestTag = "nft-market-retry-empty",
-                        onAction = { attempt++ },
+                        onAction = if (canRetry) {
+                            ({ attempt++ })
+                        } else {
+                            null
+                        },
                     )
-                    else -> MarketListingGrid(
-                        listings = shown,
-                        onOpen = onOpenListing,
-                    )
+                    else -> Column(
+                        verticalArrangement =
+                            Arrangement.spacedBy(Spacing.md),
+                    ) {
+                        MarketListingGrid(
+                            listings = shown.take(visibleCount),
+                            onOpen = onOpenListing,
+                        )
+                        if (shown.size > visibleCount) {
+                            HouseSecondaryButton(
+                                label = stringResource(
+                                    R.string.common_load_more,
+                                ),
+                                testTag = "nft-market-load-more",
+                                onClick = { visibleCount += 24 },
+                            )
+                        }
+                        // FIX1226-C: failed leg named quietly
+                        // below the listings, never above them
+                        // and never silent (BH-212 honesty).
+                        result?.failed?.takeIf {
+                            it.isNotEmpty()
+                        }?.let { failed ->
+                            Row(
+                                verticalAlignment =
+                                    Alignment.CenterVertically,
+                                horizontalArrangement =
+                                    Arrangement.spacedBy(Spacing.sm),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(
+                                    stringResource(
+                                        R.string
+                                            .collectibles_market_unavailable,
+                                        failed.joinToString(", ") {
+                                            it.displayName
+                                        },
+                                    ) + (retryDetail?.let { " · $it" } ?: ""),
+                                    style = MaterialTheme.typography
+                                        .bodySmall,
+                                    color = MaterialTheme.colorScheme
+                                        .onSurfaceVariant,
+                                    modifier = Modifier.weight(1f)
+                                        .testTag("nft-market-partial"),
+                                    maxLines = Int.MAX_VALUE,
+                                )
+                                if (canRetry) HouseTextButton(
+                                    label = stringResource(
+                                        R.string.common_retry,
+                                    ),
+                                    testTag = "nft-market-retry-leg",
+                                    onClick = { attempt++ },
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -492,17 +605,20 @@ fun MarketListingTile(
     Column(
         modifier = modifier
             .testTag("nft-market-tile-${listing.id}")
-            // Wave31: market tile ripple clipped to
-            // panel radius + paired onSurface ink.
-            .clip(MaterialTheme.shapes.large)
+            // FIX1224 item 3 (24 Dec): no clip on the
+            // tile Column — the 28dp panel arc sliced
+            // the bottom line's first/last glyph. Art
+            // Box clip below stays; ripple is
+            // rectangular, accepted. Semantics before
+            // clickable so the tile exposes OnClick.
+            .semantics(mergeDescendants = true) {}
             .clickable(
                 interactionSource = null,
                 indication = androidx.compose.material3.ripple(
                     color = MaterialTheme.colorScheme.onSurface,
                 ),
                 role = Role.Button, onClick = onClick,
-            )
-            .semantics(mergeDescendants = true) {},
+            ),
     ) {
         Box(
             modifier = Modifier.fillMaxWidth().aspectRatio(1f)
@@ -528,12 +644,11 @@ fun MarketListingTile(
                 }
             }
             if (listing.imageUrl != null && !loadFailed) {
-                AsyncImage(
-                    model = nftImageRequest(listing.imageUrl, 512),
-                    contentDescription = listing.name,
+                RemoteArtwork(
+                    imageUrl = listing.imageUrl, maxSizePx = 512,
                     contentScale = ContentScale.Crop,
-                    onSuccess = { imageLoaded = true },
-                    onError = { loadFailed = true },
+                    onLoaded = { imageLoaded = true },
+                    onFailed = { loadFailed = true },
                     modifier = Modifier.matchParentSize(),
                 )
             }
@@ -545,33 +660,25 @@ fun MarketListingTile(
                 null
             }
             if (badgeLogo != null || badgeBrand != null) {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surfaceVariant,
-                    // Wave29: chain badge surface content ink explicit.
-                    contentColor = MaterialTheme.colorScheme.onSurface,
-                    border = androidx.compose.foundation.BorderStroke(
-                        SizeTokens.RingStroke / 2,
-                        MaterialTheme.colorScheme.outlineVariant,
+                // 25 Dec NFT orders: even smaller (24dp) and
+                // clipped circular — SOL's square black art
+                // must read as a disc like ETH/TON.
+                androidx.compose.foundation.Image(
+                    painter = androidx.compose.ui.res.painterResource(
+                        if (badgeLogo != null) {
+                            chainResource(badgeLogo)
+                        } else {
+                            brandResource(badgeBrand!!)
+                        },
                     ),
+                    contentDescription = listing.chainName,
+                    contentScale = ContentScale.Crop,
                     modifier = Modifier.align(Alignment.BottomStart)
                         .padding(Spacing.sm)
-                        .size(SizeTokens.DiscSmall)
+                        .size(SizeTokens.NftChainBadge)
+                        .clip(CircleShape)
                         .testTag("nft-market-badge-${listing.id}"),
-                ) {
-                    androidx.compose.foundation.Image(
-                        painter = androidx.compose.ui.res.painterResource(
-                            if (badgeLogo != null) {
-                                chainResource(badgeLogo)
-                            } else {
-                                brandResource(badgeBrand!!)
-                            },
-                        ),
-                        contentDescription = listing.chainName,
-                        modifier = Modifier.padding(Spacing.xs)
-                            .clip(CircleShape),
-                    )
-                }
+                )
             } else {
                 // Unknown chains have no bundled logo: the
                 // chain word is the badge, same corner.
@@ -641,26 +748,23 @@ fun MarketListingTile(
             }
             }
         }
-        // Anatomy integration (VH-332/712): reserve ALL
-        // THREE title lines, matching the owned tile, so
-        // listed and owned name boxes are one height.
-        // maxLines stays 3 — reserve, never cut.
-        val titleMinHeight =
-            with(androidx.compose.ui.platform.LocalDensity.current) {
-                MaterialTheme.typography.titleSmall.lineHeight.toDp() * 3
-            }
-        Text(
+        // REDO C6 fitted; tile identity steps down at
+        // large font. 26 Dec recording verdict: huge gap
+        // name and marketplace name (3-line reserve under a
+        // 1-line name). Match News: headline at its real
+        // line count (max 3, never cut), source/marketplace
+        // tight under it with Spacing.xs. Name tops stay
+        // same level across the row (same art height).
+            Text(
             com.bawa.wallet.ui.NftTileText.fitted(listing.name),
-            // Wave27: tile identity steps down at
-            // large font so the 2-line tile cap holds
-            // whole names (Learn headline species).
-            style = MaterialTheme.typography.titleSmall, // REDO C6 fitted 15sp
+            style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 3,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.fillMaxWidth().padding(top = Spacing.sm)
-                .heightIn(min = titleMinHeight),
+            modifier = Modifier.fillMaxWidth()
+                .padding(top = Spacing.sm, start = Spacing.sm, end = Spacing.sm),
         )
+        Spacer(Modifier.height(Spacing.xs))
         // Marketplace only: the chain is already the badge
         // on the art (and a chip on detail) — repeating it
         // here truncated both words at large font scales.
@@ -673,6 +777,9 @@ fun MarketListingTile(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
+            // sm, aligned with the title inset above.
+            modifier = Modifier.padding(horizontal = Spacing.sm)
+                .testTag("nft-market-line-${listing.id}"),
         )
         if (!priceOnArt) {
             Text(
@@ -681,9 +788,11 @@ fun MarketListingTile(
                 color = MaterialTheme.colorScheme.onSurface,
                 // Wave20: tile price money uncapped.
                 maxLines = Int.MAX_VALUE,
-                modifier = Modifier.testTag(
-                    "nft-market-price-${listing.id}",
-                ),
+                // sm, aligned with the title inset above.
+                modifier = Modifier.padding(horizontal = Spacing.sm)
+                    .testTag(
+                        "nft-market-price-${listing.id}",
+                    ),
             )
         }
     }
@@ -703,6 +812,11 @@ fun MarketListingDetail(
     var imageLoaded by remember(listing.id, listing.imageUrl) {
         mutableStateOf(false)
     }
+    // REMAINS053: refused buy link says so, never a dead tap.
+    var buyRefused by remember(listing.id) { mutableStateOf(false) }
+    val buyConnect = com.bawa.wallet.nft.NftMarketplacePolicy
+        .buyKind(listing) ==
+        com.bawa.wallet.nft.NftMarketplacePolicy.BuyKind.BUY_CONNECT
     Box(modifier = Modifier.fillMaxSize()) {
     Column(
         modifier = Modifier.fillMaxSize().padding(Spacing.lg)
@@ -740,12 +854,11 @@ fun MarketListingDetail(
                 }
             }
             if (listing.imageUrl != null && !loadFailed) {
-                AsyncImage(
-                    model = nftImageRequest(listing.imageUrl, 2048),
-                    contentDescription = listing.name,
+                RemoteArtwork(
+                    imageUrl = listing.imageUrl, maxSizePx = 2048,
                     contentScale = ContentScale.Fit,
-                    onSuccess = { imageLoaded = true },
-                    onError = { loadFailed = true },
+                    onLoaded = { imageLoaded = true },
+                    onFailed = { loadFailed = true },
                     modifier = Modifier.fillMaxSize(),
                 )
             }
@@ -777,23 +890,10 @@ fun MarketListingDetail(
                 )
             }
         }
-        if (listing.altBuyUrl != null && listing.altMarketplaceName != null) {
-            HouseSecondaryButton(
-                label = stringResource(
-                    R.string.collectibles_buy_on,
-                    listing.altMarketplaceName,
-                ),
-                modifier = Modifier.fillMaxWidth(),
-                testTag = "nft-market-buy-alt",
-                onClick = {
-                    onOpen(
-                        listing.altMarketplaceName,
-                        listing.altBuyUrl,
-                        listing.canConnectInApp,
-                    )
-                },
-            )
-        }
+        // 25 Dec NFT orders: ONE marketplace button only —
+        // the venue the NFT is listed on (pinned below).
+        // No alternate-venue button (was Buy on Rarible on
+        // an OpenSea listing).
         HouseSectionLabel(
             stringResource(R.string.collectibles_provenance),
         )
@@ -807,9 +907,12 @@ fun MarketListingDetail(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
+                // 25 Dec NFT orders: provenance addresses in
+                // one piece — no grouped chunk spaces.
                 AddressBlock(
                     address = listing.contract,
                     testTag = "nft-market-contract",
+                    grouped = false,
                 )
                 if (listing.tokenId != listing.contract) {
                     HouseInfoRow(
@@ -826,6 +929,7 @@ fun MarketListingDetail(
                     AddressBlock(
                         address = seller,
                         testTag = "nft-market-seller",
+                        grouped = false,
                     )
                 }
             }
@@ -873,7 +977,7 @@ fun MarketListingDetail(
             verticalArrangement = Arrangement.spacedBy(Spacing.sm),
         ) {
             HousePrimaryButton(
-                label = if (listing.canConnectInApp) {
+                label = if (buyConnect) {
                     stringResource(
                         R.string.collectibles_buy_on,
                         listing.marketplace.displayName,
@@ -886,27 +990,32 @@ fun MarketListingDetail(
                 },
                 testTag = "nft-market-buy",
                 onClick = {
-                    onOpen(
-                        listing.marketplace.displayName,
-                        listing.buyUrl,
-                        listing.canConnectInApp,
-                    )
+                    if (com.bawa.wallet.nft.NftMarketplacePolicy
+                            .allowedBuyUrl(listing.buyUrl)
+                    ) {
+                        buyRefused = false
+                        onOpen(
+                            listing.marketplace.displayName,
+                            listing.buyUrl,
+                            buyConnect,
+                        )
+                    } else {
+                        buyRefused = true
+                    }
                 },
             )
-            Text(
-                if (listing.canConnectInApp) {
-                    stringResource(R.string.collectibles_market_connect_note)
-                } else {
+            if (buyRefused) {
+                Text(
                     stringResource(
-                        R.string.collectibles_market_no_connect,
-                        listing.chainName,
-                    )
-                },
-                // Wave13: connect/no-connect trust line
-                // under Buy — full ink bodyMedium.
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
+                        R.string.collectibles_market_link_unavailable,
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.testTag("nft-market-buy-refused"),
+                )
+            }
+            // 25 Dec NFT orders: no note under Buy — the
+            // button verb (Buy/View on X) says it alone.
         }
     }
     }

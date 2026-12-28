@@ -31,6 +31,16 @@ class Retest10hBrowserLearnTest {
             "java/com/bawa/wallet/ui/screens/$name",
         ).readText()
 
+    // Batch D: News/Browser live inside the tab scaffold
+    // whose bottom bar consumes the IME inset; a second
+    // imePadding collapsed the News search list to chrome
+    // only (blank results, crossverify050 capture 234).
+    @Test
+    fun newsAndBrowserDoNotDoublePadIme() {
+        assertFalse(screen("LearnLiveUi.kt").contains(".imePadding()"))
+        assertFalse(screen("Discover.kt").contains(".imePadding()"))
+    }
+
     // VA-24: monogram from the first frame, never blank.
     @Test
     fun monogramLetterIsFirstLetterOrDigit() {
@@ -101,12 +111,12 @@ class Retest10hBrowserLearnTest {
         assertEquals(2, LEARN_SOURCE_MAX_LINES)
         val learn = screen("LearnLiveUi.kt")
         assertEquals(
-            2,
+            1, // regression065 bundled row removed
             Regex("maxLines = LEARN_HEADLINE_MAX_LINES")
                 .findAll(learn).count(),
         )
         assertEquals(
-            2,
+            1,
             Regex("maxLines = LEARN_SOURCE_MAX_LINES")
                 .findAll(learn).count(),
         )
@@ -115,13 +125,13 @@ class Retest10hBrowserLearnTest {
         // Skeleton gates on loading AND empty, everywhere.
         assertEquals(
             2,
-            Regex("state\\.loading && state\\.articles\\.isEmpty\\(\\)")
+            Regex("state\\.loading && (state\\.articles|sectionArticles)\\.isEmpty\\(\\)")
                 .findAll(learn).count(),
         )
+        // fix1224 item 12: loading derives from service state.
         assertTrue(
             learn.contains(
-                "loading = articles.isEmpty() && " +
-                    "LearnLive.service.isStale",
+                "state.loading = serviceState.articles.isEmpty() &&",
             ),
         )
     }

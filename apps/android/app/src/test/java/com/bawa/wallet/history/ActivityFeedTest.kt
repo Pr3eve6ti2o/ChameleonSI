@@ -363,8 +363,8 @@ class ActivityFeedTest {
             ),
         )
         assertEquals(
-            "Mantle — couldn't load history. Check your connection and " +
-                "reopen this screen.",
+            "Mantle — history not shown. " +
+                "Tap Retry to try again.",
             ActivityFeed.noticeLine(
                 ChainNotice(Chain.MANTLE, ChainLoadStatus.FAILED),
             ),
@@ -380,15 +380,15 @@ class ActivityFeedTest {
             ActivityFeed.noticesSummary(listOf(unavailable)),
         )
         assertEquals(
-            "1 network couldn't load",
+            "1 network not shown",
             ActivityFeed.noticesSummary(listOf(failed)),
         )
         assertEquals(
-            "2 networks not fully loaded",
+            "2 networks not fully shown",
             ActivityFeed.noticesSummary(listOf(unavailable, failed)),
         )
         assertEquals(
-            "2 networks couldn't load",
+            "2 networks not shown",
             ActivityFeed.noticesSummary(
                 listOf(failed, ChainNotice(Chain.BASE, ChainLoadStatus.FAILED)),
             ),
@@ -464,11 +464,13 @@ class ActivityFeedTest {
         val outgoing = dustEntry("0xd3", direction = Direction.OUT)
         val otherChain = dustEntry("0xd4", chain = Chain.BASE)
         val noCounterparty = dustEntry("0xd5", counterparty = null)
-        // B4: identity no longer gates the collapse — one
-        // zero/failed row per day, whatever the senders.
+        // audit075: dust groups by identity (chain +
+        // direction + counterparty + asset), minimum two.
+        // Five different identities never merge into one
+        // misleading group; each stays its own row.
         val rows = ActivityFeed.rowsFor(listOf(a, otherSender, outgoing, otherChain, noCounterparty))
-        assertEquals(1, rows.size)
-        assertEquals(5, (rows[0] as FeedRow.DustGroup).count)
+        assertEquals(5, rows.size)
+        assertTrue(rows.all { it is FeedRow.Single })
     }
 
     @Test
@@ -477,11 +479,12 @@ class ActivityFeedTest {
         val zero = dustEntry("0xd2")
         assertTrue(!ActivityFeed.isZeroValue(garbage.item))
         assertTrue(ActivityFeed.isZeroValue(zero.item))
-        // B4: the zero collapses; the unparseable row (not
-        // provably zero) stays single and visible.
+        // audit075 min-2: a lone zero is a Single, never a
+        // one-entry "group"; the unparseable row (not
+        // provably zero) also stays single and visible.
         val rows = ActivityFeed.rowsFor(listOf(zero, garbage))
         assertEquals(2, rows.size)
-        assertTrue(rows[0] is FeedRow.DustGroup)
+        assertTrue(rows[0] is FeedRow.Single)
         assertTrue(rows[1] is FeedRow.Single)
     }
 

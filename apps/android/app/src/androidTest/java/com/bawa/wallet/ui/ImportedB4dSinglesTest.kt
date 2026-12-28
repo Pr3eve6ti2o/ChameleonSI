@@ -65,7 +65,7 @@ import wallet.core.jni.Purpose
  *
  * TEST VECTORS: pure-Python derivation from the test
  * mnemonic "abandon"×23 + " art", account 0
- * (~/workspace/importedb4d-vectors.py) — not WalletCore
+ * (~/workspace/gemb4d-vectors.py) — not WalletCore
  * output. Cardano has no pure-Python derivation path
  * in the script (no BIP32-Ed25519), so its derivation
  * is arbitrated against WalletCore's own default

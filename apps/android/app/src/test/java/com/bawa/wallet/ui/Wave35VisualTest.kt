@@ -54,8 +54,10 @@ class Wave35VisualTest {
     }
     @Test fun inheritedInkExplicit() {
         val n = screen("NonEvm.kt")
-        assertTrue(n.contains("identity name explicit ink"))
-        assertTrue(n.contains("hero figure explicit ink"))
+        // fix1224: identity/hero ink explicit in anatomy.
+        val anatomy = screen("TokenPageAnatomy.kt")
+        assertTrue(anatomy.contains("color = MaterialTheme.colorScheme.onSurface"))
+        assertTrue(anatomy.contains("style = heroFigureStyle(text)"))
         assertTrue(n.contains("bonding label explicit ink"))
         assertTrue(n.contains("status line explicit ink"))
         assertTrue(screen("HouseKit.kt")

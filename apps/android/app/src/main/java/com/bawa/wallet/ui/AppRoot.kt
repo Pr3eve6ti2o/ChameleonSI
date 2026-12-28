@@ -196,46 +196,6 @@ fun AppRoot(
     // the onboarding composable (which opens on its READY
     // stage) instead of the scaffold.
     val readyStepPending by vm.readyStepPending.collectAsState()
-    // Error-fix 2026-12-25: POST_NOTIFICATIONS was declared and
-    // checked but never requested, so settle notifications could
-    // never post on API 33+. Ask once, in context: wallet
-    // unlocked with a transaction actually pending (the settle
-    // observer announces its confirmation). Never cold, never
-    // repeated — SettleNotificationPolicy owns the decision.
-    val pendingCount by vm.pendingCount.collectAsState()
-    val notificationContext = androidx.compose.ui.platform.LocalContext.current
-    val notificationLauncher =
-        androidx.activity.compose.rememberLauncherForActivityResult(
-            androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
-        ) { }
-    LaunchedEffect(gate, pendingCount) {
-        if (gate != Gate.UNLOCKED || pendingCount <= 0) return@LaunchedEffect
-        val app = notificationContext.applicationContext
-            as? com.bawa.wallet.WalletApplication ?: return@LaunchedEffect
-        val granted = androidx.core.content.ContextCompat.checkSelfPermission(
-            notificationContext,
-            android.Manifest.permission.POST_NOTIFICATIONS,
-        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
-        val asked = app.prefs.getBoolean(
-            com.bawa.wallet.history.SettleNotificationPolicy.PERMISSION_ASKED_KEY,
-            false,
-        )
-        if (
-            com.bawa.wallet.history.SettleNotificationPolicy
-                .shouldRequestPermission(
-                    android.os.Build.VERSION.SDK_INT, granted, asked,
-                )
-        ) {
-            app.prefs.edit().putBoolean(
-                com.bawa.wallet.history.SettleNotificationPolicy
-                    .PERMISSION_ASKED_KEY,
-                true,
-            ).apply()
-            notificationLauncher.launch(
-                android.Manifest.permission.POST_NOTIFICATIONS,
-            )
-        }
-    }
     // VU4: the user's appearance choice, resolved against the
     // system setting here — the one place the theme is applied —
     // so the explicit choice wins app-wide, Unlock included.
@@ -262,7 +222,7 @@ fun AppRoot(
             com.bawa.wallet.ui.LocalExplorerOpener provides
                 { url: String -> vm.openExplorer(url) },
         ) {
-            // CONNECT3H (auditor C C8): auto-lock flips the
+            // CONNECT3H (auditor C C8): lock flips the
             // gate without lockNow(), so browser storage is
             // cleared here on every transition to locked —
             // a locked wallet leaves no DApp state behind.
@@ -329,28 +289,6 @@ fun AppRoot(
                         Gate.WATCH -> MainScaffold(vm, biometricAvailable, onRequestBiometricReseal)
                     }
                 }
-                // BH-004: pre-lock warning. A timed auto-lock
-                // no longer lands without notice mid-task: this
-                // banner appears ~15 s ahead; tapping anywhere
-                // (or Stay unlocked) re-arms the timer.
-                val lockWarningDeadline by vm.lockWarningDeadline.collectAsState()
-                if (gate == Gate.UNLOCKED && lockWarningDeadline != null) {
-                    Box(
-                        modifier = Modifier.fillMaxSize()
-                            .padding(horizontal = com.bawa.wallet.ui.theme.Spacing.lg)
-                            .padding(bottom = com.bawa.wallet.ui.theme.Spacing.xxl * 3),
-                        contentAlignment = Alignment.BottomCenter,
-                    ) {
-                        com.bawa.wallet.ui.screens.HouseBanner(
-                            text = "Locking soon — tap to stay unlocked.",
-                            tone = com.bawa.wallet.ui.screens.HouseBannerTone.CAUTION,
-                            actionLabel = "Stay unlocked",
-                            actionTestTag = "lock-warning-stay",
-                            testTag = "lock-warning",
-                            onAction = { vm.onUserActivity() },
-                        )
-                    }
-                }
                 // PR-8: the step-up challenge, raised by the
                 // signing funnel over whichever review is
                 // showing. It renders only while a challenge
@@ -358,7 +296,7 @@ fun AppRoot(
                 // early on a null state), so every other app
                 // state is exactly as shipped. Gated to the
                 // unlocked gates: a challenge raised just
-                // before an auto-lock waits, still raised,
+                // before an lock waits, still raised,
                 // behind the unlock — never above it.
                 if (gate == Gate.UNLOCKED || gate == Gate.WATCH) {
                     StepUpChallengeDialog(vm, onRequestBiometricCipher)
@@ -461,7 +399,7 @@ private fun MainScaffold(
     biometricAvailable: Boolean = false,
     onRequestBiometricReseal: (onCipher: (Cipher?) -> Unit) -> Unit = { it(null) },
 ) {
-    // BH-004: restore the tab an auto-lock interrupted
+    // BH-004: restore the tab an lock interrupted
     // (in-memory VM state; a cold start still opens Home).
     var tab by remember {
         mutableStateOf(
@@ -575,6 +513,29 @@ private fun MainScaffold(
     LaunchedEffect(tab, sendAsset) {
         vm.preservedNavTab = tab.name
         vm.preservedSendAsset = sendAsset
+    }
+
+    // FIX1226-C: a deliberate exit from the Send tab ends
+    // the visit — the recipient/amount draft is consumed,
+    // so the next visit starts blank. A lock does not
+    // change the tab (this scaffold disposes and restores
+    // onto SEND), so BH-004 lock preservation is intact;
+    // overlays (scan/Defense/contacts) never change the
+    // tab either. Previous tab is composition-local: after
+    // a lock it re-seeds to the restored tab, no clear.
+    var previousTab by remember { mutableStateOf(tab) }
+    LaunchedEffect(tab) {
+        if (com.bawa.wallet.ui.MoneyScreensPolicy
+                .clearSendDraftOnTabChange(
+                    previousTab = previousTab.name,
+                    currentTab = tab.name,
+                    gateUnlocked = vm.gate.value ==
+                        com.bawa.wallet.ui.Gate.UNLOCKED,
+                )
+        ) {
+            vm.clearSendDraft()
+        }
+        previousTab = tab
     }
 
     // UI2-11 fix round: the saveable-state holder for the
@@ -1022,6 +983,23 @@ private fun MainScaffold(
                         closeSearch()
                         selectedAsset = detail
                         tab = Tab.PORTFOLIO
+                    } else if (candidate.chainId > 0) {
+                        // REMAINS053: resolve on-chain, open
+                        // token page; failure falls back to
+                        // prefilled Add (never guessed).
+                        closeSearch()
+                        vm.viewModelScopeLaunch {
+                            val resolved = vm.resolveMarketCandidate(candidate)
+                            if (resolved != null) {
+                                detailReturnToSearch = true
+                                selectedAsset = resolved
+                                tab = Tab.PORTFOLIO
+                            } else {
+                                addTokenPrefill =
+                                    candidate.chainId to candidate.contract
+                                showAddToken = true
+                            }
+                        }
                     } else {
                         addTokenPrefill = candidate.chainId to candidate.contract
                         closeSearch()

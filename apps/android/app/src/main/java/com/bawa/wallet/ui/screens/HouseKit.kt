@@ -2,6 +2,7 @@ package com.bawa.wallet.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.toggleable
@@ -72,6 +73,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -80,6 +82,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
 import com.bawa.wallet.ui.LocalAnimatorScale
@@ -95,6 +98,11 @@ import com.bawa.wallet.ui.theme.asMono
 import com.bawa.wallet.ui.theme.successColor
 import com.bawa.wallet.ui.theme.warningColor
 import com.bawa.wallet.ui.theme.segmentInactiveColor
+import com.bawa.wallet.ui.theme.moneyPrimaryColor
+import com.bawa.wallet.ui.theme.moneyOnPrimaryColor
+import com.bawa.wallet.ui.theme.moneyDisabledColor
+import com.bawa.wallet.ui.theme.moneyOnDisabledColor
+import com.bawa.wallet.ui.theme.moneyInlineColor
 
 /**
  * Makeover III F0: the ONE kit home. The audit found three
@@ -163,6 +171,7 @@ private fun Modifier.pressScale(scale: Float): Modifier =
  * onSurfaceVariant text, hairline edge.
  * [working] keeps the DS-4 spinner-over-label discipline.
  */
+@Suppress("LongParameterList") // audit074 colour pairs
 @Composable
 fun HousePrimaryButton(
     label: String,
@@ -182,12 +191,32 @@ fun HousePrimaryButton(
     destructive: Boolean = false,
     containerColor: androidx.compose.ui.graphics.Color? = null,
     contentColor: androidx.compose.ui.graphics.Color? = null,
+    disabledContainerColor: androidx.compose.ui.graphics.Color? = null,
+    disabledContentColor: androidx.compose.ui.graphics.Color? = null,
+    height: Dp = SizeTokens.ButtonHeight,
     onClick: () -> Unit,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val press = rememberPressScale(interaction, enabled && !working)
+    // audit074: resolve ink ONCE; label Text must use the
+    // same ink as buttonColors (was hard-coded onPrimary,
+    // black-on-green 3.96:1 in Dark).
+    val ink = contentColor ?: if (destructive) {
+        MaterialTheme.colorScheme.onError
+    } else {
+        MaterialTheme.colorScheme.onPrimary
+    }
+    val ground = containerColor ?: if (destructive) {
+        MaterialTheme.colorScheme.error
+    } else {
+        MaterialTheme.colorScheme.primary
+    }
+    val disabledInk = disabledContentColor
+        ?: MaterialTheme.colorScheme.onSurfaceVariant
+    val disabledGround = disabledContainerColor
+        ?: MaterialTheme.colorScheme.surfaceVariant
     var m = (if (fillWidth) modifier.fillMaxWidth() else modifier)
-        .heightIn(min = SizeTokens.ButtonHeight).pressScale(press)
+        .heightIn(min = height).pressScale(press)
     testTag?.let { m = m.testTag(it) }
     Button(
         onClick = onClick,
@@ -204,18 +233,12 @@ fun HousePrimaryButton(
             disabledElevation = Spacing.xs * 0,
         ),
         colors = ButtonDefaults.buttonColors(
-            containerColor = containerColor ?: if (destructive) {
-                MaterialTheme.colorScheme.error
-            } else {
-                MaterialTheme.colorScheme.primary
-            },
-            contentColor = contentColor ?: if (destructive) {
-                MaterialTheme.colorScheme.onError
-            } else {
-                MaterialTheme.colorScheme.onPrimary
-            },
-            disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-            disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            containerColor = ground,
+            contentColor = ink,
+            // audit074: working keeps the enabled pair
+            // (spinner on green, never grey).
+            disabledContainerColor = if (working) ground else disabledGround,
+            disabledContentColor = if (working) ink else disabledInk,
         ),
         // Wave33: primary padding on the house xl margin
         // (secondary already pinned it; primary took the
@@ -231,12 +254,10 @@ fun HousePrimaryButton(
                     style = MaterialTheme.typography.titleMedium,
                     // Wave26: button verb explicit ink
                     // (the colours this button declares).
-                    color = if (!enabled || working) {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    } else if (destructive) {
-                        MaterialTheme.colorScheme.onError
-                    } else {
-                        MaterialTheme.colorScheme.onPrimary
+                    color = when {
+                        working -> ink
+                        !enabled -> disabledInk
+                        else -> ink
                     },
                     // Wave33: long blocker verb wraps
                     // whole, centred (was start-aligned
@@ -247,6 +268,40 @@ fun HousePrimaryButton(
             }
         }
     }
+}
+
+
+/**
+ * audit074: the ONE money CTA (Send Next/Confirm, Swap
+ * Get quote/Confirm, non-EVM twins). Green pill 56dp,
+ * muted green disabled, working stays green.
+ */
+@Composable
+fun MoneyPrimaryButton(
+    label: String,
+    blockerLabel: String? = null,
+    enabled: Boolean = true,
+    working: Boolean = false,
+    modifier: Modifier = Modifier,
+    testTag: String? = null,
+    fillWidth: Boolean = true,
+    onClick: () -> Unit,
+) {
+    HousePrimaryButton(
+        label = label,
+        blockerLabel = blockerLabel,
+        enabled = enabled,
+        working = working,
+        modifier = modifier,
+        testTag = testTag,
+        fillWidth = fillWidth,
+        containerColor = moneyPrimaryColor(),
+        contentColor = moneyOnPrimaryColor(),
+        disabledContainerColor = moneyDisabledColor(),
+        disabledContentColor = moneyOnDisabledColor(),
+        height = 56.dp,
+        onClick = onClick,
+    )
 }
 
 /**
@@ -289,7 +344,9 @@ fun HouseSecondaryButton(
         colors = ButtonDefaults.buttonColors(
             containerColor = MaterialTheme.colorScheme.secondaryContainer,
             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-            disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+            // audit074: disabled secondary must be WEAKER
+            // than enabled (was surfaceVariant, stronger).
+            disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
             disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
         ),
         contentPadding = PaddingValues(horizontal = Spacing.xl),
@@ -323,6 +380,7 @@ fun HouseSecondaryButton(
  * and disabled looks drifted per screen. Disabled stays
  * onSurfaceVariant — readable, not faded primary.
  */
+@Suppress("LongParameterList") // audit074 money tone
 @Composable
 fun HouseTextButton(
     label: String,
@@ -348,10 +406,13 @@ fun HouseTextButton(
     // action species); default labelLarge keeps
     // home/Activity callers unchanged.
     strongLabel: Boolean = false,
+    // audit074: money inline actions (Paste/Max) green.
+    moneyTone: Boolean = false,
     onClick: () -> Unit,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val press = rememberPressScale(interaction, enabled)
+    val inlineInk = moneyInlineColor()
     var m = modifier.heightIn(min = SizeTokens.TouchTarget).pressScale(press)
     // D6: the M3 58dp min width centres a short label
     // ("Value") ~10dp off the margin even at zero padding;
@@ -376,10 +437,10 @@ fun HouseTextButton(
             } else {
                 Color.Transparent
             },
-            contentColor = if (destructive) {
-                MaterialTheme.colorScheme.error
-            } else {
-                MaterialTheme.colorScheme.primary
+            contentColor = when {
+                destructive -> MaterialTheme.colorScheme.error
+                moneyTone -> inlineInk
+                else -> MaterialTheme.colorScheme.primary
             },
             disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
         ),
@@ -393,12 +454,11 @@ fun HouseTextButton(
                 MaterialTheme.typography.labelLarge
             },
             // Wave26: button verb explicit ink.
-            color = if (!enabled) {
-                MaterialTheme.colorScheme.onSurfaceVariant
-            } else if (destructive) {
-                MaterialTheme.colorScheme.error
-            } else {
-                MaterialTheme.colorScheme.primary
+            color = when {
+                !enabled -> MaterialTheme.colorScheme.onSurfaceVariant
+                destructive -> MaterialTheme.colorScheme.error
+                moneyTone -> inlineInk
+                else -> MaterialTheme.colorScheme.primary
             },
             // D7: NO fillMaxWidth here. In a Row with a
             // weight spacer (home Value / Add token) the
@@ -425,8 +485,13 @@ fun HouseTextButton(
 /**
  * Icon-only action on the 48dp floor. [contentDescription]
  * is required — an ambiguous icon is labelled, never bare.
- * Disabled glyph takes the Disabled alpha over
- * onSurfaceVariant; the target never shrinks.
+ * FIX1226-C: disabled glyph is FULL onSurfaceVariant —
+ * the old Disabled alpha (0.38) over the already-muted
+ * ink composited to 1.71:1 on the surfaceVariant disc
+ * (Light), under the 4.5:1 floor. Full ink measures
+ * 5.21 / 4.93 / 7.22 (Light/Dark/Night); enabled stays
+ * onSurface, so state still reads by ink + semantics.
+ * The target never shrinks.
  */
 @Composable
 fun HouseIconButton(
@@ -437,6 +502,7 @@ fun HouseIconButton(
     testTag: String? = null,
     tint: Color? = null,
     homePressed: Boolean = false,
+    bare: Boolean = false,
     onClick: () -> Unit,
 ) {
     val interaction = remember { MutableInteractionSource() }
@@ -448,7 +514,7 @@ fun HouseIconButton(
     val discColor by androidx.compose.animation.animateColorAsState(
         targetValue = if (homePressed && pressedState && enabled)
             pressedGround
-        else MaterialTheme.colorScheme.surfaceVariant, label = contentDescription)
+        else if (bare) Color.Transparent else MaterialTheme.colorScheme.surfaceVariant, label = contentDescription)
     // BH-016: requiredSize — a squeezed parent column must
     // not shrink the target below the 48dp floor.
     var m = modifier.requiredSize(SizeTokens.TouchTarget).pressScale(press)
@@ -457,7 +523,17 @@ fun HouseIconButton(
     IconButton(
         onClick = onClick, enabled = enabled,
         // Wave32: disc ripple clipped to the circle.
-        modifier = m.clip(CircleShape).background(discColor, CircleShape),
+        // FIX1226 Batch A (a11y): the description lives on
+        // the CLICKABLE node, merged — before, it sat on
+        // the non-clickable glyph child and the button node
+        // itself dumped content-desc="" (Home sort/search/+
+        // in crossverify050), so assistive tech met an
+        // unnamed button. Name + role + click on one node.
+        modifier = m.clip(CircleShape).background(discColor, CircleShape)
+            .semantics(mergeDescendants = true) {
+                this.contentDescription = contentDescription
+                role = Role.Button
+            },
         interactionSource = interaction,
         // Wave28: icon-button explicit house colours,
         // not library defaults (glyph tint below).
@@ -472,12 +548,13 @@ fun HouseIconButton(
     ) {
         Icon(
             icon,
-            contentDescription = contentDescription,
+            // FIX1226: named once, on the button node above.
+            contentDescription = null,
             tint = tint ?: if (enabled) {
                 MaterialTheme.colorScheme.onSurface
             } else {
+                // FIX1226-C: full muted ink, no alpha (1.71:1).
                 MaterialTheme.colorScheme.onSurfaceVariant
-                    .copy(alpha = AlphaTokens.Disabled)
             },
             modifier = Modifier.size(SizeTokens.IconGlyph),
         )
@@ -677,6 +754,62 @@ fun HouseBigTitleHeader(
 }
 
 /**
+ * audit074 remains: the ONE money header species for
+ * Send and Swap (Send reference anatomy). Centred
+ * headlineSmall title on the MoneyHeaderHeight floor,
+ * back chevron in the same row at the leading edge;
+ * symmetric TouchTarget side padding keeps the title
+ * centred whether or not a back affordance renders
+ * (tab roots pass null, QA2-007). Replaces Send's
+ * hand-rolled centred Box and Swap's left-aligned
+ * headlineMedium + text-Back HouseBigTitleHeader, so
+ * title size/weight/placement and the back target are
+ * identical across both money screens and their
+ * takeover stages.
+ */
+@Composable
+fun HouseMoneyHeader(
+    title: String,
+    modifier: Modifier = Modifier,
+    onBack: (() -> Unit)? = null,
+) {
+    Box(
+        modifier = modifier.fillMaxWidth()
+            .heightIn(min = SizeTokens.MoneyHeaderHeight),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (onBack != null) {
+            HouseIconButton(
+                icon = AppIcons.ChevronLeftOutline,
+                contentDescription = stringResource(
+                    R.string.common_back,
+                ),
+                onClick = onBack,
+                modifier = Modifier.align(
+                    if (
+                        androidx.compose.ui.platform
+                            .LocalDensity.current.fontScale > 1.15f
+                    ) {
+                        Alignment.TopStart
+                    } else {
+                        Alignment.CenterStart
+                    },
+                ),
+            )
+        }
+        Text(
+            title,
+            style = MaterialTheme.typography.headlineSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+                .padding(horizontal = SizeTokens.TouchTarget)
+                .semantics { heading() },
+        )
+    }
+}
+
+/**
  * Connect3h visual B3: hero-figure size, once. Home
  * total, unified total and token price all step down
  * by chars x fontScale (HeroPricePolicy) instead of
@@ -751,6 +884,14 @@ fun HouseRow(
     stateText: String? = null,
     chevronExpanded: Boolean? = null,
     role: Role = Role.Button,
+    // 0.10.63: trailing slot after the value column (Send
+    // picker selected check, Swap-picker species). Null for
+    // every existing caller — anatomy unchanged.
+    trailing: (@Composable () -> Unit)? = null,
+    // 0.10.63: value column share; Send picker balances are
+    // short figures, title+VerifiedTag need the width
+    // (capture: "ETH · Ether…" truncated at 0.82).
+    valueWeight: Float = 0.82f,
     onClick: (() -> Unit)? = null,
 ) {
     var outer = modifier
@@ -793,6 +934,7 @@ fun HouseRow(
                 Spacer(Modifier.width(Spacing.md))
             }
             Column(modifier = Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     title,
                     style = MaterialTheme.typography.titleMedium,
@@ -803,7 +945,9 @@ fun HouseRow(
                     },
                     maxLines = titleMaxLines,
                     overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
                 )
+                }
                 if (subtitle != null && subtitleStrong &&
                     subtitle.split(' ', '·').any { it.length > 12 }
                 ) {
@@ -878,8 +1022,12 @@ fun HouseRow(
                     // capture: fill=false left short values
                     // floating mid-row; fill=true + End
                     // keeps values at the right edge.
-                    modifier = Modifier.weight(0.82f),
+                    modifier = Modifier.weight(valueWeight),
                 )
+            }
+            if (trailing != null) {
+                Spacer(Modifier.width(Spacing.md))
+                trailing()
             }
             if (chevron) {
                 Spacer(Modifier.width(Spacing.xs))
@@ -931,6 +1079,7 @@ fun HouseSelectorRow(
     leading: (@Composable () -> Unit)? = null,
     enabled: Boolean = true,
     testTag: String? = null,
+    showChevron: Boolean = true,
     onClick: () -> Unit,
 ) {
     var m = modifier.fillMaxWidth()
@@ -1044,6 +1193,7 @@ fun HouseSelectorRow(
                     )
                 }
             }
+            if (showChevron) {
             Spacer(Modifier.width(Spacing.sm))
             Icon(
                 AppIcons.ChevronDownOutline,
@@ -1051,6 +1201,7 @@ fun HouseSelectorRow(
                 tint = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.size(SizeTokens.GlyphSmall),
             )
+            }
         }
     }
 }
@@ -1065,16 +1216,31 @@ fun HousePickerField(
     value: String,
     options: List<String>,
     onSelect: (Int) -> Unit,
+    // Integration remains: selected IDENTITY, not label
+    // equality. String equality marked every duplicate
+    // label selected (two chains/accounts/categories with
+    // one name) and marked none when the field value was
+    // formatted differently from its option ("$100.00"
+    // vs "$100"). Callers pass the index of the chosen
+    // option by identity (chainId, amount, category);
+    // null keeps the first-label-match fallback for
+    // harness callers with unique labels.
+    selectedIndex: Int? = null,
     // Wave25: opt-in menu option bodyMedium full ink
     // (identity/money options, not library labelLarge);
     // default off keeps Activity caller unchanged.
     strongMenuOption: Boolean = false,
+    // 0.10.65 B2: chain/network pickers render no arrow
+    // (unified with Receive/Send/Swap chain naming);
+    // selector semantics and tap target unchanged.
+    showChevron: Boolean = true,
 ) {
     var expanded by remember { mutableStateOf(false) }
     Box(modifier = Modifier.fillMaxWidth()) {
         HouseSelectorRow(
             title = label,
             value = value,
+            showChevron = showChevron,
             onClick = { expanded = true },
         )
         HouseMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
@@ -1082,7 +1248,11 @@ fun HousePickerField(
                 // BH-201: the current choice is marked and
                 // announced selected — every option used to
                 // expose sel=0, including the active value.
-                val isCurrent = option == value
+                val isCurrent = if (selectedIndex != null) {
+                    index == selectedIndex
+                } else {
+                    index == options.indexOf(value)
+                }
                 HouseMenuItem(
                     modifier = Modifier.semantics { selected = isCurrent },
                     trailingIcon = if (isCurrent) {
@@ -1153,6 +1323,8 @@ fun HouseSearchField(
     // focus immediately (keyboard up, no second tap).
     autoFocus: Boolean = false,
 ) {
+    // fix1224 item 4: typing in search is activity.
+    val vm = com.bawa.wallet.dapp.LocalWalletViewModel.current
     val focusRequester = androidx.compose.runtime.remember {
         androidx.compose.ui.focus.FocusRequester()
     }
@@ -1213,7 +1385,7 @@ fun HouseSearchField(
             Spacer(Modifier.width(Spacing.md))
             BasicTextField(
                 value = value,
-                onValueChange = onValueChange,
+                onValueChange = { onValueChange(it) },
                 enabled = enabled,
                 singleLine = true,
                 // Connect3h: typed text matches the
@@ -2294,15 +2466,84 @@ fun HouseDetailsExpander(
     }
 }
 
+
+/** Pill content: glyph alone, or glyph+label stacked
+ *  inside the pill at the tight height tier. */
+@Composable
+private fun QuickActionGlyph(
+    icon: ImageVector,
+    label: String,
+    enabled: Boolean,
+    labelInsidePill: Boolean,
+) {
+    // FIX1226-C: disabled Send/quick tile was 1.71:1 —
+    // onSurfaceVariant at Disabled alpha over the
+    // surfaceVariant pill. Full muted ink is >=4.5:1 in
+    // every theme (5.21/4.93/7.22); the tight-tier label
+    // inside the pill shares this tint, so text clears
+    // the floor too. Enabled onSurface still differs.
+    val tint = if (enabled) {
+        MaterialTheme.colorScheme.onSurface
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    if (!labelInsidePill) {
+        Icon(
+            icon,
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier.size(SizeTokens.IconGlyph),
+        )
+        return
+    }
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Icon(
+            icon,
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier.size(SizeTokens.BadgeDisc),
+        )
+        Text(
+            label,
+            style = MaterialTheme.typography.labelMedium.copy(
+                fontSize = androidx.compose.ui.unit.TextUnit(
+                    11f,
+                    androidx.compose.ui.unit.TextUnitType.Sp,
+                ),
+            ),
+            color = tint,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
 /**
  * Round icon+label action (token page / NonEVM detail
  * species): tint disc, glyph, label beneath, one merged
  * semantics node so the label carries click + enabled
  * state. [enabled] is required — a caller can never
  * render an action whose availability it hasn't decided.
- * Disabled: surface disc, glyph at AlphaTokens.Disabled,
- * label stays readable onSurfaceVariant.
+ * Disabled: surface disc, glyph + label full
+ * onSurfaceVariant (FIX1226-C, >=4.5:1).
  */
+
+/** ADAPTIVE 25 Dec: quick-tile presentation in one value
+ *  (detekt LongParameterList): tint/wide/home-pressed plus
+ *  height mode. COMPACT collapses tile padding/spacer
+ *  (80 -> ~68dp); TIGHT stacks icon+label inside the
+ *  48dp pill (tile = 48dp, target+label preserved). */
+enum class QuickTileMode { REGULAR, COMPACT, TIGHT }
+
+data class HouseQuickActionStyle(
+    val tinted: Boolean = false,
+    val widePill: Boolean = false,
+    val homePressed: Boolean = false,
+    val mode: QuickTileMode = QuickTileMode.REGULAR,
+)
+
 @Composable
 fun HouseQuickAction(
     icon: ImageVector,
@@ -2311,11 +2552,12 @@ fun HouseQuickAction(
     enabled: Boolean,
     modifier: Modifier = Modifier,
     testTag: String? = null,
-    tinted: Boolean = false,
     discSize: androidx.compose.ui.unit.Dp = SizeTokens.ActionTile,
-    widePill: Boolean = false,
-    homePressed: Boolean = false,
+    style: HouseQuickActionStyle = HouseQuickActionStyle(),
 ) {
+    val compact = style.mode != QuickTileMode.REGULAR
+    val labelInsidePill = style.mode == QuickTileMode.TIGHT
+    val widePill = style.widePill
     // Step 4: pressed state like house buttons (scale +
     // ripple); reduced motion = no scale.
     val interaction = remember { MutableInteractionSource() }
@@ -2326,7 +2568,7 @@ fun HouseQuickAction(
     val pressedGround = com.bawa.wallet.ui.theme.homePressedColor()
     val pillColor by androidx.compose.animation.animateColorAsState(
         targetValue = if (pressed && enabled) {
-            if (homePressed) pressedGround
+            if (style.homePressed) pressedGround
             else MaterialTheme.colorScheme.secondaryContainer
         } else {
             MaterialTheme.colorScheme.surfaceVariant
@@ -2409,7 +2651,7 @@ fun HouseQuickAction(
                     indication = null,
                     enabled = enabled, role = Role.Button,
                 ) { onClick() }
-                .padding(vertical = Spacing.xs),
+                .padding(vertical = if (compact) 0.dp else Spacing.xs),
         ) {
             // COMPLETE-TEST (Bawa phone verdict): Home
             // restores the 0.10.5 wide grey pill; other
@@ -2433,20 +2675,10 @@ fun HouseQuickAction(
                     ),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(
-                    icon,
-                    contentDescription = null,
-                    tint = if (enabled) {
-                        MaterialTheme.colorScheme.onSurface
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                            .copy(alpha = AlphaTokens.Disabled)
-                    },
-                    modifier = Modifier.size(SizeTokens.IconGlyph),
-                )
+                QuickActionGlyph(icon, label, enabled, labelInsidePill)
             }
-            Spacer(Modifier.height(Spacing.xs))
-            Text(
+            if (!compact && !labelInsidePill) Spacer(Modifier.height(Spacing.xs))
+            if (!labelInsidePill) Text(
                 label,
                 // DEEPENING D1 + VA-12: damped, slot-measured
                 // label size so Deposit/Receive (and long
@@ -2513,12 +2745,12 @@ fun HouseCompactSegment(
                 modifier = Modifier
                     .heightIn(min = SizeTokens.TouchTarget)
                     .then(if (equalWeight) Modifier.weight(1f) else Modifier)
-                    .clickable(
+                    .selectable(
+                        selected = active,
                         interactionSource = segInteraction,
                         indication = null,
                         role = Role.Tab,
-                    ) { if (!active) onSelect(item) }
-                    .semantics(mergeDescendants = true) { this.selected = active },
+                    ) { if (!active) onSelect(item) },
             ) {
                 Box(
                     contentAlignment = Alignment.Center,
@@ -2866,6 +3098,7 @@ fun HouseDialog(
         // Wave33: dialog pane title spoken on open
         // (paneTitle was 0 app-wide; heading alone is
         // only found by swiping to it).
+        // fix1224 item 4: dialog touches are activity.
         modifier = modifier.semantics { paneTitle = title },
         shape = MaterialTheme.shapes.extraLarge,
         containerColor = MaterialTheme.colorScheme.surface,
@@ -3147,8 +3380,10 @@ fun HouseMenu(
         // Wave34: menu min width house token (library
         // narrow menu wrapped identity options tall
         // at font2.0).
+        // fix1224 item 4: menu touches are activity.
         modifier = modifier.widthIn(
             min = SizeTokens.MenuMinWidth,
+            max = SizeTokens.MenuMaxWidth,
         ),
         shape = MaterialTheme.shapes.medium,
         containerColor = MaterialTheme.colorScheme.surface,

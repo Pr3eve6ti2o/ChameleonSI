@@ -227,9 +227,9 @@ class VR2HeroHarnessTest {
                         accountShort = "0xF278…1cdb",
                         networksChecked = 12,
                         assetsListed = 0,
-                        balancesText = "—",
-                        feesText = "—",
-                        approvalsText = "—",
+                        balancesText = "Not refreshed yet",
+                        feesText = "Unavailable",
+                        approvalsText = "Not checked",
                         pendingCount = 0,
                     )
                 }

@@ -120,7 +120,11 @@ fun AccountsScreen(vm: WalletViewModel, onBack: () -> Unit) {
     val accounts by vm.accounts.collectAsState()
     val selected by vm.accountIndex.collectAsState()
     val netWorth by vm.netWorth.collectAsState()
+    val combinedSettled by vm.combinedSettledTotal.collectAsState()
     val lastRefreshAt by vm.lastRefreshAt.collectAsState()
+    // Batch D: offline/failed refresh holds the settled
+    // combined total with as-of, never plain cached $0.
+    val lastRefreshFailed by vm.lastRefreshFailed.collectAsState()
     val hideBalances by vm.hideBalances.collectAsState()
     val fiatDisplay by vm.fiatDisplay.collectAsState()
     val watchAccounts by vm.watchAccounts.collectAsState()
@@ -140,7 +144,7 @@ fun AccountsScreen(vm: WalletViewModel, onBack: () -> Unit) {
     // lands while this screen is open — a just-added account
     // has no balance rows until its first refresh writes
     // them, and entry-only loading left Total assets at
-    // a loading pill for the whole visit.
+    // "Not loaded yet" for the whole visit.
     androidx.compose.runtime.LaunchedEffect(accounts, selected, lastRefreshAt) {
         vm.loadNetWorth()
     }
@@ -160,6 +164,15 @@ fun AccountsScreen(vm: WalletViewModel, onBack: () -> Unit) {
         onAddedShown = { vm.clearAccountAdded() },
         onBack = onBack,
         netWorth = netWorth,
+        refreshFailed = lastRefreshFailed,
+        // FIX1224 R8-Accounts: owner-checked combined seed
+        // for exactly this visible set — another set's
+        // figure never shows (add/remove/restore re-keys).
+        settledCombined = combinedSettled?.takeIf { owned ->
+            accounts.isNotEmpty() && owned.ownerKey ==
+                com.bawa.wallet.ui.SettledTotalStore
+                    .combinedKey(accounts.map { it.address })
+        }?.total,
         hideBalances = hideBalances,
         fiatDisplay = fiatDisplay,
         watchAccounts = watchAccounts,
@@ -188,9 +201,16 @@ fun AccountsContent(
     onRename: (Int, String) -> Unit,
     onBack: () -> Unit,
     // G28: the combined net worth + breakdown. Defaulted null —
-    // fixture hosts without a figure render —,
+    // fixture hosts without a figure render "Not loaded yet",
     // never a fabricated $0.
     netWorth: com.bawa.wallet.ui.NetWorthPolicy.Combined? = null,
+    // FIX1224 R8-Accounts: last settled combined figure
+    // for this visible set (owner-checked by the caller),
+    // held while a leg is pending. Defaulted null —
+    // fixture hosts without a seed render —, never partial.
+    settledCombined: com.bawa.wallet.ui.SettledTotal? = null,
+    // Batch D: last refresh failed — total holds settled.
+    refreshFailed: Boolean = false,
     hideBalances: Boolean = false,
     fiatDisplay: com.bawa.wallet.ui.FiatDisplay =
         com.bawa.wallet.ui.FiatDisplay.USD_ONLY,
@@ -258,7 +278,19 @@ fun AccountsContent(
     val searching = query.isNotBlank()
     val visibleAccounts = ManageWalletPolicy.filterAccounts(query, accounts)
     val visibleWatch = ManageWalletPolicy.filterWatch(query, watchAccounts)
-    val total = ManageWalletPolicy.totalState(netWorth, accounts.size)
+    // FIX1224 R8-Accounts: a combined figure computed for
+    // a different visible set (add/remove/restore landed
+    // after it) is stale for the total — hold this set's
+    // seed or — until loadNetWorth republishes. Row
+    // breakdown below stays live/last-known per account.
+    val totalNetWorth = netWorth?.takeIf { combined ->
+        combined.rows.map { it.address.lowercase() }.toSet() ==
+            accounts.map { it.address.lowercase() }.toSet()
+    }
+    val total = ManageWalletPolicy.totalState(
+        totalNetWorth, accounts.size, settledCombined,
+        refreshFailed = refreshFailed,
+    )
     val totalText = ManageWalletPolicy.formatTotal(total, fiatDisplay, hideBalances)
 
     // G31 watch form state. UI2-11: the add form's two fields
@@ -381,6 +413,9 @@ fun AccountsContent(
                             // Wave38: total title uncapped explicit.
                             maxLines = Int.MAX_VALUE,
                         )
+                        if (total.figureUsd == null) { // REDO C7 Partial pill deleted, >= + honesty lines
+                            HouseStatusPill(text = stringResource(R.string.accounts_not_loaded_yet), tone = ChipTone.NEUTRAL, wrapLabel = true)
+                        }
                     }
                     HouseMonoFigure(
                         totalText,
@@ -392,6 +427,11 @@ fun AccountsContent(
                         modifier = Modifier.testTag("net-worth-figure"),
                     )
                     val honesty = buildList {
+                        // FIX1224 R8-Accounts: held figure
+                        // carries its as-of (masked: none).
+                        ManageWalletPolicy.heldAsOfLine(
+                            total, hideBalances,
+                        )?.let { add(it) }
                         if (total.includedAccounts < total.totalAccounts) {
                             add(
                                 stringResource(
@@ -411,6 +451,8 @@ fun AccountsContent(
                         if (total.nonEvmIncomplete) {
                             add(stringResource(R.string.accounts_btc_sol_current_only))
                         }
+                        ManageWalletPolicy.singleAccountLegLine(total)
+                            ?.let { add(it) }
                         if (hiddenAccountCount > 0) {
                             // C3: Total is visible accounts
                             // only; removed ones are named
@@ -610,7 +652,7 @@ fun AccountsContent(
                                 ).let {
                                     stringResource(R.string.accounts_balance_last_known, it)
                                 }
-                            else -> "—"
+                            else -> stringResource(R.string.accounts_not_loaded_yet)
                         }
                         val rowDesc = if (isCurrent) {
                             stringResource(
@@ -997,7 +1039,7 @@ fun AccountsContent(
                                     com.bawa.wallet.ui.WatchAccountRules
                                         .defaultName(watch.address)
                                 ) Text(
-                                    "${watch.address.take(10)}…${watch.address.takeLast(8)}",
+                                    watch.address,
                                     style = MaterialTheme.typography.bodyMedium.asMono(),
                                     color = MaterialTheme.colorScheme.onSurface,
                                     // Wave19: watch address
@@ -1292,7 +1334,7 @@ fun AccountsContent(
                             color = MaterialTheme.colorScheme.onSurface,
                         )
                         ManageWalletPolicy.totalExplanation(
-                            total, hiddenAccountCount,
+                            total, hiddenAccountCount, hideBalances,
                         ).forEach { line ->
                             Text(
                                 line,
@@ -1365,6 +1407,8 @@ private fun AccountRenameEditor(
     fieldTag: String = "account-rename-field",
     saveTag: String = "account-rename-save",
 ) {
+    // fix1224 item 4: typing in the rename field is activity.
+    val vm = com.bawa.wallet.dapp.LocalWalletViewModel.current
     val maxLength = com.bawa.wallet.ui.WatchAccountRules.MAX_NAME_LENGTH
     // Selection state lives here (TextFieldValue): the plain
     // String field could not select-all, which was the cursor

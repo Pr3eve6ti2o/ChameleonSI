@@ -61,6 +61,8 @@ data class FeedEntry(
     val item: HistoryItem,
     val chain: Chain,
     val fiatUsd: BigDecimal?,
+    /** audit075: other legs of the same transaction. */
+    val legs: List<HistoryItem> = emptyList(),
 )
 
 data class FeedDayGroup(
@@ -93,6 +95,10 @@ sealed interface FeedRow {
 data class ChainNotice(
     val chain: Chain,
     val status: ChainLoadStatus,
+    // route083: bounded/partial coverage label, rendered in
+    // Coverage and counted in the chip. Before, boundsLabel
+    // was set on sections and rendered nowhere.
+    val boundsLabel: String? = null,
 )
 
 data class ActivityFeedModel(
@@ -228,25 +234,39 @@ object ActivityFeed {
      * under the same hash drops. Order preserved.
      */
     fun dedupeEntries(entries: List<FeedEntry>): List<FeedEntry> {
-        val tokenHashes = entries
-            .filter { it.item.isTokenTransfer }
-            .map { it.chain.chainId to it.item.hash.lowercase() }
-            .toSet()
-        val seen = mutableSetOf<String>()
-        return entries.filter { entry ->
+        // audit075: one transaction, one row — group by
+        // chain+hash (hash-only UI keys were duplicate-key
+        // crash risk with surviving legs). Primary leg:
+        // non-zero token > non-zero native > zero token >
+        // zero native; rest carried as legs.
+        fun priority(e: FeedEntry): Int = when {
+            e.item.isTokenTransfer && !isZeroValue(e.item) -> 0
+            !e.item.isTokenTransfer && !isZeroValue(e.item) -> 1
+            e.item.isTokenTransfer -> 2
+            else -> 3
+        }
+        val seenLeg = mutableSetOf<String>()
+        val exact = entries.filter { entry ->
             val item = entry.item
-            if (!item.isTokenTransfer && isZeroValue(item) &&
-                (entry.chain.chainId to item.hash.lowercase()) in tokenHashes
-            ) {
-                return@filter false
-            }
             val key = listOf(
                 entry.chain.chainId.toString(), item.hash.lowercase(),
                 item.direction.name, item.isTokenTransfer.toString(),
                 item.tokenContract?.lowercase() ?: "",
                 item.valueRaw, item.counterparty?.lowercase() ?: "",
             ).joinToString("|")
-            seen.add(key)
+            seenLeg.add(key)
+        }
+        val groups = LinkedHashMap<Pair<Long, String>, MutableList<FeedEntry>>()
+        for (e in exact) {
+            groups.getOrPut(e.chain.chainId to e.item.hash.lowercase()) {
+                mutableListOf()
+            }.add(e)
+        }
+        return groups.values.map { legs ->
+            val primary = legs.minByOrNull { priority(it) } ?: legs.first()
+            primary.copy(
+                legs = legs.filter { it !== primary }.map { it.item },
+            )
         }
     }
 
@@ -353,8 +373,12 @@ object ActivityFeed {
             },
         )
         val notices = sections
-            .filter { it.status == ChainLoadStatus.UNAVAILABLE || it.status == ChainLoadStatus.FAILED }
-            .map { ChainNotice(it.chain, it.status) }
+            .filter {
+                it.status == ChainLoadStatus.UNAVAILABLE ||
+                    it.status == ChainLoadStatus.FAILED ||
+                    !it.boundsLabel.isNullOrBlank()
+            }
+            .map { ChainNotice(it.chain, it.status, it.boundsLabel) }
         return ActivityFeedModel(
             pending = pending,
             days = days,
@@ -403,21 +427,20 @@ object ActivityFeed {
      * never re-sorts, and a non-dust entry breaks a run.
      */
     fun rowsFor(entries: List<FeedEntry>): List<FeedRow> {
-        // B4: ALL zero-value entries (failed-zero included)
-        // collapse behind ONE row per day list, seated where
-        // the first zero entry stood; real entries keep order.
-        val zeros = entries.filter { isZeroValue(it.item) }
-        if (zeros.isEmpty()) return entries.map { FeedRow.Single(it) }
+        // audit075: group by dust identity, minimum 2;
+        // lone zero entry is a Single, never "1 transfer".
+        val byKey = entries.groupBy { dustKey(it) }
         val rows = mutableListOf<FeedRow>()
-        var placed = false
+        val placed = mutableSetOf<String>()
         for (entry in entries) {
-            if (isZeroValue(entry.item)) {
-                if (!placed) {
+            val key = dustKey(entry)
+            val group = key?.let { byKey[it] }
+            if (key != null && group != null && group.size >= 2) {
+                if (placed.add(key)) {
                     rows += FeedRow.DustGroup(
-                        key = "dust:${zeros.first().chain.chainId}:${zeros.first().item.hash.lowercase()}",
-                        entries = zeros,
+                        key = "dust:$key",
+                        entries = group,
                     )
-                    placed = true
                 }
             } else {
                 rows += FeedRow.Single(entry)
@@ -441,23 +464,28 @@ object ActivityFeed {
      * out of the feed composable: the surface no longer prints
      * it per chain — the Coverage sheet does, word for word.
      */
-    fun noticeLine(notice: ChainNotice): String = when (notice.status) {
-        ChainLoadStatus.UNAVAILABLE ->
+    fun noticeLine(notice: ChainNotice): String = when {
+        notice.status == ChainLoadStatus.UNAVAILABLE ->
             "${notice.chain.name} — history isn't available on this network yet."
-        else ->
-            "${notice.chain.name} — couldn't load history. " +
-                "Check your connection and reopen this screen."
+        notice.status == ChainLoadStatus.FAILED ->
+            "${notice.chain.name} — history not shown. " +
+                "Tap Retry to try again."
+        else -> "${notice.chain.name} — ${notice.boundsLabel}"
     }
 
     /** The one-line summary the feed's notices chip carries. */
     fun noticesSummary(notices: List<ChainNotice>): String {
         val n = notices.size
         val failed = notices.count { it.status == ChainLoadStatus.FAILED }
+        val bounded = notices.count {
+            it.status == ChainLoadStatus.LOADED &&
+                !it.boundsLabel.isNullOrBlank()
+        }
         val noun = if (n == 1) "network" else "networks"
         return when {
-            failed == n -> "$n $noun couldn't load"
-            failed == 0 -> "$n $noun not covered"
-            else -> "$n $noun not fully loaded"
+            failed == n -> "$n $noun not shown"
+            failed == 0 && bounded == 0 -> "$n $noun not covered"
+            else -> "$n $noun not fully shown"
         }
     }
 
@@ -471,4 +499,59 @@ object ActivityFeed {
         today.minusDays(1) -> "Yesterday"
         else -> DAY_FORMAT.format(date)
     }
+}
+
+/**
+ * audit074: transfer-leg grouping for token Activity.
+ * Indexers emit one leg per internal/token transfer, so
+ * one transaction rendered as duplicate chain-name rows
+ * (Bawa: "Avalanche / Avalanche", only transactions
+ * should display). Bounds: legs group ONLY within the
+ * same chain + hash + direction + asset + status +
+ * pending; exact duplicate legs dedupe first; values of
+ * grouped legs sum (same asset/decimals). Never groups
+ * across transactions, chains, directions or statuses.
+ */
+object ActivityLegGrouping {
+    fun group(items: List<HistoryItem>): List<HistoryItem> {
+        val deduped = items.distinctBy { legKey(it) }
+        val out = mutableListOf<HistoryItem>()
+        val indexByKey = mutableMapOf<String, Int>()
+        for (item in deduped) {
+            val key = groupKey(item)
+            val idx = indexByKey[key]
+            if (idx == null) {
+                indexByKey[key] = out.size
+                out += item
+            } else {
+                val head = out[idx]
+                val sum = runCatching {
+                    BigInteger(head.valueRaw) + BigInteger(item.valueRaw)
+                }.getOrNull()
+                if (sum != null) {
+                    out[idx] = head.copy(valueRaw = sum.toString())
+                }
+            }
+        }
+        return out
+    }
+
+    private fun legKey(item: HistoryItem): String = listOf(
+        item.chainId.toString(), item.hash.lowercase(),
+        item.direction.name, item.counterparty?.lowercase() ?: "",
+        item.valueRaw, item.isTokenTransfer.toString(),
+        item.tokenContract?.lowercase() ?: "",
+        item.status.lowercase(), item.pending.toString(),
+    ).joinToString("|")
+
+    private fun groupKey(item: HistoryItem): String = listOf(
+        item.chainId.toString(), item.hash.lowercase(),
+        item.direction.name,
+        if (item.isTokenTransfer) {
+            item.tokenContract?.lowercase() ?: "token"
+        } else {
+            PriceKey.NATIVE
+        },
+        item.status.lowercase(), item.pending.toString(),
+    ).joinToString("|")
 }

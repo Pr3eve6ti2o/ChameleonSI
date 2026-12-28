@@ -22,7 +22,7 @@ class ImportedChainDataTest {
     @Test
     fun `chain count is 57`() {
         assertEquals(57, ImportedChainData.ALL.size)
-        assertEquals(57, ImportedChainData.ALL.map { it.upstreamName }.toSet().size)
+        assertEquals(57, ImportedChainData.ALL.map { it.gemName }.toSet().size)
     }
 
     @Test
@@ -48,22 +48,22 @@ class ImportedChainDataTest {
             "Thorchain" to "m/44'/931'/0'/0/0",
             "Injective" to "m/44'/60'/0'/0/0",
         )
-        for ((upstreamName, path) in expected) {
-            val entry = ImportedChainData.byUpstreamName(upstreamName)
-            assertTrue("missing chain $upstreamName", entry != null)
-            assertEquals(upstreamName, path, entry!!.derivationPath)
+        for ((gemName, path) in expected) {
+            val entry = ImportedChainData.byImportedName(gemName)
+            assertTrue("missing chain $gemName", entry != null)
+            assertEquals(gemName, path, entry!!.derivationPath)
         }
     }
 
     @Test
     fun `metadata fields present on every chain`() {
         for (entry in ImportedChainData.ALL) {
-            assertTrue(entry.upstreamName.isNotBlank())
+            assertTrue(entry.gemName.isNotBlank())
             assertTrue(entry.networkId.isNotBlank())
             assertTrue(entry.nativeSymbol.isNotBlank())
             assertTrue(entry.nativeName.isNotBlank())
             assertTrue(
-                "${entry.upstreamName} decimals ${entry.nativeDecimals}",
+                "${entry.gemName} decimals ${entry.nativeDecimals}",
                 entry.nativeDecimals in 0..24,
             )
             assertTrue(entry.blockTimeMs > 0)
@@ -75,9 +75,9 @@ class ImportedChainDataTest {
         // Upstream's own quirks, transcribed not fixed:
         // Blast alone is deprecated; Tempo alone has no
         // native asset (rank -1).
-        assertEquals(listOf("Blast"), ImportedChainData.ALL.filter { it.isDeprecated }.map { it.upstreamName })
-        assertEquals(listOf("Tempo"), ImportedChainData.ALL.filter { !it.hasNativeAsset }.map { it.upstreamName })
-        assertEquals(-1, ImportedChainData.byUpstreamName("Tempo")!!.rank)
+        assertEquals(listOf("Blast"), ImportedChainData.ALL.filter { it.isDeprecated }.map { it.gemName })
+        assertEquals(listOf("Tempo"), ImportedChainData.ALL.filter { !it.hasNativeAsset }.map { it.gemName })
+        assertEquals(-1, ImportedChainData.byImportedName("Tempo")!!.rank)
     }
 
     @Test
@@ -85,7 +85,7 @@ class ImportedChainDataTest {
         for (entry in ImportedChainData.ALL) {
             val tx = entry.txUrl("deadbeef")
             assertTrue(tx.startsWith("https://"))
-            assertFalse("${entry.upstreamName} tx url $tx", tx.removePrefix("https://").contains("//"))
+            assertFalse("${entry.gemName} tx url $tx", tx.removePrefix("https://").contains("//"))
             assertFalse(tx.contains(" "))
             val addr = entry.addressUrl("0xabc")
             assertTrue(addr.startsWith("https://"))
@@ -99,27 +99,27 @@ class ImportedChainDataTest {
         // Spot checks on the custom templates.
         assertEquals(
             "https://etherscan.io/tx/0xabc",
-            ImportedChainData.byUpstreamName("Ethereum")!!.txUrl("0xabc"),
+            ImportedChainData.byImportedName("Ethereum")!!.txUrl("0xabc"),
         )
         assertEquals(
             "https://blockchair.com/bitcoin/transaction/abc",
-            ImportedChainData.byUpstreamName("Bitcoin")!!.txUrl("abc"),
+            ImportedChainData.byImportedName("Bitcoin")!!.txUrl("abc"),
         )
         // RuneScan / MayaScan strip a leading 0x.
         assertEquals(
             "https://runescan.io/tx/abc",
-            ImportedChainData.byUpstreamName("Thorchain")!!.txUrl("0xabc"),
+            ImportedChainData.byImportedName("Thorchain")!!.txUrl("0xabc"),
         )
         assertEquals(
             "https://www.mayascan.org/tx/abc",
-            ImportedChainData.byUpstreamName("Mayachain")!!.txUrl("0xabc"),
+            ImportedChainData.byImportedName("Mayachain")!!.txUrl("0xabc"),
         )
         // Chains without a token page report null.
-        assertNull(ImportedChainData.byUpstreamName("Fantom")!!.tokenUrl("0xtoken"))
-        assertNull(ImportedChainData.byUpstreamName("Bitcoin")!!.tokenUrl("0xtoken"))
+        assertNull(ImportedChainData.byImportedName("Fantom")!!.tokenUrl("0xtoken"))
+        assertNull(ImportedChainData.byImportedName("Bitcoin")!!.tokenUrl("0xtoken"))
         assertEquals(
             "https://www.mintscan.io/cosmos/assets/uatom",
-            ImportedChainData.byUpstreamName("Cosmos")!!.tokenUrl("uatom"),
+            ImportedChainData.byImportedName("Cosmos")!!.tokenUrl("uatom"),
         )
     }
 
@@ -153,15 +153,15 @@ class ImportedChainDataTest {
         // with (engine/KeyEngine.kt).
         assertEquals(
             KeyEngine.EVM_PATH_PREFIX + "/0",
-            ImportedChainData.byUpstreamName("Ethereum")!!.derivationPath,
+            ImportedChainData.byImportedName("Ethereum")!!.derivationPath,
         )
         assertEquals(
             "m/84'/0'/0'/0/0",
-            ImportedChainData.byUpstreamName("Bitcoin")!!.derivationPath,
+            ImportedChainData.byImportedName("Bitcoin")!!.derivationPath,
         )
         assertEquals(
             "m/44'/501'/0'/0'",
-            ImportedChainData.byUpstreamName("Solana")!!.derivationPath,
+            ImportedChainData.byImportedName("Solana")!!.derivationPath,
         )
     }
 
@@ -169,23 +169,23 @@ class ImportedChainDataTest {
     fun `pathForAccount substitutes the account component`() {
         assertEquals(
             "m/44'/60'/2'/0/0",
-            ImportedChainData.byUpstreamName("Ethereum")!!.pathForAccount(2),
+            ImportedChainData.byImportedName("Ethereum")!!.pathForAccount(2),
         )
         assertEquals(
             "m/84'/0'/1'/0/0",
-            ImportedChainData.byUpstreamName("Bitcoin")!!.pathForAccount(1),
+            ImportedChainData.byImportedName("Bitcoin")!!.pathForAccount(1),
         )
         assertEquals(
             "m/44'/501'/3'/0'",
-            ImportedChainData.byUpstreamName("Solana")!!.pathForAccount(3),
+            ImportedChainData.byImportedName("Solana")!!.pathForAccount(3),
         )
         assertEquals(
             "m/44'/607'/1'",
-            ImportedChainData.byUpstreamName("Ton")!!.pathForAccount(1),
+            ImportedChainData.byImportedName("Ton")!!.pathForAccount(1),
         )
         assertEquals(
             "m/1852'/1815'/1'/0/0",
-            ImportedChainData.byUpstreamName("Cardano")!!.pathForAccount(1),
+            ImportedChainData.byImportedName("Cardano")!!.pathForAccount(1),
         )
     }
 
@@ -193,18 +193,18 @@ class ImportedChainDataTest {
     fun `pathForIndex substitutes the trailing component, null for SLIP-10 chains`() {
         assertEquals(
             "m/44'/60'/0'/0/5",
-            ImportedChainData.byUpstreamName("Ethereum")!!.pathForIndex(5),
+            ImportedChainData.byImportedName("Ethereum")!!.pathForIndex(5),
         )
         assertEquals(
             "m/84'/0'/0'/0/7",
-            ImportedChainData.byUpstreamName("Bitcoin")!!.pathForIndex(7),
+            ImportedChainData.byImportedName("Bitcoin")!!.pathForIndex(7),
         )
         // SLIP-10 chains carry the index in the account
         // component, not the trailing one — there is no
         // trailing index to substitute (KeyEngine derives
         // Solana as m/44'/501'/index'/0').
-        for (upstreamName in listOf("Solana", "Ton", "Aptos", "Sui", "Near", "Stellar", "Algorand", "Polkadot")) {
-            assertNull(upstreamName, ImportedChainData.byUpstreamName(upstreamName)!!.pathForIndex(2))
+        for (gemName in listOf("Solana", "Ton", "Aptos", "Sui", "Near", "Stellar", "Algorand", "Polkadot")) {
+            assertNull(gemName, ImportedChainData.byImportedName(gemName)!!.pathForIndex(2))
         }
     }
 
@@ -221,15 +221,15 @@ class ImportedChainDataTest {
             Triple("Tempo", 4217L, "https://explore.tempo.xyz"),
             Triple("Arc", 5042L, "https://explorer.arc.io"),
         )
-        for ((upstreamName, chainId, explorer) in expected) {
-            val upstream = ImportedChainData.byUpstreamName(upstreamName)!!
+        for ((gemName, chainId, explorer) in expected) {
+            val upstream = ImportedChainData.byImportedName(gemName)!!
             val dir = ChainDirectory.ENTRIES.firstOrNull { it.chainId == chainId }
-            assertTrue("directory missing chain $chainId ($upstreamName)", dir != null)
+            assertTrue("directory missing chain $chainId ($gemName)", dir != null)
             // The directory's symbol and explorer are
             // Upstream's own values for the chain.
-            assertEquals(upstreamName, upstream.nativeSymbol, dir!!.nativeSymbol)
-            assertEquals(upstreamName, explorer, dir.explorerBase)
-            assertEquals(upstreamName, upstream.evmChainId, dir.chainId)
+            assertEquals(gemName, upstream.nativeSymbol, dir!!.nativeSymbol)
+            assertEquals(gemName, explorer, dir.explorerBase)
+            assertEquals(gemName, upstream.evmChainId, dir.chainId)
             assertTrue(dir.rpcUrl.startsWith("https://"))
         }
     }

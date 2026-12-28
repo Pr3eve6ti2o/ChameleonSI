@@ -23,8 +23,8 @@ import wallet.core.jni.CoinType
  * TEST VECTORS: computed 9 Dec 2026 by an independent
  * pure-Python implementation from the test mnemonic
  * "abandon"×23 + " art" (script
- * ~/workspace/importedb4c-vectors.py, reusing the
- * importedb4b-vectors.py SLIP-10 ed25519). They are NOT
+ * ~/workspace/gemb4c-vectors.py, reusing the
+ * gemb4b-vectors.py SLIP-10 ed25519). They are NOT
  * WalletCore output — the instrumented test asserts
  * WalletCore agrees with them on-device. The Aptos
  * vector is additionally confirmed by WalletCore's own
@@ -104,7 +104,7 @@ class ImportedB4cSuiAptosTest {
         assertEquals(784, SuiChains.SUI.slip44)
         assertEquals(9, SuiChains.SUI.decimals)
         assertEquals("SUIUSDT", SuiChains.SUI.binancePair)
-        val upstream = ImportedChainData.byUpstreamName("Sui")
+        val upstream = ImportedChainData.byImportedName("Sui")
         assertNotNull("no Upstream entry for Sui", upstream)
         upstream!!
         assertEquals("SUI", SuiChains.SUI.pathForAccount0(), upstream.derivationPath)
@@ -112,7 +112,7 @@ class ImportedB4cSuiAptosTest {
         assertEquals("SUI", SuiChains.SUI.decimals, upstream.nativeDecimals)
         assertEquals("SUI", ImportedChainData.AddressFormat.HEX_32, upstream.addressFormat)
         assertEquals("SUI", "35834a8a", upstream.networkId)
-        assertEquals("SUI", ImportedChainData.UpstreamFamily.SUI, upstream.family)
+        assertEquals("SUI", ImportedChainData.ImportedFamily.SUI, upstream.family)
         assertEquals("SUI", ImportedChainData.DerivationScheme.SLIP10, upstream.derivationScheme)
         assertFalse("SUI", upstream.isUtxo)
         // Upstream's table names the native asset "Sui" (native
@@ -134,7 +134,7 @@ class ImportedB4cSuiAptosTest {
         assertEquals(8, AptosChains.APTOS.decimals)
         assertEquals("APTUSDT", AptosChains.APTOS.binancePair)
         assertEquals(1, AptosChains.CHAIN_ID)
-        val upstream = ImportedChainData.byUpstreamName("Aptos")
+        val upstream = ImportedChainData.byImportedName("Aptos")
         assertNotNull("no Upstream entry for Aptos", upstream)
         upstream!!
         assertEquals("APT", AptosChains.APTOS.pathForAccount0(), upstream.derivationPath)
@@ -142,7 +142,7 @@ class ImportedB4cSuiAptosTest {
         assertEquals("APT", AptosChains.APTOS.decimals, upstream.nativeDecimals)
         assertEquals("APT", ImportedChainData.AddressFormat.HEX_32, upstream.addressFormat)
         assertEquals("APT", "1", upstream.networkId)
-        assertEquals("APT", ImportedChainData.UpstreamFamily.APTOS, upstream.family)
+        assertEquals("APT", ImportedChainData.ImportedFamily.APTOS, upstream.family)
         assertEquals("APT", ImportedChainData.DerivationScheme.SLIP10, upstream.derivationScheme)
         assertFalse("APT", upstream.isUtxo)
         // Upstream's table names the native asset "Aptos"
@@ -438,7 +438,7 @@ class ImportedB4cSuiAptosTest {
     }
 
     @Test
-    fun noUpstreamEndpointsInSui() {
+    fun noImportedEndpointsInSui() {
         // The licence guard: no Upstream endpoint string may
         // appear in the Sui endpoint list (or anywhere in
         // the new code — the instrumented test covers the
@@ -452,7 +452,7 @@ class ImportedB4cSuiAptosTest {
     }
 
     @Test
-    fun noUpstreamEndpointsInAptos() {
+    fun noImportedEndpointsInAptos() {
         for (endpoint in AptosEndpoints.ALL) {
             assertFalse(endpoint, endpoint.contains("gemwallet", ignoreCase = true))
             assertFalse(endpoint, endpoint.contains("gemnodes", ignoreCase = true))

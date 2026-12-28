@@ -108,18 +108,19 @@ class FiatCurrencyTest {
 
     @Test
     fun qa021PrecisionPolicy() {
-        // The register's own examples: 6dp dust beside 2dp
-        // figures. At $0.01 and above everything is 2dp…
+        // Fix1224 P3 reversal 24 Dec 2026: sub-$1 unit
+        // prices keep 4dp trimmed to a 2dp floor (CELO
+        // $0.0451 must not print $0.04).
         assertEquals(
-            "$0.68",
+            "$0.6817",
             FiatMoney.formatPrice(BigDecimal("0.681739"), FiatCurrency.USD, BigDecimal.ONE),
         )
         assertEquals(
-            "$0.06",
+            "$0.0636",
             FiatMoney.formatPrice(BigDecimal("0.063631"), FiatCurrency.USD, BigDecimal.ONE),
         )
         assertEquals(
-            "$0.01",
+            "$0.0136",
             FiatMoney.formatPrice(BigDecimal("0.013635"), FiatCurrency.USD, BigDecimal.ONE),
         )
         // …below $0.01 up to 4dp…
@@ -175,6 +176,11 @@ class FiatCurrencyTest {
         assertEquals(
             "$12.34",
             FiatMoney.formatCompact(BigDecimal("12.34"), FiatCurrency.USD, BigDecimal.ONE),
+        )
+        // Fix1224 P3: sub-K compact inherits sub-$1 4dp.
+        assertEquals(
+            "$0.6817",
+            FiatMoney.formatCompact(BigDecimal("0.681739"), FiatCurrency.USD, BigDecimal.ONE),
         )
     }
 

@@ -30,7 +30,7 @@ class Wave3VisualTest {
         assertTrue(market.contains("listing.priceText.length > 9"))
         assertTrue(market.contains("nft-market-price-"))
         val pill = market.substringAfter("Price pill, lower-right")
-            .substringBefore("val titleMinHeight")
+            .substringBefore("NftTileText.fitted")
         assertFalse(pill.contains("TextOverflow.Ellipsis"))
         // Wave19: uncapped wrap, stronger than 2 lines.
         assertTrue(pill.contains("maxLines = Int.MAX_VALUE"))
@@ -43,7 +43,7 @@ class Wave3VisualTest {
         // title lines (uniform name box, names never cut).
         assertTrue(
             market.contains(
-                "titleSmall.lineHeight.toDp() * 3",
+                "SizeTokens.NftChainBadge",
             ),
         )
         // Chain lives on the badge; subtitle is marketplace.

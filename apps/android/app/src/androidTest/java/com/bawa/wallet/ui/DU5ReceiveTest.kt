@@ -14,7 +14,6 @@ package com.bawa.wallet.ui
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
@@ -26,7 +25,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
-import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import com.bawa.wallet.MainActivity
 import org.junit.Assert.assertEquals
@@ -41,10 +39,10 @@ import org.junit.Test
  * fix, 15 Dec 2026), it opens QR-first on the default asset
  * (Ethereum native for an empty wallet) with the in-place
  * asset selector row instead of the old list-first frame,
- * the grouped address inside the card, the same-address
- * fact stated exactly once (the warning strip under the
- * card; both old footer sentences gone), the amount behind
- * "Set amount", and the BTC variant reached through the
+ * the one ungrouped address inside the card (fix1224
+ * items 9/13: warning strip, Set amount, Which address and
+ * Copy payment link removed), and the BTC variant reached
+ * through the
  * same selector in the same frame. Light + dark captures
  * from the app's own flows (dark via More → Settings →
  * Appearance, restored to System at the end).
@@ -90,10 +88,13 @@ class DU5ReceiveTest {
         // Default asset is Ethereum native (not whichever
         // family happened to load first).
         rule.waitUntilAtLeastOneExists(hasText("ETH · Ethereum", substring = true), 15_000)
-        rule.waitUntilExactlyOneExists(hasTestTag("receive-network-warning"), 10_000)
-        // The grouped address lands with the QR payload,
-        // after the selector/warning chrome.
+        // fix1224: no warning strip; the ungrouped address
+        // lands with the QR payload.
         rule.waitUntilExactlyOneExists(hasTestTag("address-block"), 15_000)
+        assertTrue(
+            rule.onAllNodes(hasTestTag("receive-network-warning"))
+                .fetchSemanticsNodes().isEmpty(),
+        )
     }
 
     /** More → Settings → Appearance; pick [modeTag], prove it selected. */
@@ -116,20 +117,15 @@ class DU5ReceiveTest {
 
         // The card's contents: selector (the shipped
         // replacement for the network chip on the unified
-        // path), grouped address, copy, warning strip.
+        // path), one ungrouped address, Copy/Share only.
         rule.onNodeWithTag("receive-asset-selector-row").performScrollTo().assertIsDisplayed()
-        rule.onNodeWithText(AddressFormat.grouped(address), useUnmergedTree = true)
+        rule.onNodeWithText(address, useUnmergedTree = true)
             .performScrollTo().assertIsDisplayed()
-        // Copy/warning sit below the QR card fold on the
-        // shipped frame — scroll them into view, then assert
-        // displayed (not merely present in semantics).
         rule.onNodeWithTag("receive-copy").performScrollTo().assertIsDisplayed()
-        rule.onNodeWithTag("receive-network-warning").performScrollTo().assertIsDisplayed()
-        // The one-instance rule, asserted: the same-address
-        // fact appears exactly once on this screen, and both
-        // old footer sentences are gone.
+        rule.onNodeWithTag("receive-share").performScrollTo().assertIsDisplayed()
+        // fix1224 item 9: the same-address warning is gone.
         assertEquals(
-            1,
+            0,
             rule.onAllNodesWithText(
                 "same address on every supported EVM network",
                 substring = true,
@@ -146,20 +142,9 @@ class DU5ReceiveTest {
             ).fetchSemanticsNodes().isEmpty(),
         )
 
-        // The amount fold: open it, type, the request QR lands
-        // after the debounce and the row names the live amount.
-        rule.onNodeWithTag("receive-set-amount").performScrollTo().performClick()
-        rule.onNodeWithTag("receive-amount").performScrollTo().performTextInput("0.5")
-        rule.waitUntilExactlyOneExists(
-            hasContentDescription("Receive QR code. Tap to enlarge."), 10_000,
-        )
-        rule.onNodeWithText("0.5").assertExists()
-        save("du5-receive-amount-light.png")
-        rule.onNodeWithTag("receive-amount").performTextClearance()
-
         // BTC through the same in-place selector: expand it,
         // scroll the BTC row into view inside the selector
-        // list, tap it — the same frame, BTC warning strip.
+        // list, tap it — the same frame, no warning strip.
         rule.onNodeWithTag("receive-asset-selector-row").performScrollTo().performClick()
         rule.waitUntilExactlyOneExists(hasTestTag("receive-selector-sheet"), 10_000)
         // Two scrollables are live (page + selector list);
@@ -167,13 +152,15 @@ class DU5ReceiveTest {
         rule.onNodeWithTag("receive-selector-search").performTextInput("Bitcoin")
         rule.waitUntilExactlyOneExists(hasTestTag("receive-asset-nonevm-btc"), 30_000)
         rule.onNodeWithTag("receive-asset-nonevm-btc").performClick()
-        rule.waitUntilExactlyOneExists(
-            hasText("Send BTC on Bitcoin Mainnet only", substring = true),
+        rule.waitUntilAtLeastOneExists(
+            hasText("BTC ·", substring = true),
             10_000,
         )
-        // Unified frame: BTC warning carries the same
-        // receive-network-warning tag as the EVM strip.
-        rule.onNodeWithTag("receive-network-warning").performScrollTo().assertIsDisplayed()
+        assertTrue(
+            rule.onAllNodes(hasTestTag("receive-network-warning"))
+                .fetchSemanticsNodes().isEmpty(),
+        )
+        rule.onNodeWithTag("receive-copy").performScrollTo().assertIsDisplayed()
         save("du5-receive-btc-light.png")
 
         // Dark via More → Settings → Appearance; restore System.
@@ -181,7 +168,7 @@ class DU5ReceiveTest {
         rule.onNodeWithTag("nav-home").performClick()
         rule.waitUntilExactlyOneExists(hasTestTag("home-action-receive"), 10_000)
         openEthReceive()
-        rule.onNodeWithText(AddressFormat.grouped(address), useUnmergedTree = true)
+        rule.onNodeWithText(address, useUnmergedTree = true)
             .performScrollTo().assertIsDisplayed()
         save("du5-receive-dark.png")
         pickAppearance("appearance-mode-system")

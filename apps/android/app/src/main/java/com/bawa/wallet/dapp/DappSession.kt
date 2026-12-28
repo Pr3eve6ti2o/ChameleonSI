@@ -61,6 +61,10 @@ import java.math.BigInteger
  * address, post-sign verify, RpcClient broadcast with
  * DEEP-F01 chain verification). Nothing here reads secrets.
  */
+// REMAINS054: native Connect entry took the class to the
+// detekt function threshold; the session is one cohesive
+// approval state machine, splitting it would scatter gates.
+@Suppress("TooManyFunctions")
 class DappSession(
     private val host: Host,
     private val store: Store,
@@ -198,54 +202,22 @@ class DappSession(
     private val queue = DappApprovalQueue<Pending>(maxQueued = 4)
     private var generation: Long = 0
     private val rejectCooldownUntil = mutableMapOf<String, Long>()
-    private val readTimestamps = mutableMapOf<String, ArrayDeque<Long>>()
+    // Batch D: the in-flight connect approval, coalesced.
+    // A site that fires eth_requestAccounts twice (auto-
+    // connect on load + its Connect button, or
+    // wallet_requestPermissions alongside) used to queue a
+    // second sheet: after approval it re-prompted for an
+    // already-connected origin, and after rejection it
+    // re-prompted at once, defeating the reject cooldown
+    // (checked only at entry, before queueing).
+    private var inFlightConnect: ConnectPending? = null
+    // Batch D adjacent variant: same coalescing for a
+    // duplicate switch to the same chain (a site retrying
+    // wallet_switchEthereumChain while the sheet is open
+    // queued a second, already-satisfied switch sheet).
+    private var inFlightSwitch: SwitchChainPending? = null
+    private val readTimestamps = ArrayDeque<Long>()
     private val readSemaphore = Semaphore(8)
-
-    init {
-        pruneExpiredPermissions()
-    }
-
-    /** Drop expired per-origin permissions and persist the
-     *  pruned set, so expiry survives restarts (AQ01). */
-    @Synchronized
-    fun pruneExpiredPermissions(nowMs: Long = System.currentTimeMillis()) {
-        val expired = permissions.values.filter { it.isExpired(nowMs) }
-        if (expired.isEmpty()) return
-        expired.forEach { permissions.remove(it.origin) }
-        store.savePermissions(permissions)
-        val current = _state.value
-        if (current.origin != null &&
-            expired.any { it.origin == current.origin.key }
-        ) {
-            _state.value = current.copy(connectedAddress = null)
-        }
-    }
-
-    /** Connected sites for a settings/revoke list: every
-     *  unexpired persisted permission, newest first (AQ01). */
-    @Synchronized
-    fun connectedSites(): List<DappPermission> {
-        pruneExpiredPermissions()
-        return permissions.values.sortedByDescending { it.grantedAtMs }
-    }
-
-    /** Revoke one connected site by origin key, whether or
-     *  not it is the site currently open (AQ01). */
-    @Synchronized
-    fun revokeSite(originKey: String): Boolean {
-        val removed = permissions.remove(originKey) != null
-        if (!removed) return false
-        store.savePermissions(permissions)
-        if (_state.value.origin?.key == originKey) {
-            _state.value = _state.value.copy(connectedAddress = null)
-            emit("accountsChanged", buildJsonArray { })
-            emit("disconnect", buildJsonObject {
-                put("code", 4900)
-                put("message", "Disconnected.")
-            })
-        }
-        return true
-    }
 
     /** Delivers an event JSON string into the current page. */
     var eventSink: ((String) -> Unit)? = null
@@ -260,7 +232,6 @@ class DappSession(
      */
     @Synchronized
     fun onNavigation(origin: DappOrigin?, newGeneration: Long) {
-        pruneExpiredPermissions()
         generation = newGeneration
         invalidatePending(DappError.userRejected())
         val permission = origin?.let { permissions[it.key] }
@@ -399,6 +370,12 @@ class DappSession(
                 ?: run {
                     rejectCooldownUntil[cooldownKey(pending)] =
                         System.currentTimeMillis() + REJECT_COOLDOWN_MS
+                    // Batch D: complete the deferred too —
+                    // a coalesced waiter (connect) awaits the
+                    // same result and must not hang past the
+                    // owner's timeout; a late approve then
+                    // completes an already-settled deferred.
+                    completeWithError(pending, DappError.timedOut())
                     throw DappError.timedOut()
                 }
         } finally {
@@ -415,6 +392,21 @@ class DappSession(
         if (System.currentTimeMillis() < until) {
             throw DappError.userRejected()
         }
+    }
+
+    /** Batch D: a settled request (rejected, timed out,
+     *  invalidated by navigation) can no longer be
+     *  approved — a tap racing the timeout must not grant
+     *  a permission the page was already refused. */
+    private fun checkNotSettled(pending: Pending) {
+        val settled = when (pending) {
+            is ConnectPending -> pending.result.isCompleted
+            is SwitchChainPending -> pending.result.isCompleted
+            is PersonalSignPending -> pending.result.isCompleted
+            is TypedSignPending -> pending.result.isCompleted
+            is SendTxPending -> pending.result.isCompleted
+        }
+        if (settled) throw DappError.userRejected()
     }
 
     private fun revalidate(pending: Pending) {
@@ -455,7 +447,7 @@ class DappSession(
         return when (method) {
             "eth_chainId" -> JsonPrimitive(Hex.toQuantity(BigInteger.valueOf(current.chainId)))
             "net_version" -> JsonPrimitive(current.chainId.toString())
-            "web3_clientVersion" -> JsonPrimitive("BawaWallet/0.11.0")
+            "web3_clientVersion" -> JsonPrimitive("BawaWallet/0.10.37")
             "eth_accounts", "eth_coinbase" -> {
                 val address = connectedAddressOrNull(origin)
                 if (method == "eth_coinbase") {
@@ -477,10 +469,6 @@ class DappSession(
         val account = host.currentAccount() ?: return null
         if (!connected.equals(account.address, ignoreCase = true)) return null
         val permission = permissions[origin.key] ?: return null
-        if (permission.isExpired(System.currentTimeMillis())) {
-            pruneExpiredPermissions()
-            return null
-        }
         if (!permission.address.equals(connected, ignoreCase = true)) return null
         return connected
     }
@@ -516,7 +504,7 @@ class DappSession(
             throw DappError.invalidParams("Params are too large.")
         }
         if (method == "eth_getLogs") validateGetLogs(array)
-        rateLimit(origin)
+        rateLimit()
         val chain = _state.value.chain
         val result = try {
             readSemaphore.withPermit {
@@ -547,62 +535,35 @@ class DappSession(
     private fun validateGetLogs(params: JsonArray) {
         val obj = params.getOrNull(0) as? JsonObject
             ?: throw DappError.invalidParams("eth_getLogs needs a filter object.")
-        // AQ01: an omitted, symbolic (latest/earliest/pending)
-        // or blockHash filter is an unbounded history scan
-        // through the wallet endpoint. Require an explicit,
-        // bounded numeric range the page can paginate.
-        if (obj.containsKey("blockHash")) {
-            throw DappError.invalidParams(
-                "eth_getLogs needs an explicit bounded block range.",
-            )
-        }
-        fun block(name: String): BigInteger {
-            val raw = (obj[name] as? JsonPrimitive)?.contentOrNull
-                ?: throw DappError.invalidParams(
-                    "eth_getLogs needs an explicit bounded block range.",
-                )
+        fun block(name: String): BigInteger? {
+            val raw = (obj[name] as? JsonPrimitive)?.contentOrNull ?: return null
+            if (raw == "latest" || raw == "pending" || raw == "earliest") return null
             return runCatching { Hex.parseQuantity(raw) }.getOrNull()
-                ?: throw DappError.invalidParams(
-                    "eth_getLogs needs an explicit bounded block range.",
-                )
+                ?: throw DappError.invalidParams("Invalid $name.")
         }
         val from = block("fromBlock")
         val to = block("toBlock")
-        if (to < from || to - from > BigInteger.valueOf(50_000)) {
+        if (from != null && to != null && to - from > BigInteger.valueOf(50_000)) {
             throw DappError.invalidParams("eth_getLogs block range is too large.")
         }
-        val address = obj["address"]
-        if (address is JsonArray && address.size > 20) {
-            throw DappError.invalidParams("eth_getLogs address list is too large.")
-        }
         val topics = obj["topics"] as? JsonArray
-        if (topics != null) {
-            if (topics.size > 4) {
-                throw DappError.invalidParams("eth_getLogs topics are malformed.")
-            }
-            for (topic in topics) {
-                if (topic is JsonArray && topic.size > 20) {
-                    throw DappError.invalidParams(
-                        "eth_getLogs topics are malformed.",
-                    )
-                }
-            }
+        if (topics != null && topics.size > 4) {
+            throw DappError.invalidParams("eth_getLogs topics are malformed.")
         }
     }
 
-    /** Per-origin read quota (AQ01): one site cannot spend
-     *  the whole passthrough budget or starve another. */
-    private fun rateLimit(origin: DappOrigin) {
+    private fun rateLimit() {
         val now = System.currentTimeMillis()
         synchronized(readTimestamps) {
-            val stamps = readTimestamps.getOrPut(origin.key) { ArrayDeque() }
-            while (stamps.isNotEmpty() && now - stamps.first() > RATE_WINDOW_MS) {
-                stamps.removeFirst()
+            while (readTimestamps.isNotEmpty() &&
+                now - readTimestamps.first() > RATE_WINDOW_MS
+            ) {
+                readTimestamps.removeFirst()
             }
-            if (stamps.size >= RATE_MAX) {
+            if (readTimestamps.size >= RATE_MAX) {
                 throw DappError(-32005, "Too many requests. Slow down.")
             }
-            stamps.addLast(now)
+            readTimestamps.addLast(now)
         }
     }
 
@@ -631,6 +592,36 @@ class DappSession(
 
     // ---------- connect / disconnect ----------
 
+    /**
+     * REMAINS054: native Connect entry from the browser
+     * chrome. A site's own connect modal can render below
+     * the fold (Uniswap live: dialog sliver at the WebView
+     * bottom, wallet row unreachable), which deadlocked
+     * the user before our sheet — and its Reject — could
+     * ever appear. This runs the exact same connect()
+     * path as eth_requestAccounts: same sheet, first-use
+     * ack, reject cooldown, coalescing. Approval emits
+     * the usual connect/accountsChanged events, so the
+     * page learns of the connection either way.
+     */
+    fun requestConnect() {
+        val origin = _state.value.origin ?: return
+        if (_state.value.connectedAddress != null) return
+        scope.launch {
+            runCatching { connect(origin, generation) }
+                .onFailure {
+                    if (it is CancellationException) throw it
+                    // Rejection/cooldown/locked: the sheet and
+                    // notice surfaces already named it; a
+                    // native tap must not crash the browser.
+                    android.util.Log.i(
+                        "DappSession",
+                        "native connect settled: ${it.javaClass.simpleName}",
+                    )
+                }
+        }
+    }
+
     private suspend fun connect(
         origin: DappOrigin,
         requestGeneration: Long,
@@ -651,24 +642,76 @@ class DappSession(
         checkCooldown(origin, "eth_requestAccounts")
         val accounts = host.accounts()
         if (accounts.isEmpty()) throw DappError.unauthorized("No account available.")
-        val pending = ConnectPending(
-            origin = origin,
-            generation = requestGeneration,
-            accounts = accounts,
-            chain = _state.value.chain,
-            firstUse = !store.firstUseAcked(),
-            phishingLine = PhishingDomains.NOT_LISTED_LINE,
-        )
-        val address = awaitApproval(pending, pending.result)
+        // Batch D: join the open connect sheet for this
+        // origin/generation instead of queueing a second
+        // one. The joiner shares the user's one decision:
+        // approval connects it, rejection rejects it with
+        // 4001 and the cooldown then applies to fresh asks.
+        val (pending, owner) = synchronized(this) {
+            val existing = inFlightConnect
+            if (existing != null && existing.origin == origin &&
+                existing.generation == requestGeneration &&
+                !existing.result.isCompleted
+            ) {
+                existing to false
+            } else {
+                // Re-check under the lock: a reject that
+                // landed between entry and here set the
+                // cooldown and settled the old sheet; a
+                // fresh sheet must not slip past it.
+                checkCooldown(origin, "eth_requestAccounts")
+                val created = ConnectPending(
+                    origin = origin,
+                    generation = requestGeneration,
+                    accounts = accounts,
+                    chain = _state.value.chain,
+                    firstUse = !store.firstUseAcked(),
+                    phishingLine = PhishingDomains.NOT_LISTED_LINE,
+                )
+                inFlightConnect = created
+                created to true
+            }
+        }
+        val address = if (owner) {
+            try {
+                awaitApproval(pending, pending.result)
+            } finally {
+                synchronized(this) {
+                    if (inFlightConnect === pending) {
+                        inFlightConnect = null
+                    }
+                }
+            }
+        } else {
+            // Owner's awaitApproval bounds this by the same
+            // approval timeout (which now settles the
+            // deferred); navigation/lock reject it too.
+            withTimeoutOrNull(APPROVAL_TIMEOUT_MS + 5_000) {
+                pending.result.await()
+            } ?: throw DappError.timedOut()
+        }
         return buildJsonArray { add(JsonPrimitive(address)) }
     }
 
     /** UI: user tapped Connect with [account] selected. */
     fun approveConnect(pending: ConnectPending, account: Account) {
         try {
+            checkNotSettled(pending)
             revalidate(pending)
             if (host.isWatch() || !host.isUnlocked()) {
                 throw DappError.unauthorized("Wallet is locked or watch-only.")
+            }
+            // Batch D: only an account the sheet actually
+            // offered can be granted — never an arbitrary
+            // index/address handed to approveConnect.
+            if (pending.accounts.none {
+                    it.index == account.index &&
+                        it.address.equals(account.address, ignoreCase = true)
+                }
+            ) {
+                throw DappError.unauthorized(
+                    "That account was not offered for this connection.",
+                )
             }
             if (host.currentAccount()?.index != account.index) {
                 host.selectAccount(account.index)
@@ -722,29 +765,45 @@ class DappSession(
         val targetId = DappParams.chainIdParam(params)
         val target = Chain.BUILT_INS.firstOrNull { it.chainId == targetId }
             ?: throw DappError.unrecognizedChain(targetId)
-        // AQ01: chain switch/add is a connected-site action.
-        // An unconnected page must not move the wallet network
-        // (or learn that a switch sheet exists) before connect.
-        connectedAddressOrNull(origin)
-            ?: throw DappError.unauthorized(
-                "Connect this site before switching networks.",
-            )
         if (targetId == _state.value.chainId) return JsonNull
         checkCooldown(origin, "wallet_switchEthereumChain")
-        val pending = SwitchChainPending(
-            origin, requestGeneration, _state.value.chain, target,
-        )
-        awaitApproval(pending, pending.result)
+        val (pending, owner) = synchronized(this) {
+            val existing = inFlightSwitch
+            if (existing != null && existing.origin == origin &&
+                existing.generation == requestGeneration &&
+                existing.to.chainId == targetId &&
+                !existing.result.isCompleted
+            ) {
+                existing to false
+            } else {
+                checkCooldown(origin, "wallet_switchEthereumChain")
+                val created = SwitchChainPending(
+                    origin, requestGeneration, _state.value.chain, target,
+                )
+                inFlightSwitch = created
+                created to true
+            }
+        }
+        if (owner) {
+            try {
+                awaitApproval(pending, pending.result)
+            } finally {
+                synchronized(this) {
+                    if (inFlightSwitch === pending) inFlightSwitch = null
+                }
+            }
+        } else {
+            withTimeoutOrNull(APPROVAL_TIMEOUT_MS + 5_000) {
+                pending.result.await()
+            } ?: throw DappError.timedOut()
+        }
         return JsonNull
     }
 
     fun approveSwitchChain(pending: SwitchChainPending) {
         try {
+            checkNotSettled(pending)
             revalidate(pending)
-            connectedAddressOrNull(pending.origin)
-                ?: throw DappError.unauthorized(
-                    "Connect this site before switching networks.",
-                )
             _state.value = _state.value.copy(chainId = pending.to.chainId)
             val connected = _state.value.connectedAddress
             if (connected != null) {
@@ -861,15 +920,7 @@ class DappSession(
         val account = requireConnectedAccount(origin, claimed)
         val typed = Eip712.parse(obj)
         val domainChain = Eip712.domainChainId(typed)
-        // B19: typed data with no domain chainId is replayable
-        // across networks; it is blocked, not ack-warned.
-        if (domainChain == null) {
-            val reason = "This typed data does not name a network, so the " +
-                "signature could be replayed on other networks. It was blocked."
-            notice(reason)
-            throw DappError(4901, reason)
-        }
-        if (domainChain != _state.value.chainId) {
+        if (domainChain != null && domainChain != _state.value.chainId) {
             val reason = "This typed data is for a different network " +
                 "(chain $domainChain) than the connected one. It was blocked."
             notice(reason)
@@ -922,38 +973,6 @@ class DappSession(
         checkCooldown(origin, "eth_sendTransaction")
         val risks = DappRiskPolicy.txRisks(request.to, request.value, request.data)
             .toMutableList()
-        // B18 wave 2: surface EIP-7702 delegation on the
-        // sender and the recipient before the sheet. An
-        // unreadable code check is named as an ack risk,
-        // never a silent pass.
-        for ((label, address) in listOf(
-            "Your account" to account,
-            "The recipient" to request.to,
-        )) {
-            val code = runCatching {
-                withTimeoutOrNull(READ_TIMEOUT_MS) {
-                    rpcFor(_state.value.chain).call(
-                        "eth_getCode",
-                        buildJsonArray {
-                            add(JsonPrimitive(address))
-                            add(JsonPrimitive("latest"))
-                        },
-                    )
-                }?.let { (it as? JsonPrimitive)?.contentOrNull }
-            }.getOrNull()
-            val delegation = DappRiskPolicy.delegationRisk(code)
-            when {
-                delegation != null -> risks += delegation.copy(
-                    title = "$label: ${delegation.title}",
-                )
-                code == null -> risks += DappRisk(
-                    "Delegation check unavailable",
-                    "$label could not be checked for EIP-7702 " +
-                        "delegation (0xef0100 code).",
-                    requiresAck = true,
-                )
-            }
-        }
         if (host.allowlistOn() &&
             !request.to.equals(account, ignoreCase = true)
         ) {
@@ -1087,6 +1106,17 @@ class DappSession(
 
     /** UI reject (button, dismiss, back — all the same). */
     fun reject(pending: Pending) {
+        // Batch D: dismiss racing a completed approval
+        // must not poison the cooldown for a connection
+        // the user just granted.
+        val settled = when (pending) {
+            is ConnectPending -> pending.result.isCompleted
+            is SwitchChainPending -> pending.result.isCompleted
+            is PersonalSignPending -> pending.result.isCompleted
+            is TypedSignPending -> pending.result.isCompleted
+            is SendTxPending -> pending.result.isCompleted
+        }
+        if (settled) return
         rejectCooldownUntil[cooldownKey(pending)] =
             System.currentTimeMillis() + REJECT_COOLDOWN_MS
         if (pending is SendTxPending) pending.prepJob?.cancel()

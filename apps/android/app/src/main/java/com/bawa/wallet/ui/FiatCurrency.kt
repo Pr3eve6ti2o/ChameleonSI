@@ -333,6 +333,25 @@ object FiatMoney {
         // price read "$-0.0012" (and a negative >= $0.01 price
         // took the 4dp branch its positive twin never takes).
         val magnitude = converted.abs()
+        // Fix1224 P3 (R3): sub-$1 unit prices keep 4dp, trimmed
+        // to a 2dp floor — CELO $0.0451 printed "$0.04" hero
+        // under "Low $0.05" at 2dp. $0.50 stays $0.50; >= $1
+        // keeps currency digits; < $0.01 unchanged. Zero-
+        // fraction currencies (JPY) still get 4dp below 1.
+        if (magnitude >= BigDecimal("0.01") && magnitude < BigDecimal.ONE) {
+            val rounded = magnitude.setScale(4, RoundingMode.HALF_UP)
+            if (rounded < BigDecimal.ONE) {
+                // Magnitude < 1: no grouping to apply; plain
+                // 4dp trimmed to the 2dp floor.
+                var text = rounded.toPlainString()
+                while (text.substringAfter('.').length > 2 &&
+                    text.endsWith("0")
+                ) {
+                    text = text.dropLast(1)
+                }
+                return (if (converted.signum() < 0) "-" else "") + symbol + text
+            }
+        }
         val fractionDigits = when {
             magnitude >= BigDecimal("0.01") -> currency.fractionDigits
             magnitude.setScale(4, RoundingMode.HALF_UP).signum() != 0 -> 4

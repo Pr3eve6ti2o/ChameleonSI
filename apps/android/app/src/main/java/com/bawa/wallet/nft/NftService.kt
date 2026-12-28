@@ -138,9 +138,11 @@ object NftMedia {
      *  every ipfs tile failed. Rotation is attempted by the
      *  tile on Coil error, at most these three. */
     val IPFS_GATEWAYS = listOf(
-        "https://ipfs.io/ipfs/",
         "https://dweb.link/ipfs/",
+        "https://ipfs.io/ipfs/",
         "https://gateway.pinata.cloud/ipfs/",
+        "https://nftstorage.link/ipfs/",
+        "https://w3s.link/ipfs/",
     )
 
     fun resolve(raw: String?): String? {
@@ -165,7 +167,11 @@ object NftMedia {
         // https form of the same host/path is tried; if the
         // host has no TLS the tile fallback shows, honestly.
         val candidate = if (lower.startsWith("http://")) {
+            // Strip default :80; https to port 80 always fails.
             "https://" + value.substring("http://".length)
+                .replace(Regex("(?i)^([^/]+):80(?=/|$)"), "$1")
+        } else if (value.startsWith("//")) {
+            "https:$value"
         } else {
             value
         }
@@ -216,13 +222,33 @@ object NftMedia {
                     .replace("%20", " ").takeIf { it.isNotBlank() }
             }
         }
+        // Unknown/subdomain gateway forms: host/ipfs/CID/... or CID.ipfs.host/...
+        Regex("(?i)^https://[^/]+/ipfs/(.+)$").find(value)?.let {
+            return it.groupValues[1].replace("%20", " ").takeIf { p -> p.isNotBlank() }
+        }
+        Regex("""(?i)^https://([^./]+)\.ipfs\.[^/]+(?:/(.*))?$""").find(value)?.let {
+            val rest = it.groupValues.getOrNull(2).orEmpty()
+            return (it.groupValues[1] + if (rest.isBlank()) "" else "/$rest")
+                .replace("%20", " ")
+        }
         return null
     }
 
-    private fun encodePath(path: String): String =
-        path.split('/').joinToString("/") { segment ->
-            java.net.URLEncoder.encode(segment, "UTF-8").replace("+", "%20")
-        }
+    private fun encodePath(path: String): String {
+        // Preserve ?query/#fragment; encode only path segments,
+        // without double-encoding existing %XX escapes.
+        val suffixStart = path.indexOfFirst { it == '?' || it == '#' }
+        val main = if (suffixStart >= 0) path.substring(0, suffixStart) else path
+        val suffix = if (suffixStart >= 0) path.substring(suffixStart) else ""
+        return main.split('/').joinToString("/") { segment ->
+            segment.split(Regex("(?=%[0-9A-Fa-f]{2})|(?<=%[0-9A-Fa-f]{2})"))
+                .joinToString("") { part ->
+                    if (part.matches(Regex("%[0-9A-Fa-f]{2}"))) part
+                    else java.net.URLEncoder.encode(part, "UTF-8")
+                        .replace("+", "%20").replace("%2F", "/")
+                }
+        } + suffix
+    }
 }
 
 /** Collectible transfer calldata (ERC-721 + ERC-1155, BUGFIX B2). */
@@ -374,6 +400,7 @@ class NftShapeException(message: String) : IllegalStateException(message)
  *  Dropped entries make the gallery truncated, not silent. */
 data class NftPage(val items: List<NftItem>, val dropped: Int = 0)
 
+@Suppress("LongParameterList") // injected seams
 class NftService(
     // LAUNCH: OpenSea instant-key leg for chains whose
     // Blockscout instance is Cloudflare-challenged
@@ -401,6 +428,8 @@ class NftService(
     private val routescanGet: suspend (String) -> JsonObject = ::defaultRoutescanGet,
     private val nowMs: () -> Long = System::currentTimeMillis,
     private val sleepMs: suspend (Long) -> Unit = { kotlinx.coroutines.delay(it) },
+    private val paceRoutescan: suspend () -> Unit =
+        { com.bawa.wallet.net.RoutescanPace.pace() },
     // DR-04 test seam: production always uses the const;
     // fixtures shrink the deadline so weighted-budget
     // behaviour is provable without 25s of real delay.
@@ -519,7 +548,16 @@ class NftService(
      */
     suspend fun openSeaJson(path: String): JsonObject {
         require(path.startsWith("/api/v2/")) { "OpenSea path" }
-        var key = ensureOpenSeaKey()
+        // Batch D: every exit is typed (kind + retryAt) —
+        // mint cooldown, 403 block, 401 after the one
+        // rotation, 429 after the bounded in-read retries.
+        // Callers never re-derive the kind from raw text.
+        var key = try {
+            ensureOpenSeaKey()
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            throw typedFailure(e)
+        }
         var rotated = false
         while (true) {
             try {
@@ -531,18 +569,48 @@ class NftService(
                         if (nowMs() >= mintCooldownUntilMs) {
                             setMintCooldown(nowMs() + MINT_COOLDOWN_MS)
                         }
-                        throw e
+                        throw typedFailure(e)
                     }
                     401 -> {
-                        if (rotated) throw e
+                        if (rotated) throw typedFailure(e)
                         rotated = true
-                        key = rotateOpenSeaKey(key)
+                        key = try {
+                            rotateOpenSeaKey(key)
+                        } catch (mint: kotlinx.coroutines.CancellationException) {
+                            throw mint
+                        } catch (mint: java.io.IOException) {
+                            // Expected mint failures only, typed
+                            // for the caller: network IO, HTTP/
+                            // cooldown/key-missing state, and
+                            // unparseable mint JSON (serialization
+                            // is an IllegalArgumentException).
+                            // Anything else is a bug and
+                            // propagates instead of being masked
+                            // as an unknown typed failure.
+                            throw typedFailure(mint)
+                        } catch (mint: IllegalStateException) {
+                            throw typedFailure(mint)
+                        } catch (mint: IllegalArgumentException) {
+                            throw typedFailure(mint)
+                        }
                     }
-                    else -> throw e
+                    else -> throw typedFailure(e)
                 }
             }
         }
     }
+
+    /** Batch D: wrap a leg failure in its typed form,
+     *  dating a 403 from the mint cooldown it just set.
+     *  Already-typed failures pass through unchanged. */
+    private fun typedFailure(e: Throwable): Throwable =
+        if (e is NftFailureException || e is NftMintCooldownException) {
+            e
+        } else {
+            NftFailureException(
+                NftFailures.classify(e, nowMs(), mintCooldownUntilMs), e,
+            )
+        }
 
     private fun setMintCooldown(untilMs: Long) {
         mintCooldownUntilMs = untilMs
@@ -661,7 +729,9 @@ class NftService(
                     events.trySend(
                         LegEvent.Done(
                             leg, null,
-                            IllegalStateException("leg timed out"),
+                            NftFailureException(
+                                NftFailure(NftFailureKind.TIMEOUT),
+                            ),
                         ),
                     )
                 } else {
@@ -799,10 +869,16 @@ class NftService(
                 "Collectibles aren't available on ${chain.name} yet.",
             )
         }
-        throw IllegalStateException(
-            "Collectibles couldn't load on ${chain.name} right now.",
-            errors.firstOrNull(),
-        )
+        // Batch D: kind + retryAt survive the race. The old
+        // collapse kept only errors.first() (settle order),
+        // so a 429's retry time and a 403's cooldown were
+        // lost and Retry fired straight back into the limit.
+        val failure = NftFailures.mostActionable(
+            errors.map {
+                NftFailures.classify(it, nowMs(), mintCooldownUntilMs)
+            },
+        ) ?: NftFailure(NftFailureKind.UNKNOWN)
+        throw NftFailureException(failure, errors.firstOrNull())
     }
 
     /**
@@ -1161,10 +1237,12 @@ class NftService(
                         if (nowMs() >= mintCooldownUntilMs) {
                             setMintCooldown(nowMs() + MINT_COOLDOWN_MS)
                         }
-                        throw e
+                        // Batch D: BLOCKED + cooldown retryAt,
+                        // not a raw 403 the UI retries into.
+                        throw typedFailure(e)
                     }
                     401 -> {
-                        if (rotated) throw e
+                        if (rotated) throw typedFailure(e)
                         rotated = true
                         key = rotateOpenSeaKey(key)
                     }
@@ -1276,6 +1354,7 @@ class NftService(
      *  at least 500ms after the previous one, process-wide
      *  for this service instance. */
     private suspend fun routescanRead(url: String): JsonObject {
+        paceRoutescan()
         routescanMutex.withLock {
             val wait = routescanLastAtMs + ROUTESCAN_PACING_MS - nowMs()
             if (wait > 0) sleepMs(wait)
@@ -1540,9 +1619,7 @@ class NftService(
         }
         if (value == null) {
             Result.failure(
-                IllegalStateException(
-                    "Timed out after ${OUTER_DEADLINE_MS / 1000}s — no answer.",
-                ),
+                NftFailureException(NftFailure(NftFailureKind.TIMEOUT)),
             )
         } else {
             Result.success(value)
@@ -1550,7 +1627,7 @@ class NftService(
     } catch (e: kotlinx.coroutines.CancellationException) {
         if (!kotlinx.coroutines.currentCoroutineContext().isActive) throw e
         Result.failure(
-            IllegalStateException("The read was interrupted — try again."),
+            NftFailureException(NftFailure(NftFailureKind.NETWORK)),
         )
     } catch (e: Throwable) {
         Result.failure(e)
@@ -1760,8 +1837,13 @@ class NftService(
         }
 
         private fun retryAfterMs(response: okhttp3.Response): Long? {
+            // Batch D: stated delays are untrusted input —
+            // clamp before multiplying (a huge/negative
+            // header used to overflow or date retryAt in
+            // the past). HTTP-date form is not parsed; the
+            // bounded default wait covers it.
             response.header("Retry-After")?.toLongOrNull()?.let {
-                return it * 1000
+                return it.coerceIn(0L, MAX_RETRY_AFTER_SEC) * 1000
             }
             val reset = response.header("X-RateLimit-Reset")?.toLongOrNull()
                 ?: return null
@@ -1771,8 +1853,12 @@ class NftService(
             } else {
                 reset
             }
-            return (deltaSec * 1000).takeIf { it > 0 }
+            return (deltaSec.coerceIn(0L, MAX_RETRY_AFTER_SEC) * 1000)
+                .takeIf { it > 0 }
         }
+
+        /** Stated-delay ceiling (30 min, = MAX_RETRY_WAIT). */
+        const val MAX_RETRY_AFTER_SEC: Long = 30L * 60
 
         /**
          * Batch4 socket-cancellable HTTP: OkHttp enqueue +
@@ -1803,6 +1889,29 @@ class NftService(
                 ) {
                     try {
                         response.use {
+                            if (request.url.host ==
+                                "api.routescan.io"
+                            ) {
+                                // remains070 shared gate
+                                // reporting (callback thread:
+                                // fire-and-forget, ordering
+                                // vs next pace is best-effort).
+                                kotlinx.coroutines.CoroutineScope(
+                                    kotlinx.coroutines.Dispatchers.Default,
+                                ).launch {
+                                    if (it.code == 429) {
+                                        com.bawa.wallet.net
+                                            .RoutescanPace
+                                            .noteRateLimited(
+                                                retryAfterMs(it),
+                                            )
+                                    } else if (it.isSuccessful) {
+                                        com.bawa.wallet.net
+                                            .RoutescanPace
+                                            .noteSuccess()
+                                    }
+                                }
+                            }
                             if (!it.isSuccessful) {
                                 throw NftHttpException(
                                     it.code, retryAfterMs(it),
@@ -2238,10 +2347,12 @@ class NftService(
                     tokenId = tokenId,
                     name = obj["name"]?.jsonPrimitive?.contentOrNull
                         ?.takeIf { it.isNotBlank() },
-                    imageUrl = NftMedia.resolve(
-                        obj["display_image_url"]?.jsonPrimitive?.contentOrNull
-                            ?: obj["image_url"]?.jsonPrimitive?.contentOrNull,
-                    ),
+                    imageUrl = listOf(
+                        "display_image_url", "image_url",
+                        "image_thumbnail_url", "image_original_url",
+                    ).firstNotNullOfOrNull {
+                        NftMedia.resolve(obj[it]?.jsonPrimitive?.contentOrNull)
+                    },
                     collectionName = collectionName,
                     collectionSymbol = null,
                     tokenType = when (standard?.lowercase()) {
@@ -2292,10 +2403,11 @@ class NftService(
                     contract = contract,
                     tokenId = tokenId,
                     name = metadata?.get("name")?.jsonPrimitive?.contentOrNull,
-                    imageUrl = NftMedia.resolve(
-                        obj["image_url"]?.jsonPrimitive?.contentOrNull
-                            ?: metadata?.get("image")?.jsonPrimitive?.contentOrNull,
-                    ),
+                    imageUrl = listOf(
+                        obj["image_url"]?.jsonPrimitive?.contentOrNull,
+                        metadata?.get("image")?.jsonPrimitive?.contentOrNull,
+                        metadata?.get("image_url")?.jsonPrimitive?.contentOrNull,
+                    ).firstNotNullOfOrNull { NftMedia.resolve(it) },
                     collectionName = token["name"]?.jsonPrimitive?.contentOrNull,
                     collectionSymbol = token["symbol"]?.jsonPrimitive?.contentOrNull,
                     tokenType = token["type"]?.jsonPrimitive?.contentOrNull,
@@ -2365,10 +2477,17 @@ class NftService(
                     ?.contentOrNull?.takeIf { it.isNotBlank() }
                 val links = content?.get("links") as? JsonObject
                 val files = content?.get("files") as? JsonArray
-                val fileImage = files?.firstNotNullOfOrNull { f ->
-                    (f as? JsonObject)?.get("uri")?.jsonPrimitive
-                        ?.contentOrNull?.takeIf { it.isNotBlank() }
-                }
+                val fileImage = files?.mapNotNull { f ->
+                    val fo = f as? JsonObject ?: return@mapNotNull null
+                    val mime = fo["mime"]?.jsonPrimitive?.contentOrNull
+                    if (mime != null && !mime.startsWith("image/", true)) {
+                        return@mapNotNull null
+                    }
+                    fo["cdn_uri"]?.jsonPrimitive?.contentOrNull
+                        ?.takeIf { it.isNotBlank() }
+                        ?: fo["uri"]?.jsonPrimitive?.contentOrNull
+                            ?.takeIf { it.isNotBlank() }
+                }?.firstOrNull()
                 val image = links?.get("image")?.jsonPrimitive
                     ?.contentOrNull?.takeIf { it.isNotBlank() } ?: fileImage
                 if (iface !in DAS_NFT_INTERFACES && name == null &&

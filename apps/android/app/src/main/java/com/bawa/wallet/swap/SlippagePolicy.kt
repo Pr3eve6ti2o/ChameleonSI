@@ -62,6 +62,13 @@ object SlippagePolicy {
             .stripTrailingZeros()
             .toPlainString()
 
+    /**
+     * swaprow080: the shortcut-row chip face — percent only
+     * ("0.5%"), no "Slippage Auto" words (Bawa, 28 Dec).
+     * The full [label] remains the spoken/review form.
+     */
+    fun chipLabel(choice: Choice): String = "${percentText(choice)}%"
+
     fun label(choice: Choice): String = when (choice) {
         Choice.Auto -> "Auto · ${percentText(choice)}%"
         is Choice.Custom -> "${percentText(choice)}% · custom"

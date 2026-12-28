@@ -272,7 +272,8 @@ class NftRetest10hTest {
     fun partialNoticeIsOneQuietLine() {
         // REDO C7: exactly one quiet part; pending = checking.
         assertNull(nftPartialNotice(pending = 0, failed = 0, unavailable = 0, truncated = false))
-        assertNull(
+        assertEquals(
+            listOf(NftNoticePart.Text(R.string.collectibles_notice_some_couldnt_load)),
             nftPartialNotice(pending = 0, failed = 2, unavailable = 0, truncated = false),
         )
         assertEquals(

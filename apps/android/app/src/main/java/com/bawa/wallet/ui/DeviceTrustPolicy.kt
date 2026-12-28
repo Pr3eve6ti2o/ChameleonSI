@@ -139,10 +139,13 @@ object DeviceTrustPolicy {
      * funnel itself.
      */
     fun signingBannerText(report: DeviceTrustReport): String? = when (report.verdict) {
+        // swapquote082: the device WARNING banner is removed
+        // completely from signing surfaces (Bawa). The
+        // findings still live in Settings → Device trust;
+        // only a BLOCK (signing actually refused) explains
+        // itself on the surface.
         DeviceTrustVerdict.OK -> null
-        DeviceTrustVerdict.WARN ->
-            "Device warning: ${report.findings.firstOrNull().orEmpty()} " +
-                "Details: Settings → Security & privacy → Device trust."
+        DeviceTrustVerdict.WARN -> null
         DeviceTrustVerdict.BLOCK_SIGNING ->
             "Signing is blocked on this device: ${report.findings.firstOrNull().orEmpty()} " +
                 "Details: Settings → Security & privacy → Device trust."

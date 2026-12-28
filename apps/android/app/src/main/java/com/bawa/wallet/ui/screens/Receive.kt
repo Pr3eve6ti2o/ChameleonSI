@@ -33,7 +33,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -49,87 +48,23 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.bawa.wallet.chains.Chain
 import com.bawa.wallet.qr.PaymentUri
-import com.bawa.wallet.send.ScreenLevel
 import com.bawa.wallet.ui.AssetRow
 import com.bawa.wallet.ui.houseSheetPadding
 import com.bawa.wallet.ui.Haptics
-import com.bawa.wallet.ui.HouseField
 import com.bawa.wallet.ui.theme.ChainColors
 import com.bawa.wallet.ui.ReceiveAsset
 import com.bawa.wallet.ui.ReceiveAssets
+import com.bawa.wallet.ui.ReceiveQrShare
+import kotlinx.coroutines.launch
 import com.bawa.wallet.ui.WalletViewModel
 import com.bawa.wallet.ui.rememberHapticPerformer
 import com.bawa.wallet.ui.SettleButtonContent
 import com.bawa.wallet.ui.theme.Spacing
-import com.bawa.wallet.ui.theme.asMono
-
-/**
- * RECHECK F3 (CORE-032): the account + receive/change index
- * picker state, shared by both Receive entries. The default
- * selection reproduces the current account's own address
- * exactly; a deviation derives through the ViewModel and
- * carries ReceiveIndexPolicy's warning into the content.
- */
-data class ReceiveIndexUi(
-    val effectiveAddress: String?,
-    val accountOptions: List<String>,
-    val accountValue: String,
-    val onAccountSelect: (Int) -> Unit,
-    val indexValue: String,
-    val onIndexSelect: (Int) -> Unit,
-    val indexWarning: String?,
-    val indexPath: String,
-    val isDefault: Boolean,
-)
-
-@Composable
-private fun rememberReceiveIndexUi(
-    vm: WalletViewModel,
-    address: String?,
-    accounts: List<com.bawa.wallet.ui.AccountUi>,
-    accountIndex: Int,
-): ReceiveIndexUi {
-    var selection by remember(accountIndex) {
-        mutableStateOf(com.bawa.wallet.ui.ReceiveIndexPolicy.defaultFor(accountIndex))
-    }
-    val isDefault = com.bawa.wallet.ui.ReceiveIndexPolicy.isDefault(selection, accountIndex)
-    val derived = remember(selection, accountIndex, address) {
-        if (isDefault) null else vm.receiveAddressAt(selection.branch, selection.index)
-    }
-    return ReceiveIndexUi(
-        effectiveAddress = if (isDefault) address else derived ?: address,
-        // VA-16: displayName, as Manage/Home — options and
-        // value normalise together so the selector match
-        // holds ("Account 01" stored, "Account 1" shown).
-        accountOptions = accounts.map {
-            com.bawa.wallet.ui.ManageWalletPolicy.displayName(it)
-        },
-        accountValue = accounts.firstOrNull { it.index == accountIndex }?.let {
-            com.bawa.wallet.ui.ManageWalletPolicy.displayName(it)
-        } ?: "",
-        onAccountSelect = { vm.selectAccount(it) },
-        indexValue = com.bawa.wallet.ui.ReceiveIndexPolicy.label(selection),
-        onIndexSelect = {
-            selection = com.bawa.wallet.ui.ReceiveIndexPolicy.selectionAt(it)
-        },
-        indexWarning = if (!isDefault && derived == null) {
-            stringResource(R.string.receive_address_not_derived)
-        } else {
-            com.bawa.wallet.ui.ReceiveIndexPolicy.warningFor(
-                selection, accountIndex, accounts.size,
-            )
-        },
-        indexPath = com.bawa.wallet.ui.ReceiveIndexPolicy.path(selection),
-        isDefault = isDefault,
-    )
-}
 
 @Composable
 fun ReceiveScreen(vm: WalletViewModel, onBack: () -> Unit, preselectedAsset: AssetRow? = null, isTabRoot: Boolean = false) {
@@ -142,7 +77,6 @@ fun ReceiveScreen(vm: WalletViewModel, onBack: () -> Unit, preselectedAsset: Ass
     val accounts by vm.accounts.collectAsState()
     val accountIndex by vm.accountIndex.collectAsState()
     val accountLabel = ReceiveAssets.accountLabel(accounts, accountIndex)
-    val indexUi = rememberReceiveIndexUi(vm, address, accounts, accountIndex)
     // G31d (U16): the plain entry is asset-first — a searchable
     // list of every tracked asset across families comes first,
     // and a tap lands on that asset's existing receive path
@@ -228,12 +162,13 @@ fun ReceiveScreen(vm: WalletViewModel, onBack: () -> Unit, preselectedAsset: Ass
         }
         when {
             selected is ReceiveAsset.Evm && evmRow != null -> ReceiveContent(
-                address = indexUi.effectiveAddress,
+                address = address,
                 chain = evmRow.chain,
                 onChainChange = {},
                 symbol = evmRow.symbol,
                 decimals = evmRow.decimals,
                 tokenContract = evmRow.contract,
+                iconUrl = evmRow.iconUrl,
                 preselected = true,
                 onBack = { pickerChosen = true; selectedKey = null },
                 // B1: no Back at the tab root — the selector row
@@ -248,7 +183,6 @@ fun ReceiveScreen(vm: WalletViewModel, onBack: () -> Unit, preselectedAsset: Ass
                 selectorAssets = targets,
                 selectorValue = receiveLabel(selected),
                 onSelectorSelect = { userChose = true; selectedKey = targets[it].key },
-                indexUi = indexUi,
             )
             selected is ReceiveAsset.NonEvm && nonEvmEntry != null -> NonEvmReceiveContent(
                 item = nonEvmEntry,
@@ -325,12 +259,13 @@ fun ReceiveScreen(vm: WalletViewModel, onBack: () -> Unit, preselectedAsset: Ass
         else -> {
             val row = evmRow ?: preselectedAsset
             ReceiveContent(
-                address = indexUi.effectiveAddress,
+                address = address,
                 chain = row.chain,
                 onChainChange = {},
                 symbol = row.symbol,
                 decimals = row.decimals,
                 tokenContract = row.contract,
+                iconUrl = row.iconUrl,
                 preselected = true,
                 onBack = onBack,
                 accountLabel = accountLabel,
@@ -342,7 +277,6 @@ fun ReceiveScreen(vm: WalletViewModel, onBack: () -> Unit, preselectedAsset: Ass
                 selectorAssets = if (targets.size > 1) targets else emptyList(),
                 selectorValue = "${row.symbol} · ${row.chain.name}",
                 onSelectorSelect = { selectedKey = targets[it].key },
-                indexUi = indexUi,
             )
         }
     }
@@ -428,6 +362,9 @@ fun ReceiveAssetList(
                 val groups = com.bawa.wallet.ui.MoneyScreensPolicy
                     .receiveGroups(shown, recentKeys)
                 groups.forEach { (heading, rows) ->
+                  // FIX1226-C (compose-perf): stable identity
+                  // for group + rows across search filtering.
+                  androidx.compose.runtime.key("receive-group:$heading") {
                     if (groups.size > 1) {
                         // Wave22: group heading takes the
                         // section-label species (titleMedium),
@@ -438,8 +375,14 @@ fun ReceiveAssetList(
                         )
                     }
                     rows.forEach { target ->
-                        ReceiveAssetRow(target = target, onClick = { onSelect(target) })
+                        androidx.compose.runtime.key(target.key) {
+                            ReceiveAssetRow(
+                                target = target,
+                                onClick = { onSelect(target) },
+                            )
+                        }
                     }
+                  }
                 }
             }
         }
@@ -523,15 +466,26 @@ private fun ReceiveSelectorSheet(
                         .heightIn(max = Spacing.xxl * 13),
                 ) {
                     if (assets.isNotEmpty()) {
-                        itemsIndexed(shownAssets) { _, indexed ->
+                        // FIX1226-C (compose-perf): stable
+                        // ReceiveAsset.key identity, never the
+                        // filtered index — search filtering
+                        // must not reattach row state.
+                        itemsIndexed(
+                            shownAssets,
+                            key = { _, indexed -> indexed.value.key },
+                            contentType = { _, _ -> "receive-asset" },
+                        ) { _, indexed ->
                             ReceiveAssetRow(indexed.value) { onSelect(indexed.index) }
                         }
                     } else {
-                        itemsIndexed(shownOptions) { _, indexed ->
+                        itemsIndexed(
+                            shownOptions,
+                            key = { _, indexed -> "option:${indexed.value}" },
+                            contentType = { _, _ -> "receive-option" },
+                        ) { _, indexed ->
                             HouseRow(
                                 title = indexed.value,
                                 titleMaxLines = Int.MAX_VALUE, // Wave20: row identity title uncapped, row grows
-                                chevron = true,
                                 onClick = { onSelect(indexed.index) },
                             )
                         }
@@ -587,6 +541,12 @@ private fun ReceiveAssetRow(target: ReceiveAsset, onClick: () -> Unit) {
                 is ReceiveAsset.NonEvm -> when (target.kind) {
                     "BTC" -> TokenIcon(target.symbol, -1L, null, iconSize = SizeTokens.TokenDisc)
                     "SOL" -> TokenIcon(target.symbol, -2L, null, iconSize = SizeTokens.TokenDisc)
+                    // 0.10.65 H1: UTXO kinds under their own
+                    // sentinels — they previously fell into
+                    // the SPL else-branch and wore the SOL
+                    // logo/badge.
+                    "BCH", "LTC", "DOGE", "DASH", "ZEC" ->
+                        TokenIcon(target.symbol, nonEvmChainKey(target.kind), null, iconSize = SizeTokens.TokenDisc)
                     // R1: the eight Cosmos chains icon under
                     // their own sentinels (Muted initials via
                     // ChainColors' fallback), never the SPL tile.
@@ -608,12 +568,14 @@ private fun ReceiveAssetRow(target: ReceiveAsset, onClick: () -> Unit) {
                     // sentinels, never the SPL tile.
                     "XRP", "NEAR", "XLM", "ALGO", "DOT", "ADA" ->
                         TokenIcon(target.symbol, com.bawa.wallet.nonevm.SinglesChains.chainIdFor(target.kind), null, iconSize = SizeTokens.TokenDisc)
-                    else -> TokenIconWithBadge(target.symbol, -3L, target.mint, iconSize = SizeTokens.TokenDisc)
+                    "SPL" -> TokenIconWithBadge(target.symbol, -3L, target.mint, iconSize = SizeTokens.TokenDisc)
+                    // Unknown kind: initials, never SOL/SPL.
+                    else -> TokenIcon(target.symbol, nonEvmChainKey(target.kind), target.mint, iconSize = SizeTokens.TokenDisc)
                 }
             }
             Spacer(Modifier.size(Spacing.md))
             Column(modifier = Modifier.weight(1f)) {
-                Text(target.name, color = MaterialTheme.colorScheme.onSurface, /* Wave25: identity explicit full ink */ style = MaterialTheme.typography.titleMedium, /* Wave40: asset name identity uncapped */ maxLines = Int.MAX_VALUE)
+                Text(target.name, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleMedium, maxLines = Int.MAX_VALUE)
                 com.bawa.wallet.ui.MoneyScreensPolicy.receiveRowSubtitle(
                     target.name, target.symbol, target.networkName,
                 )?.let { base ->
@@ -630,12 +592,6 @@ private fun ReceiveAssetRow(target: ReceiveAsset, onClick: () -> Unit) {
                     )
                 }
             }
-            androidx.compose.material3.Icon(
-                AppIcons.ChevronRightOutline,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.size(SizeTokens.GlyphSmall),
-            )
         }
         androidx.compose.material3.HorizontalDivider(
                 // Wave34: divider thickness house hairline.
@@ -647,34 +603,20 @@ private fun ReceiveAssetRow(target: ReceiveAsset, onClick: () -> Unit) {
 }
 
 /**
- * G15 (GPT-03 §4): the Receive screen's content, extracted so
- * the layout is harness-testable without a wallet. Hardening
- * over the S3/U5 screen:
- * - a persistent, non-dismissible network-warning banner
- *   naming the asset + network and the same-address fact;
- * - the QR at 256 dp (GPT-03's recommendation; the audit's
- *   §3.16 resolution) over QrCode's EC level M encoding;
- * - the grouped-chunk [AddressBlock] instead of the shortened
- *   copy pill, plus a one-tap Copy button;
- * - request-mode discipline: while the amount field is
- *   non-blank the screen is building a payment request — every
- *   edit removes the old QR immediately, a new QR is encoded
- *   only after 300 ms of stable input AND only when the amount
- *   parses exactly, and an invalid amount shows NO QR (never a
- *   silent fall-back to the bare-address QR mid-edit);
- * - share text carries network/asset context (and, for a valid
- *   request, the amount + payload URI) — never the bare
- *   address alone.
- *
- * DU-5 (spec §5.5) re-laid this surface out, behaviour
- * untouched: the QR card is the hero (network chip top-left,
- * QR, grouped address inside the card), the warning is the
- * strip under the card and the only statement of the
- * same-address/encoding facts (the footer sentence that
- * repeated them is deleted), the amount field folds behind
- * "Set amount", and Share is the one filled primary.
+ * The Receive screen's content, extracted so the layout is
+ * harness-testable without a wallet. fix1224 items 9/13: QR
+ * card (network chip, QR, one ungrouped address) + Copy/Share
+ * only — the network-warning strip, Set amount, Which address
+ * and Copy payment link are removed (Bawa's order). The
+ * payload is the blank-amount request payload, byte-identical
+ * to the pre-fix1224 bare QR (EIP-681 still encoded); Share
+ * sends the exact on-screen QR as an image plus the
+ * network/asset/address text. Honest cost: the same-address /
+ * encoding facts now live only in the asset·network selector
+ * and the share text/card. No signing warning is touched.
  */
 @OptIn(ExperimentalLayoutApi::class)
+@Suppress("LongParameterList", "LongMethod") // one Receive surface, selector icon threaded
 @Composable
 fun ReceiveContent(
     address: String?,
@@ -696,24 +638,12 @@ fun ReceiveContent(
     selectorOptions: List<String> = emptyList(),
     selectorAssets: List<ReceiveAsset> = emptyList(),
     selectorValue: String = "",
+    iconUrl: String? = null,
     onSelectorSelect: (Int) -> Unit = {},
-    // RECHECK F3 (CORE-032): account + receive/change index
-    // picker. Null in harness fixtures (surface unchanged).
-    indexUi: ReceiveIndexUi? = null,
     showBack: Boolean = true,
 ) {
     val haptics = rememberHapticPerformer()
     val context = androidx.compose.ui.platform.LocalContext.current
-    val expandedText = stringResource(R.string.receive_expanded)
-    val collapsedText = stringResource(R.string.receive_collapsed)
-    // Amount never survives an asset/network switch:
-// same digits in a new token is a wrong request.
-    var amountText by remember(chain.chainId, tokenContract, symbol) {
-        mutableStateOf("")
-    }
-    // DU-5: the amount field folds behind "Set amount" —
-    // presentation only; the request state below is untouched.
-    var amountExpanded by remember { mutableStateOf(false) }
     var copied by remember { mutableStateOf(false) }
     // BH-012: tick re-arms the Copied feedback on every tap.
     var copyTick by remember { mutableStateOf(0) }
@@ -740,71 +670,30 @@ fun ReceiveContent(
     // then Send-tab tap opened the share chooser from the
     // preview underneath). The button's Copied settle +
     // system preview are the feedback.
-    val amountError = if (amountText.isBlank()) {
-        null
-    } else if (PaymentUri.parseAmountToBaseUnits(amountText, decimals) == null) {
-        stringResource(R.string.receive_amount_error_decimal_places, decimals)
-    } else {
-        null
-    }
-    val inRequestMode = amountText.isNotBlank()
-
-    // Request-QR debounce: [stableRequest] only ever holds a
-    // payload whose source text is the amount that produced it.
-    // The render below accepts it only while the field still
-    // holds that exact text, so an edit invalidates the QR in
-    // the same composition — there is no frame in which a stale
-    // request QR (or the bare-address QR) stands in for the
-    // amount being typed.
-    // The stable key binds the amount to the chain + asset it was
-    // encoded for, so a network switch invalidates the QR too.
-    val requestKey = "$amountText|${chain.chainId}|${tokenContract ?: ""}"
-    var stableRequest by remember { mutableStateOf<Pair<String, String>?>(null) }
-    LaunchedEffect(amountText, address, chain, tokenContract) {
-        if (amountText.isBlank() || address == null) {
-            stableRequest = null
-            return@LaunchedEffect
-        }
-        if (PaymentUri.parseAmountToBaseUnits(amountText, decimals) == null) {
-            stableRequest = null
-            return@LaunchedEffect
-        }
-        kotlinx.coroutines.delay(300)
-        stableRequest = requestKey to PaymentUri.buildRequestPayload(
-            address, chain, tokenContract, amountText, decimals,
-        )
-    }
-    val payload: String? = when {
-        address == null -> null
-        !inRequestMode -> PaymentUri.buildRequestPayload(address, chain, tokenContract, "", decimals)
-        else -> stableRequest?.takeIf { it.first == requestKey }?.second
+    // fix1224 item 9: payload is the blank-amount request
+    // payload — byte-identical to the old no-amount QR.
+    val payload: String? = address?.let {
+        PaymentUri.buildRequestPayload(it, chain, tokenContract, "", decimals)
     }
     val shareText: String? = address?.let { addr ->
-        if (inRequestMode && amountError == null && payload != null) {
-            stringResource(R.string.receive_share_network_amount, chain.name, amountText.trim(), symbol, payload)
-        } else if (!inRequestMode) {
-            stringResource(R.string.receive_share_network_asset, chain.name, symbol, addr)
-        } else {
-            null
-        }
+        stringResource(R.string.receive_share_network_asset, chain.name, symbol, addr)
     }
+    // fix1224: hoisted centre mark — the card and Share render
+    // the exact same QR (same mark bitmap).
+    val mark = remember(symbol, chain.chainId, tokenContract) {
+        com.bawa.wallet.ui.QrCentreMarks.bitmap(
+            context,
+            com.bawa.wallet.ui.QrCentreMarks.resolve(
+                symbol, chain.chainId, tokenContract,
+            ),
+        )
+    }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
 
     // B1: no lavender page wash, no gradient QR frame — the
     // shipped QR (renderer/payload/size) stands on a white card
     // with a hairline edge on the neutral page ground.
-    // ClickTour W2: "Set amount" sits at the scroll foot;
-    // expanding it in place opened the field below the fold
-    // with no visible change (tap read as dead). Scroll the
-    // expanded field into view on expand.
     val receiveScrollState = rememberScrollState()
-    LaunchedEffect(amountExpanded) {
-        if (amountExpanded) {
-            // Let the expanded field lay out first so
-            // maxValue includes it.
-            kotlinx.coroutines.delay(80)
-            receiveScrollState.animateScrollTo(receiveScrollState.maxValue)
-        }
-    }
     Column(
         modifier = Modifier.fillMaxSize()
             .verticalScroll(receiveScrollState)
@@ -833,22 +722,18 @@ fun ReceiveContent(
         Spacer(Modifier.height(Spacing.sm))
         if (selectorOptions.isNotEmpty()) {
             // RECHECK F2 (R15): switch asset/network in
-            // place — the QR, warning and share text below
-            // all follow the selection in the same
-            // composition (the request-key discipline above
-            // already invalidates a stale amount QR on a
-            // chain switch).
+            // place — the QR and share text below follow
+            // the selection in the same composition.
             Column(modifier = Modifier.fillMaxWidth().testTag("receive-asset-selector")) {
                 var selectorExpanded by remember { mutableStateOf(false) }
                 HouseSelectorRow(
                     // RETEST10H VA-19/21 parity: "ETH ·
-                    // Ethereum" at value strength; the
-                    // warning below keeps the full
-                    // same-address fact verbatim.
+                    // Ethereum" at value strength.
                     title = stringResource(R.string.receive_asset),
                     value = "$symbol · ${chain.name}",
-                    leading = { TokenIconWithBadge(symbol, chain.chainId, tokenContract) },
+                    leading = { TokenIconWithBadge(symbol, chain.chainId, tokenContract, dexImageUrl = iconUrl) },
                     testTag = "receive-asset-selector-row",
+                    showChevron = false,
                     onClick = { selectorExpanded = true },
                 )
                 if (selectorExpanded) {
@@ -878,6 +763,9 @@ fun ReceiveContent(
                 label = stringResource(R.string.receive_network),
                 value = chain.name,
                 options = Chain.ALL.map { it.name },
+                selectedIndex = Chain.ALL.indexOfFirst {
+                    it.chainId == chain.chainId
+                }.takeIf { it >= 0 },
                 onSelect = { onChainChange(Chain.ALL[it]) },
             )
             Spacer(Modifier.height(Spacing.md))
@@ -958,14 +846,6 @@ fun ReceiveContent(
                         // debounce discipline untouched.
                         // Makeover V: centre = selected asset
                         // logo (bundled), never the owl/remote.
-                        val mark = remember(symbol, chain.chainId, tokenContract) {
-                            com.bawa.wallet.ui.QrCentreMarks.bitmap(
-                                context,
-                                com.bawa.wallet.ui.QrCentreMarks.resolve(
-                                    symbol, chain.chainId, tokenContract,
-                                ),
-                            )
-                        }
                         var inspectOpen by remember { mutableStateOf(false) }
                         // Makeover VI: qrcode-kotlin-built QR (HouseQr).
                         BoxWithConstraints {
@@ -1039,7 +919,7 @@ fun ReceiveContent(
                                         }
                                     }
                                     Spacer(Modifier.height(Spacing.md))
-                                    AddressBlock(address = addr)
+                                    AddressBlock(address = addr, grouped = false)
                                     Spacer(Modifier.height(Spacing.md))
                                     HouseSecondaryButton(
                                         label = stringResource(R.string.receive_close),
@@ -1050,37 +930,12 @@ fun ReceiveContent(
                                 }
                             }
                         }
-                    } else {
-                        // Request mode without a (current) valid payload:
-                        // no QR at all. An invalid amount says why; a valid
-                        // amount inside its 300 ms debounce window simply
-                        // leaves the slot empty until the new QR lands.
-                        Box(
-                            modifier = Modifier.size(SizeTokens.QrDisplay).testTag("receive-qr-placeholder"),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            if (amountError != null) {
-                                Text(stringResource(R.string.receive_enter_a_valid_amount_to_show_the_request_qr),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    // The slot sits inside the white
-                                    // QR card in both themes, so the
-                                    // text takes a fixed dark grey —
-                                    // the theme's onSurfaceVariant is
-                                    // near-white in dark mode and
-                                    // would vanish on the card.
-                                    color = com.bawa.wallet.ui.theme.QrCardColors.Ink, // DSGN-039: theme token, value identical
-                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                                    // Wave43: valid amount disclosure uncapped.
-                                    maxLines = Int.MAX_VALUE,
-                                    modifier = Modifier.fillMaxWidth(),
-                                )
-                            }
-                        }
                     }
                     Spacer(Modifier.height(Spacing.xs))
-                    // G15: grouped-chunk address (tap → sheet with the full
-                    // address, its QR and Copy), replacing the shortened pill.
-                    AddressBlock(address = addr, onLightCard = true)
+                    // fix1224 item 13: one ungrouped address string
+                    // (tap → sheet with the full address, its QR
+                    // and Copy).
+                    AddressBlock(address = addr, onLightCard = true, grouped = false)
                 }
             }
             }
@@ -1142,50 +997,19 @@ fun ReceiveContent(
                     }
                 },
                 onClick = {
+                    // fix1224 item 9: QR image + text share; the
+                    // payload/mark are the on-screen QR's own.
                     val text = shareText ?: return@HouseSecondaryButton
-                    val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
-                        type = "text/plain"
-                        putExtra(android.content.Intent.EXTRA_TEXT, text)
+                    val qrPayload = payload ?: return@HouseSecondaryButton
+                    scope.launch {
+                        ReceiveQrShare.share(
+                            context, qrPayload, mark, symbol, chain.name,
+                            addr, text, shareFull,
+                        )
                     }
-                    context.startActivity(
-                        android.content.Intent.createChooser(intent, shareFull),
-                    )
                 },
             )
             }
-            // RECHECK F2 (R13): copy the EIP-681 payment
-            // link (the QR payload as text — chain, asset
-            // and, in request mode, the amount). Disabled
-            // exactly when no valid payload exists, so a
-            // malformed amount can never produce a link.
-            Spacer(Modifier.height(Spacing.sm))
-            var linkCopied by remember { mutableStateOf(false) }
-            var linkCopyTick by remember { mutableStateOf(0) }
-            LaunchedEffect(linkCopyTick) {
-                if (linkCopyTick > 0) {
-                    linkCopied = true
-                    kotlinx.coroutines.delay(com.bawa.wallet.ui.theme.MotionTokens.SettleMs)
-                    linkCopied = false
-                }
-            }
-            // Anatomy loop 3: payment link is a quiet
-            // text door under Copy/Share, not a third
-            // full-width slab. Same payload/guard/tag.
-            HouseTextButton(
-                label = if (linkCopied) stringResource(R.string.common_copied)
-                    else stringResource(R.string.receive_copy_payment_link),
-                enabled = payload != null,
-                modifier = Modifier.fillMaxWidth(),
-                pill = true,
-                testTag = "receive-copy-payment-link",
-                onClick = {
-                    val link = payload ?: return@HouseTextButton
-                    com.bawa.wallet.ui.ClipboardGuard.copyPublic(context, "payment link", link)
-                    haptics.perform(Haptics.Action.COPY)
-                    linkCopyTick++
-                    toastMessage = com.bawa.wallet.ui.CopyToastPolicy.messageFor("payment link")
-                },
-            )
         }
         if (address == null) {
             // R2 (gap #4): no address is a state, not a
@@ -1197,191 +1021,6 @@ fun ReceiveContent(
                 detail = stringResource(R.string.receive_unlock_to_show_address),
                 modifier = Modifier.testTag("receive-no-address"),
             )
-        }
-        Spacer(Modifier.height(Spacing.md))
-        // G15: the network-warning banner — persistent and
-        // non-dismissible, now the strip directly under the QR
-        // card (spec §5.5). The copy names the asset + network
-        // and the same-address-on-every-EVM-network fact; no
-        // chain count is hardcoded (custom networks make any
-        // count dynamic). The text is pinned as one string
-        // (G15 asserts its same-address sentence), so the strip
-        // carries it whole — with one word changed: the QR it
-        // points at is above the strip now, not below. This
-        // strip is the ONLY statement of the same-address /
-        // QR-encoding facts on the screen: the footer sentence
-        // that repeated them (both variants) is deleted —
-        // DU-5's one-instance fix (spec §5.5, §7).
-        if (address != null) WarningCallout(
-            text = stringResource(R.string.receive_network_warning, symbol, chain.name),
-            level = ScreenLevel.CAUTION,
-            modifier = Modifier.testTag("receive-network-warning"),
-        )
-        Spacer(Modifier.height(Spacing.sm))
-        // DU-5: the amount field folds behind "Set amount"
-        // (expands in place). The fold hides only the field —
-        // a live request stays visible in the row's label and
-        // in the QR slot, and the S3/G15 request discipline
-        // (every edit invalidates, 300 ms stable-input
-        // debounce, invalid amount shows NO QR) is untouched.
-        Row(
-            verticalAlignment = if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.15f) androidx.compose.ui.Alignment.Top else androidx.compose.ui.Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth()
-                // Wave31: amount fold ripple clipped to
-                // card radius + paired onSurface ink.
-                .clip(MaterialTheme.shapes.medium)
-                .clickable(
-                    interactionSource = null,
-                    indication = androidx.compose.material3.ripple(
-                        color = MaterialTheme.colorScheme.onSurface,
-                    ),
-                    role = androidx.compose.ui.semantics.Role.Button,
-                ) {
-                    amountExpanded = !amountExpanded
-                }
-                .semantics(mergeDescendants = true) {
-                    stateDescription =
-                        if (amountExpanded) expandedText else collapsedText
-                }
-                .testTag("receive-set-amount") // Wave40: fold label/chevron align
-                .heightIn(min = SizeTokens.TouchTarget)
-                .padding(vertical = Spacing.md),
-        ) {
-            Text(
-                if (amountText.isBlank()) {
-                    stringResource(R.string.receive_set_amount)
-                } else {
-                    stringResource(R.string.receive_amount_value, amountText.trim(), symbol)
-                },
-// Wave25: explicit full ink.
-                color = MaterialTheme.colorScheme.onSurface,
-                                style = MaterialTheme.typography.bodyMedium,
-                // Wave40: fold label identity uncapped.
-                maxLines = Int.MAX_VALUE,
-                                modifier = Modifier.weight(1f).padding(end = Spacing.sm),
-            )
-            androidx.compose.material3.Icon(
-                if (amountExpanded) {
-                    AppIcons.ChevronUpOutline
-                } else {
-                    AppIcons.ChevronDownOutline
-                },
-                contentDescription = null, // D5: state spoken
-                tint = MaterialTheme.colorScheme.onSurface,
-            )
-        }
-        if (amountExpanded) {
-            // S3: optional amount — empty means the bare address QR.
-            // Non-blank means request mode (see the class doc).
-            // DS-3 (X6): the amount error moves into the
-            // field's supporting slot — its testTag moves
-            // with it (errorTextModifier), and the slot is
-            // reserved so the QR below no longer jumps when
-            // the error lands. The string is unchanged.
-            HouseField(
-                value = amountText,
-                onValueChange = { amountText = it },
-                label = stringResource(R.string.receive_amount_in_symbol_optional, symbol),
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                error = amountError,
-                errorTextModifier = Modifier.fillMaxWidth().testTag("receive-amount-error"),
-                reserveSupportingSlot = true,
-                modifier = Modifier.fillMaxWidth().testTag("receive-amount"),
-            )
-        }
-        if (indexUi != null) {
-            // RECHECK F3 (CORE-032): folded like "Set amount" —
-            // the row names the standing selection when it
-            // deviates from the account's own address, and the
-            // pickers + warning live one tap away. Title-only:
-            // no subtitle on the folded row.
-            var indexExpanded by remember { mutableStateOf(false) }
-            Row(
-                verticalAlignment = if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.15f) androidx.compose.ui.Alignment.Top else androidx.compose.ui.Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth()
-                    // Wave31: index fold ripple clipped to
-                    // card radius + paired onSurface ink.
-                    .clip(MaterialTheme.shapes.medium)
-                    .clickable(
-                        interactionSource = null,
-                        indication = androidx.compose.material3.ripple(
-                            color = MaterialTheme.colorScheme.onSurface,
-                        ),
-                        role = androidx.compose.ui.semantics.Role.Button,
-                    ) {
-                        indexExpanded = !indexExpanded
-                    }
-                    .semantics(mergeDescendants = true) {
-                        stateDescription =
-                            if (indexExpanded) expandedText else collapsedText
-                    }
-                    .testTag("receive-index-toggle") // Wave40: fold label/chevron align
-                    .heightIn(min = SizeTokens.TouchTarget)
-                    .padding(vertical = Spacing.md),
-            ) {
-                Text(
-                    if (indexUi.isDefault) {
-                        stringResource(R.string.receive_which_address)
-                    } else {
-                        stringResource(R.string.receive_which_address_value, indexUi.indexValue)
-                    },
-// Wave25: explicit full ink.
-                    color = MaterialTheme.colorScheme.onSurface,
-                                        style = MaterialTheme.typography.bodyMedium,
-                    // Wave40: fold label identity uncapped.
-                maxLines = Int.MAX_VALUE,
-                                modifier = Modifier.weight(1f).padding(end = Spacing.sm),
-                )
-                androidx.compose.material3.Icon(
-                    if (indexExpanded) AppIcons.ChevronUpOutline else AppIcons.ChevronDownOutline,
-                    contentDescription = null, // D5: state spoken
-                    tint = MaterialTheme.colorScheme.onSurface,
-                )
-            }
-            if (indexExpanded) {
-                if (indexUi.accountOptions.size > 1) {
-                    Box(modifier = Modifier.fillMaxWidth().testTag("receive-account-picker")) {
-                        HousePickerField(
-                            strongMenuOption = true,
-                            label = stringResource(R.string.receive_account),
-                            value = indexUi.accountValue,
-                            options = indexUi.accountOptions,
-                            onSelect = indexUi.onAccountSelect,
-                        )
-                    }
-                    Spacer(Modifier.height(Spacing.sm))
-                }
-                Box(modifier = Modifier.fillMaxWidth().testTag("receive-index-picker")) {
-                    HousePickerField(
-                        strongMenuOption = true,
-                        label = stringResource(R.string.receive_address),
-                        value = indexUi.indexValue,
-                        options = com.bawa.wallet.ui.ReceiveIndexPolicy.options(),
-                        onSelect = indexUi.onIndexSelect,
-                    )
-                }
-                Spacer(Modifier.height(Spacing.xs))
-                // Wave14: derivation path identity,
-                // mono full ink.
-                Text(
-                    indexUi.indexPath,
-                    style = MaterialTheme.typography.bodyMedium.asMono(),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    // Wave43: derivation path identity uncapped.
-                    maxLines = Int.MAX_VALUE,
-                    modifier = Modifier.fillMaxWidth().testTag("receive-index-path"),
-                )
-            }
-            if (indexUi.indexWarning != null) {
-                Spacer(Modifier.height(Spacing.sm))
-                WarningCallout(
-                    text = indexUi.indexWarning,
-                    level = ScreenLevel.CAUTION,
-                    modifier = Modifier.testTag("receive-index-warning"),
-                )
-            }
-            Spacer(Modifier.height(Spacing.md))
         }
         Spacer(Modifier.height(Spacing.xxl))
     }
@@ -1505,16 +1144,6 @@ private fun ReceiveNetworkChip(chain: Chain, onClick: (() -> Unit)?) {
                 maxLines = Int.MAX_VALUE,
                 modifier = Modifier.weight(1f, fill = false),
             )
-            if (onClick != null) {
-                Spacer(Modifier.size(Spacing.xs))
-                androidx.compose.material3.Icon(
-                    AppIcons.ChevronRightOutline,
-                    // BH-S22: merged chip name is the label.
-                    contentDescription = null,
-                    tint = content,
-                    modifier = Modifier.size(SizeTokens.GlyphSmall),
-                )
-            }
         }
     }
 }
@@ -1532,10 +1161,12 @@ private fun ReceiveNetworkChip(chain: Chain, onClick: (() -> Unit)?) {
  * differently... has to look unified for all"): the non-EVM
  * families render the SAME anatomy as EVM ReceiveContent —
  * header, asset selector, white QR card (animated HouseQr,
- * centred logo), grouped address inside the card, Copy/Share
- * row, payment-link door, warning strip. Chain necessities
- * (memo/tag, shielded, Lightning) live in the warning copy,
- * same design language. The token-detail page keeps its own
+ * centred logo), one ungrouped address inside the card,
+ * Copy/Share row. fix1224 item 9 removed the payment-link
+ * door and warning strip here too; chain necessities
+ * (memo/tag, shielded, Lightning) facts now live only in
+ * the asset·network selector and share text/card. The
+ * token-detail page keeps its own
  * balance/actions; Receive itself is one screen species.
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -1581,7 +1212,17 @@ fun NonEvmReceiveContent(
     } else {
         item.address
     }
-    val paymentLink = com.bawa.wallet.qr.PaymentLinks.build(item.kind, item.address)
+    // fix1224: hoisted centre mark — QrMatrix and Share render
+    // the exact same QR (same mark bitmap).
+    val mark = remember(item.symbol, item.kind, item.mint) {
+        com.bawa.wallet.ui.QrCentreMarks.bitmap(
+            context,
+            com.bawa.wallet.ui.QrCentreMarks.resolve(
+                item.symbol, nonEvmChainKey(item.kind), item.mint,
+            ),
+        )
+    }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     Column(
         modifier = Modifier.fillMaxSize()
             .verticalScroll(rememberScrollState())
@@ -1619,6 +1260,7 @@ fun NonEvmReceiveContent(
                         )
                     },
                     testTag = "receive-asset-selector-row",
+                    showChevron = false,
                     onClick = { selectorExpanded = true },
                 )
                 if (selectorExpanded) {
@@ -1655,9 +1297,10 @@ fun NonEvmReceiveContent(
                     symbol = item.symbol,
                     chainKey = nonEvmChainKey(item.kind),
                     contract = item.mint,
+                    mark = mark,
                 )
                 Spacer(Modifier.height(Spacing.xs))
-                AddressBlock(address = item.address, onLightCard = true)
+                AddressBlock(address = item.address, onLightCard = true, grouped = false)
             }
         }
         Spacer(Modifier.height(Spacing.md))
@@ -1718,55 +1361,16 @@ fun NonEvmReceiveContent(
                     }
                 },
                 onClick = {
-                    val intent = android.content.Intent(
-                        android.content.Intent.ACTION_SEND,
-                    ).apply {
-                        type = "text/plain"
-                        putExtra(
-                            android.content.Intent.EXTRA_TEXT,
-                            shareText,
+                    // fix1224 item 9: QR image + text share.
+                    scope.launch {
+                        ReceiveQrShare.share(
+                            context, payload, mark, item.symbol, networkName,
+                            item.address, shareText, shareFull,
                         )
                     }
-                    context.startActivity(
-                        android.content.Intent.createChooser(intent, shareFull),
-                    )
                 },
             )
         }
-        if (paymentLink != null) {
-            Spacer(Modifier.height(Spacing.sm))
-            var linkCopied by remember { mutableStateOf(false) }
-            var linkCopyTick by remember { mutableStateOf(0) }
-            LaunchedEffect(linkCopyTick) {
-                if (linkCopyTick > 0) {
-                    linkCopied = true
-                    kotlinx.coroutines.delay(com.bawa.wallet.ui.theme.MotionTokens.SettleMs)
-                    linkCopied = false
-                }
-            }
-            HouseTextButton(
-                label = if (linkCopied) stringResource(R.string.common_copied)
-                    else stringResource(R.string.receive_copy_payment_link),
-                modifier = Modifier.fillMaxWidth(),
-                pill = true,
-                testTag = "receive-copy-payment-link",
-                onClick = {
-                    com.bawa.wallet.ui.ClipboardGuard.copyPublic(
-                        context, "payment link", paymentLink,
-                    )
-                    haptics.perform(Haptics.Action.COPY)
-                    linkCopyTick++
-                    toastMessage =
-                        com.bawa.wallet.ui.CopyToastPolicy.messageFor("payment link")
-                },
-            )
-        }
-        Spacer(Modifier.height(Spacing.md))
-        WarningCallout(
-            text = nonEvmReceiveWarning(item),
-            level = ScreenLevel.CAUTION,
-            modifier = Modifier.testTag("receive-network-warning"),
-        )
         Spacer(Modifier.height(Spacing.xxl))
     }
 }
