@@ -1,5 +1,5 @@
 // GENERATED — do not hand-edit. Regenerate with: node scripts/generate-activity-timeline.mjs
-// Source: git history at e735ce2b938485a5888e10b4a3b29dda6f7d1df8 (through 2026-12-28). Days are calendar days (author date);
+// Source: git history at 38b7420f6b37c42f590c08845b902c91afdab23c (through 2026-12-28). Days are calendar days (author date);
 // merges count as commits but carry no file/line counts (git reports no diff for them).
 export type ActivityTimelineLabel = { label: string; commits: number };
 export type ActivityTimelineDay = {
@@ -12,7 +12,7 @@ export type ActivityTimelineDay = {
 };
 export type ActivityTimeline = { generatedFrom: string; generatedAt: string; days: ActivityTimelineDay[] };
 export const ACTIVITY_TIMELINE: ActivityTimeline = {
-  "generatedFrom": "e735ce2b938485a5888e10b4a3b29dda6f7d1df8",
+  "generatedFrom": "38b7420f6b37c42f590c08845b902c91afdab23c",
   "generatedAt": "2026-12-28",
   "days": [
     {
@@ -1120,10 +1120,10 @@ export const ACTIVITY_TIMELINE: ActivityTimeline = {
     },
     {
       "date": "2026-12-28",
-      "commits": 2,
-      "filesChanged": 2,
-      "insertions": 14,
-      "deletions": 15,
+      "commits": 3,
+      "filesChanged": 10,
+      "insertions": 504,
+      "deletions": 33,
       "labels": [
         {
           "label": "CI: fix remaining spec citation and…",
@@ -1131,6 +1131,10 @@ export const ACTIVITY_TIMELINE: ActivityTimeline = {
         },
         {
           "label": "CI: regenerate activity timeline, fix stale…",
+          "commits": 1
+        },
+        {
+          "label": "NFT: Celo metadata fallback and http IPFS…",
           "commits": 1
         }
       ]
