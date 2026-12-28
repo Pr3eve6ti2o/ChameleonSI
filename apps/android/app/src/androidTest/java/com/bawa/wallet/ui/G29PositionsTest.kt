@@ -198,8 +198,8 @@ class G29PositionsTest {
             trackedWrappers = emptyList(),
         )
         content(snapshot)
-        rule.onNodeWithTag("positions-total").assertIsDisplayed()
-        rule.onNodeWithText("Aave v3").assertIsDisplayed()
+        rule.onNodeWithText("Total unavailable", substring = true).assertIsDisplayed()
+        rule.onNodeWithText("Couldn't check Aave v3").assertIsDisplayed()
         rule.onNodeWithTag("positions-retry-aave").assertIsDisplayed()
         // No net figure is printed anywhere while debt may be missing.
         assertEquals(

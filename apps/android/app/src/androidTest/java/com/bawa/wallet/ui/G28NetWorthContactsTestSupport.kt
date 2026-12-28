@@ -68,4 +68,6 @@ internal fun netWorthFixture() = NetWorthPolicy.Combined(
     totalAccounts = 2,
     unpricedHoldings = 1,
     includesCurrentNonEvm = true,
+    // fix1224 R8-Accounts: complete coverage fixture.
+    nonEvmAccountsCovered = 2,
 )

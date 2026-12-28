@@ -21,7 +21,7 @@ import org.junit.Test
  * TEST VECTORS: computed 9 Dec 2026 by an independent
  * pure-Python implementation from the test mnemonic
  * "abandon"×23 + " art", account 0 (script
- * ~/workspace/importedb4b-vectors.py). They are NOT WalletCore
+ * ~/workspace/gemb4b-vectors.py). They are NOT WalletCore
  * output — the instrumented test asserts WalletCore agrees
  * with them on-device. The TON vector is additionally
  * confirmed by the live network and by a third
@@ -96,7 +96,7 @@ class ImportedB4bTonTronTest {
 
     @Test
     fun registryMatchesImportedChainData() {
-        val ton = ImportedChainData.byUpstreamName("Ton")
+        val ton = ImportedChainData.byImportedName("Ton")
         assertNotNull("no Upstream entry for Ton", ton)
         ton!!
         assertEquals("TON", TonChains.TON.pathForAccount0(), ton.derivationPath)
@@ -104,7 +104,7 @@ class ImportedB4bTonTronTest {
         assertEquals("TON", TonChains.TON.decimals, ton.nativeDecimals)
         assertEquals("TON", ImportedChainData.AddressFormat.TON_BASE64, ton.addressFormat)
         assertEquals("TON", "-239", ton.networkId)
-        assertEquals("TON", ImportedChainData.UpstreamFamily.TON, ton.family)
+        assertEquals("TON", ImportedChainData.ImportedFamily.TON, ton.family)
         assertEquals("TON", ImportedChainData.DerivationScheme.SLIP10, ton.derivationScheme)
         assertFalse("TON", ton.isUtxo)
         // Upstream's table names the native asset "Gram" (the
@@ -115,7 +115,7 @@ class ImportedB4bTonTronTest {
         assertEquals("GRAM", ton.nativeSymbol)
         assertEquals("TON", TonChains.TON.symbol)
 
-        val tron = ImportedChainData.byUpstreamName("Tron")
+        val tron = ImportedChainData.byImportedName("Tron")
         assertNotNull("no Upstream entry for Tron", tron)
         tron!!
         assertEquals("TRX", TronChains.TRON.pathForAccount0(), tron.derivationPath)
@@ -125,7 +125,7 @@ class ImportedB4bTonTronTest {
         assertEquals("TRX", ImportedChainData.AddressFormat.BASE58CHECK, tron.addressFormat)
         assertEquals("TRX", "T", tron.addressPrefix)
         assertEquals("TRX", "0x2b6653dc", tron.networkId)
-        assertEquals("TRX", ImportedChainData.UpstreamFamily.TRON, tron.family)
+        assertEquals("TRX", ImportedChainData.ImportedFamily.TRON, tron.family)
         assertEquals("TRX", ImportedChainData.DerivationScheme.BIP44, tron.derivationScheme)
         assertFalse("TRX", tron.isUtxo)
         assertTrue("TRX", tron.isStakeSupported)
@@ -633,7 +633,7 @@ class ImportedB4bTonTronTest {
     }
 
     @Test
-    fun explorerEndpointsContainNoUpstreamHost() {
+    fun explorerEndpointsContainNoImportedHost() {
         val forbidden = listOf(
             "gemnodes", "api.gemwallet.com", "gemwallet.com",
             "assets.gemwallet.com", "gemwallet",

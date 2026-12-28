@@ -9,8 +9,7 @@ import java.io.File
  * MAKEOVER III Step 4 D2 deepening pins (activity/connect
  * second critique): Refresh glyph weight, per-dapp disc
  * identity, terminal Tx spine de-duplication, collectible
- * placeholder shape, skeleton variance, capture-fixture
- * auto-lock workaround (test code only).
+ * placeholder shape, skeleton variance.
  */
 class Makeover3D2Test {
 
@@ -50,17 +49,4 @@ class Makeover3D2Test {
         assertTrue(skeleton.contains("repeat(count) { i ->"))
     }
 
-    @Test fun captureFixtureAutoLock() {
-        val rel = "src/androidTest/java/com/bawa/wallet/ui/" +
-            "Makeover3BeforeCaptureTest.kt"
-        val text = listOf(File(rel), File("app/$rel"))
-            .first { it.exists() }.readText()
-        assertTrue(text.contains("AutoLock.PREF_KEY_MINUTES, 30"))
-        // Shipped default stays 1 minute — fixture only.
-        val autoLock = read("vault/AutoLock.kt")
-        assertTrue(autoLock.contains("const val DEFAULT_MINUTES = 1"))
-        // RETEST10H R-07: the five empty-state webps had zero
-        // references and were removed as dead resources; the
-        // alpha assertion that pinned one of them went with it.
-    }
 }

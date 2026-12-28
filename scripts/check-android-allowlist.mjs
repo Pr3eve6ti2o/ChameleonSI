@@ -19,6 +19,10 @@ const failures = [];
 // Permission -> why the wallet needs it.
 const ALLOWED_PERMISSIONS = new Map([
   ['android.permission.INTERNET', 'chain data and price requests'],
+  [
+    'android.permission.ACCESS_NETWORK_STATE',
+    'connectivity-loss callback for the last-known-prices banner (0.10.84)',
+  ],
   ['android.permission.VIBRATE', 'haptic confirmation feedback'],
   ['android.permission.CAMERA', 'QR scanning for addresses/requests'],
   ['android.permission.POST_NOTIFICATIONS', 'payment-settled notices'],

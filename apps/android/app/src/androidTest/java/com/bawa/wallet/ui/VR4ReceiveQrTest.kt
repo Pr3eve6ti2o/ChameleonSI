@@ -12,14 +12,11 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import com.google.zxing.BinaryBitmap
@@ -128,12 +125,12 @@ class VR4ReceiveQrTest {
         rule.onNodeWithTag("receive-account-line").assertIsDisplayed()
         rule.onNodeWithTag("receive-network-chip").assertIsDisplayed()
         rule.onNodeWithContentDescription("Receive QR code").assertIsDisplayed()
-        // No growth under v2: UI2-10's 43 stands (the +2
-        // account line included; frame/wash/chip add none).
-        // DS-4 VM verification: the copy settle's mounted
-        // "Copied" label adds exactly 1 word to the walk
-        // (see UI2ReceiveParityTest's updated pins) -> 44.
-        assertEquals(44, wordCount())
+        // fix1224 items 9/13 (24 Dec 2026): warning (-21),
+        // Set amount (-2) and grouped address 10 -> 1 (-9)
+        // leave the walk: 44 -> 12. Derived from the UI2
+        // breakdown; integrator re-measures at C2 (the +2
+        // account-line invariant is UI2's pin).
+        assertEquals(12, wordCount())
         // The v2 render on the card decodes at display
         // resolution to the bare payload.
         assertEquals("ethereum:$address@1", decodeQr())
@@ -158,18 +155,6 @@ class VR4ReceiveQrTest {
         rule.onNodeWithTag("receive-network-chip").assertIsDisplayed()
         rule.onNodeWithText(Chain.OPTIMISM.name).assertIsDisplayed()
         save("vr4-receive-optimism-light.png")
-    }
-
-    @Test
-    fun requestQrDecodesAsTheEip681Request() {
-        evmContent(Chain.ETHEREUM)
-        rule.onNodeWithTag("receive-set-amount").performClick()
-        rule.onNodeWithTag("receive-amount").performTextInput("0.5")
-        // S3's discipline: the request QR is encoded only
-        // after 300 ms of stable input — wait for the node.
-        rule.waitUntilExactlyOneExists(hasContentDescription("Receive QR code"), 10_000)
-        assertEquals("ethereum:$address@1?value=500000000000000000", decodeQr())
-        save("vr4-receive-request-light.png")
     }
 
     // ---------- NonEvm cards (UI2-10 fixtures, VR-4 frame) ----------

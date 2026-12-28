@@ -64,7 +64,6 @@ class PhoneVerdictTest {
         assertFalse(appRoot.contains("Destination.Alerts"))
         assertEquals(
             listOf(
-                "accounts", "approvals", "discover", "contacts",
                 "security", "appearance", "currency", "networks",
                 "advanced",
             ),

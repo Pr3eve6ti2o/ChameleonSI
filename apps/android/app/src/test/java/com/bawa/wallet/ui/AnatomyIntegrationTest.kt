@@ -35,22 +35,33 @@ class AnatomyIntegrationTest {
 
     @Test fun settledTotalHoldWired() {
         val portfolio = read("ui/screens/Portfolio.kt")
-        assertTrue(portfolio.contains("HomeTotalPolicy.recordSettled("))
-        assertTrue(portfolio.contains("lastSettledTotal"))
+        // fix1224 R8 (24 Dec 2026): persisted settled hold,
+        // owner-checked; composition-memory hold deleted.
+        assertTrue(portfolio.contains("vm.settledTotal"))
+        assertTrue(portfolio.contains("SettledTotalStore.accountKey"))
+        assertFalse(portfolio.contains("lastSettledTotal"))
         assertFalse(portfolio.contains("lastCompleteTotal"))
-        // Policy: settled partial is recorded; mid-refresh
-        // and failed figures never are (VH-646).
+        fun edge(
+            combined: BigDecimal?,
+            jobsDrained: Boolean = true,
+            refreshFailed: Boolean = false,
+        ) = HomeTotalPolicy.SettleEdge(
+            armed = true, jobsDrained = jobsDrained,
+            ownerCurrent = true, refreshFailed = refreshFailed,
+            evmLanded = true, nonEvmLandedOrWatching = true,
+            nonEvmPending = false, combined = combined,
+        )
         assertEquals(
             BigDecimal("1909"),
-            HomeTotalPolicy.recordSettled(BigDecimal("1909"), false, false),
+            HomeTotalPolicy.settleRecord(edge(BigDecimal("1909"))),
         )
         assertEquals(
             null,
-            HomeTotalPolicy.recordSettled(BigDecimal("0"), true, false),
+            HomeTotalPolicy.settleRecord(edge(BigDecimal("0"), jobsDrained = false)),
         )
         assertEquals(
             null,
-            HomeTotalPolicy.recordSettled(BigDecimal("0"), false, true),
+            HomeTotalPolicy.settleRecord(edge(BigDecimal("0"), refreshFailed = true)),
         )
         // Held settled floor beats a collapsed partial sum.
         assertEquals(
@@ -81,8 +92,8 @@ class AnatomyIntegrationTest {
     @Test fun nftNameBoxUniformReserveNeverCut() {
         val owned = read("ui/screens/Collectibles.kt")
         val listed = read("ui/screens/NftMarketplace.kt")
-        assertTrue(owned.contains("titleSmall.lineHeight.toDp() * 3"))
-        assertTrue(listed.contains("titleSmall.lineHeight.toDp() * 3"))
+        assertFalse(owned.contains("heightIn(min = titleMinHeight)"))
+        assertFalse(listed.contains("heightIn(min = titleMinHeight)"))
         // Names keep 3 lines + fitted budget; collection
         // slot reserved when suppressed.
         assertTrue(owned.contains("maxLines = 3"))

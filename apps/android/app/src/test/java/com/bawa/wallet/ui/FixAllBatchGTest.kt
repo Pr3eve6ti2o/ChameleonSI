@@ -138,9 +138,10 @@ class FixAllBatchGTest {
 
     @Test
     fun sendShortfallOutranksMissingRecipient() {
+        // Fix1224 P3 reversal 24 Dec 2026: CTA always Next/Get quote; blocker is a reason line (null = ready).
         assertEquals(
             "Not enough ETH",
-            MoneyScreensPolicy.sendCtaLabel(
+            MoneyScreensPolicy.sendBlockerReason(
                 hasAsset = true,
                 hasRecipient = false,
                 amountAboveZero = true,
@@ -149,7 +150,7 @@ class FixAllBatchGTest {
         )
         assertEquals(
             "Enter recipient",
-            MoneyScreensPolicy.sendCtaLabel(
+            MoneyScreensPolicy.sendBlockerReason(
                 hasAsset = true,
                 hasRecipient = false,
                 amountAboveZero = false,

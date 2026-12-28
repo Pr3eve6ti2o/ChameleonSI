@@ -747,6 +747,7 @@ object Spacing {
  *  page margin, keypad key) as named tokens. */
 object SizeTokens {
     val ButtonHeight = 54.dp
+    val SendFieldHeight = 64.dp
     val RowMinHeight = 64.dp
     // Golden+ (batch H): Home/token action pill decoupled
     // from RowMinHeight (was 68 = row floor, +22% vs golden).
@@ -839,6 +840,7 @@ object SizeTokens {
     val HeroMarkUnlock = 160.dp
     val HeroMarkReady = 144.dp
     val HeroMarkWatch = 112.dp
+    val BalanceCardMinHeight = 112.dp // 25 Dec: bigger price card
     // Step 4 round 2: token disc + chart height named
     // (40/180 were re-typed across Receive/Widgets/chart).
     val TokenDisc = 44.dp
@@ -876,6 +878,11 @@ object SizeTokens {
     val ContentMaxWidth = 640.dp
     // Wave34: menu min width (identity options whole).
     val MenuMinWidth = 192.dp
+    // 25 Dec sort-menu order: menus may widen to fit the
+    // longest label whole at large font (24h change was
+    // cropped); sort menu fixed comfortable width.
+    val MenuMaxWidth = 320.dp
+    val MenuSortWidth = 240.dp
     // Wave35: skeleton bar widths named (were dp
     // literals/computed dp at every skeleton site).
     val SkeletonHeroWidth = 144.dp
@@ -902,11 +909,28 @@ object SizeTokens {
     val SwapDisc = 52.dp
     val SwapBadge = 22.dp
     val SwapFlip = 48.dp
-    val SwapCardRadius = 24.dp
+    val SwapCardRadius = 20.dp // nochips079: smaller Swap brackets/panels
     val ChainDiscSmall = 20.dp
-    val BuyPillHeight = 40.dp
+    // audit074 remains: ONE money selector/header species
+    // for Send + Swap. The Send selector slab and both
+    // Swap panel selectors share height, radius and icon
+    // seat; both Swap panels reserve the same sub-figure
+    // line, so From/To stand the same height at rest and
+    // quoted. Header: centred title on the 48dp floor,
+    // back chevron in the same row (Send reference).
+    val MoneyHeaderHeight = TouchTarget
+    val MoneySelectorHeight = 68.dp // SwapDisc 52 + sm x2
+    val MoneySelectorRadius = SwapCardRadius
+    val MoneySelectorIconDisc = SwapDisc
+    val MoneyPanelHeaderHeight = TouchTarget // swapfrom081: compact unified From/To header
+    val MoneyPanelReservedLine = TouchTarget / 2
     // REDO C6 NFT
     val NftMinTile = 160.dp
+    // 25 Dec NFT orders: chain badge on NFT art — even
+    // smaller than DiscSmall (36) and clipped circular at
+    // the call site so square chain art (SOL) reads as a
+    // disc like ETH/TON, never a black square.
+    val NftChainBadge = 24.dp
 }
 
 /** Makeover round 2: fixed colours for content that sits
@@ -1158,6 +1182,51 @@ object TokenAccentColors {
     /** Tether's published USDT brand green (spec section 2.3). */
     val Usdt = Color(0xFF26A17B)
 
+    /** Celo's published brand green. The chain has no
+     *  ChainColors entry, so the CELO token page's chart
+     *  fell back to SemanticColors.Muted (grey) — the
+     *  26 Dec cross-verify flaw. Fill/graphic only. */
+    val Celo = Color(0xFF35D07F)
+
+    /**
+     * Fix1226 B: per-kind identity fills for the non-EVM
+     * token pages (chart line/ring). Before this the
+     * native/SPL chart passed no accent at all and wore
+     * the direction colour, and kinds with no ChainColors
+     * sentinel (XRP/APT/…) had no colour to pass. Values
+     * are each network's published brand hue, darkened
+     * only where the raw hue is near-white on a light
+     * ground. Fills/graphics only, never text.
+     */
+    fun forKind(kind: String): Color? = when (kind.uppercase()) {
+        "BTC" -> Color(0xFFF7931A)
+        "SOL", "SPL" -> Color(0xFF9945FF)
+        "XRP" -> Color(0xFF25A4E8)
+        "APT" -> Color(0xFF0E9F8A)
+        "DOGE" -> Color(0xFFB59A2E)
+        "ADA" -> Color(0xFF3468D1)
+        "LTC" -> Color(0xFF345D9D)
+        "BCH" -> Color(0xFF0AC18E)
+        "DASH" -> Color(0xFF008DE4)
+        "ZEC" -> Color(0xFFF4B728)
+        "TRX" -> Color(0xFFFF060A)
+        "TON" -> Color(0xFF0098EA)
+        "NEAR" -> Color(0xFF00B37E)
+        "XLM" -> Color(0xFF7D00FF)
+        "ALGO" -> Color(0xFF0F766E)
+        "DOT" -> Color(0xFFE6007A)
+        "SUI" -> Color(0xFF4DA2FF)
+        "ATOM" -> Color(0xFF6F7390)
+        "SEI" -> Color(0xFF9E1B32)
+        "INJ" -> Color(0xFF00B4D8)
+        "TIA" -> Color(0xFF7B2CBF)
+        "OSMO" -> Color(0xFF5E12A0)
+        "RUNE" -> Color(0xFF23DCC8)
+        "CACAO" -> Color(0xFFB5651D)
+        "NOBLE" -> Color(0xFF2775CA)
+        else -> null
+    }
+
     /** Step 4 round 2: stablecoins carry their published
      *  brand colour on the fallback disc, so a logo miss
      *  still reads as the asset — never a pale letter disc.
@@ -1228,20 +1297,81 @@ object MascotColors {
 }
 
 
-/** REDO C2: named Swap green role (A18 X2, not sampled brand). */
-object SwapColors {
-    val ContinueLight = Color(0xFF1F6B3A); val OnContinueLight = Color.White
-    // BH-S24: white on #2E8B57 was 4.25:1; #257A4B = 5.30:1.
-    val ContinueDark = Color(0xFF257A4B); val OnContinueDark = Color.White
+/**
+ * audit074: ONE money-action colour hierarchy for Send and
+ * Swap (reference: green Next/Continue pill, muted green
+ * while disabled, bright green inline Paste/Max/Buy).
+ * Every pair >=4.5:1. Dark/Night label is black on the
+ * brighter green, exactly as the reference renders.
+ */
+object MoneyActionColors {
+    val PrimaryLight = Color(0xFF1F6B3A); val OnPrimaryLight = Color.White
+    val PrimaryDark = Color(0xFF2E8B57); val OnPrimaryDark = Color.Black
+    val PrimaryNight = Color(0xFF2F9E5F); val OnPrimaryNight = Color.Black
+    val DisabledLight = Color(0xFFCBE3D2); val OnDisabledLight = Color(0xFF14532D)
+    val DisabledDark = Color(0xFF1E4D33); val OnDisabledDark = Color(0xFFCDEED8)
+    val InlineLight = Color(0xFF157454)
+    val InlineDark = Color(0xFF20C080)
+    val SecondaryLight = Color(0xFFE9E9E9); val OnSecondaryLight = Color(0xFF111111)
+    val SecondaryDark = Color(0xFF242438); val OnSecondaryDark = Color.White
+    val SecondaryNight = Color(0xFF1F1F1F); val OnSecondaryNight = Color.White
+    val SecondaryDisabledLight = Color(0xFFF5F5F5)
+    val SecondaryDisabledDark = Color(0xFF1E1E30)
+    val SecondaryDisabledNight = Color(0xFF0A0A0A)
+    val PanelLight = Color(0xFFF4F4F5)
+    val PanelDark = Color(0xFF1A1A2A)
+    val PanelNight = Color(0xFF171717)
+    val DarkDisc = Color(0xFF1B1E36)
+    /** audit075: fixed light disc for transparent glyphs, both themes. */
+    val LightDisc = Color(0xFFF2F3F5)
     val BuyGroundLight = Color(0xFFD9EEDD); val BuyTextLight = Color(0xFF14532D)
     val BuyGroundDark = Color(0xFF123524); val BuyTextDark = Color(0xFF7EE2A8)
 }
-@Composable fun swapContinueColor(): Color =
-    if (LocalDarkTheme.current ?: isSystemInDarkTheme()) SwapColors.ContinueDark else SwapColors.ContinueLight
+
+/** Back-compat name; values are the money hierarchy. */
+object SwapColors {
+    val ContinueLight = MoneyActionColors.PrimaryLight
+    val OnContinueLight = MoneyActionColors.OnPrimaryLight
+    val ContinueDark = MoneyActionColors.PrimaryDark
+    val OnContinueDark = MoneyActionColors.OnPrimaryDark
+    val DarkDisc = Color(0xFF1B1E36)
+    /** audit075: fixed light disc for transparent glyphs, both themes. */
+    val LightDisc = Color(0xFFF2F3F5)
+    val BuyGroundLight = MoneyActionColors.BuyGroundLight
+    val BuyTextLight = MoneyActionColors.BuyTextLight
+    val BuyGroundDark = MoneyActionColors.BuyGroundDark
+    val BuyTextDark = MoneyActionColors.BuyTextDark
+}
+
+@Composable private fun moneyDark(): Boolean =
+    LocalDarkTheme.current ?: isSystemInDarkTheme()
+
+@Composable fun moneyPrimaryColor(): Color = when {
+    LocalNightTheme.current -> MoneyActionColors.PrimaryNight
+    moneyDark() -> MoneyActionColors.PrimaryDark
+    else -> MoneyActionColors.PrimaryLight
+}
+@Composable fun moneyOnPrimaryColor(): Color = when {
+    LocalNightTheme.current -> MoneyActionColors.OnPrimaryNight
+    moneyDark() -> MoneyActionColors.OnPrimaryDark
+    else -> MoneyActionColors.OnPrimaryLight
+}
+@Composable fun moneyDisabledColor(): Color =
+    if (moneyDark()) MoneyActionColors.DisabledDark else MoneyActionColors.DisabledLight
+@Composable fun moneyOnDisabledColor(): Color =
+    if (moneyDark()) MoneyActionColors.OnDisabledDark else MoneyActionColors.OnDisabledLight
+@Composable fun moneyInlineColor(): Color =
+    if (moneyDark()) MoneyActionColors.InlineDark else MoneyActionColors.InlineLight
+@Composable fun moneyPanelColor(): Color = when {
+    LocalNightTheme.current -> MoneyActionColors.PanelNight
+    moneyDark() -> MoneyActionColors.PanelDark
+    else -> MoneyActionColors.PanelLight
+}
+@Composable fun swapContinueColor(): Color = moneyPrimaryColor()
 @Composable fun swapBuyGround(): Color =
-    if (LocalDarkTheme.current ?: isSystemInDarkTheme()) SwapColors.BuyGroundDark else SwapColors.BuyGroundLight
+    if (moneyDark()) MoneyActionColors.BuyGroundDark else MoneyActionColors.BuyGroundLight
 @Composable fun swapBuyText(): Color =
-    if (LocalDarkTheme.current ?: isSystemInDarkTheme()) SwapColors.BuyTextDark else SwapColors.BuyTextLight
+    if (moneyDark()) MoneyActionColors.BuyTextDark else MoneyActionColors.BuyTextLight
 /** REDO C5 homepage pressed grounds: >=1.4:1 step from Bold rest, ink >=4.5:1. */
 object HomePressedColors {
     val Light = Color(0xFFB8B8B8); val Dark = Color(0xFF3D3D5C); val Night = Color(0xFF3A3A3A)

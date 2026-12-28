@@ -43,7 +43,11 @@ class Connect3hVisualTest {
         for (f in screens) {
             assertFalse(
                 f.name,
-                f.readText().replace("RoundedCornerShape(SizeTokens.SwapCardRadius)","").contains("RoundedCornerShape("),
+                f.readText()
+                    .replace("RoundedCornerShape(SizeTokens.SwapCardRadius)","")
+                    .replace("RoundedCornerShape(SizeTokens.MoneySelectorRadius)","")
+                    .replace("RoundedCornerShape(\n                            SizeTokens.MoneySelectorRadius,\n                        )","")
+                    .contains("RoundedCornerShape("),
             )
             // Tokens only: no raw colour literals in screens.
             assertFalse(f.name, f.readText().contains("Color(0x"))
@@ -101,7 +105,7 @@ class Connect3hVisualTest {
     fun heroTotalAndMarketAndSkeletonGeometry() {
         val portfolio = read("ui/screens/Portfolio.kt")
         assertTrue(portfolio.contains("heroFigureStyle(totalText)"))
-        assertTrue(portfolio.contains("heroFigureStyle(unifiedTotalText)"))
+        assertTrue(read("ui/screens/TokenPageAnatomy.kt").contains("heroFigureStyle(text)"))
         // Market facts grouped with hairlines, none hidden.
         assertTrue(portfolio.contains("val groups = mutableListOf"))
         assertTrue(portfolio.contains("groups.forEachIndexed"))
@@ -126,7 +130,7 @@ class Connect3hVisualTest {
         assertTrue(fitted * 1.3f < 16.8f)
         val kit = read("ui/screens/HouseKit.kt")
         // HouseRow + HouseInfoRow values end at right edge.
-        assertTrue(kit.contains("Modifier.weight(0.82f)"))
+        assertTrue(kit.contains("valueWeight: Float = 0.82f"))
         assertTrue(kit.contains("Modifier.weight(1.4f)"))
         assertFalse(kit.contains("Modifier.weight(0.82f, fill = false)"))
     }
@@ -134,21 +138,18 @@ class Connect3hVisualTest {
     @Test
     fun megaSendFeeUnifiedTokenNft() {
         val send = read("ui/screens/Send.kt")
-        // Fee pinned below keypad: after scroll column,
-        // before Review CTA, exactly one fee line.
-        assertEquals(1, send.split("SendFeeLine(tier = tier").size - 1)
+        // Fix1224 P3 reversal 24 Dec 2026: fee lives in
+        // review, not the form; form keeps a balance line.
+        assertEquals(0, send.split("SendFeeLine(tier = tier").size - 1)
+        assertTrue(send.contains("\"send-balance-line\""))
         assertTrue(
-            send.indexOf("SendFeeLine(tier = tier") >
-                send.indexOf("AmountEntryArea("),
-        )
-        assertTrue(
-            send.indexOf("SendFeeLine(tier = tier") <
-                send.indexOf("\"send-review-cta\""),
+            send.indexOf("\"send-fee-line\"") >
+                send.indexOf("fun SendReviewContent("),
         )
         val portfolio = read("ui/screens/Portfolio.kt")
         // Unified token: disc header, price hero, wide pills.
         assertTrue(portfolio.contains("unified-detail-send"))
-        assertTrue(portfolio.contains("heroFigureStyle(it)"))
+        assertTrue(read("ui/screens/TokenPageAnatomy.kt").contains("heroFigureStyle(text)"))
         val nonEvm = read("ui/screens/NonEvm.kt")
         assertTrue(nonEvm.contains("Mega unified token click"))
         val nft = read("ui/screens/Collectibles.kt")

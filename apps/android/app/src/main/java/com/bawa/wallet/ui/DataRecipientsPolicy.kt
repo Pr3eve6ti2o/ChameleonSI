@@ -7,7 +7,7 @@ package com.bawa.wallet.ui
  * nothing is sent to the developer. But a keyless wallet
  * still talks to public infrastructure, and every such
  * operator can see the requester's IP address and the
- * addresses/tokens being queried. Comparison-review item #24 asks
+ * addresses/tokens being queried. WalletBeat's #24 asks
  * for that to be stated where the user can read it; this
  * is the factual list, rendered in Settings → Security &
  * privacy → Privacy. It names categories and the actual
@@ -43,7 +43,8 @@ object DataRecipientsPolicy {
                 "(Cardano), NEAR public RPC, Stellar Horizon, Algonode " +
                 "(Algorand), the XRPL cluster and Polkadot Asset Hub RPC. " +
                 "They can see your IP address and the address whose " +
-                "history is requested.",
+                "history is requested. Polkadot history also goes to Statescan "
+                + "(OpenSquare).",
         ),
         Recipient(
             "Price and market sources",
@@ -104,8 +105,10 @@ object DataRecipientsPolicy {
             "Token icons",
             "Most token and chain icons are bundled in the app. Others may load " +
                 "from the Trust Wallet assets and SmolDapp tokenAssets " +
-                "repositories on GitHub (raw.githubusercontent.com) and " +
-                "DexScreener image hosts, which can see your IP address and " +
+                "repositories on GitHub (raw.githubusercontent.com), " +
+                "DexScreener image hosts, and the logo hosts named by the " +
+                "swap token catalogue (LI.FI, Jupiter, STON.fi), which can " +
+                "see your IP address and " +
                 "which token icons were requested.",
         ),
         // BUGFIX B1 (CORE-062): reconciled against every host
@@ -131,11 +134,13 @@ object DataRecipientsPolicy {
         // safety; stale "your browser" copy fixed (links load
         // inside the wallet since RECHECK2).
         Recipient(
-            "News articles",
+            "News and Learn articles",
             "Live headlines are fetched as RSS feeds from CoinDesk, " +
                 "Cointelegraph, Decrypt, The Block, Bitcoin Magazine, " +
                 "the Ethereum Foundation, The Defiant, Blockworks, " +
-                "DL News, Bankless and Bitcoin Core, and article " +
+                "DL News, Bankless, Bitcoin Core, Kraken, Gemini, " +
+                "CryptoSlate, U.Today, BeInCrypto, NewsBTC, AMBCrypto, " +
+                "Bitcoin.com and Protos, and article " +
                 "images from those publishers' image hosts. They " +
                 "can see your IP address " +
                 "and that the feed or image was requested. Searching " +

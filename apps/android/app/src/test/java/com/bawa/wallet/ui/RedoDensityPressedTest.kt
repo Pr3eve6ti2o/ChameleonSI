@@ -25,7 +25,7 @@ class RedoDensityPressedTest {
  @Test fun gateHeld52(){assertEquals(52f,SizeTokens.GateButtonHeight.value)}
  @Test fun swapDisc52(){assertEquals(52f,SizeTokens.SwapDisc.value)}
  @Test fun swapFlip48(){assertEquals(48f,SizeTokens.SwapFlip.value)}
- @Test fun swapRadius24(){assertEquals(24f,SizeTokens.SwapCardRadius.value)}
+ @Test fun swapRadius24(){assertEquals(20f,SizeTokens.SwapCardRadius.value)} // nochips079 smaller panels
  @Test fun headline36(){assertTrue(read("ui/theme/Theme.kt").contains("fontSize = 36.sp, lineHeight = 42.sp"))}
  @Test fun body16(){assertTrue(read("ui/theme/Theme.kt").contains("bodyMedium = TextStyle(fontFamily = InterFamily, fontSize = 16.sp"))}
  @Test fun titleMedium18(){assertTrue(read("ui/theme/Theme.kt").contains("fontSize = 18.sp, lineHeight = 24.sp"))}

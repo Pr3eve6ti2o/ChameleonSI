@@ -58,9 +58,10 @@ class ContinuationBatch4VisualTest {
         assertTrue(portfolio.contains("ManageWalletPolicy"))
         val receive = screen("Receive.kt")
         assertFalse(receive.contains("accounts.map { it.name }"))
-        // Options and value normalise together (selector match).
+        // fix1224 item 9: which-address selector removed;
+        // no displayName normalisation remains in Receive.
         assertEquals(
-            2,
+            0,
             Regex("ManageWalletPolicy\\.displayName").findAll(receive).count(),
         )
         // Deferred: Settings hub footer/rows/identity
@@ -110,7 +111,7 @@ class ContinuationBatch4VisualTest {
     }
 
     @Test
-    fun unifiedScreenShowsPriceShareAndChevron() {
+    fun unifiedScreenShowsPriceShareNoChevron() {
         val portfolio = screen("Portfolio.kt")
         val unified = portfolio.substringAfter("fun UnifiedTokenScreen(")
             .substringBefore("fun AssetRowContent(")
@@ -120,7 +121,7 @@ class ContinuationBatch4VisualTest {
         // Price + 24h change, market data (not masked).
         assertTrue(unified.contains("unified-detail-price"))
         assertTrue(unified.contains("formatTokenUnitPrice(")) // mega price hero (was row price text)
-        assertTrue(unified.contains("ChangePill(change)"))
+        assertTrue(screen("TokenPageAnatomy.kt").contains("ChangePill(value)"))
         // Member metadata is share, hidden-balances safe.
         assertTrue(unified.contains("group.sharePercent(member)"))
         assertTrue(unified.contains("R.string.portfolio_share_of_total"))
@@ -128,7 +129,7 @@ class ContinuationBatch4VisualTest {
         assertFalse(unified.contains("metadata = member.symbol,"))
         // Row affordance + button role.
         assertTrue(unified.contains("clickable(role = Role.Button)"))
-        assertTrue(unified.contains("AppIcons.ChevronRightOutline"))
+        assertFalse(unified.contains("AppIcons.ChevronRightOutline"))
         // Deferred: chart (needs vm market load on this
         // screen) and direct Send/Receive/Swap on the
         // highest chain — audit flags a product call, and
@@ -185,8 +186,8 @@ class ContinuationBatch4VisualTest {
     fun nftBadgeAndVideoLabelStepped() {
         val collectibles = screen("Collectibles.kt")
         val badge = collectibles.substringAfter("Chain badge, lower-left")
-            .substringBefore("Title below the art")
-        assertTrue(badge.contains("colorScheme.surfaceVariant"))
+            .substringBefore("26 Dec: tight like News")
+        assertFalse(badge.contains("colorScheme.surfaceVariant")) // 25 Dec no dark disc
         assertFalse(badge.contains("OverlayColors.OnImage"))
         assertTrue(badge.contains("nft-chain-badge-"))
         // Both video badges (tile + detail) labelLarge (wave17).

@@ -158,6 +158,66 @@ object MarketRefreshPolicy {
      * mark, and one that was never attempted leaves the
      * prior chart exactly as it was, its mark included.
      */
+    /**
+     * Fix1224 P3 (R3): candles are never lost to a publish
+     * that carries none. A new series with at least two
+     * candles wins; otherwise the prior same-page series
+     * (fallback points, sanity discard, ChartTooNew and
+     * failed-refresh publishes all route here) stays.
+     * Candles are never faked from points.
+     */
+    fun keepPriorCandles(
+        prior: AssetMarketUi?,
+        assetKey: String,
+        range: com.bawa.wallet.market.ChartRange,
+        newCandles: List<com.bawa.wallet.market.Candle>,
+    ): List<com.bawa.wallet.market.Candle> =
+        if (newCandles.size >= 2) {
+            newCandles
+        } else if (prior != null && samePage(prior, assetKey, range) &&
+            prior.candles.size >= 2
+        ) {
+            prior.candles
+        } else {
+            newCandles
+        }
+
+    /**
+     * Fix1224 P3 (R3): judge the line points and the
+     * candles separately — a wrong-scale half no longer
+     * discards the sane half with it. (No-reference
+     * asymmetry, deliberate: ChartSeriesSanity passes a
+     * series with no reference to judge against, while
+     * ExchangeChartPolicy.publishable refuses to publish
+     * without one; do not align them.)
+     */
+    fun saneSeries(
+        reference: BigDecimal?,
+        points: List<com.bawa.wallet.market.ChartPoint>,
+        candles: List<com.bawa.wallet.market.Candle>,
+    ): Pair<
+        List<com.bawa.wallet.market.ChartPoint>,
+        List<com.bawa.wallet.market.Candle>,
+        > {
+        val sanePoints = if (points.isEmpty() ||
+            com.bawa.wallet.market.ChartSeriesSanity
+                .consistentWith(reference, points.map { it.close })
+        ) {
+            points
+        } else {
+            emptyList()
+        }
+        val saneCandles = if (candles.isEmpty() ||
+            com.bawa.wallet.market.ChartSeriesSanity
+                .consistentWith(reference, candles.map { it.close })
+        ) {
+            candles
+        } else {
+            emptyList()
+        }
+        return sanePoints to saneCandles
+    }
+
     fun failedRefreshState(
         prior: AssetMarketUi,
         points: List<com.bawa.wallet.market.ChartPoint>,
@@ -175,7 +235,10 @@ object MarketRefreshPolicy {
         loading = false,
         statsOutcome = StatsOutcome.FAILED,
         points = if (chartLanded) points else prior.points,
-        candles = if (chartLanded) candles else prior.candles,
+        candles = keepPriorCandles(
+            prior, prior.assetKey, prior.range,
+            if (chartLanded) candles else prior.candles,
+        ),
         chartAtMillis = if (chartLanded) fetchedAtMillis else prior.chartAtMillis,
         chartFailed = if (chartLanded) false else chartAttemptFailed || prior.chartFailed,
         chartUnusable = if (chartLanded) chartUnusable else prior.chartUnusable,
@@ -203,9 +266,10 @@ object TokenIdentityPolicy {
 
     /**
      * [registryMatch] is an exact chain+address match in the
-     * pinned bundled registry — the ONLY thing that earns
-     * "Address verified" (GPT-02 §6). A matching symbol or
-     * logo never qualifies.
+     * pinned bundled registry. It earns NO positive claim
+     * on the page (0.10.65); a non-match keeps the
+     * "Not verified" warning. A matching symbol or logo
+     * never qualifies as a match.
      */
     fun identity(chainName: String, contract: String?, registryMatch: Boolean): Identity =
         if (contract == null) {
@@ -218,7 +282,10 @@ object TokenIdentityPolicy {
             Identity(
                 line = "$chainName · Contract ${shortContract(contract)}",
                 verification = if (registryMatch) Verification.VERIFIED else Verification.NOT_VERIFIED,
-                statusText = if (registryMatch) "Address verified" else "Not verified",
+                // 0.10.65 B3: no positive "Address verified"
+                // claim on the token page; the Not-verified
+                // warning stays for non-registry contracts.
+                statusText = if (registryMatch) null else "Not verified",
             )
         }
 
@@ -383,9 +450,96 @@ object TokenAccentPolicy {
         return when (entry?.symbol) {
             "USDC" -> USDC
             "USDT" -> USDT
-            else -> ChainColors.forChain(chainId)
+            // Fix1226 B: CELO (native on 42220, or its
+            // wrapped registry form there) wears Celo
+            // green. 42220 has no ChainColors entry, so
+            // the chart line was Muted grey.
+            else -> if (chainId == CELO_CHAIN_ID) {
+                TokenAccentColors.Celo
+            } else if (ChainColors.isKnown(chainId)) {
+                ChainColors.forChain(chainId)
+            } else {
+                // Fix1226 B: a bundled/custom chain with
+                // no brand accent still gets a stable,
+                // non-grey identity slot (the allocation
+                // palette, keyed by chainId) — a grey
+                // chart reads as broken, and the slot is
+                // a chart colour, not a brand claim.
+                // ChainColors.forChain itself stays Muted
+                // for dots/chips outside the token page.
+                val palette =
+                    com.bawa.wallet.ui.theme.AllocationColors.Palette
+                palette[((chainId % palette.size) + palette.size)
+                    .toInt() % palette.size]
+            }
         }
     }
+
+    const val CELO_CHAIN_ID: Long = 42220L
+
+    /**
+     * Fix1226 B: the non-EVM token page's accent by wallet
+     * kind (BTC/SOL/XRP/APT/SPL/…). Unknown kinds take a
+     * stable palette slot by kind hash — never grey,
+     * never the direction colour.
+     */
+    fun accentForKind(kind: String): Color =
+        TokenAccentColors.forKind(kind) ?: run {
+            val palette =
+                com.bawa.wallet.ui.theme.AllocationColors.Palette
+            val hash = kind.uppercase().hashCode()
+            palette[((hash % palette.size) + palette.size) % palette.size]
+        }
+}
+
+/**
+ * Fix1226 B: what counts as a chart series on the token
+ * page, one rule for every host (EVM / unified / SPL /
+ * native). The 26 Dec flaws were three faces of hosts
+ * judging the line points alone:
+ *
+ *  - CELO 30D: candles landed (Market printed their
+ *    High/Low) but points were discarded by the sanity
+ *    split, so the chart said "No chart data" over a
+ *    series it held.
+ *  - Range pills were gated on points, so an empty
+ *    range trapped the user with no way back.
+ *  - XRP: points landed, candles did not, and the
+ *    Candles toggle silently vanished (loader-side
+ *    reference rescue is in WalletViewModel).
+ *
+ * A candles-only series renders: its line is the candles'
+ * recorded closes (never invented OHLC from points —
+ * the reverse stays forbidden). Controls render
+ * unconditionally at the hosts; this policy only judges
+ * the series.
+ */
+object TokenChartSeriesPolicy {
+
+    fun hasSeries(
+        points: List<com.bawa.wallet.market.ChartPoint>,
+        candles: List<com.bawa.wallet.market.Candle>,
+    ): Boolean = points.size >= 2 || candles.size >= 2
+
+    fun candlesAvailable(
+        candles: List<com.bawa.wallet.market.Candle>,
+    ): Boolean = candles.size >= 2
+
+    /** Line points to draw: the real points, else the
+     *  candles' closes at their bucket starts. */
+    fun effectivePoints(
+        points: List<com.bawa.wallet.market.ChartPoint>,
+        candles: List<com.bawa.wallet.market.Candle>,
+    ): List<com.bawa.wallet.market.ChartPoint> =
+        if (points.size >= 2) {
+            points
+        } else {
+            candles.map {
+                com.bawa.wallet.market.ChartPoint(
+                    it.epochSeconds, it.close,
+                )
+            }
+        }
 }
 
 /**
@@ -433,4 +587,19 @@ object ScrubPricePolicy {
     /** The headline's target: the scrub close while one stands, else the live price. */
     fun headlinePrice(scrubClose: BigDecimal?, livePrice: BigDecimal?): BigDecimal? =
         scrubClose ?: livePrice
+}
+
+/** remains070 unpriced native hero rescue ladder. */
+object NativeHeroPolicy {
+    fun price(
+        row: BigDecimal?,
+        detailsCurrent: BigDecimal?,
+        reference: BigDecimal?,
+        points: List<com.bawa.wallet.market.ChartPoint>,
+        candles: List<com.bawa.wallet.market.Candle>,
+    ): BigDecimal? = listOf(
+        row, detailsCurrent, reference,
+        candles.lastOrNull()?.close,
+        points.lastOrNull()?.close,
+    ).firstOrNull { it != null && it.signum() > 0 }
 }

@@ -116,7 +116,10 @@ class ContinuationBatch5VisualTest {
         // 6 sites + the import.
         // Anatomy integration: +2 computed rowColumns
         // conversions (identityDp.dp/amountDp.dp, VH-703).
-        assertEquals(9, Regex("""\.dp\b""").findAll(portfolio).count())
+        // ADAPTIVE 25 Dec: +5 net computed AdaptiveLayoutPolicy
+        // chrome conversions (heroGap/cardMin/cardPad/
+        // sectionGap x3, minus retired cachedWidth 0.dp).
+        assertEquals(15, Regex("""\.dp\b""").findAll(portfolio).count())
         // Skeleton widths are placeholder art mimicking text
         // lengths (audit: tokenise or accept) — census
         // pinned at 13 (12 widths + import) after wave8
@@ -183,21 +186,11 @@ class ContinuationBatch5VisualTest {
 
     @Test
     fun safetyCopyUntouchedByWordinessSlice() {
-        // Non-EVM receive warnings verbatim (fund-loss copy;
-        // SA-01 batch 6: copy in EN resources, keys wired here).
+        // fix1224 item 9 (24 Dec): Receive warnings removed;
+        // warning copies gone with their strings.
         val nonEvm = screen("NonEvm.kt")
-        assertTrue(nonEvm.contains("R.string.nonevm_warn_btc"))
-        val enStrings = File("src/main/res/values/strings.xml")
-            .takeIf { it.exists() }
-            ?: File("app/src/main/res/values/strings.xml")
-        val en = enStrings.readText()
-        assertTrue(
-            en.contains(
-                "Send BTC on Bitcoin Mainnet only. This is an " +
-                    "on-chain address, not a Lightning invoice.",
-            ),
-        )
-        assertTrue(en.contains("destination tag"))
-        assertTrue(en.contains("Some recipients require a memo"))
+        assertFalse(nonEvm.contains("R.string.nonevm_warn_btc"))
+        // Destination-tag/memo copies lived in the deleted
+        // warn strings (fix1224 item 9); legs removed with them.
     }
 }

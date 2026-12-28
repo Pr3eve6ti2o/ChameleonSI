@@ -143,15 +143,30 @@ class ManageWalletPolicyTest {
 
     @Test
     fun partialTotalIsAFloorNeverAnExactWhole() {
-        // One of two accounts contributed nothing.
+        // FIX1224 R8-Accounts (24 Dec reversal): leg-pending
+        // no longer shows the partial figure plain — held
+        // seed or —. One of two accounts contributed
+        // nothing and no seed exists: —.
         val missing = ManageWalletPolicy.totalState(combined(1, 2), 2)
         assertTrue(missing.partial)
+        assertTrue(missing.legPending)
+        assertNull(missing.figureUsd)
         assertEquals(
-            "$1.11", // spec 23 Dec no ≥
+            "—",
             ManageWalletPolicy.formatTotal(missing, FiatDisplay.USD_ONLY, hideBalances = false),
         )
-        // Unpriced holdings excluded.
-        assertTrue(ManageWalletPolicy.totalState(combined(2, 2, unpriced = 1), 2).partial)
+        // With a settled seed the held figure shows instead.
+        val held = ManageWalletPolicy.totalState(
+            combined(1, 2), 2,
+            SettledTotal(BigDecimal("2618"), System.currentTimeMillis()),
+        )
+        assertEquals(BigDecimal("2618"), held.figureUsd)
+        assertTrue(held.held)
+        // Unpriced holdings excluded: permanent floor, live
+        // figure, still partial.
+        val floor = ManageWalletPolicy.totalState(combined(2, 2, unpriced = 1), 2)
+        assertTrue(floor.partial)
+        assertFalse(floor.legPending)
         // BTC/SOL covers only the current account of several.
         assertTrue(ManageWalletPolicy.totalState(combined(2, 2, nonEvm = true), 2).partial)
         // …but for a lone account that fold is complete.

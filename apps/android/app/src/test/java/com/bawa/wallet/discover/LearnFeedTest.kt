@@ -77,10 +77,10 @@ class LearnFeedTest {
         assertTrue(out.none { it.title.contains("root:") })
     }
 
-    @Test fun elevenAllowlistedSourcesHttpsOnly() {
+    @Test fun twentyAllowlistedSourcesHttpsOnly() {
         // Mega 19 Dec 2026: + Defiant, Blockworks, DL News,
         // Bankless, Bitcoin Core (live-verified on VM).
-        assertEquals(11, LearnSources.all.size)
+        assertEquals(20, LearnSources.all.size) // regression065 +9 exchange/media
         assertTrue(LearnSources.all.all { it.feedUrl.startsWith("https://") })
         assertEquals(
             LearnSources.all.size,
@@ -195,13 +195,22 @@ class LearnFeedTest {
         val first = svc.refresh()
         assertTrue(first.isSuccess)
         assertTrue(first.getOrThrow().isNotEmpty())
+        // F-N1 rewrite (fix1224 P4a): a partial round stays
+        // stale — the next refresh refetches ONLY the
+        // failed source, not the fresh ten.
+        assertEquals(setOf("Cointelegraph"), svc.state.value.failedSources)
+        assertTrue(svc.isStale)
         val callsAfterFirst = calls
         val second = svc.refresh()
         assertTrue(second.isSuccess)
-        assertEquals("TTL cache: no refetch", callsAfterFirst, calls)
+        assertEquals(
+            "only failed source refetched",
+            callsAfterFirst + 1, calls,
+        )
         now += LearnFeedService.TTL_MILLIS + 1
+        val callsBeforeStale = calls
         svc.refresh()
-        assertTrue(calls > callsAfterFirst)
+        assertTrue(calls > callsBeforeStale + 1)
     }
 
     @Test fun totalFailureKeepsCacheAndReports() = runBlocking {
@@ -223,6 +232,134 @@ class LearnFeedTest {
         assertTrue(failed.isFailure)
         assertEquals(cached, svc.cachedArticles)
         assertTrue(svc.lastError != null)
+        // F-N2: error + failed sources are observable state
+        // (offline banner consumer), articles never regress.
+        assertEquals(svc.lastError, svc.state.value.error)
+        assertEquals(20, svc.state.value.failedSources.size)
+        assertEquals(cached, svc.state.value.articles)
+    }
+
+    @Test fun contentEncodedBodyPreferredWhenMateriallyLonger() {
+        val body = (1..6).joinToString("") { i ->
+            "<p>Paragraph $i carries a real fact about the " +
+                "market move and what holders did next today.</p>"
+        }
+        val feed = rss.replace(
+            "<description><![CDATA[<p>Prices rose &amp; volumes followed.</p>]]></description>",
+            "<description><![CDATA[<p>Prices rose.</p>]]></description>" +
+                "<content:encoded><![CDATA[$body]]></content:encoded>",
+        ).replace(
+            "<rss version=\"2.0\" xmlns:media=\"http://search.yahoo.com/mrss/\">",
+            "<rss version=\"2.0\" xmlns:media=\"http://search.yahoo.com/mrss/\" " +
+                "xmlns:content=\"http://purl.org/rss/1.0/modules/content/\">",
+        )
+        val a = RssParser.parse(feed, LearnSources.coinDesk).single()
+        assertTrue(a.body.contains("Paragraph 1"))
+        assertTrue(a.body.contains("Paragraph 6"))
+        assertEquals(6, a.body.split("\n\n").size)
+        assertTrue(!a.body.contains("<p>"))
+        assertTrue(a.summary.contains("Prices rose"))
+    }
+
+    @Test fun bodyCapAndParagraphPreservation() {
+        val longPara = "word ".repeat(6_000)
+        val feed = rss.replace(
+            "<description><![CDATA[<p>Prices rose &amp; volumes followed.</p>]]></description>",
+            "<description>Short.</description>" +
+                "<content:encoded><![CDATA[<p>First para.</p>" +
+                "<script>alert(1)</script><p>$longPara</p>]]></content:encoded>",
+        ).replace(
+            "<rss version=\"2.0\" xmlns:media=\"http://search.yahoo.com/mrss/\">",
+            "<rss version=\"2.0\" xmlns:media=\"http://search.yahoo.com/mrss/\" " +
+                "xmlns:content=\"http://purl.org/rss/1.0/modules/content/\">",
+        )
+        val a = RssParser.parse(feed, LearnSources.coinDesk).single()
+        assertTrue("body=${a.body.length}", a.body.length <= 20_000)
+        assertTrue(a.body.startsWith("First para.\n\n"))
+        assertTrue(!a.body.contains("alert"))
+    }
+
+    @Test fun excerptFeedBodyEmptySummaryShown() {
+        // No content:encoded: excerpt-only, body stays ""
+        // and the summary is the text (Source pill carries
+        // the rest) — never padded/duplicated.
+        val a = RssParser.parse(rss, LearnSources.coinDesk).single()
+        assertEquals("", a.body)
+        assertTrue(a.summary.contains("Prices rose"))
+        // Short content:encoded not materially longer than
+        // the summary is also excerpt species.
+        val feed = rss.replace(
+            "</item>",
+            "<content:encoded><![CDATA[<p>Prices rose &amp; volumes followed.</p>]]></content:encoded></item>",
+        ).replace(
+            "<rss version=\"2.0\" xmlns:media=\"http://search.yahoo.com/mrss/\">",
+            "<rss version=\"2.0\" xmlns:media=\"http://search.yahoo.com/mrss/\" " +
+                "xmlns:content=\"http://purl.org/rss/1.0/modules/content/\">",
+        )
+        val b = RssParser.parse(feed, LearnSources.coinDesk).first()
+        assertEquals("", b.body)
+    }
+
+    @Test fun descriptionOnlyFullBodyRetained() {
+        // Batch D: feeds that carry the complete article
+        // in <description> only (no content:encoded) used
+        // to lose everything past the 900-char summary —
+        // and past the old 4,096-char field cap.
+        val paras = (1..12).joinToString("") { i ->
+            "<p>Section $i explains the market move in " +
+                "detail, with holder behaviour, trading volumes, " +
+                "derivatives positioning and what analysts said " +
+                "about the next session and the week ahead.</p>"
+        }
+        val feed = rss.replace(
+            "<description><![CDATA[<p>Prices rose &amp; volumes followed.</p>]]></description>",
+            "<description><![CDATA[$paras]]></description>",
+        )
+        val a = RssParser.parse(feed, LearnSources.coinDesk).single()
+        assertTrue("body len=${a.body.length}", a.body.length > 900)
+        assertTrue(a.body.contains("Section 1"))
+        assertTrue(a.body.contains("Section 12"))
+        assertEquals(12, a.body.split("\n\n").size)
+        assertTrue(a.summary.length <= 901)
+    }
+
+    @Test fun markupHeavyContentTailRetained() {
+        // Batch D: image/link markup used to eat the old
+        // 24k raw field cap before the article text
+        // arrived, truncating the body mid-story.
+        val filler = (1..300).joinToString("") { i ->
+            "<figure><img src=\"https://www.coindesk.com/img/$i.jpg\" " +
+                "alt=\"chart $i\"/><figcaption>Chart $i</figcaption></figure>"
+        }
+        val feed = rss.replace(
+            "<description><![CDATA[<p>Prices rose &amp; volumes followed.</p>]]></description>",
+            "<description>Short.</description>" +
+                "<content:encoded><![CDATA[$filler" +
+                "<p>Tail paragraph with the conclusion.</p>]]></content:encoded>",
+        ).replace(
+            "<rss version=\"2.0\" xmlns:media=\"http://search.yahoo.com/mrss/\">",
+            "<rss version=\"2.0\" xmlns:media=\"http://search.yahoo.com/mrss/\" " +
+                "xmlns:content=\"http://purl.org/rss/1.0/modules/content/\">",
+        )
+        val a = RssParser.parse(feed, LearnSources.coinDesk).single()
+        assertTrue(a.body.contains("Tail paragraph with the conclusion."))
+    }
+
+    @Test fun searchFindsBodyOnlyTerm() = runBlocking {
+        // Batch D: search corpus was title/summary/source/
+        // category/host only — a body-only term missed.
+        val svc = LearnFeedService(fetcher = { rss })
+        val article = LiveArticle(
+            id = "https://www.coindesk.com/9", title = "Markets wrap",
+            summary = "Prices moved.", source = "CoinDesk",
+            host = "www.coindesk.com",
+            url = "https://www.coindesk.com/9", imageUrl = null,
+            publishedAtMillis = 1L, category = "Markets",
+            body = "First para.\n\nThe quixoticvalidator upgrade shipped.",
+        )
+        assertEquals(1, svc.search(listOf(article), "quixoticvalidator").size)
+        assertEquals(1, svc.search(listOf(article), "QUIXOTICVALIDATOR").size)
+        assertEquals(0, svc.search(listOf(article), "quixoticvalidator absent").size)
     }
 
     private fun hostOf(feedUrl: String): String =

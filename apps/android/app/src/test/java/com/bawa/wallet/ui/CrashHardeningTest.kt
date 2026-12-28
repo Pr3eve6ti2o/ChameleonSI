@@ -335,7 +335,7 @@ class CrashHardeningTest {
         // 21 / 0.9.9 and therefore,
         // monotonically, over the crashing v2 build this
         // test guards. Code only ever moves up (F5 scheme).
-        assertTrue(props.contains("versionCode=66"))
-        assertTrue(props.contains("versionName=0.11.0"))
+        assertTrue(props.contains("versionCode=106"))
+        assertTrue(props.contains("versionName=0.10.84"))
     }
 }

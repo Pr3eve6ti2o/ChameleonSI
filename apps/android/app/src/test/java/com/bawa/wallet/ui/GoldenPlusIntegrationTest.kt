@@ -5,6 +5,7 @@ import com.bawa.wallet.market.MarketTokenCandidate
 import com.bawa.wallet.ui.theme.SizeTokens
 import com.bawa.wallet.ui.theme.Spacing
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -72,14 +73,18 @@ class GoldenPlusIntegrationTest {
         )) {
             assertTrue(pin, theme.contains(pin))
         }
-        // Swap bespoke anatomy 26/18.
+        // Swap bespoke anatomy 26 keypad; selector title is
+        // the shared titleMedium species (18/24, pinned in
+        // the scale above), not a hand-copied 18sp style.
         assertTrue(read("ui/screens/AmountKeypad.kt").contains("TextUnit(26f,"))
-        assertTrue(read("ui/screens/Swap.kt").contains("TextUnit(18f,"))
+        val swap = read("ui/screens/Swap.kt")
+        assertTrue(swap.contains("style = MaterialTheme.typography.titleMedium"))
+        assertFalse(swap.contains("TextUnit(18f,"))
     }
 
     @Test fun actionPillDecoupledFromRowFloor() {
         val portfolio = read("ui/screens/Portfolio.kt")
-        assertTrue(portfolio.contains("discSize = SizeTokens.ActionPillHeight"))
+        assertTrue(read("ui/screens/TokenPageAnatomy.kt").contains("discSize = SizeTokens.ActionPillHeight"))
         // Anatomy package: Home quick tile 80 total —
         // 48dp pill (QuickTileDisc), not ActionPillHeight 56.
         assertTrue(portfolio.contains("discSize = SizeTokens.QuickTileDisc,"))
@@ -166,8 +171,10 @@ class GoldenPlusIntegrationTest {
         val vm = read("ui/WalletViewModel.kt")
         for (field in listOf(
             "preservedSendRecipient", "preservedSendAmount",
-            "preservedSwapAmount", "preservedSwapFromKey",
-            "preservedSwapToKey", "preservedAddTokenContract",
+            // Fix1224 P3 reversal 24 Dec 2026: saved Swap
+            // pair moved to prefs (SwapSavedPairPolicy);
+            // preservedSwapFromKey/ToKey retired.
+            "preservedSwapAmount", "preservedAddTokenContract",
             "preservedAddTokenChainIndex",
         )) {
             assertTrue(field, vm.contains("var $field"))
@@ -187,8 +194,8 @@ class GoldenPlusIntegrationTest {
 
     @Test fun landscapeCompactAndNarration() {
         val portfolio = read("ui/screens/Portfolio.kt")
-        assertTrue(portfolio.contains("if (!heroCompact) Text("))
-        assertTrue(portfolio.contains("home-balance-label"))
+        assertTrue(portfolio.contains("home-balance-card"))
+        assertFalse(portfolio.contains("home-balance-label")) // 25 Dec caption removed
         val strings = File(
             if (File("src/main").exists()) File("src/main") else File("app/src/main"),
             "res/values/strings.xml",

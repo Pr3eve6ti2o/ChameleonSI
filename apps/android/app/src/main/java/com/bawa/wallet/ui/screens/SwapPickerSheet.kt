@@ -2,10 +2,8 @@ package com.bawa.wallet.ui.screens
 // Wave15: money/trust/identity/completeness full ink bodyMedium.
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -33,11 +31,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
@@ -61,8 +61,8 @@ import com.bawa.wallet.ui.sheetEdgeFade
 
 /**
  * G16 (audit §1.4 W2; GPT-04 §1.3): the swap token picker as
- * a full sheet — search (name, symbol or address), a chain
- * filter, 72 dp rows in the policy's verified-first order,
+ * a full sheet — search (name, symbol or address), 72 dp
+ * rows in the policy's verified-first order,
  * and an exact-address entry on the receive side. All
  * filtering/ordering decisions live in SwapPickerPolicy; this
  * file renders them.
@@ -72,6 +72,7 @@ import com.bawa.wallet.ui.sheetEdgeFade
  * the caller runs it through the unverified interstitial and
  * an on-chain metadata read before anything is selected.
  */
+@Suppress("LongParameterList") // remains078 disabled-selected key threaded
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SwapTokenPickerSheet(
@@ -82,12 +83,13 @@ fun SwapTokenPickerSheet(
     onPick: (PickerOption) -> Unit,
     onPickAddress: (Chain, String) -> Unit,
     selectedKey: SwapTokenKey? = null,
+    disabledKey: SwapTokenKey? = null,
     scopeChainId: Long? = null,
     searchMerge: (suspend (String, Long) -> List<PickerOption>)? = null,
 ) {
     // C1 (Bawa: selector tokens not displaying; Phase B
     // bounds): FORM kind — full detent only. The PICKER
-    // partial detent rested with title+search+chip wall and
+    // partial detent rested with title+search and
     // zero token rows visible, and dismissing the keyboard
     // collapsed back to it, hiding the search result again.
     // A token picker is a form you complete, not a browse
@@ -98,13 +100,15 @@ fun SwapTokenPickerSheet(
     ) {
         SwapTokenPickerContent(
             options, addressChain, allowAddressEntry, onPick, onPickAddress,
-            selectedKey = selectedKey, scopeChainId = scopeChainId, searchMerge = searchMerge,
+            selectedKey = selectedKey, disabledKey = disabledKey,
+            scopeChainId = scopeChainId, searchMerge = searchMerge,
         )
     }
 }
 
 /** B7: picker content extracted (SendFeeSheetContent
  *  pattern) so captures render the real sheet body. */
+@Suppress("LongMethod") // one picker surface: search/rows
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 internal fun SwapTokenPickerContent(
@@ -114,12 +118,17 @@ internal fun SwapTokenPickerContent(
     onPick: (PickerOption) -> Unit,
     onPickAddress: (Chain, String) -> Unit,
     selectedKey: SwapTokenKey? = null,
+    disabledKey: SwapTokenKey? = null,
     scopeChainId: Long? = null,
     searchMerge: (suspend (String, Long) -> List<PickerOption>)? = null,
 ) {
     var query by remember { mutableStateOf("") }
-    // REDO C3: chain-scoped by default, All networks one tap away
-    var chainFilter by remember(scopeChainId) { mutableStateOf<Long?>(scopeChainId ?: addressChain.chainId) }
+    // nochips079 (Bawa 28 Dec, red-marked row): the
+    // network chips row is removed — the chain has its own
+    // section on the Swap screen (From/To chain selectors),
+    // so the picker is fixed to that chain and never
+    // re-asks it. No All-networks scope exists here.
+    val chainFilter: Long = scopeChainId ?: addressChain.chainId
     var catalogue by remember { mutableStateOf<List<PickerOption>>(emptyList()) }
     var catLoading by remember { mutableStateOf(false) }
     var catFailed by remember { mutableStateOf(false) }
@@ -127,7 +136,7 @@ internal fun SwapTokenPickerContent(
     var searchRows by remember { mutableStateOf<List<PickerOption>>(emptyList()) }
     val ctx = androidx.compose.ui.platform.LocalContext.current
     androidx.compose.runtime.LaunchedEffect(chainFilter) {
-        val cid = chainFilter ?: return@LaunchedEffect
+        val cid = chainFilter
         com.bawa.wallet.swap.SwapCatalogueService.init(ctx.filesDir)
         catLoading = true; catFailed = false
         // BH-101: wire the dead catalogue code — Solana
@@ -135,7 +144,7 @@ internal fun SwapTokenPickerContent(
         // popular, sentinel -3) are real picker scopes.
         val rows = when (cid) {
             -2L -> com.bawa.wallet.swap.SwapCatalogueService.solanaTrending()
-            -3L -> com.bawa.wallet.swap.SwapCatalogueService.tonPopular()
+            -17L -> com.bawa.wallet.swap.SwapCatalogueService.tonPopular()
             else -> com.bawa.wallet.swap.SwapCatalogueService.catalogue(cid)
         }
         if (rows == null) { catFailed = true; catalogue = emptyList() }
@@ -143,7 +152,7 @@ internal fun SwapTokenPickerContent(
         catLoading = false
     }
     androidx.compose.runtime.LaunchedEffect(query, chainFilter) {
-        val cid = chainFilter ?: return@LaunchedEffect
+        val cid = chainFilter
         if (query.trim().length < 2) { searchRows = emptyList(); return@LaunchedEffect }
         kotlinx.coroutines.delay(350)
         // BH-101: Solana scope searches Jupiter directly;
@@ -157,29 +166,11 @@ internal fun SwapTokenPickerContent(
             else -> emptyList()
         }
     }
-    // BH-101: chips derive from options, but Solana/TON are
-    // sentinel scopes (-2/-3), not EVM Chain rows — they must
-    // not be mapNotNull-ed away.
-    val chainsPresent = remember(options) {
-        options.map { it.key.chainId }.distinct()
-            .mapNotNull { id ->
-                when (id) {
-                    -2L -> id to "Solana"
-                    -3L -> id to "TON"
-                    else -> Chain.ALL.firstOrNull { it.chainId == id }
-                        ?.let { it.chainId to it.name }
-                }
-            }
-    }
     val merged = remember(options, catalogue, chainFilter, catLoadedFor) {
-        val cid = chainFilter
-        if (cid == null) SwapPickerPolicy.order(options)
-        else {
-            val local = options.filter { it.key.chainId == cid }
-            if (catLoadedFor == cid && catalogue.isNotEmpty())
-                com.bawa.wallet.swap.SwapCataloguePolicy.merge(local, catalogue)
-            else SwapPickerPolicy.order(local)
-        }
+        val local = options.filter { it.key.chainId == chainFilter }
+        if (catLoadedFor == chainFilter && catalogue.isNotEmpty())
+            com.bawa.wallet.swap.SwapCataloguePolicy.merge(local, catalogue)
+        else SwapPickerPolicy.order(local)
     }
     val filtered = remember(merged, query, searchRows, chainFilter) {
         val base = if (query.isBlank()) merged
@@ -196,7 +187,7 @@ internal fun SwapTokenPickerContent(
     // catalogue row that was already listed.
     val exactAlreadyListed = exactAddress != null && (options + merged).any {
         it.key.contract?.equals(exactAddress, ignoreCase = true) == true &&
-            (chainFilter == null || it.key.chainId == chainFilter)
+            it.key.chainId == chainFilter
     }
     val focus = LocalFocusManager.current
     // BH-402: worst combo + keyboard collapses picker
@@ -221,40 +212,11 @@ internal fun SwapTokenPickerContent(
                 onSearch = { focus.clearFocus() },
             )
             Spacer(Modifier.height(Spacing.sm))
-            // C1: ONE horizontal-scroll chip row. The wrapping
-            // FlowRow of all 30 network chips filled the sheet
-            // (8-10 rows) and buried every token row below the
-            // fold — tokens existed, they did not display.
-            // Chain names stay whole inside the scroll row
-            // (wrapLabel), edge room at the end, selected chip
-            // carries semantics selected (HouseSelectChip).
-            if (!collapseChrome) Row(
-                modifier = Modifier.fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .testTag("swap-picker-chips"),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                PickerChainChip(
-                    label = stringResource(R.string.swappicker_all_networks),
-                    selected = chainFilter == null,
-                    tag = "swap-picker-chain-all",
-                ) { chainFilter = null }
-                chainsPresent.forEach { (chainId, chainName) ->
-                    PickerChainChip(
-                        label = chainName,
-                        selected = chainFilter == chainId,
-                        tag = "swap-picker-chain-$chainId",
-                    ) { chainFilter = chainId }
-                }
-                Spacer(Modifier.width(Spacing.xs))
-            }
-            Spacer(Modifier.height(Spacing.sm))
             // C1: result count — the user can tell a long list
             // from an empty one at a glance.
             val scopeName = when (chainFilter) {
                 -2L -> "Solana"
-                -3L -> "TON"
+                -17L -> "TON"
                 else -> Chain.ALL.firstOrNull { it.chainId == chainFilter }?.name ?: ""
             }
             val catState = com.bawa.wallet.swap.SwapCataloguePolicy.state(
@@ -265,28 +227,29 @@ internal fun SwapTokenPickerContent(
                     // counts MATCHES in scope — "2019 tokens ·
                     // All tokens on Optimism" above a PEPE
                     // no-match read as a broken picker.
-                    query.isNotBlank() && chainFilter != null ->
+                    // nochips079: count only — the chain is
+                    // named by its own Swap section, not
+                    // repeated here ("7 matches", not
+                    // "7 matches on Ethereum").
+                    query.isNotBlank() ->
                         stringResource(
-                            R.string.swappicker_matches_on,
-                            filtered.size, scopeName,
+                            R.string.swappicker_matches,
+                            filtered.size,
                         )
-                    query.isNotBlank() -> androidx.compose.ui.res.pluralStringResource(
-                        R.plurals.swappicker_token_count, filtered.size, filtered.size)
-                    chainFilter == null -> androidx.compose.ui.res.pluralStringResource(
-                        R.plurals.swappicker_token_count, filtered.size, filtered.size)
                     com.bawa.wallet.swap.SwapCataloguePolicy
                         .claimsAllTokens(chainFilter, catState) ->
-                        stringResource(R.string.swappicker_all_on, merged.size, scopeName)
+                        stringResource(R.string.swappicker_all_tokens, merged.size)
                     catState == com.bawa.wallet.swap.SwapCataloguePolicy.CatalogueState.LOADING ->
                         stringResource(R.string.swappicker_loading_on)
-                    else -> stringResource(R.string.swappicker_count_on, merged.size, scopeName)
+                    else -> androidx.compose.ui.res.pluralStringResource(
+                        R.plurals.swappicker_token_count, merged.size, merged.size)
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.testTag("swap-picker-count"),
             )
-            if (chainFilter != null && chainFilter !in setOf(-2L, -3L) &&
-                com.bawa.wallet.swap.SwapCataloguePolicy.venue(chainFilter!!) ==
+            if (chainFilter !in setOf(-2L, -17L) &&
+                com.bawa.wallet.swap.SwapCataloguePolicy.venue(chainFilter) ==
                 com.bawa.wallet.swap.SwapCataloguePolicy.Venue.NOT_YET) {
                 Text(stringResource(R.string.swappicker_not_available_yet, scopeName),
                     style = MaterialTheme.typography.bodyMedium,
@@ -304,8 +267,7 @@ internal fun SwapTokenPickerContent(
             // and title off the sheet's resting detent.
             // C1: with the keyboard up the list caps at three
             // rows so results stay above the keyboard instead
-            // of clipped under it (Phase B: USDC row at
-            // y2163 under chips+keyboard); keyboard down, the
+            // of clipped under it; keyboard down, the
             // full-detent sheet shows up to seven.
             val imeBottomPx = WindowInsets.ime.getBottom(
                 androidx.compose.ui.platform.LocalDensity.current,
@@ -322,6 +284,15 @@ internal fun SwapTokenPickerContent(
                     (androidx.compose.ui.platform.LocalConfiguration.current
                         .screenHeightDp * 0.55f).dp,
                 )
+            }
+            // remains078: a new query re-ranks the list;
+            // the retained scroll offset hid the canonical
+            // exact-symbol row above the viewport (UNI/PEPE
+            // impostors only visible). Reset to top.
+            androidx.compose.runtime.LaunchedEffect(query) {
+                if (query.isNotBlank()) {
+                    pickerListState.scrollToItem(0)
+                }
             }
             // C1: open on the current pick, marked below.
             androidx.compose.runtime.LaunchedEffect(Unit) {
@@ -345,28 +316,38 @@ internal fun SwapTokenPickerContent(
                 }
                 items(filtered, key = { "${it.key.chainId}-${it.key.contract ?: "native"}" }) { option ->
                     PickerTokenRow(
-                        contractPreview = if ("${option.key.chainId}:${option.key.contract?.lowercase() ?: "native"}" in clashKeys)
+                        contractPreview = if (option.key.identityKey() in clashKeys)
                             option.key.contract?.let { it.take(6) + "…" + it.takeLast(4) } else null,
-                        symbolClash = "${option.key.chainId}:${option.key.contract?.lowercase() ?: "native"}" in clashKeys,
+                        symbolClash = option.key.identityKey() in clashKeys,
                         option = option,
                         selected = selectedKey != null &&
                             option.key.sameToken(selectedKey),
+                        disabledSelected = SwapPickerPolicy
+                            .isDisabledSelected(option, disabledKey),
                         onClick = { onPick(option) },
                     )
                 }
                 if (allowAddressEntry && exactAddress != null && !exactAlreadyListed) {
                     item {
+                        val exactLabel = stringResource(
+                            R.string.swappicker_use_address,
+                            exactAddress.take(10),
+                            exactAddress.takeLast(8),
+                        )
                         Surface(
                             shape = MaterialTheme.shapes.medium,
                             color = MaterialTheme.colorScheme.surfaceVariant,
                             modifier = Modifier.fillMaxWidth()
+                                .semantics {
+                                    contentDescription = exactLabel +
+                                        " · " + addressChain.name
+                                }
                                 .clickable(role = Role.Button) { onPickAddress(addressChain, exactAddress) }
-                                .semantics(mergeDescendants = true) {}
                                 .testTag("swap-picker-exact-address"),
                         ) {
                             Column(modifier = Modifier.padding(Spacing.lg)) {
                                 Text(
-                                    stringResource(R.string.swappicker_use_address, exactAddress.take(10), exactAddress.takeLast(8)),
+                                    exactLabel,
                                     // Wave7: an address fragment the
                                     // user compares takes mono.
                                     style = MaterialTheme.typography.titleMedium.asMono(),
@@ -387,7 +368,7 @@ internal fun SwapTokenPickerContent(
                     item {
                         // C1: a visible, honest empty state in
                         // the list's own place (it was below
-                        // the chip wall + keyboard, so SOL/PEPE
+                        // the keyboard, so SOL/PEPE
                         // searches read as a broken picker).
                         val reason = SwapPickerPolicy.emptyReason(
                             options, query, filteredEmpty = true,
@@ -419,12 +400,10 @@ internal fun SwapTokenPickerContent(
                                         R.string.swappicker_non_evm_hint,
                                         query.trim().uppercase(),
                                     )
-                                } else if (chainFilter != null &&
-                                    query.isNotBlank()
-                                ) {
-                                    // BH-310: name the scope —
-                                    // the token may exist on
-                                    // another network.
+                                } else if (query.isNotBlank()) {
+                                    // nochips079: name the scope
+                                    // (chain section owns switching;
+                                    // no All-networks escape here).
                                     stringResource(
                                         R.string.swappicker_no_match_on_chain,
                                         scopeName,
@@ -437,16 +416,13 @@ internal fun SwapTokenPickerContent(
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurface,
                             )
-                            if (query.isNotBlank() || chainFilter != null) {
+                            if (query.isNotBlank()) {
                                 HouseTextButton(
                                     label = stringResource(
                                         R.string.house_clear_search,
                                     ),
                                     testTag = "swap-picker-clear",
-                                    onClick = {
-                                        query = ""
-                                        chainFilter = null
-                                    },
+                                    onClick = { query = "" },
                                 )
                             }
                         }
@@ -457,36 +433,53 @@ internal fun SwapTokenPickerContent(
     }
 }
 
-@Composable
-private fun PickerChainChip(label: String, selected: Boolean, tag: String, onClick: () -> Unit) {
-    HouseSelectChip(
-        label = label, selected = selected, testTag = tag,
-        wrapLabel = true, onClick = onClick,
-    )
-}
-
+@Suppress("LongMethod") // one picker row species
 @Composable
 private fun PickerTokenRow(
     contractPreview: String? = null,
     symbolClash: Boolean = false,
     option: PickerOption,
     selected: Boolean = false,
+    disabledSelected: Boolean = false,
     onClick: () -> Unit,
 ) {
     val chainName = when (option.key.chainId) {
         -2L -> "Solana"
-        -3L -> "TON"
+        -17L -> "TON"
         else -> Chain.ALL.firstOrNull { it.chainId == option.key.chainId }?.name ?: ""
     }
+    val selectedWord = stringResource(R.string.send_selected)
+    val subtitleText = SwapPickerPolicy.subtitle(option.name, chainName) +
+        (contractPreview?.let { " · $it" } ?: "") +
+        if (disabledSelected) " · $selectedWord" else ""
     Row(
         modifier = Modifier.fillMaxWidth()
-            .clickable(role = Role.Button, onClick = onClick)
-            .semantics(mergeDescendants = true) { this.selected = selected }
+            // Batch C: label + selected on the clickable
+            // container itself (semantics before clickable;
+            // merge-after left it unlabelled). Child texts
+            // stay their own nodes.
+            .semantics {
+                contentDescription =
+                    option.symbol.trim() + " · " + subtitleText
+                this.selected = selected || disabledSelected
+            }
+            .clickable(
+                role = Role.Button,
+                enabled = !disabledSelected,
+                onClick = onClick,
+            )
+            .then(
+                if (disabledSelected) {
+                    Modifier.alpha(0.55f)
+                } else {
+                    Modifier
+                },
+            )
             .testTag("swap-picker-row-${option.key.chainId}-${option.key.contract ?: "native"}")
             .heightIn(min = SizeTokens.RowMinHeight).padding(vertical = Spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        TokenIcon(option.symbol, option.key.chainId, option.key.contract, iconSize = SizeTokens.TokenDisc)
+        TokenIconWithBadge(option.symbol.trim(), option.key.chainId, option.key.contract, iconSize = SizeTokens.TokenDisc, dexImageUrl = option.iconUrl, badgeChainId = option.key.chainId)
         Spacer(Modifier.width(Spacing.md))
         Column(modifier = Modifier.weight(1f)) {
             // Wave12 batch2: a long symbol (>14) takes the
@@ -508,18 +501,27 @@ private fun PickerTokenRow(
                 Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+              // 0.10.63: symbol + VerifiedTag share the title
+              // row (Search/Send species); the tag leaves the
+              // metadata row. Weight lives on this inner row
+              // so the held figure keeps its right column.
+              Row(
+                modifier = Modifier.weight(1f)
+                    .padding(end = Spacing.sm),
+                verticalAlignment = Alignment.CenterVertically,
+              ) {
               if (longSymbol) {
                 // Wave15 capture-found: fitted symbol whole
                 // at 320dp/font1.3-2.0, never mid-word.
                 HouseFittedToken(
-                    text = option.symbol,
+                    text = option.symbol.trim(),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f).padding(end = Spacing.sm),
+                    modifier = Modifier.weight(1f, fill = false),
                 )
               } else {
                 Text(
-                    option.symbol,
+                    option.symbol.trim(),
                     // Wave11: long symbols step down — at
                     // titleMedium VERYLONGMEMECOIN broke
                     // mid-word even on Nord (capture).
@@ -540,8 +542,9 @@ private fun PickerTokenRow(
                     },
                     maxLines = 2,
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f).padding(end = Spacing.sm),
+                    modifier = Modifier.weight(1f, fill = false),
                 )
+              }
               }
                 if (held != null && !longSymbol) {
                     Text(
@@ -562,11 +565,12 @@ private fun PickerTokenRow(
                     )
                 }
             }
+            // 0.10.63: metadata is muted, never full ink —
+            // name/chain is context, symbol/figure are identity.
             Text(
-                SwapPickerPolicy.subtitle(option.name, chainName) +
-                    (contractPreview?.let { " · $it" } ?: ""),
+                subtitleText,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             if (held != null && longSymbol) {
                 Text(
@@ -593,7 +597,7 @@ private fun PickerTokenRow(
                 UnverifiedChip()
             }
         }
-        if (selected) {
+        if (selected || disabledSelected) {
             Spacer(Modifier.width(Spacing.sm))
             Box(
                 modifier = Modifier.size(SizeTokens.DiscSmall)

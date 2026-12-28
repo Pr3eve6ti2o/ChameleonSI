@@ -23,7 +23,10 @@ class Wave15VisualTest {
     @Test fun activitySearchCollectiblesFullInk() {
         for (f in listOf("Activity.kt","GlobalSearch.kt","Collectibles.kt")) {
             assertTrue(screen(f).contains("Wave15: money/trust/identity"))
-            if (f != "Collectibles.kt") assertFalse(screen(f).contains("typography.bodySmall")) // REDO collection bodySmall
+            // 0.10.63 trusthome063 supersedes for GlobalSearch:
+            // search subtitle is bodySmall muted metadata
+            // (HouseRow species); Activity keeps full ink.
+            if (f == "Activity.kt") assertFalse(screen(f).contains("typography.bodySmall"))
             assertFalse(screen(f).contains("typography.labelSmall"))
         }
         assertTrue(screen("Collectibles.kt").contains("collection identity full ink"))
@@ -36,7 +39,10 @@ class Wave15VisualTest {
         assertTrue(screen("Positions.kt").contains("empty-state fact full ink"))
     }
     @Test fun pickerSolanaStepUpFullInk() {
-        for (f in listOf("SwapPickerSheet.kt","SolanaExtras.kt","StepUpChallenge.kt")) {
+        // 0.10.63: Swap picker metadata is onSurfaceVariant
+        // (name/chain context, not identity); Solana/StepUp
+        // keep full ink.
+        for (f in listOf("SolanaExtras.kt","StepUpChallenge.kt")) {
             assertFalse(screen(f).contains("onSurfaceVariant"))
         }
     }

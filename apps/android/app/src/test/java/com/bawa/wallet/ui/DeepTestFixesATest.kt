@@ -143,7 +143,7 @@ class DeepTestFixesATest {
             assertFalse(line.contains("SSL"))
             assertFalse(line.contains("Exception"))
         }
-        assertTrue(en.contains("browser_load_error\">Couldn\\'t load %1\$s."))
+        assertTrue(en.contains("browser_load_error\">%1\$s unavailable"))
         val browser = readMain(
             "java/com/bawa/wallet/ui/screens/InAppBrowser.kt",
         )

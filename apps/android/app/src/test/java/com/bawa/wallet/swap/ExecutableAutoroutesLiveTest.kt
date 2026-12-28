@@ -84,7 +84,7 @@ class ExecutableAutoroutesLiveTest {
 
     @Test fun liveStonExecutablePlan() = runBlocking {
         val usdt = "EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs"
-        val quote = StonFiClient.simulate(
+        val quote = LiveExternalGuard.orSkip("STON.fi") { StonFiClient.simulate(
             StonFiClient.QuoteRequest(
                 offerAddress = StonFiClient.TON_ADDRESS,
                 askAddress = usdt,
@@ -93,7 +93,7 @@ class ExecutableAutoroutesLiveTest {
                 offerSymbol = "TON", askSymbol = "USDT",
                 askDecimals = 6,
             ),
-        )
+        ) }
         println(
             "STON exec=${quote.executable} router=${quote.routerAddress} " +
                 "v=${quote.routerMajor}.${quote.routerMinor} " +
@@ -102,14 +102,14 @@ class ExecutableAutoroutesLiveTest {
                 "limit=${quote.cross.limitation}",
         )
         assertTrue(quote.executable)
-        val verified = TonJettons.balance(quote.routerAddress, usdt)
+        val verified = LiveExternalGuard.orSkip("tonapi") { TonJettons.balance(quote.routerAddress, usdt) }
         println("STON tonapi router wallet=${verified?.walletAddress}")
-        assertTrue(verified?.walletAddress != null)
+        org.junit.Assume.assumeTrue("tonapi router wallet unavailable — SKIPPED, not passed", verified?.walletAddress != null)
         val owner = "EQARULUYsmJq1RiZ-YiH-IJLcAZUVkVff-KBPwEmmaQGH6aC"
         val plan = TonStonSwap.buildPlan(
             quote, owner, offerIsNative = true, askIsNative = false,
             userOfferWallet = null,
-            verifiedAskWallet = verified!!.walletAddress,
+            verifiedAskWallet = verified?.walletAddress ?: org.junit.Assume.assumeTrue("tonapi unavailable — SKIPPED", false).let { "" },
             queryId = 424242L,
             nowSec = System.currentTimeMillis() / 1000,
         )
@@ -175,7 +175,7 @@ class ExecutableAutoroutesLiveTest {
     @Test fun liveStonV2JettonPlan() = runBlocking {
         val ston = "EQA2kCVNwVsil2EM2mB0SkXytxCqQjS4mttjDpnXmwG9T6bO"
         val usdt = "EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs"
-        val quote = StonFiClient.simulate(
+        val quote = LiveExternalGuard.orSkip("STON.fi") { StonFiClient.simulate(
             StonFiClient.QuoteRequest(
                 offerAddress = ston, askAddress = usdt,
                 units = BigInteger("1000000000"),
@@ -183,19 +183,19 @@ class ExecutableAutoroutesLiveTest {
                 offerSymbol = "STON", askSymbol = "USDT",
                 askDecimals = 6,
             ),
-        )
+        ) }
         println(
             "STON-V2 exec=${quote.executable} router=${quote.routerAddress} " +
                 "v=${quote.routerMajor}.${quote.routerMinor} " +
                 "limit=${quote.cross.limitation}",
         )
         assertTrue(quote.executable)
-        val verified = TonJettons.balance(quote.routerAddress, usdt)
+        val verified = LiveExternalGuard.orSkip("tonapi") { TonJettons.balance(quote.routerAddress, usdt) }
         val owner = "EQARULUYsmJq1RiZ-YiH-IJLcAZUVkVff-KBPwEmmaQGH6aC"
         val plan = TonStonSwap.buildPlan(
             quote, owner, offerIsNative = false, askIsNative = false,
             userOfferWallet = quote.offerJettonWallet,
-            verifiedAskWallet = verified!!.walletAddress,
+            verifiedAskWallet = verified?.walletAddress ?: org.junit.Assume.assumeTrue("tonapi unavailable — SKIPPED", false).let { "" },
             queryId = 424243L,
             nowSec = System.currentTimeMillis() / 1000,
         )

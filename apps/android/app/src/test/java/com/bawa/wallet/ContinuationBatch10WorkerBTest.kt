@@ -108,7 +108,11 @@ class ContinuationBatch10WorkerBTest {
         assertEquals(1, genericCount("ui/DeviceTrustProbe.kt"))
         // Vault: crypto/migration boundaries stay generic;
         // only the directory-fsync IO catch narrowed (11 -> 10).
-        assertEquals(10, genericCount("vault/Vault.kt"))
+        // Remains061 fingerprint turn-off (clearDeviceWrap)
+        // adds one more documented boundary of the same
+        // species: persist-before-swap, fail-closed false,
+        // exactly like resealDeviceWrap beside it (10 -> 11).
+        assertEquals(11, genericCount("vault/Vault.kt"))
     }
 
     // ---- Monkey: seeded fuzz over the narrowed parsers ----

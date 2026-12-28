@@ -96,7 +96,7 @@ class SwapService(
         /**
          * B18 — multi-route ranking rule, recorded beside the
          * single-quote path so the deferred multi-route UI slots in
-         * without redesign. This is the upstream verified rule
+         * without redesign. This is Gem Wallet's verified rule
          * (ranking.rs, deep research 1 Dec 2026):
          *
          *  1. Stable descending sort on output value (toAmountUsd) —

@@ -91,8 +91,9 @@ class ClickTourC1Test {
         assertTrue(collectibles.contains("\"nft-tab-listed\""))
         assertTrue(collectibles.contains("R.string.collectibles_nft_owned"))
         assertTrue(collectibles.contains("rememberSaveable(accountKey)"))
-        // No random/empty art in the NFT segment.
-        assertFalse(collectibles.contains("EmptyScene.COLLECTIBLES"))
+        // 25 Dec NFT orders: proper NFT picture icon in the
+        // owned empty state (was spectacles default).
+        assertTrue(collectibles.contains("EmptyScene.COLLECTIBLES"))
         // Count is a bare figure, never "1 collectibles".
         assertFalse(
             collectibles.contains("collectibles_toolbar_count"),
@@ -108,10 +109,13 @@ class ClickTourC1Test {
     @Test
     fun swapPickerTokensDisplayWiring() {
         val picker = read("ui/screens/SwapPickerSheet.kt")
-        // Full detent, one chip row, count, selected check,
-        // visible empty state with clear.
+        // Full detent, count, selected check, visible
+        // empty state with clear. nochips079: no network
+        // chips row — chain has its own Swap section.
         assertTrue(picker.contains("SheetKind.FORM"))
-        assertTrue(picker.contains("horizontalScroll"))
+        assertFalse(picker.contains("swap-picker-chips"))
+        assertFalse(picker.contains("PickerChainChip"))
+        assertFalse(picker.contains("All networks"))
         assertFalse(picker.contains("FlowRow("))
         assertTrue(picker.contains("\"swap-picker-count\""))
         assertTrue(picker.contains("\"swap-picker-empty\""))
@@ -139,16 +143,14 @@ class ClickTourC1Test {
     @Test
     fun sendGasInPrimaryView() {
         val send = read("ui/screens/Send.kt")
-        assertEquals(1, send.split("SendFeeLine(tier = tier").size - 1)
-        // Fee pill is inside AmountEntryArea's fee slot,
-        // before the pinned Review CTA.
+        // Fix1224 P3 reversal 24 Dec 2026: fee row is in
+        // review (tappable, opens the tier sheet); the form
+        // shows balance only.
+        assertEquals(0, send.split("SendFeeLine(tier = tier").size - 1)
+        assertTrue(send.contains("onFeeClick = { showFeeSheet = true }"))
         assertTrue(
-            send.indexOf("feeContent = {") <
-                send.indexOf("SendFeeLine(tier = tier"),
-        )
-        assertTrue(
-            send.indexOf("SendFeeLine(tier = tier") <
-                send.indexOf("\"send-review-cta\""),
+            send.indexOf("\"send-fee-line\"") >
+                send.indexOf("fun SendReviewContent("),
         )
         val keypad = read("ui/screens/AmountKeypad.kt")
         assertTrue(keypad.contains("feeContent"))

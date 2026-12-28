@@ -26,8 +26,6 @@ class Makeover5B34CaptureTest : Makeover3CaptureBase() {
             save("b34-loop1-receive-selector.png")
             clickText("USDC · Ethereum"); Thread.sleep(2_000)
             save("b34-loop1-receive-usdc.png")
-            clickTag("receive-set-amount"); Thread.sleep(1_000)
-            save("b34-loop1-receive-amount.png")
         }
         section("send") {
             clickTag("nav-send"); Thread.sleep(2_000)

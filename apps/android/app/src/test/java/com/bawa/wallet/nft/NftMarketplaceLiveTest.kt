@@ -39,7 +39,7 @@ class NftMarketplaceLiveTest {
         )
         assertTrue(
             "Getgems leg empty/failed: ${result.failed}",
-            byMarket[Marketplace.GETGEMS].orEmpty().isNotEmpty(),
+            byMarket[Marketplace.GETIMPORTEDS].orEmpty().isNotEmpty(),
         )
         assertTrue(
             result.listings.all {

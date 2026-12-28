@@ -62,7 +62,7 @@ object CrashHardeningPolicy {
             "Try again; if it keeps happening, restart the app."
 
     const val CREATED_BUT_LOCKED =
-        "Your wallet was created and saved, but it couldn't be opened just now. " +
+        "Wallet created and saved; open failed. " +
             "Unlock it with the password you just set to try again. " +
             "Your recovery phrase still restores this wallet if you ever need it."
 

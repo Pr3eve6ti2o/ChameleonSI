@@ -62,9 +62,6 @@ class NftMarketplaceCaptureTest {
             canConnectInApp = true,
             description = "A bored ape.",
             attributes = listOf(NftAttribute("Fur", "Gold")),
-            altBuyUrl = "https://rarible.com/token/" +
-                "0xBC4CA0EdA7647A8aB7C2061c2E118A18a936f13D:7",
-            altMarketplaceName = "Rarible",
         ),
         MarketListing(
             marketplace = Marketplace.MAGIC_EDEN, chainId = -2,
@@ -79,7 +76,7 @@ class NftMarketplaceCaptureTest {
             canConnectInApp = false,
         ),
         MarketListing(
-            marketplace = Marketplace.GETGEMS, chainId = -17,
+            marketplace = Marketplace.GETIMPORTEDS, chainId = -17,
             chainName = "TON", name = "Homemade Cake #27177",
             collectionName = null, imageUrl = null,
             priceText = "2.5 TON",

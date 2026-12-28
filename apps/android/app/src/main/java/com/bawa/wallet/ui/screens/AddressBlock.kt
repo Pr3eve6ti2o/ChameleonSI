@@ -4,6 +4,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -50,7 +51,49 @@ import com.bawa.wallet.ui.icons.AppIcons
  * the full unspaced address, its QR, and Copy — and Copy always
  * copies the canonical address this block was given (on review:
  * the address in the signed draft), never an alias or a name.
+ *
+ * fix1224 item 13: [grouped] defaults true — chunk-compare
+ * grammar on signing surfaces. Receive passes grouped=false:
+ * one ungrouped mono string, no inserted spaces.
+ *
+ * FIX1226-C (crossverify050): grouped=false is ONE PIECE —
+ * a single line, auto-sized to the card width
+ * ([AddressFormat.onePieceSp]), never wrapped to two
+ * lines. Only when even the 11sp floor cannot fit does
+ * the line scroll horizontally; it never ellipsises and
+ * TalkBack always reads the full address. Grouped
+ * signing surfaces keep the chunk grammar unchanged.
+ * Copy/QR unchanged.
  */
+
+/**
+ * The one-piece address line: single line, mono, fitted
+ * to the available width. [baseStyle] supplies family /
+ * weight / colour role; only the size steps down.
+ */
+@Composable
+private fun OnePieceAddressText(
+    address: String,
+    baseStyle: androidx.compose.ui.text.TextStyle,
+    color: androidx.compose.ui.graphics.Color,
+    textAlign: androidx.compose.ui.text.style.TextAlign,
+    modifier: Modifier = Modifier,
+) {
+    // 26 Dec 2026 (Bawa): address at NORMAL size,
+    // never shrunk to fit one line. Full string wraps
+    // plainly (no inserted spaces/grouping); TalkBack
+    // reads the whole address.
+    Text(
+        address,
+        style = baseStyle,
+        textAlign = textAlign,
+        color = color,
+        maxLines = Int.MAX_VALUE,
+        softWrap = true,
+        modifier = modifier.fillMaxWidth()
+            .clearAndSetSemantics { contentDescription = address },
+    )
+}
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddressBlock(
@@ -60,6 +103,7 @@ fun AddressBlock(
     // B1: inside the white QR card the ink is fixed dark in both
     // themes; elsewhere theme ink on a hairline ground (no grey slab).
     onLightCard: Boolean = false,
+    grouped: Boolean = true,
 ) {
     var sheetOpen by remember { mutableStateOf(false) }
     Surface(
@@ -116,41 +160,56 @@ fun AddressBlock(
             .testTag(testTag),
     ) {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-            Text(
-                AddressFormat.grouped(address),
-                // MK-1: the bundled mono role replaces the
-                // platform monospace for address text.
-                style = (if (onLightCard) {
-                    MaterialTheme.typography.titleMedium
-                } else {
-                    MaterialTheme.typography.bodyMedium
-                }).copy(fontFamily = com.bawa.wallet.ui.theme.MonoFamily),
-                textAlign = if (onLightCard) {
-                    androidx.compose.ui.text.style.TextAlign.Center
-                } else {
-                    androidx.compose.ui.text.style.TextAlign.Start
-                },
-                color = if (onLightCard) {
-                    com.bawa.wallet.ui.theme.QrCardColors.Ink
-                } else {
-                    MaterialTheme.colorScheme.onSurface
-                },
-                // BH-215/026: grouped lines are visual only;
-                // assistive/hierarchy text is the plain
-                // address, never a literal newline join.
-                modifier = Modifier.fillMaxWidth()
-                    .padding(com.bawa.wallet.ui.theme.Spacing.sm)
-                    .clearAndSetSemantics { contentDescription = address },
-                // Wave44: address identity uncapped.
-                maxLines = Int.MAX_VALUE,
-            )
+            val addressStyle = (if (onLightCard) {
+                MaterialTheme.typography.titleMedium
+            } else {
+                MaterialTheme.typography.bodyMedium
+            }).copy(fontFamily = com.bawa.wallet.ui.theme.MonoFamily)
+            val addressColor = if (onLightCard) {
+                com.bawa.wallet.ui.theme.QrCardColors.Ink
+            } else {
+                MaterialTheme.colorScheme.onSurface
+            }
+            val addressAlign = if (onLightCard) {
+                androidx.compose.ui.text.style.TextAlign.Center
+            } else {
+                androidx.compose.ui.text.style.TextAlign.Start
+            }
+            if (grouped) {
+                Text(
+                    AddressFormat.grouped(address),
+                    style = addressStyle,
+                    textAlign = addressAlign,
+                    color = addressColor,
+                    // BH-215/026: grouped lines are visual only;
+                    // assistive/hierarchy text is the plain
+                    // address, never a literal newline join.
+                    modifier = Modifier.fillMaxWidth()
+                        .padding(com.bawa.wallet.ui.theme.Spacing.sm)
+                        .clearAndSetSemantics {
+                            contentDescription = address
+                        },
+                    // Wave44: address identity uncapped.
+                    maxLines = Int.MAX_VALUE,
+                )
+            } else {
+                // FIX1226-C: one piece, one line, auto-sized.
+                OnePieceAddressText(
+                    address = address,
+                    baseStyle = addressStyle,
+                    color = addressColor,
+                    textAlign = addressAlign,
+                    modifier = Modifier.fillMaxWidth()
+                        .padding(com.bawa.wallet.ui.theme.Spacing.sm),
+                )
+            }
         }
     }
     if (sheetOpen) {
         // DS-2: house sheet container (full detent — an
         // address shown beside a review never rests folded).
         HouseSheet(onDismissRequest = { sheetOpen = false }) {
-            AddressSheetContent(address = address, onClose = { sheetOpen = false })
+            AddressSheetContent(address = address, onClose = { sheetOpen = false }, grouped = grouped)
         }
     }
 }
@@ -160,7 +219,7 @@ fun AddressBlock(
  *  Copied flip. Extracted so it is capture-testable without
  *  driving a sheet. */
 @Composable
-fun AddressSheetContent(address: String, onClose: () -> Unit) {
+fun AddressSheetContent(address: String, onClose: () -> Unit, grouped: Boolean = true) {
     val copyContext = androidx.compose.ui.platform.LocalContext.current
     val haptics = rememberHapticPerformer()
     var copied by remember { mutableStateOf(false) }
@@ -193,21 +252,33 @@ fun AddressSheetContent(address: String, onClose: () -> Unit) {
             },
         )
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-            Text(
-                // Wave10: grouped house grammar like the
-                // block above — ungrouped broke with an
-                // orphan "db" line at 320dp/font1.3.
-                // Copy still copies the canonical address.
-                AddressFormat.grouped(address),
-                style = MaterialTheme.typography.bodyMedium.copy(fontFamily = com.bawa.wallet.ui.theme.MonoFamily),
-                // Wave24: sheet address explicit full ink.
-                color = MaterialTheme.colorScheme.onSurface,
-                // Wave6: wrapped lines centre under the title.
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                modifier = Modifier.testTag("address-sheet-full"),
-                // Wave44: sheet address identity uncapped.
-                maxLines = Int.MAX_VALUE,
-            )
+            if (grouped) {
+                Text(
+                    // Wave10: grouped house grammar like the
+                    // block above. Copy still copies the
+                    // canonical address.
+                    AddressFormat.grouped(address),
+                    style = MaterialTheme.typography.bodyMedium.copy(fontFamily = com.bawa.wallet.ui.theme.MonoFamily),
+                    // Wave24: sheet address explicit full ink.
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    modifier = Modifier.testTag("address-sheet-full"),
+                    // Wave44: sheet address identity uncapped.
+                    maxLines = Int.MAX_VALUE,
+                )
+            } else {
+                // FIX1226-C: Receive's tap sheet follows the
+                // block — one piece, one line, auto-sized.
+                OnePieceAddressText(
+                    address = address,
+                    baseStyle = MaterialTheme.typography.bodyMedium
+                        .copy(fontFamily = com.bawa.wallet.ui.theme.MonoFamily),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                        .testTag("address-sheet-full"),
+                )
+            }
         }
         val bitmap = remember(address) { addressQrBitmap(QrCode.encode(address)) }
         Surface(

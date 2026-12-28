@@ -26,9 +26,15 @@ class Wave25VisualTest {
         assertTrue(h.contains("strongMenuOption: Boolean = false"))
         assertTrue(h.contains("menu option identity"))
         for (f in listOf("AddToken.kt", "Contacts.kt",
-            "BatchSend.kt", "Receive.kt", "Settings.kt")) {
+            "Receive.kt", "Settings.kt")) {
             assertTrue(f, screen(f).contains("strongMenuOption = true"))
         }
+        // Remains060: BatchSend's picker menus are gone — it
+        // rides Send's selector sheet, so there is no menu
+        // option left to opt in (and none may creep back).
+        assertFalse(screen("BatchSend.kt").contains("strongMenuOption"))
+        assertFalse(screen("BatchSend.kt").contains("HousePickerField"))
+        assertTrue(screen("BatchSend.kt").contains("SendAssetSelector("))
         assertTrue(screen("Onboarding.kt")
             .contains("chain menu identity"))
         assertFalse(screen("Activity.kt").contains("strongMenuOption"))

@@ -5,10 +5,15 @@ import com.bawa.wallet.chains.Hex
 import com.bawa.wallet.chains.RpcClient
 import com.bawa.wallet.tokens.TokenInfo
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -115,6 +120,19 @@ data class ApprovalsScan(
      * an absolute all-clear the scan had not earned.
      */
     val complete: Boolean get() = failedTokens.isEmpty() && !windowTruncated && !discoveryFailed
+
+    /**
+     * remains066: every leg that was attempted was read
+     * (window bound excluded). The window bound is
+     * permanent on every established chain, so folding it
+     * into the Home check made "Check incomplete" the
+     * eternal state and retried every 60s forever, even
+     * on a perfect network. Home's wording is already
+     * scoped ("None in checked pairs"); the manager
+     * keeps the window notice via [windowTruncated].
+     * [complete] remains the absolute claim.
+     */
+    val readComplete: Boolean get() = failedTokens.isEmpty() && !discoveryFailed
 }
 
 /** Spenders worth naming in the UI — everything else shows its address. */
@@ -148,6 +166,18 @@ object KnownSpenders {
  */
 class ApprovalsService(
     private val rpcFor: (Chain) -> RpcClient = { RpcClient(it) },
+    // remains067: external indexer legs are injectable
+    // so unit tests never ride live network (a parallel
+    // indexer leg answering empty made discovery tests
+    // network-dependent).
+    private val indexerBaseFor: (Chain) -> String =
+        { it.blockscoutBase },
+    private val routescanOverride:
+        (suspend (Chain, String) -> DiscoveryParseResult?)? = null,
+    // remains070: delta watermark persistence; null =
+    // full scan every time (unit tests stay offline).
+    private val watermarkStore: ApprovalsWatermarkStore? = null,
+    private val nowMs: () -> Long = System::currentTimeMillis,
 ) {
     companion object {
         /** keccak256("Approval(address,address,uint256)").
@@ -341,7 +371,7 @@ class ApprovalsService(
 
         /**
          * JOB5-WAVE1A (F-04): per-element guarded parsing (the
-         * AUD-048 discipline).
+         * AUD-048 discipline AlertPriceFetcher already had).
          * An element that is not a JSON object, whose topics
          * are not an array, or whose spender topic is not valid
          * hex is skipped and counted in
@@ -526,6 +556,93 @@ class ApprovalsService(
             return sb.toString()
         }
 
+        /**
+         * remains067: chains whose Routescan keyless
+         * erc20-approvals endpoint answers (probed live
+         * from the VM 27 Dec 2026: 1/43114/5000 HTTP 200,
+         * 8453 NO_BLOCKCHAINS_FOR_PARAMS). Same set
+         * History already trusts for Routescan. This is
+         * the network leg that was failing: eth.blockscout
+         * getLogs answers 403 Cloudflare from the VM
+         * egress (both UAs) and publicnode refuses
+         * chain-wide eth_getLogs (archive/address
+         * restriction), so the superset query could never
+         * land on Ethereum. Routescan candidates are
+         * still verified live via allowance() downstream;
+         * the provider only names candidates.
+         */
+        val ROUTESCAN_APPROVAL_CHAINS: Set<Long> =
+            setOf(1L, 43114L, 5000L)
+
+        fun routescanApprovalsUrl(
+            chainId: Long,
+            owner: String,
+            nextToken: String? = null,
+        ): String {
+            val sb = StringBuilder(
+                "https://api.routescan.io/v2/network/mainnet/evm/" +
+                    "$chainId/address/$owner/erc20-approvals" +
+                    "?status=all&limit=100",
+            )
+            if (!nextToken.isNullOrBlank()) {
+                sb.append("&next=").append(
+                    java.net.URLEncoder.encode(
+                        nextToken, Charsets.UTF_8.name(),
+                    ),
+                )
+            }
+            return sb.toString()
+        }
+
+        /**
+         * Parse one Routescan erc20-approvals page into
+         * candidates + the next-page token. Malformed
+         * items are counted (incomplete), never dropped
+         * silently. A page without an items array is
+         * malformed as a whole (null).
+         */
+        fun parseRoutescanApprovals(
+            root: JsonObject,
+        ): Pair<DiscoveryParseResult, String?>? {
+            val items = root["items"]?.let {
+                runCatching { it.jsonArray }.getOrNull()
+            } ?: return null
+            val candidates = linkedSetOf<DiscoveryCandidate>()
+            var skippedMalformed = 0
+            for (el in items) {
+                val parsed = runCatching {
+                    val obj = el.jsonObject
+                    val contract = obj["tokenAddress"]
+                        ?.jsonPrimitive?.content
+                        ?: return@runCatching null
+                    val spender = obj["spender"]?.jsonObject
+                        ?.get("id")?.jsonPrimitive?.content
+                        ?: return@runCatching null
+                    require(
+                        contract.matches(Regex("0x[0-9a-fA-F]{40}")) &&
+                            spender.matches(Regex("0x[0-9a-fA-F]{40}")),
+                    )
+                    DiscoveryCandidate(
+                        com.bawa.wallet.engine.XpubDerivation
+                            .toChecksumAddress(Hex.hexToBytes(contract)),
+                        com.bawa.wallet.engine.XpubDerivation
+                            .toChecksumAddress(Hex.hexToBytes(spender)),
+                    )
+                }
+                parsed.fold(
+                    onSuccess = { if (it != null) candidates += it },
+                    onFailure = { skippedMalformed++ },
+                )
+            }
+            val next = runCatching {
+                root["link"]?.jsonObject
+                    ?.get("nextToken")?.jsonPrimitive?.content
+            }.getOrNull()?.takeIf { it.isNotBlank() }
+            return DiscoveryParseResult(
+                candidates, skippedMalformed,
+            ) to next
+        }
+
         /** Build an untracked-token entry from discovered metadata. */
         fun buildDiscoveredEntry(
             chainId: Long,
@@ -652,8 +769,10 @@ class ApprovalsService(
      */
     private val logGate = Semaphore(2)
 
-    private class IndexerHttpException(val code: Int) :
-        IllegalStateException("indexer logs HTTP $code")
+    private class IndexerHttpException(
+        val code: Int,
+        val retryAfterMs: Long? = null,
+    ) : IllegalStateException("indexer logs HTTP $code")
 
     /**
      * The log query both scans share.
@@ -684,16 +803,34 @@ class ApprovalsService(
         owner: String,
         fromBlock: Long,
         latest: Long,
+        priority: com.bawa.wallet.net.RoutescanGate.Priority = com.bawa.wallet.net.RoutescanGate.Priority.BACKGROUND,
+        allowRoutescanLogs: Boolean = true,
     ): JsonArray = logGate.withPermit {
-        val base = rpc.chain.blockscoutBase
+        val base = indexerBaseFor(rpc.chain)
         if (base.isNotBlank()) {
             try {
                 return@withPermit indexerLogsChunked(
                     base, contract, topic, owner, fromBlock, latest,
+                    priority = priority,
                 )
             } catch (e: CancellationException) {
                 throw e
             } catch (indexerFailure: Exception) {
+                // remains067 P0: name the failing leg
+                // (host only, never owner/URL).
+                android.util.Log.w(
+                    "Approvals",
+                    "indexer leg failed chain=${rpc.chain.chainId} " +
+                        "host=${runCatching { java.net.URI(base).host }.getOrNull()} " +
+                        "kind=${indexerFailure.javaClass.simpleName} " +
+                        "code=${(indexerFailure as? IndexerHttpException)?.code}",
+                )
+                if (allowRoutescanLogs) {
+                    routescanLogsOrNull(
+                        rpc, contract, topic, owner, fromBlock, latest,
+                        priority,
+                    )?.let { return@withPermit it }
+                }
                 // Indexer down/refusing: adaptive RPC still
                 // gets its chance before the leg is failed.
                 try {
@@ -703,11 +840,86 @@ class ApprovalsService(
                 } catch (e: CancellationException) {
                     throw e
                 } catch (rpcFailure: Exception) {
+                    android.util.Log.w(
+                        "Approvals",
+                        "rpc leg failed chain=${rpc.chain.chainId} " +
+                            "kind=${rpcFailure.javaClass.simpleName}",
+                    )
                     throw indexerFailure
                 }
             }
         }
+        if (allowRoutescanLogs) {
+            routescanLogsOrNull(
+                rpc, contract, topic, owner, fromBlock, latest,
+                priority,
+            )?.let { return@withPermit it }
+        }
         rpcLogsAdaptive(rpc, contract, topic, owner, fromBlock, latest)
+    }
+
+
+    /**
+     * remains067: Routescan etherscan-compat getLogs
+     * leg. Range cap probed live 27 Dec 2026: 100,000
+     * blocks ("Block range exceeds 100000 blocks" above,
+     * status 1 result [] inside). This is the leg that
+     * can land ApprovalForAll discovery on Ethereum —
+     * erc20-approvals has no NFT sibling endpoint and
+     * eth.blockscout answers 403. 2M window = 20 windows
+     * parallel bounded 4, full pages split.
+     */
+    private suspend fun routescanLogs(
+        chainId: Long,
+        contract: String?,
+        topic: String,
+        owner: String,
+        fromBlock: Long,
+        latest: Long,
+        priority: com.bawa.wallet.net.RoutescanGate.Priority = com.bawa.wallet.net.RoutescanGate.Priority.BACKGROUND,
+    ): JsonArray = indexerLogsChunked(
+        "https://api.routescan.io/v2/network/mainnet/evm/" +
+            "$chainId/etherscan",
+        contract, topic, owner, fromBlock, latest,
+        chunkBlocks = 100_000L,
+        // Live 27 Dec: 20 windows x topics at parallel 4
+        // drew Routescan 429. Pace at 2; page retry
+        // already backs off once on 429.
+        parallel = 2,
+        priority = priority,
+    )
+
+    private suspend fun routescanLogsOrNull(
+        rpc: RpcClient,
+        contract: String?,
+        topic: String,
+        owner: String,
+        fromBlock: Long,
+        latest: Long,
+        priority: com.bawa.wallet.net.RoutescanGate.Priority = com.bawa.wallet.net.RoutescanGate.Priority.BACKGROUND,
+    ): JsonArray? {
+        if (routescanOverride != null || contract != null ||
+            rpc.chain.chainId !in ROUTESCAN_APPROVAL_CHAINS
+        ) {
+            return null
+        }
+        return try {
+            routescanLogs(
+                rpc.chain.chainId, contract, topic, owner,
+                fromBlock, latest, priority,
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (failure: Exception) {
+            android.util.Log.w(
+                "Approvals",
+                "routescan logs leg failed " +
+                    "chain=${rpc.chain.chainId} " +
+                    "kind=${failure.javaClass.simpleName} " +
+                    "code=${(failure as? IndexerHttpException)?.code}",
+            )
+            null
+        }
     }
 
     /** Adaptive RPC: refused windows split in half. */
@@ -744,7 +956,12 @@ class ApprovalsService(
         }
     }
 
-    /** Indexer windows sequentially; full pages split. */
+    /**
+     * Indexer windows in parallel (bounded 4; remains067
+     * P2 — sequential chunks inside the 2-permit gate
+     * made Home arithmetic impossible); full pages
+     * split recursively. Order preserved.
+     */
     private suspend fun indexerLogsChunked(
         base: String,
         contract: String?,
@@ -752,22 +969,34 @@ class ApprovalsService(
         owner: String,
         fromBlock: Long,
         latest: Long,
+        chunkBlocks: Long = LOG_CHUNK_BLOCKS,
+        parallel: Int = 4,
+        priority: com.bawa.wallet.net.RoutescanGate.Priority = com.bawa.wallet.net.RoutescanGate.Priority.BACKGROUND,
     ): JsonArray {
-        val pending = ArrayDeque(chunkRanges(fromBlock, latest, LOG_CHUNK_BLOCKS))
-        val parts = mutableListOf<JsonArray>()
-        while (pending.isNotEmpty()) {
-            val (from, to) = pending.removeFirst()
-            val page = indexerLogsPage(base, contract, topic, owner, from, to)
-            when {
+        val gate = Semaphore(parallel)
+        suspend fun readRange(from: Long, to: Long): List<JsonArray> {
+            val page = gate.withPermit {
+                indexerLogsPage(base, contract, topic, owner, from, to, priority)
+            }
+            return when {
                 indexerPageNeedsSplit(page.size, from, to) -> {
                     val halves = splitRange(from, to)!!
-                    pending.addFirst(halves.second)
-                    pending.addFirst(halves.first)
+                    coroutineScope {
+                        val a = async { readRange(halves.first.first, halves.first.second) }
+                        val b = async { readRange(halves.second.first, halves.second.second) }
+                        a.await() + b.await()
+                    }
                 }
                 page.size >= INDEXER_PAGE_LIMIT ->
                     throw IllegalStateException("indexer logs truncated")
-                else -> parts += page
+                else -> listOf(page)
             }
+        }
+        val parts = coroutineScope {
+            chunkRanges(fromBlock, latest, chunkBlocks)
+                .map { (from, to) -> async { readRange(from, to) } }
+                .map { it.await() }
+                .flatten()
         }
         return buildJsonArray {
             parts.forEach { part -> part.forEach { add(it) } }
@@ -782,25 +1011,61 @@ class ApprovalsService(
         owner: String,
         fromBlock: Long,
         latest: Long,
+        priority: com.bawa.wallet.net.RoutescanGate.Priority = com.bawa.wallet.net.RoutescanGate.Priority.BACKGROUND,
     ): JsonArray {
         var last: Exception? = null
-        for (attempt in 0..1) {
+        for (attempt in 0..2) {
             try {
-                return indexerLogsOnce(base, contract, topic, owner, fromBlock, latest)
+                val page = indexerLogsOnce(base, contract, topic, owner, fromBlock, latest, priority)
+                if (base.contains("api.routescan.io")) {
+                    com.bawa.wallet.net.RoutescanPace
+                        .noteSuccess()
+                }
+                return page
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 last = e
+                if (base.contains("api.routescan.io") &&
+                    e is IndexerHttpException && e.code == 429
+                ) {
+                    com.bawa.wallet.net.RoutescanPace
+                        .noteRateLimited(e.retryAfterMs)
+                }
                 val retryable = when (e) {
                     is IndexerHttpException -> e.code == 429 || e.code >= 500
                     is java.io.IOException -> true
                     else -> false
                 }
-                if (!retryable || attempt == 1) throw e
-                delay(500L)
+                if (!retryable || attempt == 2) throw e
+                delay(retryDelayMs(e, attempt))
             }
         }
         throw last ?: IllegalStateException("indexer logs failed")
+    }
+
+    // remains067: Routescan keyless rate-limits bursts
+    // (429 live at parallel 2 across chains/topics).
+    // Serialize its calls with a minimum interval.
+    private suspend fun paceRoutescan(
+        priority: com.bawa.wallet.net.RoutescanGate.Priority = com.bawa.wallet.net.RoutescanGate.Priority.BACKGROUND,
+    ) {
+        com.bawa.wallet.net.RoutescanPace.pace(priority)
+    }
+
+    /** news068: 429/5xx retry delay — Retry-After honoured
+     *  (capped 60s, hostile values cannot park a scan),
+     *  else exponential 1.5s/4s. Pure for tests. */
+    internal fun retryDelayMs(e: Exception, attempt: Int): Long {
+        val base = if (attempt == 0) 1_500L else 4_000L
+        val hinted = (e as? IndexerHttpException)?.retryAfterMs
+        return maxOf(base, minOf(hinted ?: 0L, 60_000L))
+    }
+
+    internal fun parseRetryAfterMs(header: String?): Long? {
+        val seconds = header?.trim()?.toLongOrNull() ?: return null
+        if (seconds < 0) return null
+        return minOf(seconds, 60L) * 1_000L
     }
 
     private suspend fun indexerLogsOnce(
@@ -810,15 +1075,24 @@ class ApprovalsService(
         owner: String,
         fromBlock: Long,
         latest: Long,
-    ): JsonArray = kotlinx.coroutines.withContext(
-        kotlinx.coroutines.Dispatchers.IO,
-    ) {
+        priority: com.bawa.wallet.net.RoutescanGate.Priority = com.bawa.wallet.net.RoutescanGate.Priority.BACKGROUND,
+    ): JsonArray {
+        val isRoutescan = base.contains("api.routescan.io")
+        if (isRoutescan) {
+            paceRoutescan(priority)
+        }
+        return kotlinx.coroutines.withContext(
+            kotlinx.coroutines.Dispatchers.IO,
+        ) {
         val url = indexerLogsUrl(base, contract, topic, owner, fromBlock, latest)
         val request = okhttp3.Request.Builder().url(url).build()
         com.bawa.wallet.net.HouseHttp.client(10, 30)
             .newCall(request).execute().use { response ->
                 if (!response.isSuccessful) {
-                    throw IndexerHttpException(response.code)
+                    throw IndexerHttpException(
+                        response.code,
+                        parseRetryAfterMs(response.header("Retry-After")),
+                    )
                 }
                 val text = com.bawa.wallet.net.HouseHttp.cappedBodyText(
                     response.body,
@@ -831,6 +1105,7 @@ class ApprovalsService(
                     ?: throw IllegalStateException("indexer logs malformed")
                 normalizeIndexerLogs(result)
             }
+        }
     }
 
     private suspend fun readAllowance(
@@ -864,6 +1139,104 @@ class ApprovalsService(
         }.onFailure { if (it is CancellationException) throw it }.getOrNull()
 
     /**
+     * remains067: Routescan candidate leg. Paginates
+     * status=all (historical candidates; live allowance
+     * reads decide what is active) up to 10 pages of
+     * 100. A further page beyond the cap, a malformed
+     * page, or any transport failure returns a result
+     * the caller must treat as incomplete (malformed
+     * count > 0) or null — never a certified partial.
+     */
+    private suspend fun routescanCandidates(
+        chain: Chain,
+        owner: String,
+        priority: com.bawa.wallet.net.RoutescanGate.Priority = com.bawa.wallet.net.RoutescanGate.Priority.BACKGROUND,
+    ): DiscoveryParseResult? {
+        routescanOverride?.let { return it(chain, owner) }
+        if (chain.chainId !in ROUTESCAN_APPROVAL_CHAINS) return null
+        val candidates = linkedSetOf<DiscoveryCandidate>()
+        var skippedMalformed = 0
+        var next: String? = null
+        for (page in 0 until 10) {
+            // news068: candidates retry 429/5xx/IO like log
+            // pages — one 429 used to discard this leg and
+            // amplify into the 20-window log scan.
+            var root: JsonObject? = null
+            for (attempt in 0..2) {
+            paceRoutescan(priority)
+            val fetched = runCatching {
+                kotlinx.coroutines.withContext(
+                    kotlinx.coroutines.Dispatchers.IO,
+                ) {
+                    val request = okhttp3.Request.Builder()
+                        .url(routescanApprovalsUrl(chain.chainId, owner, next))
+                        .build()
+                    com.bawa.wallet.net.HouseHttp.client(10, 30)
+                        .newCall(request).execute().use { response ->
+                            if (!response.isSuccessful) {
+                                throw IndexerHttpException(
+                                    response.code,
+                                    parseRetryAfterMs(
+                                        response.header("Retry-After"),
+                                    ),
+                                )
+                            }
+                            val text = com.bawa.wallet.net.HouseHttp
+                                .cappedBodyText(
+                                    response.body,
+                                    com.bawa.wallet.net.HouseHttp
+                                        .LARGE_BODY_BYTES,
+                                )
+                                ?: throw IllegalStateException(
+                                    "routescan approvals empty",
+                                )
+                            kotlinx.serialization.json.Json
+                                .parseToJsonElement(text).jsonObject
+                        }
+                }
+            }
+            val failure = fetched.exceptionOrNull()
+            if (failure is CancellationException) throw failure
+            root = fetched.getOrNull()
+            if (root != null) {
+                com.bawa.wallet.net.RoutescanPace
+                    .noteSuccess()
+                break
+            }
+            if (failure is IndexerHttpException &&
+                failure.code == 429
+            ) {
+                com.bawa.wallet.net.RoutescanPace
+                    .noteRateLimited(failure.retryAfterMs)
+                // remains070 anti-amplification: a 429
+                // candidate leg must not fall into the
+                // 20-window Routescan log superset.
+                throw failure
+            }
+            val retryable = when (failure) {
+                is IndexerHttpException ->
+                    failure.code == 429 || failure.code >= 500
+                is java.io.IOException -> true
+                else -> false
+            }
+            if (!retryable || attempt == 2) return null
+            delay(retryDelayMs(failure as Exception, attempt))
+            }
+            val pageRoot = root ?: return null
+            val (parsed, nextToken) = parseRoutescanApprovals(pageRoot)
+                ?: return null
+            candidates += parsed.candidates
+            skippedMalformed += parsed.skippedMalformed
+            next = nextToken
+            if (next == null) {
+                return DiscoveryParseResult(candidates, skippedMalformed)
+            }
+        }
+        // More pages exist beyond the cap: incomplete.
+        return DiscoveryParseResult(candidates, skippedMalformed + 1)
+    }
+
+    /**
      * BUGFIX B1 (CORE-275/WB-18): the chain-wide discovery leg.
      * Returns verified entries + whether the leg completed.
      * A failed log chunk, a malformed log, an unverifiable
@@ -872,6 +1245,7 @@ class ApprovalsService(
      * incomplete — found entries are still returned (each is
      * verified live), completeness is simply not claimed.
      */
+    @Suppress("LongParameterList") // remains070 delta seams
     private suspend fun discoverChainWide(
         chain: Chain,
         rpc: RpcClient,
@@ -879,11 +1253,21 @@ class ApprovalsService(
         fromBlock: Long,
         latest: Long,
         trackedContracts: Set<String>,
+        // remains066: chain-wide Approval candidates already
+        // fetched by scan() (the superset query); null =
+        // fetch here (fallback path).
+        preFetchedTokenCandidates: Set<DiscoveryCandidate>? = null,
+        priority: com.bawa.wallet.net.RoutescanGate.Priority = com.bawa.wallet.net.RoutescanGate.Priority.BACKGROUND,
+        allowRoutescanLogs: Boolean = true,
+        preFetchedCollectibleCandidates: Set<DiscoveryCandidate>? = null,
     ): Pair<List<ApprovalEntry>, Boolean> {
         val complete = java.util.concurrent.atomic.AtomicBoolean(true)
         suspend fun candidates(topic: String, forAll: Boolean): Set<DiscoveryCandidate> {
             val logs = runCatching {
-                approvalLogs(rpc, null, topic, owner, fromBlock, latest)
+                approvalLogs(
+                    rpc, null, topic, owner, fromBlock, latest,
+                    priority, allowRoutescanLogs,
+                )
             }.onFailure { if (it is CancellationException) throw it }.getOrNull()
             if (logs == null) {
                 complete.set(false)
@@ -893,9 +1277,11 @@ class ApprovalsService(
             if (parsed.skippedMalformed > 0) complete.set(false)
             return parsed.candidates
         }
-        val tokenCandidates = candidates(APPROVAL_TOPIC, forAll = false)
+        val tokenCandidates = (preFetchedTokenCandidates
+            ?: candidates(APPROVAL_TOPIC, forAll = false))
             .filter { it.contract.lowercase() !in trackedContracts }
-        val collectibleCandidates = candidates(APPROVAL_FOR_ALL_TOPIC, forAll = true)
+        val collectibleCandidates = preFetchedCollectibleCandidates
+            ?: candidates(APPROVAL_FOR_ALL_TOPIC, forAll = true)
         val total = tokenCandidates.size + collectibleCandidates.size
         val cappedTokens = tokenCandidates
             .sortedWith(compareBy({ it.contract.lowercase() }, { it.spender.lowercase() }))
@@ -970,7 +1356,106 @@ class ApprovalsService(
      * token could not be fully read, so no surface may present
      * the result as a complete scan when it is not.
      */
-    suspend fun scan(chain: Chain, owner: String, tokens: List<TokenInfo>): ApprovalsScan {
+    // news068: single-flight + 90s cache. Home strip and
+    // manager used to duplicate the same chain+owner scan
+    // (63+21 paced Routescan calls), drawing 429s and
+    // discarding progress at Home's 30s deadline. Joiners
+    // share one flight in a service scope; a joiner
+    // cancelling never kills shared work. Cache carries
+    // completeness verbatim — never upgrades incomplete.
+    // Explicit retry passes force; revoke invalidates.
+    private val flightScope = CoroutineScope(
+        SupervisorJob() + Dispatchers.Default,
+    )
+    private val flightLock = kotlinx.coroutines.sync.Mutex()
+    private class Flight(
+        val deferred: Deferred<ApprovalsScan>,
+        val generation: Long,
+    )
+    private val flights = mutableMapOf<String, Flight>()
+    private val scanCache =
+        mutableMapOf<String, Pair<Long, ApprovalsScan>>()
+    private val generations = mutableMapOf<String, Long>()
+
+    private fun scanKey(
+        chain: Chain, owner: String, tokens: List<TokenInfo>,
+    ): String = "${chain.chainId}:${owner.lowercase()}:" +
+        tokens.map { it.contract.lowercase() }.distinct()
+            .sorted().joinToString(",")
+
+    /** Drop cached scans for [chainId]+[owner] (revoke). */
+    suspend fun invalidate(chainId: Long, owner: String) {
+        flightLock.withLock {
+            val prefix = "$chainId:${owner.lowercase()}:"
+            scanCache.keys.removeAll { it.startsWith(prefix) }
+            generations.keys.filter { it.startsWith(prefix) }
+                .forEach { generations[it] = (generations[it] ?: 0L) + 1 }
+            // Flights not yet keyed in generations still
+            // need a bump so they cannot repopulate cache.
+            flights.keys.filter { it.startsWith(prefix) }
+                .forEach {
+                    generations[it] = (generations[it] ?: 0L) + 1
+                }
+        }
+    }
+
+    suspend fun scan(
+        chain: Chain,
+        owner: String,
+        tokens: List<TokenInfo>,
+        force: Boolean = false,
+        priority: com.bawa.wallet.net.RoutescanGate.Priority = com.bawa.wallet.net.RoutescanGate.Priority.BACKGROUND,
+    ): ApprovalsScan {
+        val key = scanKey(chain, owner, tokens)
+        while (true) {
+            val flight = flightLock.withLock {
+                val now = System.currentTimeMillis()
+                if (!force) {
+                    scanCache[key]?.let { (at, cached) ->
+                        if (now - at < 90_000L) return cached
+                    }
+                }
+                val gen = generations[key] ?: 0L
+                val existing = flights[key]
+                if (existing != null &&
+                    existing.generation == gen
+                ) {
+                    existing
+                } else if (existing != null) {
+                    // Stale-generation flight (revoke landed
+                    // mid-scan): wait it out, then re-loop.
+                    existing
+                } else {
+                    val created = Flight(
+                        flightScope.async {
+                            scanUncached(chain, owner, tokens, priority)
+                        },
+                        gen,
+                    )
+                    flights[key] = created
+                    created
+                }
+            }
+            val result = flight.deferred.await()
+            val currentGen = flightLock.withLock {
+                if (flights[key] === flight) flights.remove(key)
+                val gen = generations[key] ?: 0L
+                if (gen == flight.generation) {
+                    scanCache[key] =
+                        System.currentTimeMillis() to result
+                }
+                gen
+            }
+            if (currentGen == flight.generation) return result
+            // Generation moved (revoke): discard, rescan.
+        }
+    }
+
+    @Suppress("LongMethod") // remains070 delta+full state machine
+    private suspend fun scanUncached(
+        chain: Chain, owner: String, tokens: List<TokenInfo>,
+        priority: com.bawa.wallet.net.RoutescanGate.Priority = com.bawa.wallet.net.RoutescanGate.Priority.BACKGROUND,
+    ): ApprovalsScan {
         // DEEP-FIX (DL-075): duplicate inputs are scanned once
         // — the same (chain, contract) listed twice used to run
         // its log query and allowance reads twice and could
@@ -990,48 +1475,315 @@ class ApprovalsService(
             )
         }
         val fromBlock = maxOf(0L, latest - SCAN_WINDOW_BLOCKS)
-        // QA-005: the per-token log queries and the per-spender
-        // allowance reads are independent — the scan ran them
-        // strictly one after another, so its first-load time
-        // grew with every tracked token and spender. They now
-        // run concurrently; shaping and failure semantics are
-        // unchanged (a failed query is still a null scan, a
-        // failed read still a null allowance).
-        val perToken = coroutineScope {
-            uniqueTokens.map { token ->
-                async {
-                    val logs = runCatching {
-                        approvalLogs(rpc, token.contract, APPROVAL_TOPIC, owner, fromBlock, latest)
-                    }.onFailure { if (it is CancellationException) throw it }.getOrNull()
-                    token to logs?.let {
-                        // JOB5-WAVE1A (F-04): a malformed log
-                        // element marks this token's scan failed
-                        // (a null scan — AUD-009 names it in
-                        // failedTokens) instead of throwing out
-                        // of the scan or silently certifying a
-                        // partial spender set.
-                        val parsed = parseSpendersWithReport(it)
-                        if (parsed.skippedMalformed > 0) return@let null
-                        val spenders = parsed.spenders
+        // remains070 delta watermark: a fresh persisted
+        // record turns the 20+20 window scan into two
+        // small delta queries; every candidate is still
+        // verified live, so revokes/changes are caught.
+        val record = watermarkStore?.load(chain.chainId, owner)
+        val freshRecord = record?.takeIf {
+            latest - it.approvalWm in 0..SCAN_WINDOW_BLOCKS &&
+                latest - it.forAllWm in 0..SCAN_WINDOW_BLOCKS &&
+                nowMs() - it.fullScanAtMs < 7L * 24 * 3600 * 1000
+        }
+        if (freshRecord != null) {
+            suspend fun deltaCandidates(
+                topic: String, wm: Long, forAll: Boolean,
+            ): Pair<Set<DiscoveryCandidate>, Boolean> {
+                val from = maxOf(
+                    freshRecord.fullFromBlock, wm - 255L,
+                )
+                val logs = runCatching {
+                    approvalLogs(
+                        rpc, null, topic, owner, from, latest,
+                        priority,
+                    )
+                }.onFailure {
+                    if (it is CancellationException) throw it
+                }.getOrNull() ?: return emptySet<DiscoveryCandidate>() to false
+                val parsed = parseDiscoveryLogs(logs, forAll)
+                return parsed.candidates to
+                    (parsed.skippedMalformed == 0)
+            }
+            fun persisted(forAll: Boolean): Set<DiscoveryCandidate> =
+                freshRecord.candidates.mapNotNull { entry ->
+                    val seg = entry.split(":")
+                    if (seg.size != 3) {
+                        null
+                    } else if ((seg[0] == "F") == forAll) {
+                        DiscoveryCandidate(seg[1], seg[2])
+                    } else {
+                        null
+                    }
+                }.toSet()
+            val (approvalDelta, approvalOk) = deltaCandidates(
+                APPROVAL_TOPIC, freshRecord.approvalWm, false,
+            )
+            val (forAllDelta, forAllOk) = deltaCandidates(
+                APPROVAL_FOR_ALL_TOPIC, freshRecord.forAllWm, true,
+            )
+            val mergedApproval = persisted(false) + approvalDelta
+            val mergedForAll = persisted(true) + forAllDelta
+            val byContract = mergedApproval
+                .groupBy { it.contract.lowercase() }
+            val verifyGate = Semaphore(8)
+            val deltaPerToken = coroutineScope {
+                uniqueTokens.map { token ->
+                    async {
+                        val spenders = byContract[
+                            token.contract.lowercase()
+                        ]?.map { it.spender }?.toSet() ?: emptySet()
                         val allowances = coroutineScope {
                             spenders.map { spender ->
                                 async {
-                                    spender to readAllowance(rpc, token.contract, owner, spender)
+                                    spender to verifyGate.withPermit {
+                                        readAllowance(
+                                            rpc, token.contract,
+                                            owner, spender,
+                                        )
+                                    }
                                 }
                             }.map { it.await() }.toMap()
                         }
-                        shapeTokenScan(token, spenders, allowances)
+                        token to shapeTokenScan(
+                            token, spenders, allowances,
+                        )
                     }
-                }
-            }.map { it.await() }
+                }.map { it.await() }
+            }
+            val deltaDiscovered = discoverChainWide(
+                chain, rpc, owner, fromBlock, latest,
+                trackedContracts = uniqueTokens
+                    .map { it.contract.lowercase() }.toSet(),
+                preFetchedTokenCandidates = mergedApproval,
+                priority = priority,
+                preFetchedCollectibleCandidates = mergedForAll,
+            )
+            val deltaComplete = approvalOk && forAllOk &&
+                deltaDiscovered.second &&
+                deltaPerToken.all { it.second != null }
+            val positiveKeys = (
+                deltaPerToken.flatMap { (_, scan) ->
+                    (scan as? TokenApprovalScan.Ok)?.active
+                        ?: emptyList()
+                } + deltaDiscovered.first
+                ).map { entry ->
+                    ApprovalsWatermark.candidateKey(
+                        entry.kind == ApprovalKind.ALL_COLLECTIBLES,
+                        entry.tokenContract, entry.spender,
+                    )
+                }.toSet()
+            watermarkStore?.save(
+                chain.chainId, owner,
+                freshRecord.copy(
+                    approvalWm = if (approvalOk) {
+                        latest
+                    } else {
+                        freshRecord.approvalWm
+                    },
+                    forAllWm = if (forAllOk) {
+                        latest
+                    } else {
+                        freshRecord.forAllWm
+                    },
+                    candidates = if (deltaComplete) {
+                        positiveKeys
+                    } else {
+                        // Incomplete: keep every merged
+                        // candidate; nothing is pruned on
+                        // unverified evidence.
+                        (mergedApproval.map {
+                            ApprovalsWatermark.candidateKey(
+                                false, it.contract, it.spender,
+                            )
+                        } + mergedForAll.map {
+                            ApprovalsWatermark.candidateKey(
+                                true, it.contract, it.spender,
+                            )
+                        }).toSet()
+                    },
+                ),
+            )
+            return shapeManagerScan(
+                deltaPerToken,
+                windowTruncated = freshRecord.windowTruncated,
+                discovered = deltaDiscovered.first,
+                discoveryFailed = !deltaComplete,
+            )
         }
-        // BUGFIX B1: chain-wide discovery runs alongside the
-        // tracked scan — untracked-token allowances and
-        // ApprovalForAll operators, live-verified.
-        val (discovered, discoveryComplete) = discoverChainWide(
-            chain, rpc, owner, fromBlock, latest,
-            trackedContracts = uniqueTokens.map { it.contract.lowercase() }.toSet(),
-        )
+        // remains066: ONE chain-wide Approval query is a
+        // superset of every per-token query (same topic,
+        // same owner, no contract filter). The old shape
+        // ran N tracked queries + 2 discovery queries per
+        // chain (172 log queries across Home's 28 chains,
+        // each chunked, behind a 2-permit gate, inside a
+        // 30s Home deadline) — incomplete by arithmetic,
+        // not by network. Tracked spenders now derive
+        // from the superset; untracked discovery reuses
+        // the same candidates. Fallback: if the superset
+        // query fails or carries a malformed element
+        // (unattributable to a token), the old per-token
+        // path runs so tracked attribution stays exact,
+        // and discovery is marked incomplete.
+        // remains067: on Routescan chains its
+        // erc20-approvals candidate list is primary —
+        // one paced call instead of 20 paced log
+        // windows (keyless rate limit probed live:
+        // ~5 burst then 429; 2.1s spacing holds).
+        // Live allowance reads still verify entries.
+        var routescanRateLimited = false
+        val routescanFirst = if (
+            chain.chainId in ROUTESCAN_APPROVAL_CHAINS
+        ) {
+            try {
+                routescanCandidates(chain, owner, priority)
+                    ?.takeIf { it.skippedMalformed == 0 }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // 429 / circuit-open: never amplify into
+                // Routescan log windows below.
+                if (e is IndexerHttpException && e.code == 429 ||
+                    e is com.bawa.wallet.net
+                        .RoutescanCircuitOpen
+                ) {
+                    routescanRateLimited = true
+                }
+                null
+            }
+        } else {
+            null
+        }
+        val chainWide = routescanFirst ?: run {
+            val chainWideLogs = runCatching {
+                approvalLogs(
+                    rpc, null, APPROVAL_TOPIC, owner,
+                    fromBlock, latest, priority,
+                    allowRoutescanLogs = !routescanRateLimited,
+                )
+            }.onFailure {
+                if (it is CancellationException) throw it
+            }.getOrNull()
+            chainWideLogs?.let {
+                parseDiscoveryLogs(it, approvalForAll = false)
+            }?.takeIf { it.skippedMalformed == 0 }
+        }
+        val perToken: List<Pair<TokenInfo, TokenApprovalScan?>>
+        val discovered: List<ApprovalEntry>
+        val discoveryComplete: Boolean
+        if (chainWide != null) {
+            val byContract = chainWide.candidates
+                .groupBy { it.contract.lowercase() }
+            perToken = coroutineScope {
+                uniqueTokens.map { token ->
+                    async {
+                        val spenders = byContract[token.contract.lowercase()]
+                            ?.map { it.spender }?.toSet() ?: emptySet()
+                        val allowances = coroutineScope {
+                            spenders.map { spender ->
+                                async {
+                                    spender to readAllowance(
+                                        rpc, token.contract, owner, spender,
+                                    )
+                                }
+                            }.map { it.await() }.toMap()
+                        }
+                        token to shapeTokenScan(token, spenders, allowances)
+                    }
+                }.map { it.await() }
+            }
+            val result = discoverChainWide(
+                chain, rpc, owner, fromBlock, latest,
+                trackedContracts = uniqueTokens
+                    .map { it.contract.lowercase() }.toSet(),
+                preFetchedTokenCandidates = chainWide.candidates,
+                priority = priority,
+                allowRoutescanLogs = !routescanRateLimited,
+            )
+            discovered = result.first
+            discoveryComplete = result.second
+        } else {
+            // QA-005: the per-token log queries and the per-spender
+            // allowance reads are independent — the scan ran them
+            // strictly one after another, so its first-load time
+            // grew with every tracked token and spender. They now
+            // run concurrently; shaping and failure semantics are
+            // unchanged (a failed query is still a null scan, a
+            // failed read still a null allowance).
+            perToken = coroutineScope {
+                uniqueTokens.map { token ->
+                    async {
+                        val logs = runCatching {
+                            approvalLogs(
+                rpc, token.contract, APPROVAL_TOPIC, owner,
+                fromBlock, latest, priority,
+            )
+                        }.onFailure { if (it is CancellationException) throw it }.getOrNull()
+                        token to logs?.let {
+                            // JOB5-WAVE1A (F-04): a malformed log
+                            // element marks this token's scan failed
+                            // (a null scan — AUD-009 names it in
+                            // failedTokens) instead of throwing out
+                            // of the scan or silently certifying a
+                            // partial spender set.
+                            val parsed = parseSpendersWithReport(it)
+                            if (parsed.skippedMalformed > 0) return@let null
+                            val spenders = parsed.spenders
+                            val allowances = coroutineScope {
+                                spenders.map { spender ->
+                                    async {
+                                        spender to readAllowance(rpc, token.contract, owner, spender)
+                                    }
+                                }.map { it.await() }.toMap()
+                            }
+                            shapeTokenScan(token, spenders, allowances)
+                        }
+                    }
+                }.map { it.await() }
+            }
+            val result = discoverChainWide(
+                chain, rpc, owner, fromBlock, latest,
+                trackedContracts = uniqueTokens
+                    .map { it.contract.lowercase() }.toSet(),
+                // Superset already failed: do not re-run it.
+                preFetchedTokenCandidates = emptySet(),
+                priority = priority,
+                allowRoutescanLogs = !routescanRateLimited,
+            )
+            discovered = result.first
+            // Superset failed/malformed: untracked-token
+            // discovery cannot be certified even if the
+            // ApprovalForAll leg answered.
+            discoveryComplete = false
+        }
+        // remains070: persist watermark only on a fully
+        // read full scan; positives only (verified-zero
+        // pruned, re-approval emits a future delta event).
+        if (watermarkStore != null && discoveryComplete &&
+            perToken.all { it.second != null }
+        ) {
+            val positives = (
+                perToken.flatMap { (_, scan) ->
+                    (scan as? TokenApprovalScan.Ok)?.active
+                        ?: emptyList()
+                } + discovered
+                ).map { entry ->
+                    ApprovalsWatermark.candidateKey(
+                        entry.kind == ApprovalKind.ALL_COLLECTIBLES,
+                        entry.tokenContract, entry.spender,
+                    )
+                }.toSet()
+            watermarkStore.save(
+                chain.chainId, owner,
+                ApprovalsWatermark(
+                    approvalWm = latest,
+                    forAllWm = latest,
+                    fullFromBlock = fromBlock,
+                    fullScanAtMs = nowMs(),
+                    windowTruncated = isWindowTruncated(latest),
+                    candidates = positives,
+                ),
+            )
+        }
         // JOB5-WAVE1A (F-02): the window bound is kept, and the
         // truncation is now carried in the result — `complete`
         // is false whenever the chain outgrew the window.
@@ -1050,7 +1802,10 @@ class ApprovalsService(
      * empty list — the footer distinguishes "unavailable" from
      * "no approvals".
      */
-    suspend fun scanToken(chain: Chain, owner: String, token: TokenInfo): TokenApprovalScan {
+    suspend fun scanToken(
+        chain: Chain, owner: String, token: TokenInfo,
+        priority: com.bawa.wallet.net.RoutescanGate.Priority = com.bawa.wallet.net.RoutescanGate.Priority.FOREGROUND,
+    ): TokenApprovalScan {
         val rpc = rpcFor(chain)
         val latest = runCatching { rpc.blockNumber() }.getOrElse {
             if (it is CancellationException) throw it
@@ -1058,17 +1813,38 @@ class ApprovalsService(
         }
         val fromBlock = maxOf(0L, latest - SCAN_WINDOW_BLOCKS)
         val logs = runCatching {
-            approvalLogs(rpc, token.contract, APPROVAL_TOPIC, owner, fromBlock, latest)
-        }.getOrElse {
-            if (it is CancellationException) throw it
-            return TokenApprovalScan.Failed
-        }
+            approvalLogs(
+                rpc, token.contract, APPROVAL_TOPIC, owner,
+                fromBlock, latest, priority,
+            )
+        }.onFailure { if (it is CancellationException) throw it }
+            .getOrNull()
         // JOB5-WAVE1A (F-04): as in the manager scan — a
         // malformed element makes this token's outcome Failed,
         // never a crash and never a certified partial set.
-        val parsed = parseSpendersWithReport(logs)
-        if (parsed.skippedMalformed > 0) return TokenApprovalScan.Failed
-        val spenders = parsed.spenders
+        // remains067: when the log leg cannot land, the
+        // Routescan candidate leg (filtered to this
+        // contract) names the spenders instead.
+        val spenders: Set<String> = if (logs != null) {
+            val parsed = parseSpendersWithReport(logs)
+            if (parsed.skippedMalformed > 0) {
+                return TokenApprovalScan.Failed
+            }
+            parsed.spenders
+        } else {
+            val routescan = runCatching {
+                routescanCandidates(chain, owner, priority)
+            }.getOrNull()
+            if (routescan == null || routescan.skippedMalformed > 0) {
+                return TokenApprovalScan.Failed
+            }
+            routescan.candidates
+                .filter {
+                    it.contract.equals(token.contract, ignoreCase = true)
+                }
+                .map { it.spender }
+                .toSet()
+        }
         // QA-005: the allowance reads are independent — run
         // them concurrently, as in the manager scan above.
         val allowances = coroutineScope {

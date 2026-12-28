@@ -5,6 +5,8 @@ import androidx.room.Room
 import coil.ImageLoader
 import coil.ImageLoaderFactory
 import coil.disk.DiskCache
+import coil.decode.GifDecoder
+import coil.decode.SvgDecoder
 import coil.memory.MemoryCache
 import com.bawa.wallet.data.AppDatabase
 import com.bawa.wallet.data.BalanceService
@@ -58,7 +60,12 @@ class WalletApplication : Application(), ImageLoaderFactory {
     val tokenSecurityService by lazy {
         com.bawa.wallet.market.TokenSecurityService(budget = marketService.budget)
     }
-    val approvalsService by lazy { com.bawa.wallet.approvals.ApprovalsService() }
+    val approvalsService by lazy {
+        com.bawa.wallet.approvals.ApprovalsService(
+            watermarkStore = com.bawa.wallet.approvals
+                .PrefsApprovalsWatermarkStore(prefs),
+        )
+    }
     // G29: the scoped DeFi positions reader (Aave v3 / Lido /
     // Uniswap v3, Ethereum mainnet) — prices through the app's
     // existing keyless route. The lambda reads priceService at
@@ -172,6 +179,9 @@ class WalletApplication : Application(), ImageLoaderFactory {
         // reads Chain.ALL.
         // BUGFIX B4b (CORE-017/172): the StrongBox alias marker.
         com.bawa.wallet.vault.AndroidKeystoreProvider.prefs = prefs
+        // 26 Dec 2026: persisted non-EVM spot cache
+        // (prices only) for all-sources-down honesty.
+        com.bawa.wallet.nonevm.SpotPrices.install(prefs)
         com.bawa.wallet.chains.CustomChains.install(prefs)
         // IMPORTEDB8 (A5): install the per-chain RPC overrides
         // before anything constructs an RpcClient.
@@ -226,9 +236,16 @@ class WalletApplication : Application(), ImageLoaderFactory {
             // already refused it.
             .okHttpClient {
                 com.bawa.wallet.net.HouseHttp.client(
-                    10, 15, publicHostsOnly = true,
+                    10, 30, publicHostsOnly = true, imageHeaders = true,
                 )
             }
+            .components {
+                // images071: SVG token/NFT art and animated GIF
+                // previously had no decoder and always fell back.
+                add(SvgDecoder.Factory())
+                add(GifDecoder.Factory())
+            }
+            .respectCacheHeaders(false)
             .memoryCache {
                 MemoryCache.Builder(this)
                     .maxSizePercent(0.25)
@@ -236,8 +253,12 @@ class WalletApplication : Application(), ImageLoaderFactory {
             }
             .diskCache {
                 DiskCache.Builder()
-                    .directory(cacheDir.resolve("image_cache"))
-                    .maxSizePercent(0.02)
+                    // remains078: same lifetime as saved
+                    // News articles (filesDir) — cacheDir
+                    // is OS-purgeable and left saved
+                    // articles imageless offline.
+                    .directory(filesDir.resolve("image_cache"))
+                    .maxSizeBytes(100L * 1024 * 1024)
                     .build()
             }
             .build()

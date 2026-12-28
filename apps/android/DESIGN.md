@@ -1,9 +1,10 @@
 # Bawa wallet — Design System
 
-> **2026-12-24 merge (canonical):** design system for the Bawa
-> Android wallet (`apps/android`, `com.bawa.wallet`, Bawa wallet).
-> Tokens live in `ui/Theme.kt`; package rules in `AGENTS.md` here;
-> canonical skill `.agents/skills/perfect-android-wallet/SKILL.md`.
+> **2026-12-28 update (canonical):** design system for the Bawa
+> Android wallet (`apps/android`, `com.bawa.wallet`, Bawa wallet,
+> 0.10.84 / versionCode 106). Tokens live in `ui/Theme.kt`; package
+> rules in `AGENTS.md` here; canonical skill
+> `.agents/skills/perfect-android-wallet/SKILL.md`.
 
 (impeccable `document`/`extract` artefact, from Theme.kt and
 the shipped screens, 2 Dec 2026; extended with the

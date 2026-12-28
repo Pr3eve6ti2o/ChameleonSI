@@ -71,7 +71,7 @@ object CrossSwapQuotes {
 
         val executableDeferred = if (intent == CrossIntent.SAME_CHAIN_EVM) {
             async {
-                runCatching {
+                SwapRouteSources.timedSource {
                     SwapRouteSources.getQuotes(
                         chainId = fromChainId,
                         fromToken = fromToken,
@@ -87,7 +87,7 @@ object CrossSwapQuotes {
         }
         val lifiCrossDeferred = if (intent == CrossIntent.CROSS_CHAIN_EVM) {
             async {
-                runCatching {
+                SwapRouteSources.timedSource {
                     listOf(
                         LifiClient.getQuote(
                             fromChainId = fromChainId,
@@ -108,7 +108,7 @@ object CrossSwapQuotes {
         }
         val relayDeferred = if (CrossSource.RELAY in sources) {
             async {
-                runCatching {
+                SwapRouteSources.timedSource {
                     RelayClient.getQuote(
                         RelayClient.QuoteRequest(
                             user = fromAddress,
@@ -133,7 +133,7 @@ object CrossSwapQuotes {
         }
         val gasZipDeferred = if (CrossSource.GASZIP in sources) {
             async {
-                runCatching {
+                SwapRouteSources.timedSource {
                     // Price origin gas so net is known where
                     // possible: FeeOracle NORMAL max fee x
                     // a conservative deposit gas bound. Any

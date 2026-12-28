@@ -86,12 +86,16 @@ class TokenIconsUrlTest {
             smol,
         )
         val candidates = TokenIconPolicy.candidates(1L, "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", "https://cdn.example/usdc.png")
-        assertEquals(listOf(tw, smol, "https://cdn.example/usdc.png"), candidates)
+        // 0.10.52: DexScreener CDN by contract is the last
+        // remote candidate before the avatar.
+        val dexCdn = TokenIconPolicy.dexCdnUrl(1L, "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48")
+        assertEquals(listOf(tw, smol, "https://cdn.example/usdc.png", dexCdn), candidates)
         assertEquals(1, TokenIconPolicy.nextStage(0, candidates.size))
         assertEquals(2, TokenIconPolicy.nextStage(1, candidates.size))
-        assertEquals(-1, TokenIconPolicy.nextStage(2, candidates.size))
-        // A blank Dex URL is not a candidate.
-        assertEquals(listOf(tw, smol), TokenIconPolicy.candidates(1L, "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", "  "))
+        assertEquals(3, TokenIconPolicy.nextStage(2, candidates.size))
+        assertEquals(-1, TokenIconPolicy.nextStage(3, candidates.size))
+        // A blank Dex URL is not a candidate; CDN still is.
+        assertEquals(listOf(tw, smol, dexCdn), TokenIconPolicy.candidates(1L, "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", "  "))
         // No mutable branch ever reaches the network.
         assertTrue(candidates.none { it!!.contains("/master/") || it.contains("/main/") })
         // No TW path (custom chain) + a Dex image: the Dex image is the only candidate.
@@ -102,6 +106,87 @@ class TokenIconsUrlTest {
         // Neither source: avatar only.
         assertTrue(TokenIconPolicy.candidates(31337L, "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48", null).isEmpty())
         assertEquals(-1, TokenIconPolicy.nextStage(0, 0))
+    }
+
+    @Test
+    fun nonRegistryTokenWalksPayloadImageFirst() {
+        // Search-icon fix: a market/memecoin contract the
+        // pinned Trust/Smol snapshots do not hold must not
+        // burn two sequential 404s before the payload image
+        // already in hand — that was search rows sitting on
+        // initials while a real icon waited third in line.
+        val contract = "0x1111111111111111111111111111111111111111"
+        val candidates = TokenIconPolicy.candidates(
+            1L, contract, "https://cdn.example/meme.png",
+        )
+        assertEquals("https://cdn.example/meme.png", candidates[0])
+        assertEquals(
+            "https://cdn.dexscreener.com/tokens/ethereum/$contract.png",
+            candidates[1],
+        )
+        assertEquals(TokenIcons.url(1L, contract), candidates[2])
+        assertEquals(TokenIcons.smolUrl(1L, contract), candidates[3])
+        // No payload image: Dex CDN leads, Trust/Smol remain.
+        assertEquals(
+            candidates.drop(1),
+            TokenIconPolicy.candidates(1L, contract, null),
+        )
+    }
+
+    @Test
+    fun solanaTokenGetsDexAndTrustCandidatesCasePreserved() {
+        // BONK mint: base58 case is identity — never lowered.
+        val mint = "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263"
+        for (sentinel in listOf(-2L, -3L)) {
+            assertEquals(
+                "https://cdn.dexscreener.com/tokens/solana/$mint.png",
+                TokenIconPolicy.dexCdnUrl(sentinel, mint),
+            )
+            assertEquals(
+                "https://raw.githubusercontent.com/trustwallet/assets/" +
+                    "${TokenIcons.TRUST_WALLET_PIN}/blockchains/solana/" +
+                    "assets/$mint/logo.png",
+                TokenIcons.url(sentinel, mint),
+            )
+            // No payload image (home/add/token-page SPL rows
+            // pass none): real candidates exist, not avatar-only.
+            assertEquals(
+                listOf(
+                    TokenIconPolicy.dexCdnUrl(sentinel, mint),
+                    TokenIcons.url(sentinel, mint),
+                ),
+                TokenIconPolicy.candidates(sentinel, mint, null),
+            )
+        }
+        // Native SOL still builds the chain logo URL.
+        assertTrue(TokenIcons.url(-2L, null)!!.endsWith("solana/info/logo.png"))
+        // A non-EVM token never wears its chain's native logo.
+        assertNull(TokenIcons.url(-17L, "EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM9c"))
+        assertTrue(TokenIcons.url(-17L, null)!!.endsWith("ton/info/logo.png"))
+        assertNull(TokenIconPolicy.dexCdnUrl(-17L, "EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM9c"))
+    }
+
+    @Test
+    fun splStableMintsResolveToBundledFamily() {
+        val bundled = com.bawa.wallet.tokens.BundledTokenIcons
+        for (sentinel in listOf(-2L, -3L)) {
+            assertEquals(
+                com.bawa.wallet.tokens.BundledTokenIcons.TokenFamily.USDC,
+                bundled.familyFor(
+                    sentinel,
+                    "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+                ),
+            )
+            assertEquals(
+                com.bawa.wallet.tokens.BundledTokenIcons.TokenFamily.USDT,
+                bundled.familyFor(
+                    sentinel,
+                    "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+                ),
+            )
+        }
+        // Unknown mint: no family mark, candidate chain serves it.
+        assertNull(bundled.familyFor(-3L, "11111111111111111111111111111111"))
     }
 
     @Test
@@ -135,5 +220,81 @@ class TokenIconsUrlTest {
             assertEquals(i, TokenIconPolicy.discPaletteIndex(symbol.lowercase(), 7))
         }
         assertEquals(0, TokenIconPolicy.discPaletteIndex("ETH", 0))
+    }
+
+    @Test
+    fun trc20UrlValidated() {
+        // TRON sentinel -18: native TRX gets the chain logo;
+        // a TRC-20 contract (USDT) must NEVER wear it — no
+        // contract-keyed Trust path is evidenced for Tron,
+        // so url() refuses and the row takes the payload /
+        // initials chain. Garbage contracts refuse the same
+        // way (nothing is interpolated into a URL).
+        assertTrue(
+            TokenIcons.url(-18L, null)!!.endsWith("tron/info/logo.png"),
+        )
+        val usdtTrc20 = "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"
+        assertNull(TokenIcons.url(-18L, usdtTrc20))
+        assertNull(TokenIcons.url(-18L, "../../etc/passwd"))
+        assertNull(TokenIcons.url(-18L, ""))
+        assertNull(TokenIconPolicy.dexCdnUrl(-18L, usdtTrc20))
+        assertEquals(
+            emptyList<String>(),
+            TokenIconPolicy.candidates(-18L, usdtTrc20, null),
+        )
+        // A payload image, when a surface carries one, is
+        // still served for the TRC-20 row.
+        assertEquals(
+            listOf("https://cdn.example/usdt.png"),
+            TokenIconPolicy.candidates(
+                -18L, usdtTrc20, "https://cdn.example/usdt.png",
+            ),
+        )
+    }
+
+    @Test
+    fun suiAptosUrlsValidated() {
+        // 0.10.63 live probe: pinned Trust sui/aptos
+        // info/logo.png both HTTP 200; bundled ic_brand_sui/
+        // ic_brand_apt are the same marks (visual compare,
+        // recompressed bytes) and render offline for the
+        // natives. A Sui/Aptos token contract must NEVER wear
+        // the native logo: no contract-keyed Trust path is
+        // evidenced, Dex CDN refuses the sentinel (422 on the
+        // constructed coin-type path), so candidates are
+        // payload-image-first or honest initials.
+        assertTrue(
+            TokenIcons.url(-19L, null)!!.endsWith("sui/info/logo.png"),
+        )
+        assertTrue(
+            TokenIcons.url(-20L, null)!!
+                .endsWith("aptos/info/logo.png"),
+        )
+        assertNull(TokenIcons.url(-19L, "0x2::sui::SUI"))
+        assertNull(TokenIcons.url(-20L, "0x1::aptos_coin::AptosCoin"))
+        assertNull(TokenIconPolicy.dexCdnUrl(-19L, "0x2::sui::SUI"))
+        assertNull(
+            TokenIconPolicy.dexCdnUrl(
+                -20L, "0x1::aptos_coin::AptosCoin",
+            ),
+        )
+        assertEquals(
+            emptyList<String>(),
+            TokenIconPolicy.candidates(-19L, "0x2::sui::SUI", null),
+        )
+        assertEquals(
+            listOf("https://cdn.example/sui-token.png"),
+            TokenIconPolicy.candidates(
+                -19L, "0x2::sui::SUI",
+                "https://cdn.example/sui-token.png",
+            ),
+        )
+        assertEquals(
+            listOf("https://cdn.example/apt-token.png"),
+            TokenIconPolicy.candidates(
+                -20L, "0x1::aptos_coin::AptosCoin",
+                "https://cdn.example/apt-token.png",
+            ),
+        )
     }
 }

@@ -19,13 +19,16 @@ import java.math.BigDecimal
  *   that merely looks like another account's default — is
  *   shown exactly as the user wrote it.
  * - The combined figure comes from [NetWorthPolicy] alone.
- *   When some derived accounts contributed no figure, or
- *   priced holdings were excluded, or non-EVM value covers
- *   only the current account of several, the total is
- *   PARTIAL and is never dressed as an exact whole. Watch
- *   accounts are never in the sum (NetWorthPolicy rows are
- *   derived accounts only) and never make it partial —
- *   they are named as excluded instead.
+ *   FIX1224 R8-Accounts: while a leg is pending (an
+ *   account contributed no figure, or an account's
+ *   non-EVM leg is not in the sum — single account
+ *   included) the last settled combined figure is held
+ *   with an as-of line, else —; a partial combined
+ *   figure is never shown plain, even above the held
+ *   figure. Unpriced holdings alone are the permanent
+ *   floor: the live figure shows, honesty lines qualify
+ *   it. Watch accounts are never in the sum and never
+ *   make it partial — they are named as excluded.
  * - No figure at all (nothing loaded) is null, never $0.
  */
 object ManageWalletPolicy {
@@ -102,9 +105,13 @@ object ManageWalletPolicy {
 
     /** The Total-assets state the screen renders. */
     data class TotalState(
-        /** Null = no account has a figure yet; never $0. */
+        /** The figure to display: live combined when no
+         *  leg is pending, the held settled figure while
+         *  leg-pending, null = — (never $0, never a
+         *  partial sum plain). */
         val figureUsd: BigDecimal?,
-        /** True when the figure is a floor, not the whole. */
+        /** True when the figure is a floor / held, not the
+         *  live exact whole. */
         val partial: Boolean,
         val includedAccounts: Int,
         val totalAccounts: Int,
@@ -115,42 +122,74 @@ object ManageWalletPolicy {
          *  the sum; the "current account only" line and the
          *  partial flag read this, not mere inclusion. */
         val nonEvmAccountsCovered: Int = 0,
+        /** FIX1224 R8-Accounts: a coverage leg is pending
+         *  (see NetWorthPolicy.Combined.legPending). */
+        val legPending: Boolean = false,
+        /** True when [figureUsd] is the held settled
+         *  combined figure, not the live sum. */
+        val held: Boolean = false,
+        /** When the held figure settled (as-of line). */
+        val heldAtMillis: Long? = null,
     ) {
-        /** True when some account's non-EVM leg is missing. */
+        /** True when some account's non-EVM leg is missing.
+         *  Wording species only (the multi-account line);
+         *  the leg-pending decision counts every account. */
         val nonEvmIncomplete: Boolean
             get() = totalAccounts > 1 &&
                 nonEvmAccountsCovered < totalAccounts
     }
 
-    fun totalState(netWorth: NetWorthPolicy.Combined?, accountCount: Int): TotalState {
+    /**
+     * FIX1224 R8-Accounts display rule: leg-pending (or no
+     * combined figure yet) holds the last settled combined
+     * figure with its as-of, else — + "Not loaded yet";
+     * never the partial combined figure plain, even when
+     * partial > held. Not leg-pending shows the live
+     * figure (unpriced floor honesty unchanged). [settled]
+     * must already be owner-checked for the visible set —
+     * a different set's seed never reaches here.
+     */
+    fun totalState(
+        netWorth: NetWorthPolicy.Combined?,
+        accountCount: Int,
+        settled: SettledTotal? = null,
+        // Batch D (25 Dec 2026): the last refresh failed
+        // (offline). The combined figure is then computed
+        // from cached rows whose non-EVM legs may be
+        // unread — live it read plain "$0.00" with no
+        // honesty line at a zero vault, while Home held
+        // its settled figure with an as-of. A failed
+        // refresh holds the settled combined figure the
+        // same way leg-pending does; no seed is —.
+        refreshFailed: Boolean = false,
+    ): TotalState {
         if (netWorth == null) {
             return TotalState(
-                figureUsd = null,
-                partial = false,
+                figureUsd = settled?.usd,
+                partial = settled != null,
                 includedAccounts = 0,
                 totalAccounts = accountCount,
                 unpricedHoldings = 0,
                 includesCurrentNonEvm = false,
                 watchExcluded = false,
+                legPending = true,
+                held = settled != null,
+                heldAtMillis = settled?.atMillis,
             )
         }
-        // FIX-ALL BH-202: partial only while some
-        // account's non-EVM leg has never been read; once
-        // every account's leg is cached the fold is
-        // complete and ≥ would be a false floor. -1 =
-        // legacy construction: current-only fold if the
-        // fold is included, complete otherwise.
-        val covered = when {
-            netWorth.nonEvmAccountsCovered >= 0 ->
-                netWorth.nonEvmAccountsCovered
-            netWorth.includesCurrentNonEvm -> 1
-            else -> netWorth.totalAccounts
-        }
-        val partial = netWorth.includedAccounts < netWorth.totalAccounts ||
-            netWorth.unpricedHoldings > 0 ||
-            (netWorth.totalAccounts > 1 && covered < netWorth.totalAccounts)
+        val covered = netWorth.coveredNonEvmAccounts
+        val legPending = netWorth.legPending
+        // Batch D: failed refresh = hold, like leg-pending.
+        val hold = legPending || refreshFailed
+        val partial = hold || netWorth.unpricedHoldings > 0
         return TotalState(
-            figureUsd = if (netWorth.includedAccounts > 0) netWorth.combinedUsd else null,
+            figureUsd = if (hold) {
+                settled?.usd
+            } else if (netWorth.includedAccounts > 0) {
+                netWorth.combinedUsd
+            } else {
+                null
+            },
             partial = partial,
             includedAccounts = netWorth.includedAccounts,
             totalAccounts = netWorth.totalAccounts,
@@ -158,19 +197,69 @@ object ManageWalletPolicy {
             includesCurrentNonEvm = netWorth.includesCurrentNonEvm,
             watchExcluded = netWorth.watchExcluded,
             nonEvmAccountsCovered = covered,
+            legPending = legPending,
+            held = hold && settled != null,
+            heldAtMillis = if (hold) settled?.atMillis else null,
         )
     }
 
     /**
-     * The rendered total: masked when balances are hidden,
-     * "—" when nothing is loaded, and prefixed the floor marker when the
-     * sum is partial so it cannot read as an exact whole
-     * (a dust total keeps its "<$0.01" shape; the Partial
-     * pill and honesty lines carry the qualification there).
+     * FIX1224 R8-Accounts record rule: only a
+     * not-leg-pending publish records, and never a zero
+     * figure with unpriced holdings (a $0 seed would hold
+     * $0 over real money). A floor with unpriced holdings
+     * and every leg landed records — it is the settled
+     * figure. Never called from P&L snapshots.
+     */
+    fun combinedRecordable(
+        netWorth: NetWorthPolicy.Combined,
+        // Batch D: a combined figure computed after a
+        // failed refresh (cached rows, unread legs) must
+        // never record as settled — offline it recorded
+        // $0.00 over the seed. Caller passes the refresh
+        // outcome (WalletViewModel.loadNetWorth wiring).
+        refreshFailed: Boolean = false,
+    ): Boolean =
+        !refreshFailed &&
+            !netWorth.legPending &&
+            netWorth.includedAccounts > 0 &&
+            !(netWorth.combinedUsd.signum() == 0 &&
+                netWorth.unpricedHoldings > 0)
+
+    /** Single-account leg-pending line for the card: the
+     *  named cost said plainly (held/— until the leg
+     *  lands once). Multi-account keeps its own line. */
+    fun singleAccountLegLine(state: TotalState): String? =
+        if (
+            state.legPending && state.totalAccounts == 1 &&
+            state.nonEvmAccountsCovered < 1
+        ) {
+            "Bitcoin, Solana and other non-Ethereum balances " +
+                "haven't loaded yet."
+        } else {
+            null
+        }
+
+    /** The held as-of honesty line, or null. Masked
+     *  balances suppress it with the figure (MASK wins,
+     *  nothing leaks). */
+    fun heldAsOfLine(state: TotalState, hideBalances: Boolean): String? =
+        if (state.held && state.heldAtMillis != null && !hideBalances) {
+            "As of ${HeroPolicy.clockTime(state.heldAtMillis)}"
+        } else {
+            null
+        }
+
+    /**
+     * The rendered total: MASK wins first (even over —,
+     * which would itself reveal an empty/unloaded wallet),
+     * "—" when nothing is loaded or held, else the figure
+     * (spec 23 Dec: no ≥; honesty lines + Details qualify
+     * a floor or held figure).
      */
     fun formatTotal(state: TotalState, fiat: FiatDisplay, hideBalances: Boolean): String {
-        val figure = state.figureUsd ?: return "—"
         if (hideBalances) return BalancePrivacy.MASK
+        val figure = state.figureUsd ?: return "—"
         return formatFigure(figure, fiat, state.partial)
     }
 
@@ -179,9 +268,18 @@ object ManageWalletPolicy {
      * plain words for the Details dialog the honesty lines
      * now open. One line per actual exclusion; empty when
      * the total is complete (no dialog offered then).
+     * FIX1224 R8-Accounts: a held total says it is as-of —
+     * the row breakdown stays live/last-known and is never
+     * back-fitted to the held figure, so rows may sum
+     * newer than the total they sit under.
      */
-    fun totalExplanation(state: TotalState, hiddenAccounts: Int): List<String> =
+    fun totalExplanation(
+        state: TotalState,
+        hiddenAccounts: Int,
+        hideBalances: Boolean = false,
+    ): List<String> =
         buildList {
+            heldAsOfLine(state, hideBalances)?.let { add(it) }
             if (state.partial) {
                 add("Some holdings aren't counted yet.")
             }
@@ -205,6 +303,14 @@ object ManageWalletPolicy {
                 add(
                     "Bitcoin, Solana and other non-Ethereum balances " +
                         "count only for accounts you've opened.",
+                )
+            } else if (state.legPending && state.totalAccounts == 1) {
+                // Single-account blind spot, said plainly:
+                // the one account's non-EVM leg has not
+                // landed, so the total holds / is —.
+                add(
+                    "Bitcoin, Solana and other non-Ethereum balances " +
+                        "haven't loaded yet.",
                 )
             }
             if (hiddenAccounts > 0) {

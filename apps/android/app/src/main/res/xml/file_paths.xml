@@ -3,4 +3,7 @@
     <cache-path
         name="history_exports"
         path="history_exports/" />
+    <cache-path
+        name="receive_qr"
+        path="receive_qr/" />
 </paths>

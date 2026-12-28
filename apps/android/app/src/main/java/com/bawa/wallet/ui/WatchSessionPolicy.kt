@@ -69,7 +69,7 @@ object WatchSessionPolicy {
      * tap for a password the user turned off. Only the
      * first unlock screen of a process may auto-open
      * ([alreadyAttempted] is the ViewModel's consume-once
-     * flag): a manual Lock or an auto-lock later in the
+     * flag): a manual Lock or an lock later in the
      * same process stays locked until the user taps Open,
      * and a password-required vault never auto-opens.
      * The credential is unchanged — the same device-wrapped

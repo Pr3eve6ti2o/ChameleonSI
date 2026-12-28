@@ -2,6 +2,7 @@ package com.bawa.wallet.swap
 
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withTimeoutOrNull
 import java.math.BigInteger
 
 /**
@@ -31,6 +32,34 @@ import java.math.BigInteger
  * build happens inside the fetch, inside the window.
  */
 object SwapRouteSources {
+
+    /**
+     * 26 Dec load fix: per-source quote deadline. HTTP
+     * call timeout was 70s (10 + 2x30) and every source
+     * was awaited, so one hung source held the whole
+     * quote. Now a source past [QUOTE_SOURCE_TIMEOUT_MS]
+     * settles as its own failure; completed sources are
+     * kept and ranked. Parent cancellation still throws.
+     */
+    const val QUOTE_SOURCE_TIMEOUT_MS: Long = 15_000L
+
+    @Suppress("TooGenericExceptionCaught") // source isolation
+    suspend fun <T> timedSource(
+        timeoutMs: Long = QUOTE_SOURCE_TIMEOUT_MS,
+        block: suspend () -> T,
+    ): Result<T> = withTimeoutOrNull(timeoutMs) {
+        try {
+            Result.success(block())
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    } ?: Result.failure(
+        java.util.concurrent.TimeoutException(
+            "Quote source timed out",
+        ),
+    )
 
     /**
      * The merge rule, pure for tests: survivors of both
@@ -78,7 +107,7 @@ object SwapRouteSources {
         slippage: Double = 0.005,
     ): List<SwapQuote> = coroutineScope {
         val lifiDeferred = async {
-            runCatching {
+            timedSource {
                 LifiClient.getQuotes(
                     fromChainId = chainId,
                     toChainId = chainId,
@@ -92,7 +121,7 @@ object SwapRouteSources {
         }
         val kyberDeferred = if (KyberClient.supportsChain(chainId)) {
             async {
-                runCatching {
+                timedSource {
                     listOf(
                         KyberClient.getQuote(
                             chainId = chainId,

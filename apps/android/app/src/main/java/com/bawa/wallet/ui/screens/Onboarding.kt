@@ -17,15 +17,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.rememberTextMeasurer
 import com.bawa.wallet.ui.theme.DepthColors
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -106,14 +107,35 @@ internal fun DoorwayIcon(icon: androidx.compose.ui.graphics.vector.ImageVector) 
 @Composable
 internal fun DoorwayScroll(
     modifier: Modifier = Modifier,
+    minFiniteHeightDp: Int = com.bawa.wallet.ui.AdaptiveLayoutPolicy.WELCOME_ROOMY_MIN_HEIGHT_DP,
+    maxFiniteFontScale: Float = 1.3f,
+    bottomAnchored: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     BoxWithConstraints(modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
-                .heightIn(min = maxHeight),
-            content = content,
-        )
+        // welcome073 root cause: verticalScroll gives the
+        // Column infinite maxHeight, so weight() children
+        // (hero, spacers) collapse to intrinsic size and
+        // actions sit top/middle with void below — exactly
+        // Bawa's phone verdict on Welcome/Unlock.
+        // Roomy: finite Column, weights anchor actions to
+        // the bottom. Short/large-font: scroll fallback.
+        val roomy = maxHeight.value >= minFiniteHeightDp &&
+            androidx.compose.ui.platform.LocalDensity.current.fontScale <= maxFiniteFontScale
+        if (roomy) {
+            Column(
+                modifier = Modifier.fillMaxWidth().height(maxHeight),
+                content = content,
+            )
+        } else {
+            Column(
+                modifier = Modifier.fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .heightIn(min = maxHeight),
+                verticalArrangement = if (bottomAnchored) Arrangement.Bottom else Arrangement.Top,
+                content = content,
+            )
+        }
     }
 }
 
@@ -123,6 +145,11 @@ internal fun DoorwayHero(
     title: String,
     mascotSize: androidx.compose.ui.unit.Dp,
     modifier: Modifier = Modifier,
+    // 26 Dec phone verdict: Welcome hero content anchors to
+    // the BOTTOM of its field (mark+title just above the
+    // choices, Trust anatomy) instead of floating mid-screen;
+    // Unlock/Ready keep the centred default.
+    contentAlignment: Alignment = Alignment.Center,
 ) {
     BoxWithConstraints(
         // Anatomy loop 5: full-bleed hero field —
@@ -156,8 +183,8 @@ internal fun DoorwayHero(
                 // inset rounded card.
                 androidx.compose.ui.graphics.RectangleShape,
             )
-            .padding(start = Spacing.xl, end = Spacing.xl, top = Spacing.sm, bottom = Spacing.xxl),
-        contentAlignment = Alignment.Center,
+            .padding(start = Spacing.xl, end = Spacing.xl, top = Spacing.sm, bottom = Spacing.lg),
+        contentAlignment = contentAlignment,
     ) {
         // Size the wordmark first: a wrapped heading must never compete with
         // the wallet mark for the bottom of a short hero. Ready is in a scroll view.
@@ -230,15 +257,38 @@ private fun WelcomeChoices(
     onCreate: (Int) -> Unit,
     onImport: () -> Unit,
     onWatch: () -> Unit,
+    // FIX1224 item 1: roomy Welcome choices do not scroll
+    // (the hero field above them absorbs the slack); the
+    // non-roomy path keeps scroll so every action stays
+    // reachable at small heights / large font / on error.
+    scrollable: Boolean,
+    modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
-            .padding(top = Spacing.lg),
-        verticalArrangement = Arrangement.spacedBy(Spacing.md),
+        modifier = modifier.fillMaxWidth()
+            .then(
+                if (scrollable) {
+                    Modifier.verticalScroll(rememberScrollState())
+                } else {
+                    Modifier
+                },
+            )
+            // 26 Dec phone verdict: Create/Import must sit at
+            // the bottom in thumb reach (Trust: Create top
+            // ~77%, Import ~84% at CE3). Compact the block
+            // (top pad, Watch row) so the whole choices stack
+            // drops ~32dp without shrinking any touch target.
+            .padding(top = Spacing.sm),
+        // welcome073: choices stack anchors to the bottom
+        // of its capped block at every geometry/font.
+        verticalArrangement = Arrangement.spacedBy(
+            Spacing.md, Alignment.Bottom,
+        ),
     ) {
         error?.let { HouseBanner(it, tone = HouseBannerTone.DANGER) }
         // BH-020: phrase length is a visible choice, 24 default.
-        var wordCount by remember { mutableStateOf(24) }
+        // FIX1224 F-W2: phrase length survives rotation.
+        var wordCount by rememberSaveable { mutableStateOf(24) }
         Row(
             horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
             modifier = Modifier.fillMaxWidth(),
@@ -276,7 +326,7 @@ private fun WelcomeChoices(
             Row(
                 verticalAlignment = if (LocalDensity.current.fontScale > 1.15f) Alignment.Top else Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Spacing.md),
-                modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.md),
+                modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm),
             ) {
                 DoorwayIcon(AppIcons.Eye)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
@@ -439,7 +489,10 @@ fun OnboardingScreen(
     Column(
         modifier = Modifier.fillMaxSize()
             .imePadding()
-            .padding(Spacing.lg),
+            .padding(
+                start = Spacing.lg, top = Spacing.lg,
+                end = Spacing.lg, bottom = Spacing.sm,
+            ),
         verticalArrangement = Arrangement.Top,
     ) {
         OnboardingProgressHeader(step = step, createPath = createPath)
@@ -455,21 +508,68 @@ fun OnboardingScreen(
         when (animatedStep) {
             OnboardStage.WELCOME -> {
                 BoxWithConstraints(Modifier.fillMaxSize()) {
-                    // Anatomy package (VH-601/602): hero field
-                    // 66% -> 52% of height, mark 256 -> 192;
-                    // choices fit below without scroll. Roomy
-                    // gate counts the choices block (chip +
-                    // buttons + watch card ~= 4 menu rows).
-                    val roomy = maxHeight * 0.48f >= SizeTokens.RowMinHeight * 4 + Spacing.lg &&
-                        LocalDensity.current.fontScale <= 1f && lifecycleError == null
+                    // FIX1224 item 1 (VH-601 fraction-only
+                    // partial revert, 24 Dec): Wave-0 bounds
+                    // showed choices already bottom-anchored
+                    // (Create top 70.0%, Watch margin 168px)
+                    // with a 229dp title-to-chips dead band
+                    // under the 52% hero field. The hero field
+                    // now takes the remaining height
+                    // (weight(1f), ~62% at 411x914) so the
+                    // gradient fills to the choices and the
+                    // band shrinks; the mark stays 192dp.
+                    // Roomy gate is the measured choices block
+                    // (~296dp) + hero minimum: 620dp kills the
+                    // 567-617dp clip band (F-W1).
+                    // 25 Dec phone verdict: fontScale>1 made
+                    // choices scrollable; a scrollable unweighted
+                    // child takes the remaining height and the
+                    // weighted hero collapses, putting Create/
+                    // Import at top/middle on his phone while
+                    // emulator font 1.0 showed 70%. Bottom-anchor
+                    // at every font scale on tall screens; hero
+                    // weight absorbs slack, choices stay below.
+                    // ADAPTIVE 25 Dec: policy-owned gate/cap
+                    // (AdaptiveLayoutPolicy.welcomeRoomy /
+                    // WELCOME_CHOICES_MAX_FRACTION), measured
+                    // usable height, any font scale.
+                    val roomy = com.bawa.wallet.ui
+                        .AdaptiveLayoutPolicy.welcomeRoomy(
+                            usableHeightDp = maxHeight.value.toInt(),
+                            hasError = lifecycleError != null,
+                            fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale,
+                        )
+                    val welcomeHeight = maxHeight
                     Column(Modifier.fillMaxSize()) {
                         DoorwayHero(
                             title = stringResource(R.string.app_name),
                             mascotSize = SizeTokens.HeroMarkWelcome,
-                            modifier = if (roomy) Modifier.fillMaxHeight(0.52f) else Modifier.weight(1f),
+                            modifier = Modifier.weight(1f),
+                            contentAlignment = Alignment.BottomCenter,
                         )
-                        if (roomy) Spacer(Modifier.weight(1f))
                         WelcomeChoices(
+                            scrollable = !roomy,
+                            // 25 Dec phone verdict, root cause 2:
+                            // on a short usable height (<620dp —
+                            // display-size zoom, split screen,
+                            // small phone) the scrollable choices
+                            // column was measured unweighted and
+                            // took the whole height, collapsing
+                            // the weighted hero and putting
+                            // Create/Import at the top — exactly
+                            // what his phone showed while the
+                            // tall emulator showed 73-74%. Cap
+                            // the choices block so the hero
+                            // always keeps its share and the
+                            // choices stay bottom-anchored at
+                            // every geometry/font; overflow
+                            // scrolls inside the cap.
+                            modifier = Modifier.heightIn(
+                                max = welcomeHeight *
+                                    com.bawa.wallet.ui
+                                        .AdaptiveLayoutPolicy
+                                        .WELCOME_CHOICES_MAX_FRACTION,
+                            ),
                             error = lifecycleError,
                             onCreate = { words ->
                                 // B0: null = the key library couldn't
@@ -782,11 +882,7 @@ fun OnboardingScreen(
                     ExtraWordSection(
                         value = extraWord,
                         onValueChange = { extraWord = it },
-                        line = if (PassphrasePolicy.needsNfkdWarning(extraWord)) {
-                            PassphrasePolicy.NFKD_LINE
-                        } else {
-                            PassphrasePolicy.IMPORT_LINE
-                        },
+                        line = PassphrasePolicy.IMPORT_LINE,
                         confirmValue = null,
                         onConfirmChange = {},
                         error = null,
@@ -856,7 +952,7 @@ fun OnboardingScreen(
                                 com.bawa.wallet.vault.WalletOrigin.IMPORTED
                             },
                             backupDeferred = backupDeferred,
-                            passphrase = if (createPath) "" else PassphrasePolicy.normalizeNfkd(extraWord),
+                            passphrase = if (createPath) "" else extraWord,
                         ) { }
                     },
                     onBack = {

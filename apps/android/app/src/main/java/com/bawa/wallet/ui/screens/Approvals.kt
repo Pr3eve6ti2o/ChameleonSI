@@ -153,14 +153,18 @@ fun ApprovalsScreen(vm: WalletViewModel, onBack: () -> Unit) {
         }
     }
 
-    suspend fun rescan() {
+    suspend fun rescan(force: Boolean = false) {
         val owner = account ?: return
         val scannedChain = chain
         scanning = true
         scanError = null
         try {
             val tokens = app.tokenRepository.trackedTokens().filter { it.chainId == scannedChain.chainId }
-            val result = app.approvalsService.scan(scannedChain, owner, tokens)
+            val result = app.approvalsService.scan(
+                scannedChain, owner, tokens, force = force,
+                priority = com.bawa.wallet.net
+                    .RoutescanGate.Priority.FOREGROUND,
+            )
             // Race guard: a chain switch mid-scan must not
             // label this chain's approvals as the new chain's.
             if (chain.chainId != scannedChain.chainId || account != owner) return
@@ -257,6 +261,17 @@ fun ApprovalsScreen(vm: WalletViewModel, onBack: () -> Unit) {
                             // stays marked, never removed.
                             ApprovalsPolicy.RevokeResolution.STILL_PENDING
                         }
+                        if (resolution ==
+                            ApprovalsPolicy.RevokeResolution.CONFIRMED
+                        ) {
+                            // news068: a revoked entry must
+                            // never reappear from scan cache.
+                            account?.let { owner ->
+                                app.approvalsService.invalidate(
+                                    chain.chainId, owner,
+                                )
+                            }
+                        }
                         entries = ApprovalsPolicy.entriesAfterResolution(entries, entry, resolution)
                         revokingEntries = ApprovalsPolicy.revokingAfterResolution(
                             revokingEntries, entry, resolution,
@@ -280,7 +295,7 @@ fun ApprovalsScreen(vm: WalletViewModel, onBack: () -> Unit) {
                 }
             }
         },
-        onRescan = { scope.launch { rescan() } },
+        onRescan = { scope.launch { rescan(force = true) } },
         onBack = onBack,
         watchName = watching?.name,
     )
@@ -411,7 +426,7 @@ fun ApprovalsContent(
                 subtitle = stringResource(R.string.approvals_network),
                 subtitleStrong = true,
                 value = chain.nativeSymbol,
-                chevron = true,
+                chevron = false,
                 minHeight = SizeTokens.MenuNetworkRowHeight,
                 verticalPadding = Spacing.sm,
                 testTag = "approvals-chain-selector",
@@ -516,7 +531,11 @@ fun ApprovalsContent(
             }
         }
         if (caveats.isNotEmpty()) {
-            HouseDetailsExpander(title = stringResource(R.string.coverage_details)) {
+            HouseBanner(
+                text = stringResource(R.string.approvals_check_incomplete),
+                tone = HouseBannerTone.CAUTION,
+            )
+            HouseDetailsExpander(title = stringResource(R.string.approvals_what_wasn_t_checked)) {
                 caveats.forEachIndexed { index, notice ->
                     if (index > 0) Spacer(Modifier.height(Spacing.sm))
                     Text(

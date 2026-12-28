@@ -22,6 +22,19 @@ import java.math.BigDecimal
  * Callers gate the rows on the chart pool being the stats
  * pool (the PR-2 volume-delta gate), so the extremes are
  * always the named pool's own.
+ *
+ * Batch D (25 Dec 2026): the hero price and the chart
+ * series are different selections (deepest stats pool vs
+ * chart pool/exchange series, factor-2 sanity band), so
+ * the printed Low/High could exclude the very price
+ * printed above them — live CELO hero $0.0443 under
+ * Low $0.0476 / High $0.0549. When the caller passes the
+ * live hero price, it is a real observation inside the
+ * window ("now" is in every range), so the extremes
+ * widen to include it. A live price outside the factor-2
+ * sanity band of the series is not the same market at
+ * all: the extremes are suppressed (null) rather than
+ * printed contradicting the hero.
  */
 object RangeStatsPolicy {
 
@@ -30,6 +43,10 @@ object RangeStatsPolicy {
     fun extremes(
         points: List<ChartPoint>,
         candles: List<Candle>,
+        // Batch D: the hero's live price, when the caller
+        // holds it. Null keeps the series-only behaviour
+        // for callers with no hero on screen.
+        livePrice: BigDecimal? = null,
     ): Extremes? {
         val extremes = when {
             candles.size >= 2 -> Extremes(
@@ -42,10 +59,33 @@ object RangeStatsPolicy {
             )
             else -> return null
         }
+        val live = livePrice?.takeIf { it.signum() > 0 }
         // BH-507: a flat/synthetic series (high == low, often
         // exactly the current price) is not a range — omit it
-        // rather than print a suspicious low.
-        return extremes.takeIf { it.high > it.low }
+        // rather than print a suspicious low. A flat series
+        // the live price has actually moved away from is a
+        // real (peg-break) range once widened below.
+        if (extremes.high <= extremes.low &&
+            (live == null || live.compareTo(extremes.high) == 0)
+        ) {
+            return null
+        }
+        val series = extremes
+        if (live == null) return series
+        // Same factor-2 band ChartSeriesSanity judges the
+        // series against the stated price with: outside it,
+        // hero and series are different markets and no
+        // Low/High can honestly sit under that hero.
+        val band = com.bawa.wallet.prices.PairPriceSanity.MAX_RATIO
+        if (live > series.high.multiply(band) ||
+            live.multiply(band) < series.low
+        ) {
+            return null
+        }
+        return Extremes(
+            high = maxOf(series.high, live),
+            low = minOf(series.low, live),
+        )
     }
 
     /** The range's short name, for the fact labels

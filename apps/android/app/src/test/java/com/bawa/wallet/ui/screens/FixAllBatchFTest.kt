@@ -93,15 +93,15 @@ class FixAllBatchFTest {
     @Test fun contrastPairsClearFloor() {
         // BH-S24 segment inactive light on surfaceVariant track.
         assertTrue(ratio(0x595959, 0xDEDEDE) >= 4.5)
-        // BH-S24 white on swap Continue dark.
-        assertTrue(ratio(0xFFFFFF, 0x257A4B) >= 4.5)
+        // audit074 black on money primary dark (reference).
+        assertTrue(ratio(0x000000, 0x2E8B57) >= 4.5)
         // BH-S25 switch unchecked ink on track, all themes.
         assertTrue(ratio(0x595959, 0xDEDEDE) >= 3.0)
         assertTrue(ratio(0x9A9A9A, 0x2A2A44) >= 3.0)
         assertTrue(ratio(0xB3B3B3, 0x262626) >= 3.0)
         val theme = mainFile("ui/theme/Theme.kt")
         assertTrue(theme.contains("InactiveLight = Color(0xFF595959)"))
-        assertTrue(theme.contains("ContinueDark = Color(0xFF257A4B)"))
+        assertTrue(theme.contains("PrimaryDark = Color(0xFF2E8B57)"))
         // Golden+ (batch H): primary body at the 16sp
         // floor; secondary bodySmall/titleSmall 15/20.
         assertTrue(theme.contains("bodyMedium = TextStyle(fontFamily = InterFamily, fontSize = 16.sp"))
@@ -130,7 +130,7 @@ class FixAllBatchFTest {
         assertTrue(learn.contains("if (article.imageUrl != null)"))
         assertTrue(learn.contains("onOpenLearn(false)"))
         val discover = mainFile("ui/screens/Discover.kt")
-        assertTrue(discover.contains("listState = newsListState"))
+        assertTrue(discover.contains("learnListState"))
         assertTrue(discover.contains("discover-open-url"))
         assertTrue(discover.contains("enableProvider = false"))
     }

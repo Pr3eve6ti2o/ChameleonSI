@@ -22,6 +22,13 @@ plugins {
     // into `check` by the plugin; scripts/verify.sh deliberately does
     // not run `check`). Staged plan: deep-level/JOB5-PRACTICES.md.
     alias(libs.plugins.spotless)
+    // ADAPTIVE 25 Dec: Dropshots 0.5.0 pinned (0.6.0 needs
+    // AGP 9). androidTest-only: plugin adds its runtime to
+    // androidTestImplementation and record/verify tasks;
+    // assembleDebug/verify.sh graph is unaffected. Record:
+    // recordDebugAndroidTestScreenshots, verify: connectedDebugAndroidTest
+    // (ANDROID_SERIAL=emulator-5556, class-filtered).
+    alias(libs.plugins.dropshots)
 }
 android {
     namespace = "com.bawa.wallet"
@@ -213,6 +220,8 @@ dependencies {
     implementation(libs.androidx.compose.material.icons.extended)
     // B20: token icon loading (Trust Wallet assets CDN), initials fallback.
     implementation(libs.coil.compose)
+    implementation(libs.coil.svg)
+    implementation(libs.coil.gif)
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.kotlinx.coroutines.android)

@@ -21,7 +21,7 @@ object QuoteDiffPolicy {
 
     /**
      * The fee figure two quotes can be compared on: LI.FI's
-     * gas cost in USD plus the fees paid on top of the amount
+     * gas cost in USD plus the fees on top
      * (SwapQuote.feesOnTopUsd — included fees are already
      * netted in the output and are never added). Null when the
      * quote carries no gas figure: the fee is then not

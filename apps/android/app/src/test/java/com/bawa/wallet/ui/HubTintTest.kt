@@ -33,13 +33,7 @@ class HubTintTest {
     @Test
     fun everyHubKeyResolvesToItsCycleTint() {
         val expected = mapOf(
-            // Tint shift accepted on the pairing row's
-            // removal: every row after Accounts moves one
-            // cycle slot (index-based assignment).
-            "accounts" to HubTint.INDIGO,
-            "approvals" to HubTint.VIOLET,
-            "discover" to HubTint.SLATE,
-            "contacts" to HubTint.TEAL,
+            // The five rendered hub rows, cycle from Security.
             "security" to HubTint.INDIGO,
             "appearance" to HubTint.VIOLET,
             "currency" to HubTint.SLATE,

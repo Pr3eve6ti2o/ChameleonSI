@@ -45,7 +45,7 @@ class ContinuationBatch3VisualTest {
         // wraps instead of squeezing the title away.
         // Connect3h capture: fill=true + End alignment —
         // fill=false left short values floating mid-row.
-        assertTrue(row.contains("Modifier.weight(0.82f)"))
+        assertTrue(row.contains("valueWeight: Float = 0.82f"))
         assertTrue(row.contains("textAlign = TextAlign.End"))
     }
 
@@ -81,7 +81,7 @@ class ContinuationBatch3VisualTest {
         assertTrue(search.contains("AddressFormat.preview(record.address)"))
         assertTrue(search.contains("item.collectionName"))
         // Token/market subtitle is network-only policy.
-        assertTrue(search.contains("receiveRowSubtitle("))
+        assertTrue(search.contains("search_not_added")) // remains078: concrete-chain rows name chain
         // Non-EVM symbol drops only when it repeats the title.
         assertTrue(search.contains("takeUnless"))
         assertTrue(search.contains("it.equals(entry.name, ignoreCase = true)"))
@@ -128,20 +128,20 @@ class ContinuationBatch3VisualTest {
     // ---- VA-18: token header overflow ----
 
     @Test
-    fun tokenHeaderNameWrapsSecondRowFlowsChevronShown() {
+    fun tokenHeaderNameWrapsSecondRowFlowsNoChevron() {
         val portfolio = screen("Portfolio.kt")
         val header = portfolio.substringAfter("token-identity-row")
             .substringBefore("if (showIdentity)")
-        // Name: two lines before ellipsis.
+        // Name: two lines before ellipsis (fix1224:
+        // identity anatomy in TokenPageAnatomy).
         assertTrue(header.contains("asset.name.ifBlank { asset.symbol }"))
-        assertTrue(header.contains("maxLines = 2"))
-        assertFalse(header.contains("maxLines = 1"))
-        // Symbol + chip + status wrap via FlowRow.
-        assertTrue(header.contains("FlowRow("))
+        val anatomy = screen("TokenPageAnatomy.kt")
+        assertTrue(anatomy.contains("maxLines = 2"))
+        assertTrue(anatomy.contains("FlowRow("))
         assertTrue(header.contains("token-network-chip"))
         // Identity-sheet affordance.
-        assertTrue(header.contains("token-identity-chevron"))
-        assertTrue(header.contains("AppIcons.ChevronRightOutline"))
+        assertFalse(header.contains("token-identity-chevron"))
+        assertFalse(anatomy.contains("AppIcons.ChevronRightOutline"))
     }
 
     // ---- VA-20: tabular figures for body-style money ----

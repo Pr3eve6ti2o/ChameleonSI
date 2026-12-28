@@ -274,7 +274,7 @@ fun GlobalSearchScreen(
                     symbol = chain.nativeSymbol,
                     name = chain.name,
                     held = false,
-                    registryVerified = true,
+                    registryVerified = Chain.BUILT_INS.any { it.chainId == chain.chainId },
                 )
             }
         val customs = customTokens
@@ -290,6 +290,7 @@ fun GlobalSearchScreen(
                     name = info.name,
                     held = false,
                     registryVerified = false,
+                    added = true,
                     decimals = info.decimals,
                 )
             }
@@ -333,6 +334,8 @@ fun GlobalSearchScreen(
                 decimals = info.decimals,
                 usdPrice = null,
                 usdValue = null,
+                // 0.10.65: payload icon threads Search->Token.
+                iconUrl = record.iconUrl,
             ),
         )
     }
@@ -348,6 +351,8 @@ fun GlobalSearchScreen(
                 .filter {
                     AssetFamily.familyIdForEvm(it.chainId, it.contract) == family.id
                 }
+                // remains066: custom+registry twin renders once.
+                .distinctBy { it.key }
                 .mapNotNull(::hitFor)
                 .sortedWith(
                     compareByDescending<TokenHit> { it.asset.usdValue ?: BigDecimal.ZERO }
@@ -355,6 +360,7 @@ fun GlobalSearchScreen(
                         .thenBy { it.asset.chain.name.lowercase() },
                 )
             val nonEvmMembers = nonEvm
+                .distinctBy { it.kind to it.mint }
                 .filter { AssetFamily.familyIdForNonEvm(it.kind, it.mint) == family.id }
                 .sortedByDescending { it.usdValue ?: BigDecimal.ZERO }
             if (members.isEmpty() && nonEvmMembers.isEmpty()) {
@@ -410,14 +416,43 @@ fun GlobalSearchScreen(
         GlobalSearchPolicy.pasteHits(localRecords, address)
             .mapNotNull(::hitFor)
     }
-    val marketCandidates = remember(marketState, query, localRecords) {
+    val nonEvmHits = remember(nonEvm, query, familyHits) {
+        if (query.isBlank()) {
+            emptyList()
+        } else {
+            val foldedFamilies = familyHits.map { it.family.id }.toSet()
+            nonEvm.distinctBy { it.kind to it.mint }.filter {
+                // Family members render under the family result.
+                // Batch 5: tokenRank, so typo queries forgive
+                // non-EVM natives the same way local tokens do.
+                AssetFamily.familyIdForNonEvm(it.kind, it.mint) !in foldedFamilies &&
+                    (GlobalSearchPolicy.tokenRank(
+                        it.symbol, it.name, query,
+                    ) != null || it.kind.lowercase() ==
+                        com.bawa.wallet.market.SearchQuery
+                            .normalize(query).lowercase())
+            }
+        }
+    }
+
+
+    val marketCandidates = remember(marketState, query, localRecords, familyHits, nonEvmHits) {
         val state = marketState
         if (state is WalletViewModel.MarketSearchState.Results &&
             com.bawa.wallet.market.SearchQuery.normalize(state.query) ==
             com.bawa.wallet.market.SearchQuery.normalize(query)
         ) {
+            // remains066: dedupe against local records AND
+            // what Your tokens renders (families incl. SPL
+            // members, non-EVM rows) — SOL/wSOL, SPL
+            // USDC/USDT and held SPLs repeated in Market.
             GlobalSearchPolicy.dedupeMarket(
-                localRecords.map { it.key }.toSet(),
+                localRecords.map { it.key }.toSet() +
+                    GlobalSearchPolicy.renderedDuplicateKeys(
+                        familyHits.map { it.family.id },
+                        (familyHits.flatMap { it.nonEvmMembers } +
+                            nonEvmHits).map { it.kind to it.mint },
+                    ),
                 state.candidates,
             )
         } else {
@@ -549,25 +584,6 @@ fun GlobalSearchScreen(
                 it.key == GlobalSearchPolicy.tokenKey(pool.chainId, pool.baseContract)
             }
             TrendingHit(pool, record?.let(::hitFor))
-        }
-    }
-
-    val nonEvmHits = remember(nonEvm, query, familyHits) {
-        if (query.isBlank()) {
-            emptyList()
-        } else {
-            val foldedFamilies = familyHits.map { it.family.id }.toSet()
-            nonEvm.filter {
-                // Family members render under the family result.
-                // Batch 5: tokenRank, so typo queries forgive
-                // non-EVM natives the same way local tokens do.
-                AssetFamily.familyIdForNonEvm(it.kind, it.mint) !in foldedFamilies &&
-                    (GlobalSearchPolicy.tokenRank(
-                        it.symbol, it.name, query,
-                    ) != null || it.kind.lowercase() ==
-                        com.bawa.wallet.market.SearchQuery
-                            .normalize(query).lowercase())
-            }
         }
     }
 
@@ -1007,7 +1023,18 @@ fun GlobalSearchContent(
                 item {
                     HouseGroupCard {
                         HouseSectionLabel(stringResource(R.string.globalsearch_your_tokens))
-                        familyHits.forEach { hit ->
+                        val orderedYour: List<Any> = (
+                            familyHits.map { hit ->
+                                (GlobalSearchPolicy.familyRank(hit.family, query) ?: 99) to hit as Any
+                            } + yourTokens.map { hit ->
+                                (GlobalSearchPolicy.tokenRank(
+                                    hit.record.symbol, hit.record.name, query,
+                                ) ?: 99) to hit as Any
+                            }
+                        ).sortedBy { it.first }.map { it.second }
+                        orderedYour.forEach { entry ->
+                          when (entry) {
+                            is FamilyHit -> { val hit = entry
                             FamilySearchRow(
                                 hit = hit,
                                 hideBalances = hideBalances,
@@ -1019,19 +1046,15 @@ fun GlobalSearchContent(
                                 onOpenAsset = onOpenAsset,
                                 onOpenNonEvm = onOpenNonEvm,
                             )
-                        }
-                        yourTokens.forEachIndexed { index, hit ->
-                            Box(
-                                modifier = Modifier.listEntrance(
-                                    listEntrance, "token-${hit.record.key}", index,
-                                ),
-                            ) {
+                            }
+                            is TokenHit -> { val hit = entry
                                 TokenSearchRow(
                                     hit = hit,
                                     hideBalances = hideBalances,
                                     onClick = { onOpenAsset(hit.asset) },
                                 )
                             }
+                          }
                         }
                         nonEvmHits.forEach { entry ->
                             HouseRow(
@@ -1049,11 +1072,15 @@ fun GlobalSearchContent(
                                 subtitleStrong = true,
                                 onClick = { onOpenNonEvm(entry) },
                                 leading = {
-                                    TokenIcon(
+                                    TokenIconWithBadge(
                                         symbol = entry.symbol,
                                         chainId = when (entry.kind) {
                                             "BTC" -> com.bawa.wallet.accounting.AssetKeys.BTC_CHAIN_ID
-                                            "SOL", "SPL" -> com.bawa.wallet.accounting.AssetKeys.SOL_CHAIN_ID
+                                            "SOL" -> com.bawa.wallet.accounting.AssetKeys.SOL_CHAIN_ID
+                                            // Search-icon fix: SPL is
+                                            // the -3 token disc, not
+                                            // the SOL brand mark.
+                                            "SPL" -> -3L
                                             "ATOM", "OSMO", "TIA", "INJ", "SEI", "RUNE", "CACAO", "NOBLE" ->
                                                 com.bawa.wallet.nonevm.CosmosChains.chainIdFor(entry.kind)
                                             "TON" -> com.bawa.wallet.nonevm.TonChains.chainIdFor(entry.kind)
@@ -1359,11 +1386,16 @@ private fun FamilySearchRow(
 ) {
     val family = hit.family
     val primary = hit.unified?.primary
+    // 0.10.65 B5: family "Added" = any member held or
+    // user-added custom (incl. custom-only family), not
+    // merely a present zero-balance registry/native row.
+    val familyAdded = hit.members.any { it.record.added } ||
+        hit.nonEvmMembers.any {
+            it.balanceKnown && it.balanceRaw.signum() > 0
+        }
     SearchAssetRow(
         title = family.name,
-        subtitle = family.symbol + " · " + androidx.compose.ui.res.pluralStringResource(
-            R.plurals.portfolio_chains_count, family.chainCount, family.chainCount,
-        ),
+        subtitle = family.symbol + " · " + if (familyAdded) stringResource(R.string.addtoken_added) else stringResource(R.string.search_not_added),
         value = hit.unified?.takeIf { it.totalAmount.signum() > 0 || hideBalances }?.let {
             BalancePrivacy.mask(
                 com.bawa.wallet.ui.formatTokenAmount(
@@ -1375,14 +1407,14 @@ private fun FamilySearchRow(
         testTag = "global-search-family-" + family.id,
         // Wave32: family expander state + chevron.
         expanded = expanded,
+        verified = !familyAdded,
         onClick = onToggle,
         leading = {
-            TokenIconWithBadge(
-                symbol = family.symbol,
-                chainId = primary?.chainId ?: hit.members.firstOrNull()?.record?.chainId ?: 1L,
-                contract = primary?.evm?.contract
-                    ?: hit.members.firstOrNull()?.record?.contract,
-                dexImageUrl = primary?.evm?.iconUrl,
+            val icon = AssetFamily.iconIdentityForFamily(family.id)
+            TokenIcon(
+                symbol = icon?.symbol ?: family.symbol,
+                chainId = icon?.chainId ?: 1L,
+                contract = icon?.contract,
             )
         },
     )
@@ -1400,6 +1432,10 @@ private fun FamilySearchRow(
                     title = entry.name,
                     subtitle = listOfNotNull(
                         entry.symbol,
+                        AssetFamily.memberForNonEvm(
+                            entry.kind, entry.mint,
+                        )?.chainName?.takeIf { it.isNotBlank() }
+                            ?: entry.name.takeIf { it.isNotBlank() },
                         AssetFamily.variantTagForNonEvm(entry.kind, entry.mint)?.let { tag ->
                             if (tag == "Bridged") {
                                 stringResource(R.string.family_bridged)
@@ -1416,7 +1452,7 @@ private fun FamilySearchRow(
                         (entry.mint?.let { "-$it" } ?: ""),
                     onClick = { onOpenNonEvm(entry) },
                     leading = {
-                        TokenIcon(
+                        TokenIconWithBadge(
                             symbol = entry.symbol,
                             chainId = AssetFamily.memberForNonEvm(entry.kind, entry.mint)
                                 ?.chainId ?: -2L,
@@ -1429,6 +1465,22 @@ private fun FamilySearchRow(
     }
 }
 
+/** remains078: verified multichain rows name their chain
+ *  in the subtitle — badge alone did not say which chain
+ *  a Verified row belonged to. */
+private fun searchChainName(chainId: Long): String = when (chainId) {
+    -1L -> "Bitcoin"
+    -2L, -3L -> "Solana"
+    -17L -> "TON"
+    -18L -> "Tron"
+    -19L -> "Sui"
+    -20L -> "Aptos"
+    else -> Chain.ALL.firstOrNull { it.chainId == chainId }?.name
+        ?: AssetFamily.FAMILIES.firstNotNullOfOrNull { family ->
+            family.members.firstOrNull { it.chainId == chainId }?.chainName
+        } ?: ""
+}
+
 @Composable
 private fun TokenSearchRow(
     hit: TokenHit,
@@ -1439,10 +1491,14 @@ private fun TokenSearchRow(
     SearchAssetRow(
         title = record.name,
         subtitle = listOfNotNull(
-            com.bawa.wallet.ui.MoneyScreensPolicy.receiveRowSubtitle(
-                record.name, record.symbol,
-                Chain.byIdOrNull(record.chainId)?.name ?: stringResource(R.string.globalsearch_chain_n, record.chainId),
-            ),
+            // Batch D: symbol · network, same identity
+            // shape as market rows (canonical PEPE row
+            // stated no symbol; clones did).
+            listOf(
+                record.symbol,
+                searchChainName(record.chainId),
+                if (record.added) stringResource(R.string.addtoken_added) else stringResource(R.string.search_not_added),
+            ).filter { it.isNotBlank() }.joinToString(" · "),
             AssetFamily.variantTagForEvm(record.chainId, record.contract)?.let { tag ->
                 if (tag == "Bridged") {
                     stringResource(R.string.family_bridged)
@@ -1457,6 +1513,7 @@ private fun TokenSearchRow(
             null
         },
         testTag = "global-search-token-${record.key}",
+        verified = record.registryVerified && !record.added,
         onClick = onClick,
         leading = {
             TokenIconWithBadge(
@@ -1489,16 +1546,13 @@ private fun MarketCandidateRow(
         // subtitle (symbol · chain · Unverified) — an
         // impostor/wrong-chain row is never unlabelled.
         subtitle = listOfNotNull(
-            candidate.symbol,
-            com.bawa.wallet.ui.MoneyScreensPolicy.receiveRowSubtitle(
-                candidate.name, candidate.symbol,
-                if (isSolana) {
-                    stringResource(R.string.portfolio_solana)
-                } else {
-                    Chain.byIdOrNull(candidate.chainId)?.name
-                        ?: stringResource(R.string.globalsearch_chain_n, candidate.chainId)
-                },
-            ),
+            if (candidate.symbol.equals(candidate.name, ignoreCase = true)) {
+                candidate.symbol.uppercase()
+            } else {
+                candidate.symbol
+            },
+            searchChainName(candidate.chainId).takeIf { it.isNotBlank() },
+            stringResource(R.string.search_not_added),
             when (warning) {
                 GlobalSearchPolicy.MarketWarning.NONE -> null
                 GlobalSearchPolicy.MarketWarning.UNVERIFIED ->
@@ -1511,9 +1565,10 @@ private fun MarketCandidateRow(
         change = candidate.changeH24,
         testTag = "global-search-market-" +
             GlobalSearchPolicy.tokenKey(candidate.chainId, candidate.contract),
+        verified = GlobalSearchPolicy.isProvenMarketCandidate(candidate),
         onClick = onClick,
         leading = {
-            TokenIcon(
+            TokenIconWithBadge(
                 symbol = candidate.symbol,
                 chainId = if (isSolana) -3L else candidate.chainId,
                 contract = candidate.contract,
@@ -1531,15 +1586,26 @@ private fun TrendingRow(
     onClick: () -> Unit,
 ) {
     val pool = hit.pool
+    // 0.10.65 B1: a held/custom trending token is Added
+    // with no Verified tag — never Verified + Not added.
+    val trendingAdded = hit.token?.record?.added == true
     SearchAssetRow(
         title = pool.baseName,
-        subtitle = "${pool.baseSymbol} · ${pool.poolName} · " +
-            (Chain.byIdOrNull(pool.chainId)?.name ?: stringResource(R.string.globalsearch_chain_n, pool.chainId)),
+        subtitle = listOf(
+            pool.baseSymbol,
+            searchChainName(pool.chainId),
+            if (trendingAdded) stringResource(R.string.addtoken_added) else stringResource(R.string.search_not_added),
+        ).filter { it.isNotBlank() }.joinToString(" · "),
         value = pool.priceUsd?.let { formatUsdPrice(it, fiatCurrency, fxRate) },
         testTag = "global-search-trending-${GlobalSearchPolicy.trendingKeySuffix(pool)}",
+        verified = !trendingAdded && (
+            hit.token?.record?.registryVerified == true ||
+            GlobalSearchPolicy.isProvenMarketCandidate(
+                MarketTokenCandidate(pool.chainId, pool.baseContract, pool.baseSymbol, pool.baseName, pool.priceUsd, null, null),
+            )),
         onClick = onClick,
         leading = {
-            TokenIcon(
+            TokenIconWithBadge(
                 symbol = pool.baseSymbol,
                 chainId = pool.chainId,
                 contract = pool.baseContract,
@@ -1560,6 +1626,7 @@ private fun SearchAssetRow(
     change: BigDecimal? = null,
     testTag: String,
     expanded: Boolean? = null,
+    verified: Boolean = false,
     onClick: () -> Unit,
     leading: @Composable () -> Unit,
 ) {
@@ -1595,13 +1662,23 @@ private fun SearchAssetRow(
                 Column {
                     // Wave19: search row title identity
                     // wraps whole, row grows.
-                    Text(title, color = MaterialTheme.colorScheme.onSurface, /* Wave25 explicit full ink */ style = MaterialTheme.typography.titleMedium,
-                        maxLines = Int.MAX_VALUE, overflow = TextOverflow.Ellipsis)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(title, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
+                            maxLines = Int.MAX_VALUE, overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false))
+                        if (verified) {
+                            Spacer(Modifier.width(Spacing.xs))
+                            VerifiedTag()
+                        }
+                    }
                     if (subtitle != null) {
                         // Wave21: symbol/pool/chain identity
                         // subtitle uncapped, row grows.
-                        Text(subtitle, style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
+                        // 0.10.63: metadata subtitle steps down
+                        // to bodySmall muted (HouseRow species);
+                        // title/value keep full strength.
+                        Text(subtitle, style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = Int.MAX_VALUE, overflow = TextOverflow.Ellipsis)
                     }
                 }
@@ -1611,13 +1688,13 @@ private fun SearchAssetRow(
                     if (value != null) {
                         // VA-20: balance/price value — tabular.
                         // Wave39: value money uncapped.
-                        Text(value, color = MaterialTheme.colorScheme.onSurface, /* Wave25 explicit full ink */ style = MaterialTheme.typography.bodyMedium.asFigures(), textAlign = TextAlign.End, maxLines = Int.MAX_VALUE)
+                        Text(value, color = MaterialTheme.colorScheme.onSurface, /* Wave25 explicit full ink */ style = MaterialTheme.typography.bodyMedium.asFigures().copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), textAlign = TextAlign.End, maxLines = Int.MAX_VALUE)
                     }
                     if (change != null) {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm, Alignment.End)) {
                             ChangePill(change)
                             Text(stringResource(R.string.common_24h), style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurface)
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
@@ -1740,18 +1817,13 @@ private fun CollectibleSearchRow(chain: Chain, item: NftItem, onClick: () -> Uni
         androidx.compose.runtime.CompositionLocalProvider(
             androidx.compose.material3.LocalContentColor provides MaterialTheme.colorScheme.onSurface,
         ) {
-        if (NftMediaPolicy.classify(item) == NftMediaState.REMOTE && !loadFailed) {
-            AsyncImage(
-                // JOB5-WAVE2H (F-07): the QA-009 bounded
-                // request, shared with the Collectibles
-                // grid — pre-fix this row decoded unbounded
-                // (the ~98 MB camera-JPEG stall) and a
-                // failed load left the thumb silently blank.
-                model = nftImageRequest(NftMedia.resolve(item.imageUrl), 128),
-                // the external model audit: decorative — merged row title is this displayName.
-                contentDescription = null,
+        if (NftMediaPolicy.classify(item) in
+            setOf(NftMediaState.REMOTE, NftMediaState.DATA_IMAGE) && !loadFailed
+        ) {
+            NftArtwork(
+                item = item, maxSizePx = 128,
                 contentScale = ContentScale.Crop,
-                onError = { loadFailed = true },
+                onFailed = { loadFailed = true },
                 modifier = Modifier.fillMaxSize(),
             )
         } else {
@@ -1807,7 +1879,7 @@ private fun ActionSearchRow(
                     "add-token" -> AppIcons.AddOutline
                     "scan" -> AppIcons.QrCode
                     "settings-networks" -> AppIcons.LinkOutline
-                    "settings-autolock", "settings-password",
+                    "settings-password",
                     "settings-recovery" -> AppIcons.Key
                     "settings-privacy" -> AppIcons.Eye
                     "settings-appearance" -> AppIcons.PaletteOutline

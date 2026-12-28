@@ -1,28 +1,25 @@
 # Bawa wallet — Codebase Guide
 
-> **2026-12-24 merge (canonical):** this codebase is now the Bawa
+> **2026-12-28 update (canonical):** this codebase is the Bawa
 > Android wallet at `apps/android` in the Bawa repo — package
-> `com.bawa.wallet`, app name Bawa wallet, 0.11.0 / versionCode 66.
-> Paths below that name the old standalone tree map to `apps/android/`;
-> machine names and external-model routes in the historical text are
-> superseded (hands-on Muse only for Bawa). Current state, stack and
-> gates: `README.md` + `ARCHITECTURE.md` in this folder. Canonical
-> skill: `.agents/skills/perfect-android-wallet/SKILL.md` (repo root).
+> `com.bawa.wallet`, app name Bawa wallet, 0.10.84 / versionCode 106.
+> It replaces the 0.11.0 / versionCode 66 tree merged 2026-12-24;
+> the supplied 0.10.84 codebase, this guide (through 0.10.84) and
+> the perfect-android-wallet skill supersede the older files.
+> Counts: 385 main Kotlin, 514 unit-test files (4,195 `@Test`), 402 androidTest files (1,376 `@Test`), 50 files in `ui/screens/`, 29 EVM built-ins + custom networks and the non-EVM set in
+> `apps/android/README.md` (Android counts are its own; never quote
+> the web wallet's 95 chains for Android). Paths below that name
+> the old standalone tree map to `apps/android/`; machine names
+> and external-model routes in the historical text are superseded
+> (hands-on Muse only for Bawa). Current state, stack and gates:
+> `README.md` + `ARCHITECTURE.md` in this folder. Canonical skill:
+> `.agents/skills/perfect-android-wallet/SKILL.md` (repo root).
 > Historical version tallies below are programme history, not the
-> current claim (unit 3,863 `@Test`, androidTest 1,358 `@Test`,
-> 29 EVM built-ins). Historical folders named below
-> (`continuation/`, programme ledgers) are not in this repo.
->
-> **Stale-map banner (2026-12-25 reverification):** the body below is
-> programme history; package/file counts in it are stale. Current
-> Kotlin file counts: `ui` 153 (incl. 49 files in `ui/screens/`),
-> `swap` 24, `market` 19, `nonevm` 39, `nft` 7, `net` 6, `history` 18,
-> `data` 16, `dapp` 8. No `values-es` (English-only resources).
-> Licence audit: 40 declared dependencies mapped (not transitive
-> closure). NFT readable 18/29 built-ins. Browser: Discover catalogue DApp links and NFT marketplace buy pages get a token-bound EIP-1193 provider bridge, and the provider follows https navigation within that visit. A repeat connect to an origin with a persisted per-origin permission is silent; sign/transaction approval is required every time. Arbitrary typed addresses, Learn and explorer pages are view-only with no bridge.
-> Keyless: no embedded API keys; public endpoints only, with two named exceptions: OpenSea reads use a per-device minted instant key (minted on the device, not embedded), and one Alchemy public endpoint (World Chain) is used keylessly. Certificate pins enforced for two hosts
-> (`mainnet.base.org`, `arb1.arbitrum.io`; leaf + intermediate, review by
-> 25 Mar 2027, fail-open after); every other host is unpinned.
+> current claim. Historical folders named below (`continuation/`,
+> programme ledgers) are not in this repo. The release APK saved
+> at `apps/android/Bawa-Wallet-0.10.84.apk` is the supplied binary
+> renamed; its internal package/label are the pre-rename build's —
+> a Bawa-labelled APK comes from rebuilding this renamed source.
 
 Final state 20 Dec 2026: **0.10.37 / versionCode 59**,
 mega 18h programme delivered post-floor (06:27 IST);
@@ -43,7 +40,7 @@ only). Current proof as of 17 Dec: APK
 hash-verified local = the build machine (manifest 1,214 files,
 `continuation/batch10-manifest.sha256`); unit forced XML tally
 **2,982/2,982** (expected stated in `continuation/LEDGER.md`
-before the run, hit exactly); `apps/android/scripts/verify.sh` GATE PASSED
+before the run, hit exactly); `scripts/verify.sh` GATE PASSED
 (frozen four byte-identical, secret scan, SA-01 gate, lint);
 install upgrade 0.10.15/code37 → 0.10.16/code38 Success, pid
 alive, logcat FATAL 0; Maestro all-nav + More→NFTs→Back→More
@@ -158,17 +155,6 @@ the checkpoint trail; tree is not a git repo):
 
 ## 4. Package map (`app/src/main/java/com/bawa/wallet/`)
 
-> **Stale-map banner (2026-12-25 reverification):** the body below is
-> programme history; package/file counts in it are stale. Current
-> Kotlin file counts: `ui` 153 (incl. 49 files in `ui/screens/`),
-> `swap` 24, `market` 19, `nonevm` 39, `nft` 7, `net` 6, `history` 18,
-> `data` 16, `dapp` 8. No `values-es` (English-only resources).
-> Licence audit: 40 declared dependencies mapped (not transitive
-> closure). NFT readable 18/29 built-ins. Browser: Discover catalogue DApp links and NFT marketplace buy pages get a token-bound EIP-1193 provider bridge, and the provider follows https navigation within that visit. A repeat connect to an origin with a persisted per-origin permission is silent; sign/transaction approval is required every time. Arbitrary typed addresses, Learn and explorer pages are view-only with no bridge.
-> Keyless: no embedded API keys; public endpoints only, with two named exceptions: OpenSea reads use a per-device minted instant key (minted on the device, not embedded), and one Alchemy public endpoint (World Chain) is used keylessly. Certificate pins enforced for two hosts
-> (`mainnet.base.org`, `arb1.arbitrum.io`; leaf + intermediate, review by
-> 25 Mar 2027, fail-open after); every other host is unpinned.
-
 Root files: `MainActivity.kt` (entry), `WalletApplication.kt`,
 `SettingsPrefs.kt`, `SafePrefs.kt`, `ShortcutTargetPolicy.kt`.
 
@@ -231,7 +217,7 @@ No git repo — ledgers are the checkpoint trail. Every programme:
 plan before code, ledger updated item-by-item with timestamps,
 before/after captures, one consolidated report, APK archived by
 hash. Branch records in `branches/` indexed by `POINTERS.md`.
-Frozen four hash-pinned in `apps/android/scripts/verify.sh` stage 0 — touching
+Frozen four hash-pinned in `scripts/verify.sh` stage 0 — touching
 one is a STOP. Backup: complete hash-verified workspace snapshot on
 the VM after every major programme; local tree is source of truth.
 
@@ -253,9 +239,9 @@ stays reference-only. Ledger: `astra/LEDGER.md`.
 
 **WalletConnect: removed from the app** at Bawa's direction —
 29 files deleted (`wc/` package, WalletConnect screen,
-`WcSimulationPolicy`, their tests, scripts/wc-dapp-peer.mjs (historical, not in tree)),
+`WcSimulationPolicy`, their tests, scripts/wc-dapp-peer.mjs (deleted)),
 98 files edited, deps (`com.walletconnect` 1.35.2 `android-core` +
-`web3wallet`) dropped from catalogue + build. Browser = link-only
+`web3wallet`) dropped from catalog + build. Browser = link-only
 directory (`discover/`); Scan refuses `wc:`/`WC:` by name; stored
 projectId migrates out (`WalletSecrets.CONSUMED_API_KEYS =
 emptySet()`, `apiKeys` parser kept). No projectId is owed; it is
@@ -506,7 +492,7 @@ i18n parity as current spec; parity text is history).
     Center keyless display+redirect View-not-Buy; Rarible/
     HOT Craft redirects; Reservoir/Paras/Mintbase dead
     recorded). Integrated 15:10 IST: captures 6/6,
-    live total=12 {MAGIC_EDEN=8, GETGEMS=4},
+    live total=12 {MAGIC_EDEN=8, GETIMPORTEDS=4},
     failed=[OPENSEA] per-device mint rate-limit
     fail-soft; TON 429 pacing+retry fix. Quarantined
     tarball never used; fresh archive hash-verified.
@@ -1623,8 +1609,8 @@ i18n parity as current spec; parity text is history).
   + AddressBlock/Receive settle explicit
   conditional ink; Learn titles/Send hero/
   Result stepper/Onboarding chip identity/money
-  ink; FieldComposition label `color =
-  labelColor`; capture-found menu-popup hijack
+  ink; FieldComposition label color =
+  labelColor; capture-found menu-popup hijack
   -> fixture renders menu items inline); pins
   Wave26VisualTest 5; sync 19/19 hash-verified
   x3, compile/targeted Wave26+25/lint/assemble/
@@ -2937,7 +2923,7 @@ alignment synthesis, people index. Files: `AGENTS.md`, `SPEC.md`,
 ledgers (deep-level, upstream-data, recheck, bugfix-ui, study,
 makeover2–6 heads), `makeover5/REPORT.md`, `makeover6/LEDGER.md`,
 `app/libs/PROVENANCE.md` + `ICON-PROVENANCE.md`,
-`gradle/libs.versions.toml`, `apps/android/scripts/verify.sh`,
+`gradle/libs.versions.toml`, `scripts/verify.sh`,
 `version.properties`, and a full walk of `app/src` package layout.
 Superseded decisions recorded in the skill: mascot-face logo →
 drawn owl (then cream-keyline/safe-zone/monochrome fix, flat-bottom
@@ -3027,3 +3013,248 @@ lessons: skill anatomy entry (7).
 
 ## Anatomy + spec 0.10.43 (23 Dec 2026)
 ≥ removed from all price figures (HomeTotalPolicy/BatchGPolicy/CoverageHonestyPolicy/ManageWalletPolicy prefixes empty; caption+Details carry incompleteness). HouseOutlinedField+SendFieldLabel (FieldComposition.kt) power smooth Send EVM + 13 non-EVM forms (SendFormTitle/SendRecipientField/SendAmountField in NonEvm.kt); keypad-on-tap Send+Swap; Swap rest centres guarded; NonEvm token page CELO order via TokenMarketPart PRICE_CHART/DETAILS; News VerticalPager reels + NewsReelsPolicy key points + LearnFeed summary cap 900. Tests AnatomySpecTest (6); tally 3858.
+
+## Fix1224 — 0.10.44/code66 (24 Dec 2026)
+
+Current state supersedes headers above: 0.10.44/code66,
+report `fix1224/REPORT.md`, ledger `fix1224/LEDGER.md`,
+unit predicted 3900/13/0/0, strings 1700 (1673+27),
+phone verdict owed. New files: `ui/screens/TokenPageAnatomy.kt`
+(one token-page anatomy: identity/price/chart-controls/4
+pills/position), `ui/FamilyActionPolicy.kt` (dust rule),
+`ui/SwapSavedPairPolicy.kt` (write-on-pick/flip, restore
+verbatim), `ui/ReceiveQrShare.kt` (share image card),
+`discover/LearnDiskCache.kt` (atomic disk cache),
+`ui/SettledTotalStore.kt` (held-total seeds, 3 key species).
+Deleted: `ui/ReceiveIndexPolicy.kt`,
+`discover/NewsReelsPolicy.kt`. Home: price-first subtitle,
+`Balance · Priced subtotal · N unpriced` caption, Deposit
+label, no allocation/PnL on surface. Welcome roomy pinned
+choices. Autolock 5-min default + one-time stored-1
+migration, activity observer, `restartCountdown` on resume.
+Receive selector+QR+Copy/Share, ungrouped address there
+only. Send fee in review, Next+reason CTA. Swap panel
+header extracted (`SwapPanelHeader`, register gate).
+News tier-1 only, progressive publish, Source pill, no
+count/hint. Settled hold hero + Accounts combined.
+`Fix1224PixelTest` (15) pixel fixture, `scripts/verify.sh`
+SA-01 list 55 files.
+
+## 0.10.45 cross-verify fix batch
+Segment selectable semantics, whole-row Send/Swap targets with
+label-before-clickable, home exact-fill rows, Low/High hero-coherent
+extremes, PEPE symbol subtitle, unknown-vs-unpriced totals, inline
+autolock picker, service-owned News seed + per-article cache skip,
+full addresses on identity surfaces, whole-pair swap persistence.
+Unit 3,939/13 skipped/0 failures. Report crossverify044/REPORT.md.
+- 0.10.46 (25 Dec): autolock removed entirely (manual lock +
+  password-on-open remain, stale prefs cleaned); Welcome
+  bottom-anchored any font; home caption removed + bigger
+  balance card; search Added/Not added no chain; NFT no title
+  reserve/dark disc. Visual repo: Dropshots/Roborazzi.
+- 0.10.47/0.10.48 (25 Dec): Allow screenshots Mini feature
+  (MiniFeaturesPolicy.KEY_ALLOW_SCREENSHOTS, default OFF);
+  ScreenProtectionPolicy.windowFlagSecure(allow, sensitive)
+  single decision, MainActivity live collect; onboarding/
+  unlock/revealed-phrase always FLAG_SECURE (Settings
+  DisposableEffect sensitiveVisible stage3+backup2/3);
+  Security Device title dynamic allowed/blocked, expander
+  'Screenshot protection', SETTINGS_LINE updated. Welcome
+  choices heightIn(max=62%) short-height cap. Unit
+  3932/0/13, verify gate passed, arm64 58,146,373B
+  sha3648a698. Report screenshot-toggle/REPORT.md.
+  Dropshots 0.5.0 trial pass / 0.6.0 AGP8.9 blocker (not merged).
+
+## 0.10.49 adaptive/Dropshots/NFT/token/sort (25 Dec 2026)
+AdaptiveLayoutPolicy Home tiers REGULAR/COMPACT/TIGHT by
+measured usable height+fontScale; >=2 rows 360x640 + Nord
+font1.3 bounds-proven; Welcome 62% cap policy-owned.
+Dropshots 0.5.0 pinned androidTest-only, golden
+adaptive-home-tight.png 36,004B, verify 1/1; 0.6.0 AGP9
+blocker, no AGP upgrade for test lib. Live recording via
+screenrecord (170s cap, toggle ON test vault only, end OFF
+black proof) + ffmpeg frames; live edit unavailable
+headless, hot-reload needs Kotlin2.1.20/KMP/AGP8.11+ —
+fallback incremental assemble 8-9s + install <1s.
+NFT same-level marketplace line, 24dp circular badge, one
+buy button, no connect note, one-piece provenance, no open
+couldnt-load row, COLLECTIBLES empty art, progressive
+Listed loading (first tile 2.3s vs settle 17.9s), 11+5
+collections. Token smooth unified chart + Appearance
+Smooth/Candles pref, red texts/pool chip removed,
+poolDescribesToken data gate, hero=Market extremes,
+Supply&holders, About expander trimmed ATH/ATL no date
+full description, Activity expander above Market,
+unavailable-section No data available button. Sort menu
+240dp check-slot whole labels, reorder + no-crop proven.
+Unit 3,948/0/13, verify PASSED, arm64 58,162,821B
+sha32b84cb5, monkey FATAL 0. adaptive/REPORT.md.
+
+## 0.10.50 deep1226 cross-verify+fix (26 Dec 2026)
+NFT tile: 3-line title reserve removed (listed+owned);
+name maxLines3, marketplace/collection tight under name
+like News source line (gap 11px live), name tops level.
+Stale/As-of branch + liveStaleText + badgeText + string
+deleted. Clean load states everywhere (No listings yet /
+No data available / not shown / Showing available
+results); safety couldn't-check (approvals/security/SSL)
+kept explicit. Priced subtotal plain Total wording.
+poolDescribesToken = poolBaseIsToken exact-address only
+(parse-time identity; symbol/null never pass). Listed:
+23 OpenSea + 10 Magic Eden collections, per-collection
+14s budget, collect-completed by 20s leg deadline (slow
+tail never discards completed), partial flag shown never
+cached, metadata batch-join continuation, 404 not
+partial, Getgems sales fail-soft, Load more paging 24.
+Unified token: canonical-member CoinGecko details,
+Activity expander above Market (per-network rows),
+Market mcap/FDV, Supply & holders, About & links,
+No data available when absent. Swap: timedSource 15s
+per source, HTTP 8/12 (call cap 32s). Unit 3,956/0/13,
+verify PASSED, monkey FATAL 0. deep1226/REPORT.md.
+
+## 0.10.51 fix1226
+Price tiers, dead-market search gate, unified chart policy, Send draft boundary, one-piece Receive address, News body/search, DApp connect coalescing. See fix1226/REPORT.md.
+
+## 0.10.52 fix + 0.10.53 remains
+0.10.52/code74: address/contract full size, Dex CDN icon candidate, Swap top-anchor, persisted spot cache; monkey 600 FATAL 0; full gate not re-run that pass. 0.10.53/code75: Send recipient finish-diagnosis, Swap To alignment/intrinsic chips/no-price gate/CTA stateDescription, picker trim + catalogue logoUrl, CELO extra-native 5% reference band, ADA/TON typed-404, search market-row on-chain resolve to token page (Add fallback), neutral stale banner, NFT Buy via buyKind + refused-link line. See remains053/LEDGER.md.
+
+## remains054 (0.10.54/code76)
+Send IME-hide/Done recipient latch; CELO band any-count + hero
+settle; connectivity-loss neutral banner (StaleBannerPolicy,
+ACCESS_NETWORK_STATE); native browser Connect chip -> same
+DappSession.connect() sheet/Reject. See remains054/REPORT.md.
+
+## 0.10.55-0.10.57 (code77-79) 26 Dec 2026
+0.10.55 crossverify054: browser Connect host bar, swap
+stale-quote guard, ENS name in review. 0.10.56 remains055:
+swap keypad fit reclaim, ENS preview, STON.fi typed retry +
+live-skip guard. 0.10.57 remains055b: browser origin rebind
+on finish/history, tonapi live guard; gate passed unit
+4,023/0, monkey FATAL 0. Visible-proof tour + VM disk prune:
+visible057/REPORT.md. Phone verdict owed = acceptance.
+
+## 0.10.59/code81 (26 Dec 2026)
+Send visual polish, Settings/More/Additional grouping, Search CELO ranking + native-twin dedupe, Swap zero chips, GeckoTerminal token-info description fallback, OpenSea wave scheduling. Report: sendpolish059/REPORT.md.
+
+## 0.10.63 trusthome063 (26 Dec 2026)
+One picker row species: Send picker trailing reserved check,
+TokenIconWithBadge EVM + non-EVM (sendNonEvmIconChainId
+sentinels), VerifiedTag canonical-only via VerifiedIdentity
+(built-in native / registry contract / non-EVM native / known
+SPL mint; custom-chain native + impostors untagged), balance
+in HouseRow value= right column (valueWeight 0.5 picker,
+0.82 default; HouseRow trailing slot). Home unified row plain
+TokenIcon (no primary-chain badge, GlobalSearch family
+species). Swap picker metadata onSurfaceVariant, VerifiedTag
+on title row beside symbol. Search subtitle bodySmall muted.
+Receive picker VerifiedTag parity. Sui/Aptos: pinned Trust
+info/logo.png probed 200, bundled marks same visual; token
+contracts refuse native logo, payload-first or initials
+(TokenIconsUrlTest.suiAptosUrlsValidated). SPL >12-source
+chunked send NOT built: form has no swipe/review, chunking is
+non-atomic multi-tx needing partial-failure/resume/fee
+disclosure; clean preflight refusal stays. Trust Send/Swap:
+patched disposable attempt reproduced create stall (blank
+60s), users/APK deleted. Disk: wallet AVD snapshot pruned
+after emu kill, restart -no-snapshot-load/-save; bounded
+scripts/cleanup-build-intermediates.sh (app/build, build,
+.gradle, ~/.gradle/caches, ~/.m2/repository only).
+Report: trusthome063/REPORT.md.
+
+## 0.10.65/code87 regression065 (27 Dec 2026)
+Learn = real live articles only, name Learn (never
+News/Reference/Basics/Guides); bundled articles deleted.
+20 keyless RSS sources (11 prior + Kraken, Gemini,
+CryptoSlate, U.Today, BeInCrypto, NewsBTC, AMBCrypto,
+Bitcoin.com, Protos; Binance/Coinbase/OKX/Bybit no keyless
+RSS reachable, probed, not scraped). Category chips +
+source chips + search + reader + Source direct link.
+Merge cap 240 (20x12) so exchange sources are not starved.
+Icons: Receive UTXO own marks; wrapped-native exact
+contract only; contract=null mismatch initials; baked-white
+PNGs flooded; case-sensitive SPL/TON keys; safe icon URLs.
+Verified only not-added (Trending/family/AddToken unified
+held-or-custom, unknown suppresses); chain pickers and
+Swap selector chevron-free; token page no positive
+"Address verified". Non-EVM position panel CELO-identical
+compact zero. Professional copy, banned-phrase guard.
+Gate: verify.sh PASS, unit 4120/0 fail/13 skipped.
+Report: regression065/REPORT.md.
+
+## remains066 (27 Dec 2026, NOT shipped — gate pending VM)
+Search duplicates: dedupeMarket keys = local records +
+renderedDuplicateKeys(rendered families incl. SPL members
+wSOL/USDC/USDT, rendered non-EVM rows incl. SOL native
+twin); rendered-only so an unloaded family never suppresses
+the only market row. Local/paste/family/non-EVM rows
+distinct by identity (custom+registry twin once, added wins).
+ALGO Activity: Algonode indexer
+mainnet-idx.algonode.cloud/v2/accounts/<a>/transactions
+(keyless, live 200 27 Dec), KINDS += ALGO, explorer
+allo.info/tx/<id>. Signed microAlgo from payment legs
+(top+inner); ASA/app/close-remainder = null amount.
+Approvals: scan() one chain-wide Approval superset query
+derives tracked spenders + untracked discovery (fallback
+per-token on failure/malformed, discovery incomplete);
+ApprovalsScan.readComplete excludes permanent window
+bound — Home uses it (wording stays scoped), manager
+keeps window notice, complete stays absolute.
+Dex slugs: X Layer/Tempo re-probed 27 Dec, exact-contract
+Dex search 0 pairs both; no slug wired, honest absence.
+SPL: leg cap 12->18 exact (336+49N with ATA create,
+18=1218<=1232<19=1267, compiler-size unit guard);
+multi-tx chunking still NOT wired (non-atomic disclosure/
+resume/journal design in remains066/research-approvals-spl.md).
+awaitSignature timeout throws (all 6 callers discarded
+false; unconfirmed was journalled as confirmed).
+Tests: Remains066{Search,Algo,Approvals,Spl}Test.
+Report: remains066/REPORT.md. Version stays 0.10.65/87
+until verify.sh+emulator gate passes on nice-vale.
+
+remains067 (27 Dec 2026, 0.10.67/code89): approvals
+Routescan erc20-approvals candidate leg (1/43114/5000,
+paginated status=all, live allowance verification;
+eth Blockscout 403 + publicnode archive refusal probed),
+parallel indexer chunks bounded 4, per-leg diagnostics.
+SPL chunked send: planChunkedTransfers <=18 legs/tx
+<=8 tx, sequential confirm-before-next, non-atomic
+ack gate in form, per-chunk journal, exact partial
+line; durable resume not built. XLM Horizon operations
+grouped reader, DOT Statescan Asset Hub merge reader;
+NEAR named unavailable (keyed indexers only).
+Tests: Remains067Test. Report: remains067/REPORT.md.
+
+news068 (27 Dec 2026, 0.10.68/code90): visible label is
+News everywhere (never Learn user-visible; learning
+articles inside News, 20 keyless RSS). Price+chart card
+removed native+SPL (flat CELO anatomy all hosts);
+native/SPL DETAILS always render Market/Supply-or-NoData
++Retry, About always (ALGO explorer allo.info); details
+fetch HIGH priority, transient failures never cached.
+Approvals: single-flight + 90s cache (chain+owner+
+contracts), force rescan, revoke invalidate, shared
+RoutescanPace 2.1s across approvals/history/NFT,
+candidate 429 retry honouring Retry-After. SPL: typed
+SignatureOutcome, unconfirmed chunk says may-still-land
+(never "rest not sent"), single-flight, SOL fee+ATA
+rent guard, chunk ack keyed by mint. Send unscreened-
+recipient ack parity; Jupiter severe untick disarms.
+Token-page non-EVM Receive Share QR parity. NEAR still
+named unavailable. Report: news068/REPORT.md.
+Correction 27 Dec 14:41: News keeps prior placement/
+label; Learn is a SEPARATE column/section (foundation/
+core/Bankless/Gemini/Kraken real articles, learning
+sources first). News toggle controls News only.
+
+## remains070 0.10.70
+Approvals delta watermark + Routescan priority/cooldown/circuit; SPL Room v11 journal persist-before-broadcast + resume expiry proof; NEAR named unavailable token page; native/unified shared Market + hero rescue; News dedupe/images/topic chips/section testTags/source feedback. Gate unit 4157/0/13.
+
+## remains078 0.10.78
+Swap To PEPE/UNI canonical disabled Selected + onPick guard; search chain subtitle; Send SOL zero/unknown partition; BTC unknown seed; News image warm/filesDir/enrich reuse+cooldown/dated Updated stamp.
+
+## remains078 (0.10.78/code100, 28 Dec 2026)
+Swap picker: disabled Selected opposite-side canonical + scroll reset on query. Search concrete-chain subtitles name chain. Send picker zero/unknown non-EVM last. Non-EVM seed unknown natives immediately (BTC symbol). News images warmed to filesDir cache; og enrichment cooldown; dated Updated stamp. Gate PASS unit 4179/0/13 skipped, monkey 600 FATAL 0. Report: remains078/REPORT.md.
+
+## 0.10.79-0.10.84 (28 Dec 2026)
+0.10.79: Swap picker network-chips row removed; Swap smart routing automatic, numeric pad removed, slippage beside MAX. 0.10.80: USD button and 'Slippage Auto' text removed (25%/50%/75%/MAX/0.5% one row); perfect-android-wallet skill upgrade (templates/references/scripts/lessons, fresh-agent test). 0.10.81: Buy/green circle removed, chain click bounded to selector pill, random quote display. 0.10.82: minimum received/warning removed, one button Get quote -> Swipe to swap, auto re-quote, route visual, Activity/NFT empty icons. 0.10.83: route visual original, fees hidden until Details click, Activity Retry cause fixed. 0.10.84/code106: route horizontal original style, Fees & route/Relay removed (Details only), Ethereum alignment both panels. Gate PASS unit 4195/0 monkey clean.

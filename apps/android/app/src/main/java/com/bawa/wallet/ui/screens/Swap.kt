@@ -10,19 +10,20 @@ import com.bawa.wallet.ui.icons.AppIcons
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.FlowRowScope
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.rememberTextMeasurer
 import com.bawa.wallet.ui.theme.SizeTokens
 import com.bawa.wallet.ui.theme.asFigures
 import androidx.compose.ui.zIndex
@@ -62,6 +63,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -98,6 +100,123 @@ import com.bawa.wallet.ui.rememberHapticPerformer
 import kotlinx.coroutines.launch
 import java.math.BigInteger
 import com.bawa.wallet.ui.theme.Spacing
+
+/**
+ * Batch C (saved pair): a saved side carries its display
+ * metadata — "chainId|contract|symbol|decimals|name" — so a
+ * picked catalogue/search token that is neither held nor in
+ * the bundled registry still restores verbatim instead of
+ * silently re-defaulting (the old two-field key could only
+ * resolve held/registry rows). The first two fields keep
+ * SwapSavedPairPolicy's format, so pairs saved by older
+ * builds still decode; they resolve via held/registry/native
+ * exactly as before. Extracted from SwapScreen (register
+ * pressure) and pure for unit tests.
+ */
+internal fun swapSavedKey(
+    chainId: Long,
+    contract: String?,
+    symbol: String,
+    name: String,
+    decimals: Int,
+    // 0.10.65: payload icon survives save/restore.
+    iconUrl: String? = null,
+): String = com.bawa.wallet.ui.SwapSavedPairPolicy
+    .encode(chainId, contract) +
+    "|" + symbol.replace("|", "/") +
+    "|" + decimals +
+    "|" + name.replace("|", "/") +
+    (iconUrl?.takeIf { it.isNotBlank() }
+        ?.let { "|icon=" + it.replace("|", "%7C") } ?: "")
+
+private data class SwapSavedSide(
+    val chainId: Long,
+    val contract: String?,
+    val symbol: String?,
+    val decimals: Int?,
+    val name: String?,
+    val iconUrl: String? = null,
+)
+
+private fun decodeSwapSavedSide(encoded: String?): SwapSavedSide? {
+    val parts = encoded?.split("|") ?: return null
+    val chainId = parts.getOrNull(0)?.toLongOrNull() ?: return null
+    val tail = parts.drop(4)
+    val iconPart = tail.lastOrNull { it.startsWith("icon=") }
+    return SwapSavedSide(
+        chainId = chainId,
+        contract = parts.getOrNull(1)?.takeIf { it.isNotEmpty() },
+        symbol = parts.getOrNull(2)?.takeIf { it.isNotEmpty() },
+        decimals = parts.getOrNull(3)?.toIntOrNull(),
+        name = tail.filter { it !== iconPart }.joinToString("|")
+            .takeIf { it.isNotEmpty() },
+        iconUrl = iconPart?.removePrefix("icon=")
+            ?.replace("%7C", "|")?.takeIf { it.isNotEmpty() },
+    )
+}
+
+private fun SwapSavedSide.matches(chainId: Long, contract: String?): Boolean =
+    this.chainId == chainId &&
+        (this.contract == null && contract == null ||
+            this.contract != null &&
+            contract.equals(this.contract, ignoreCase = true))
+
+/** The saved From asset: the live held row when published,
+ *  else a zero-balance reconstruction (native/registry, or
+ *  the saved metadata) — never an invented symbol/decimals. */
+internal fun swapSavedFromAsset(
+    encoded: String?,
+    assets: List<AssetRow>,
+): AssetRow? {
+    val side = decodeSwapSavedSide(encoded) ?: return null
+    assets.firstOrNull { side.matches(it.chain.chainId, it.contract) }
+        ?.let { return it }
+    val chain = Chain.ALL.firstOrNull { it.chainId == side.chainId }
+        ?: return null
+    val registry = side.contract?.let {
+        TokenRegistry.find(side.chainId, it)
+    }
+    val symbol = side.symbol ?: registry?.symbol
+        ?: if (side.contract == null) chain.nativeSymbol else null
+    val decimals = side.decimals ?: registry?.decimals
+        ?: if (side.contract == null) chain.nativeDecimals else null
+    if (symbol == null || decimals == null) return null
+    return AssetRow(
+        chain = chain, token = registry,
+        symbol = symbol,
+        name = side.name ?: registry?.name ?: chain.name,
+        contract = side.contract,
+        rawBalance = BigInteger.ZERO,
+        decimals = decimals,
+        usdPrice = null, usdValue = null,
+        iconUrl = side.iconUrl,
+    )
+}
+
+/** The saved To option, same resolution order as From. */
+internal fun swapSavedToOption(
+    encoded: String?,
+    assets: List<AssetRow>,
+): PickerOption? {
+    val side = decodeSwapSavedSide(encoded) ?: return null
+    val chain = Chain.ALL.firstOrNull { it.chainId == side.chainId }
+        ?: return null
+    buildToOptions(chain, assets)
+        .firstOrNull { side.matches(it.key.chainId, it.key.contract) }
+        ?.let { return it }
+    val symbol = side.symbol ?: return null
+    val decimals = side.decimals ?: return null
+    return PickerOption(
+        key = SwapTokenKey(side.chainId, side.contract),
+        symbol = symbol,
+        name = side.name ?: symbol,
+        decimals = decimals,
+        verified = side.contract == null ||
+            com.bawa.wallet.tokens.TokenRegistry.find(side.chainId, side.contract) != null ||
+            side.contract in com.bawa.wallet.nonevm.SplTokens.KNOWN_MINTS,
+        iconUrl = side.iconUrl,
+    )
+}
 
 /**
  * S7: the swap form's initial From asset. A token page's
@@ -179,7 +298,7 @@ fun nonEvmSwapOptions(
                 symbol = holding.symbol,
                 name = holding.name,
                 decimals = holding.account.decimals,
-                verified = holding.named,
+                verified = holding.account.mint in com.bawa.wallet.nonevm.SplTokens.KNOWN_MINTS,
                 heldRaw = holding.account.rawAmount,
                 usdValue = holding.usdValue,
                 source = com.bawa.wallet.swap.SwapCatalogueService.SOURCE_SOL,
@@ -189,7 +308,7 @@ fun nonEvmSwapOptions(
     entries.firstOrNull { it.kind == "TON" }?.let { ton ->
         add(
             PickerOption(
-                key = SwapTokenKey(-3L, null),
+                key = SwapTokenKey(-17L, null),
                 symbol = "TON",
                 name = "TON",
                 decimals = ton.decimals,
@@ -282,6 +401,7 @@ private fun AssetRow.toPickerOption(): PickerOption = PickerOption(
     } ?: true,
     heldRaw = rawBalance,
     usdValue = usdValue,
+    iconUrl = iconUrl,
 )
 
 /** The receive list for one chain: the native asset, every
@@ -299,6 +419,7 @@ private fun buildToOptions(forChain: Chain, assets: List<AssetRow>): List<Picker
         verified = true,
         heldRaw = nativeHeld?.rawBalance,
         usdValue = nativeHeld?.usdValue,
+        iconUrl = nativeHeld?.iconUrl,
     )
     TokenRegistry.forChain(forChain.chainId).forEach { info ->
         val heldRow = held.firstOrNull { it.contract?.equals(info.contract, ignoreCase = true) == true }
@@ -312,6 +433,7 @@ private fun buildToOptions(forChain: Chain, assets: List<AssetRow>): List<Picker
             verified = true,
             heldRaw = heldRow?.rawBalance,
             usdValue = heldRow?.usdValue,
+            iconUrl = heldRow?.iconUrl,
         )
     }
     held.filter { row ->
@@ -328,6 +450,7 @@ private fun buildToOptions(forChain: Chain, assets: List<AssetRow>): List<Picker
                 verified = false,
                 heldRaw = row.rawBalance,
                 usdValue = row.usdValue,
+                iconUrl = row.iconUrl,
             )
         }
     return out
@@ -368,7 +491,6 @@ fun SwapScreen(
     val assets by vm.assets.collectAsState()
     val nonEvmEntries by vm.nonEvm.collectAsState()
     val splHoldings by vm.splHoldings.collectAsState()
-    val deviceTrustState by vm.deviceTrust.collectAsState()
     // G31: watch mode replaces this surface with the
     // explanatory state (the signing funnels refuse anyway).
     val watching by vm.watchAccount.collectAsState()
@@ -404,14 +526,11 @@ fun SwapScreen(
         mutableStateOf(vm.preservedSwapAmount ?: AmountEntryState())
     }
     var quote by remember { mutableStateOf<SwapQuote?>(null) }
-    // FINAL-TOUR-1 defect 8: when a quote lands, the quote
-    // block grows below the fold and "Minimum received" sat
-    // clipped at the bottom edge until a manual scroll (the
-    // pinned Get-quote CTA also leaves). Bring the minimum
-    // + freshness block fully into view on each new quote.
-    val minReceivedBringIntoView = remember { BringIntoViewRequester() }
+    // swapquote082: when a quote lands, bring the route
+    // visual fully into view on each new quote.
+    val routeBringIntoView = remember { BringIntoViewRequester() }
     LaunchedEffect(quote?.id) {
-        if (quote != null) minReceivedBringIntoView.bringIntoView()
+        if (quote != null) routeBringIntoView.bringIntoView()
     }
     // B5 (R8): the ranked route list the held quote was
     // picked from — more than one entry only when LI.FI's
@@ -445,31 +564,71 @@ fun SwapScreen(
     var diffSuppressed by remember { mutableStateOf(false) }
     var slippage by remember { mutableStateOf<SlippagePolicy.Choice>(SlippagePolicy.Choice.Auto) }
     var showSlippage by remember { mutableStateOf(false) }
-    // Spec 23 Dec Swap crop fix: keypad hidden at rest
-    // (tap amount), form centres on tall viewports —
-    // nothing cropped, no void slab.
-    var showKeypad by remember { mutableStateOf(false) }
+    // nochips079: no in-app numeric pad on Swap — the
+    // amount is a decimal text field (system keyboard).
     var pickerSide by remember { mutableStateOf<SwapSide?>(null) }
     // BH-101: SOL/TON pick (or held default) opens the
     // existing Jupiter/STON.fi surface as a takeover.
     var nonEvmSwap by remember {
         mutableStateOf<WalletViewModel.NonEvmUi?>(null)
     }
-    var userPickedFrom by remember { mutableStateOf(false) }
-    var userPickedTo by remember { mutableStateOf(false) }
+    var userPickedFrom by androidx.compose.runtime.saveable
+        .rememberSaveable { mutableStateOf(false) }
+    var userPickedTo by androidx.compose.runtime.saveable
+        .rememberSaveable { mutableStateOf(false) }
     // BH-114: selection survives rotation/recreation — the
     // amount entry was already saveable, the pair was not,
     // so a recreated screen re-defaulted and cleared it.
+    // Fix1224 P3 (row 11): saved pair in prefs, written
+    // only by pick/flip (SwapSavedPairPolicy). Account
+    // switch keeps the pair; the amount draft clears in
+    // the VM as before.
     var savedFromKey by androidx.compose.runtime.saveable
-        .rememberSaveable { mutableStateOf(vm.preservedSwapFromKey) }
+        .rememberSaveable {
+            mutableStateOf(
+                app.prefs.getString(
+                    com.bawa.wallet.ui.SwapSavedPairPolicy.KEY_FROM, null,
+                ),
+            )
+        }
     var savedToKey by androidx.compose.runtime.saveable
-        .rememberSaveable { mutableStateOf(vm.preservedSwapToKey) }
-    LaunchedEffect(entry, savedFromKey, savedToKey) {
+        .rememberSaveable {
+            mutableStateOf(
+                app.prefs.getString(
+                    com.bawa.wallet.ui.SwapSavedPairPolicy.KEY_TO, null,
+                ),
+            )
+        }
+    LaunchedEffect(entry) {
         vm.preservedSwapAmount = entry
-        vm.preservedSwapFromKey = savedFromKey
-        vm.preservedSwapToKey = savedToKey
     }
-    var showBuy by remember { mutableStateOf(false) }
+    // swaprow080: the USD denomination button is removed, so
+    // the amount always displays in token terms. A draft
+    // restored in fiat display mode (pre-removal build) is
+    // switched to token display; its authoritative buffer is
+    // untouched, so the entered amount is preserved exactly
+    // and the hero shows its token equivalent until edited.
+    LaunchedEffect(Unit) {
+        if (entry.mode != AmountMode.TOKEN) {
+            entry = entry.copy(mode = AmountMode.TOKEN)
+        }
+    }
+    fun persistSavedPair() {
+        if (!com.bawa.wallet.ui.SwapSavedPairPolicy.shouldWrite(
+                com.bawa.wallet.ui.SwapSavedPairPolicy.Origin.PICK,
+            )
+        ) return
+        app.prefs.edit()
+            .putString(
+                com.bawa.wallet.ui.SwapSavedPairPolicy.KEY_FROM,
+                savedFromKey,
+            )
+            .putString(
+                com.bawa.wallet.ui.SwapSavedPairPolicy.KEY_TO,
+                savedToKey,
+            )
+            .apply()
+    }
     var unverifiedSide by remember { mutableStateOf<SwapSide?>(null) }
     var unverifiedCandidate by remember { mutableStateOf<PickerOption?>(null) }
     var addressCandidate by remember { mutableStateOf<Pair<Chain, String>?>(null) }
@@ -562,35 +721,58 @@ fun SwapScreen(
             }
         }
     }
+    // swapquote082: short timer for the route visual's
+    // corner pill (0:22), re-quoting state on expiry. The
+    // quote (and its minimum) auto-updates on expiry via
+    // the B18 auto re-quote below.
+    val quoteTimerTextState = remember {
+        androidx.compose.runtime.derivedStateOf {
+            val left = if (quoteState.value == null) {
+                0
+            } else {
+                com.bawa.wallet.swap.QuoteFreshness.secondsLeft(
+                    nowMillisState.value - quoteAtState.value,
+                )
+            }
+            when (freshness) {
+                com.bawa.wallet.swap.QuoteFreshness.State.EXPIRED ->
+                    context.getString(R.string.swap_quote_requoting_short)
+                else -> context.getString(
+                    R.string.swap_quote_timer,
+                    left.toString().padStart(2, '0'),
+                )
+            }
+        }
+    }
     val quoteExpired = freshness == com.bawa.wallet.swap.QuoteFreshness.State.EXPIRED
 
     // Late-arriving balances: adopt the default From / To once,
     // only while the user has not picked anything themselves.
     LaunchedEffect(assets, nonEvmEntries) {
         // BH-114: restore the saved pair before defaulting.
-        val savedFrom = savedFromKey?.let { encoded ->
-            val parts = encoded.split("|", limit = 2)
-            val cid = parts.getOrNull(0)?.toLongOrNull()
-            val contract = parts.getOrNull(1)?.takeIf { it.isNotEmpty() }
-            assets.firstOrNull {
-                it.chain.chainId == cid &&
-                    (contract == null && it.contract == null ||
-                        contract != null &&
-                        it.contract.equals(contract, ignoreCase = true))
-            }
-        }
-        // VH-704: a saved pair on a not-yet chain is not
-        // restored as the default — it re-defaults to a
-        // usable chain below. Explicit picks this session
-        // (userPickedFrom) are never overridden.
-        val usableSavedFrom = savedFrom?.takeIf {
-            swapChainUsableByDefault(it.chain.chainId)
-        }
-        if (usableSavedFrom != null && fromAsset?.swapKey()
-                ?.sameToken(usableSavedFrom.swapKey()) != true
+        // Batch C: resolution lives in swapSavedFromAsset —
+        // held row, else native/registry/saved-metadata
+        // reconstruction, so an unheld picked token returns
+        // instead of re-defaulting.
+        val savedFrom = swapSavedFromAsset(savedFromKey, assets)
+        // Fix1224 P3 (row 11): a saved pair restores
+        // verbatim — including Abstract; the venue honesty
+        // path states availability. VH-704 governs only
+        // the auto-default when no saved pair exists.
+        // Explicit picks / preselection are never
+        // overridden (the saved-From race fix).
+        val mayRestoreFrom = com.bawa.wallet.ui
+            .SwapSavedPairPolicy.mayRestore(
+                userPickedFrom, preselectedAsset != null,
+            )
+        if (mayRestoreFrom && savedFrom != null &&
+            fromAsset != savedFrom
         ) {
-            fromAsset = usableSavedFrom
-            chain = usableSavedFrom.chain
+            // Freshest row for the saved token (a zero-balance
+            // reconstruction upgrades to the held row with
+            // balance/price once assets publish).
+            fromAsset = savedFrom
+            chain = savedFrom.chain
         } else if (fromAsset == null ||
             (!userPickedFrom && preselectedAsset == null &&
                 fromAsset?.let { !swapChainUsableByDefault(it.chain.chainId) } == true) ||
@@ -604,31 +786,27 @@ fun SwapScreen(
                 }
             }
         }
-        if (toOption == null || (!userPickedTo && preselectedAsset == null &&
+        // Fix1224 P3: saved To restores verbatim and is
+        // reconsidered when it resolves late (assets
+        // arriving after an early auto-default), while the
+        // user has not picked To and no preselection owns
+        // the visit.
+        val mayRestoreTo = com.bawa.wallet.ui
+            .SwapSavedPairPolicy.mayRestore(
+                userPickedTo, preselectedAsset != null,
+            )
+        val savedTo = if (mayRestoreTo) {
+            swapSavedToOption(savedToKey, assets)
+        } else {
+            null
+        }
+        if (savedTo != null && toOption != savedTo) {
+            toOption = savedTo
+        } else if (toOption == null || (!userPickedTo && preselectedAsset == null &&
+                savedTo == null &&
                 toOption?.let { !swapChainUsableByDefault(it.key.chainId) } == true)
         ) {
-            val savedTo = savedToKey?.let { encoded ->
-                val parts = encoded.split("|", limit = 2)
-                val cid = parts.getOrNull(0)?.toLongOrNull()
-                val contract = parts.getOrNull(1)?.takeIf { it.isNotEmpty() }
-                if (cid == null) {
-                    null
-                } else {
-                    buildToOptions(
-                        Chain.ALL.firstOrNull { it.chainId == cid } ?: chain,
-                        assets,
-                    ).firstOrNull {
-                        it.key.chainId == cid &&
-                            (contract == null && it.key.contract == null ||
-                                contract != null &&
-                                it.key.contract.equals(contract, ignoreCase = true))
-                    }
-                }
-            }
-            // VH-704: saved destination on a not-yet chain
-            // (Abstract LINK) does not restore either.
-            toOption = savedTo?.takeIf { swapChainUsableByDefault(it.key.chainId) }
-                ?: defaultToOption(chain, assets, fromAsset?.swapKey())
+            toOption = defaultToOption(chain, assets, fromAsset?.swapKey())
         }
         // BH-101: held SOL/TON with no EVM balance opens its
         // swap surface by default — never zero-ETH From.
@@ -661,29 +839,33 @@ fun SwapScreen(
             }?.let { nonEvmSwap = it }
         }
     }
-    LaunchedEffect(fromAsset?.swapKey(), toOption?.key) {
-        fromAsset?.let {
-            savedFromKey = "${it.chain.chainId}|${it.contract ?: ""}"
-        }
-        toOption?.let {
-            savedToKey = "${it.key.chainId}|${it.key.contract ?: ""}"
-        }
-    }
+    // Fix1224 P3: no auto-save effect — the saved pair is
+    // written only in selectFrom/selectTo/flip.
     // The native maximum for the shortcut base, refreshed when
     // the pay asset (or its chain) changes.
     LaunchedEffect(fromAsset?.swapKey(), chain) {
+        // Fix1224 P3 (R5): reset before fetch and guard by
+        // the requesting asset key — a slow answer for the
+        // previous asset must never land on the new one.
+        nativeMax = null
+        nativeMaxFailed = false
         val from = fromAsset
+        val requestKey = from?.swapKey()
         if (from != null && from.contract == null) {
             val owner = vm.address.value
             if (owner != null) {
                 runCatching {
                     app.sendService.maxSendableNative(from.chain, owner, FeeTier.NORMAL)
-                }.onSuccess { nativeMax = it; nativeMaxFailed = false }
-                    .onFailure { nativeMax = null; nativeMaxFailed = true }
+                }.onSuccess {
+                    if (fromAsset?.swapKey() == requestKey) {
+                        nativeMax = it; nativeMaxFailed = false
+                    }
+                }.onFailure {
+                    if (fromAsset?.swapKey() == requestKey) {
+                        nativeMax = null; nativeMaxFailed = true
+                    }
+                }
             }
-        } else {
-            nativeMax = null
-            nativeMaxFailed = false
         }
     }
 
@@ -753,45 +935,32 @@ fun SwapScreen(
         )
     }
 
-    /**
-     * B5 (R8): picking a route from the list. The pick is a
-     * quote replacement, so it follows the G17 discipline
-     * via [com.bawa.wallet.swap.RouteSelectionPolicy]:
-     * an equal or better route applies directly; a worse
-     * route waits behind the diff card and only "Use new
-     * quote" installs it. Picking the held route, or picking
-     * while a diff is already pending, does nothing.
-     */
-    fun selectRoute(candidate: SwapQuote) {
-        val held = quote ?: return
-        val inputs = quoteInputs ?: return
-        if (pendingDiff != null) return
-        when (com.bawa.wallet.swap.RouteSelectionPolicy.decision(held, candidate)) {
-            com.bawa.wallet.swap.RouteSelectionPolicy.Decision.DIRECT -> {
-                quote = candidate
-                ackEstimate = false
-            }
-            com.bawa.wallet.swap.RouteSelectionPolicy.Decision.REQUIRES_DIFF -> {
-                pendingDiff = PendingDiff(
-                    newQuote = candidate,
-                    inputs = inputs,
-                    diffs = diffsBetween(held, candidate),
-                    routes = routes,
-                )
-                diffSuppressed = true
-            }
-        }
-    }
+    // nochips079: smart routing auto — no route picking.
 
     fun selectFrom(asset: AssetRow) {
         userPickedFrom = true
         fromAsset = asset
         chain = asset.chain
+        savedFromKey = swapSavedKey(
+            asset.chain.chainId, asset.contract,
+            asset.symbol, asset.name, asset.decimals, asset.iconUrl,
+        )
         // Wave3: a cross-chain destination survives an origin
         // change; only an exact token collision resets it.
         if (toOption?.key?.sameToken(asset.swapKey()) == true) {
             toOption = defaultToOption(asset.chain, assets, asset.swapKey())
         }
+        // Batch C: persist the WHOLE visible pair, not just
+        // the picked side — a first pick of one side used to
+        // leave the other side unsaved/stale, so the pair
+        // that returned after relaunch was not the pair shown.
+        toOption?.let {
+            savedToKey = swapSavedKey(
+                it.key.chainId, it.key.contract,
+                it.symbol, it.name, it.decimals, it.iconUrl,
+            )
+        }
+        persistSavedPair()
         // The typed amount was denominated in the old asset;
         // carrying its digits across would reinterpret them.
         entry = AmountEntryState()
@@ -804,6 +973,18 @@ fun SwapScreen(
         // request, executed via LI.FI admitted bridges.
         toOption = option
         userPickedTo = true
+        savedToKey = swapSavedKey(
+            option.key.chainId, option.key.contract,
+            option.symbol, option.name, option.decimals, option.iconUrl,
+        )
+        // Batch C: whole visible pair (see selectFrom).
+        fromAsset?.let {
+            savedFromKey = swapSavedKey(
+                it.chain.chainId, it.contract,
+                it.symbol, it.name, it.decimals, it.iconUrl,
+            )
+        }
+        persistSavedPair()
         // The pay amount keeps its denomination (it is in From
         // units); only the quote is invalidated.
         invalidateQuote()
@@ -833,6 +1014,7 @@ fun SwapScreen(
                                 rawBalance = java.math.BigInteger.ZERO,
                                 decimals = opt.decimals,
                                 usdPrice = null, usdValue = null,
+                                iconUrl = opt.iconUrl,
                             )
                         }
                 }
@@ -847,6 +1029,19 @@ fun SwapScreen(
         }
         userPickedFrom = true
         userPickedTo = true
+        savedFromKey = fromAsset?.let {
+            swapSavedKey(
+                it.chain.chainId, it.contract,
+                it.symbol, it.name, it.decimals, it.iconUrl,
+            )
+        } ?: savedFromKey
+        savedToKey = toOption?.let {
+            swapSavedKey(
+                it.key.chainId, it.key.contract,
+                it.symbol, it.name, it.decimals, it.iconUrl,
+            )
+        } ?: savedToKey
+        persistSavedPair()
         if (newFromKey != null) {
             chain = Chain.ALL.firstOrNull { it.chainId == newFromKey.chainId } ?: chain
         }
@@ -886,22 +1081,28 @@ fun SwapScreen(
         if (busy) return // B5 double-submit guard
         val from = fromAsset ?: return
         val to = toOption ?: return
+        // CV054: snapshot every input at fetch start — the
+        // launch must never read live chain/raw/slippage
+        // after an edit, and install is guarded below.
+        val fetchChain = chain
+        val fetchRaw = raw
+        val fetchSlippage = slippage
         busy = true; error = null; if (!isRequote) status = null
         val fetchStartedAt = System.currentTimeMillis()
         scope.launch {
             try {
-                if (Chain.BUILT_INS.none { it.chainId == chain.chainId }) {
+                if (Chain.BUILT_INS.none { it.chainId == fetchChain.chainId }) {
                     throw IllegalStateException("Swaps aren't available on custom networks.")
                 }
-                val rawAmount = raw ?: throw IllegalStateException("Enter a valid amount.")
+                val rawAmount = fetchRaw ?: throw IllegalStateException("Enter a valid amount.")
                 if (rawAmount.signum() <= 0) throw IllegalStateException("Enter a valid amount.")
                 val owner = vm.address.value ?: throw IllegalStateException("Wallet locked.")
-                val fraction = SlippagePolicy.effectiveFraction(slippage)
+                val fraction = SlippagePolicy.effectiveFraction(fetchSlippage)
                 // Wave3: cross-chain request, bound to what
                 // the user picked; recipient is always owner.
-                val crossRequest = if (to.key.chainId != chain.chainId) {
+                val crossRequest = if (to.key.chainId != fetchChain.chainId) {
                     com.bawa.wallet.swap.CrossUserRequest(
-                        fromChainId = chain.chainId,
+                        fromChainId = fetchChain.chainId,
                         toChainId = to.key.chainId,
                         fromToken = from.contract
                             ?: "0x0000000000000000000000000000000000000000",
@@ -930,16 +1131,16 @@ fun SwapScreen(
                     // executable is first; route list selectable.
                     val result = com.bawa.wallet.swap
                         .CrossSwapQuotes.evm(
-                            fromChainId = chain.chainId,
+                            fromChainId = fetchChain.chainId,
                             toChainId = to.key.chainId,
                             fromToken = crossRequest.fromToken,
                             toToken = crossRequest.toToken,
                             fromAmount = rawAmount,
                             fromAddress = owner,
-                            fromNetwork = chain.name,
+                            fromNetwork = fetchChain.name,
                             toNetwork = Chain.BUILT_INS.firstOrNull {
                                 it.chainId == to.key.chainId
-                            }?.name ?: chain.name,
+                            }?.name ?: fetchChain.name,
                             fromSymbol = from.symbol,
                             toSymbol = to.symbol,
                             slippage = fraction,
@@ -955,7 +1156,7 @@ fun SwapScreen(
                     result.executable
                 } else {
                     com.bawa.wallet.swap.SwapRouteSources.getQuotes(
-                        chainId = chain.chainId,
+                        chainId = fetchChain.chainId,
                         fromToken = from.contract ?: "0x0000000000000000000000000000000000000000",
                         toToken = to.key.contract ?: "0x0000000000000000000000000000000000000000",
                         fromAmount = rawAmount,
@@ -977,14 +1178,14 @@ fun SwapScreen(
                             // Full request-bound gate incl.
                             // calldata decode — not toggleable.
                             com.bawa.wallet.swap.CrossExecution
-                                .validate(chain, candidate, crossRequest)
+                                .validate(fetchChain, candidate, crossRequest)
                         } else {
                             app.swapService.validateQuote(
                                 candidate,
                                 from.contract ?: "0x0000000000000000000000000000000000000000",
                                 rawAmount,
                                 to.key.contract ?: "0x0000000000000000000000000000000000000000",
-                                chain.chainId,
+                                fetchChain.chainId,
                             )
                             // Defense System: the calldata check runs only when toggled on.
                             if (calldataOn) app.swapService.verifyCalldata(candidate, owner)
@@ -1000,6 +1201,14 @@ fun SwapScreen(
                 }
                 val q = valid.first()
                 val inputs = QuoteInputs(from.swapKey(), to.key, rawAmount, fraction)
+                // CV054 stale-quote guard: inputs edited
+                // during the fetch — never install a quote
+                // for the old pair/amount.
+                val stillCurrent = fromAsset?.swapKey() == inputs.fromKey &&
+                    toOption?.key == inputs.toKey && raw == rawAmount &&
+                    SlippagePolicy.effectiveFraction(slippage) == fraction &&
+                    chain.chainId == fetchChain.chainId
+                if (!stillCurrent) return@launch
                 val held = quote
                 if (held != null && quoteInputs == inputs && QuoteDiffPolicy.isWorse(held, q)) {
                     pendingDiff = PendingDiff(
@@ -1018,7 +1227,16 @@ fun SwapScreen(
                 } else {
                     quote = q
                     quoteAtMillis = fetchStartedAt
-                    routes = valid
+                    // nochips079: duplicate routes (same tool,
+                    // same via, same receive) collapse to the
+                    // best-ranked one.
+                    routes = valid.distinctBy { route ->
+                        (route.toolDisplayName.ifEmpty { route.tool })
+                            .lowercase() + "|" +
+                            (com.bawa.wallet.swap.RouteDisplayPolicy
+                                .viaLine(route.routeSteps) ?: "") +
+                            "|" + route.toAmount
+                    }
                     quoteInputs = inputs
                     pendingDiff = null
                     diffSuppressed = false
@@ -1037,7 +1255,7 @@ fun SwapScreen(
                                 com.bawa.wallet.swap.RelayClient.getQuote(
                                     com.bawa.wallet.swap.RelayClient.QuoteRequest(
                                         user = owner,
-                                        originChainId = chain.chainId,
+                                        originChainId = fetchChain.chainId,
                                         destinationChainId = to.key.chainId,
                                         originCurrency = com.bawa.wallet.swap
                                             .CrossSwapQuotes.relayCurrency(
@@ -1051,10 +1269,10 @@ fun SwapScreen(
                                             ),
                                         amount = rawAmount,
                                         recipient = owner,
-                                        fromNetwork = chain.name,
+                                        fromNetwork = fetchChain.name,
                                         toNetwork = Chain.BUILT_INS.firstOrNull {
                                             it.chainId == to.key.chainId
-                                        }?.name ?: chain.name,
+                                        }?.name ?: fetchChain.name,
                                         fromSymbol = from.symbol,
                                         toSymbol = to.symbol,
                                     ),
@@ -1069,6 +1287,8 @@ fun SwapScreen(
                         }
                     }
                 }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 if (isRequote) {
                     // Keep the stale quote on screen, visibly expired.
@@ -1079,7 +1299,7 @@ fun SwapScreen(
                     // line speaks, raw route/RPC text to the log.
                     android.util.Log.w("Swap", "quote fetch failed: ${e.javaClass.simpleName}")
                     error = com.bawa.wallet.send.SendErrorPresentation.prepareLine(
-                        e.message, chain.nativeSymbol,
+                        e.message, fetchChain.nativeSymbol,
                     ).resolve(context)
                 }
             } finally {
@@ -1091,10 +1311,17 @@ fun SwapScreen(
     // B18 auto re-quote: an expired quote re-quotes itself; a
     // failed attempt stops the loop and offers a manual retry.
     // G17: a presented/kept diff also stops it (see diffSuppressed).
-    LaunchedEffect(quoteExpired, busy) {
-        if (quoteExpired && !busy && !requoteFailed && gatePassed &&
+    LaunchedEffect(quoteExpired, busy, requoteFailed) {
+        if (quoteExpired && !busy && gatePassed &&
             pendingDiff == null && !diffSuppressed
         ) {
+            if (requoteFailed) {
+                // swapquote082: no Retry button anymore — the
+                // quote auto-updates; a failed re-quote retries
+                // itself after a short pause.
+                kotlinx.coroutines.delay(5000)
+                requoteFailed = false
+            }
             fetchQuote(isRequote = true)
         }
     }
@@ -1143,7 +1370,7 @@ fun SwapScreen(
             modifier = Modifier.fillMaxSize()
                 .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
         ) {
-            HouseBigTitleHeader(
+            HouseMoneyHeader(
                 title = stringResource(R.string.nav_swap),
                 onBack = {
                     nonEvmSwap = null
@@ -1184,19 +1411,15 @@ fun SwapScreen(
         // Centre only where content provably fits (tall
         // viewport, normal font, no quote, keypad hidden);
         // scroll+Center would clip the top otherwise.
-        verticalArrangement = if (
-            !showKeypad && quote == null &&
-            androidx.compose.ui.platform.LocalConfiguration.current
-                .screenHeightDp > 700 &&
-            androidx.compose.ui.platform.LocalDensity.current.fontScale < 1.3f
-        ) {
-            Arrangement.Center
-        } else {
-            Arrangement.Top
-        },
+        // 26 Dec 2026: top-anchored like Send/Home —
+        // Centre left a void above the title on tall
+        // phones (live capture 114-swap).
+        verticalArrangement = Arrangement.Top,
     ) {
         // QA2-007: no back affordance at a tab root.
-        HouseBigTitleHeader(
+        // audit074: shared HouseMoneyHeader species (Send
+        // renders the identical header).
+        HouseMoneyHeader(
             title = stringResource(R.string.nav_swap),
             onBack = if (!isTabRoot) onBack else null,
         )
@@ -1264,38 +1487,13 @@ fun SwapScreen(
         // ---- YOU PAY panel (G16 / W1) ----
         Spacer(Modifier.height(Spacing.sm))
         SwapPanel {
-            Row(Modifier.fillMaxWidth().heightIn(min = SizeTokens.TouchTarget),
-                verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.swap_from),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Spacer(Modifier.width(Spacing.sm))
-                TokenIcon(chain.nativeSymbol, chain.chainId, null, iconSize = SizeTokens.ChainDiscSmall)
-                Spacer(Modifier.width(Spacing.xs))
-                Text(chain.name, style = MaterialTheme.typography.titleMedium,
-                    maxLines = 1, softWrap = false)
-                Icon(AppIcons.ChevronDownOutline, contentDescription = null, // chain name text beside it
-                    modifier = Modifier.size(SizeTokens.GlyphSmall))
-                Spacer(Modifier.weight(1f))
-                Text(fromAsset?.balanceText ?: "",
-                    style = MaterialTheme.typography.bodyMedium.asFigures(),
-                    color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
-                Spacer(Modifier.width(Spacing.sm))
-                // REDO C2 Buy pill From-only, honest sheet (A6 3.3c)
-                Surface(shape = MaterialTheme.shapes.extraLarge,
-                    color = com.bawa.wallet.ui.theme.swapBuyGround(),
-                    modifier = Modifier.heightIn(min = SizeTokens.TouchTarget)
-                        .clickable(role = androidx.compose.ui.semantics.Role.Button){ showBuy = true }
-                        .semantics(mergeDescendants = true) {}
-                        .testTag("swap-buy-pill")) {
-                    Box(Modifier.heightIn(min = SizeTokens.BuyPillHeight)
-                        .padding(horizontal = Spacing.md), contentAlignment = Alignment.Center) {
-                        Text(stringResource(R.string.swap_buy),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = com.bawa.wallet.ui.theme.swapBuyText())
-                    }
-                }
-            }
+            SwapPanelHeader(
+                labelRes = R.string.swap_from,
+                chain = chain,
+                balanceText = fromAsset?.balanceText ?: "",
+                chainTag = "swap-from-chain",
+                onChainClick = { pickerSide = SwapSide.FROM },
+)
             val from = fromAsset
             val (heroText, heroSecondary) = if (from != null) {
                 amountDisplayTexts(
@@ -1315,9 +1513,9 @@ fun SwapScreen(
                 "" to null
             }
             SwapAmountRow(amount = {
-                // The selector already identifies the token, but fiat entry needs its own unit.
-                val fiatUnit = if (entry.mode == AmountMode.FIAT) fiatDisplay.currency.code else ""
-                val payUnit = fiatUnit.ifEmpty { from?.symbol.orEmpty() }
+                // swaprow080: token denomination only (USD
+                // button removed); the selector identifies it.
+                val payUnit = from?.symbol.orEmpty()
                 val payDescription = if (payUnit.isEmpty()) {
                     stringResource(R.string.swap_you_pay_amount, heroText.ifEmpty { "0" })
                 } else {
@@ -1325,21 +1523,75 @@ fun SwapScreen(
                         R.string.swap_you_pay_amount_unit, heroText.ifEmpty { "0" }, payUnit,
                     )
                 }
-                MoneyFigure(
-                    swapAmount = true,
-                    textAlign = TextAlign.End,
-                    figure = heroText.ifEmpty { "0" },
-                    unit = fiatUnit,
-                    muted = heroText.isEmpty(),
-                    modifier = Modifier.testTag("swap-amount-hero")
-                        .clickable(role = androidx.compose.ui.semantics.Role.Button) {
-                            showKeypad = !showKeypad
-                        }
+                // nochips079: amount edits in place with the
+                // system decimal keyboard — no numeric pad.
+                Box(
+                    modifier = Modifier.fillMaxWidth().testTag("swap-amount-area")
+                        .heightIn(min = SizeTokens.TouchTarget)
                         .semantics {
-                        contentDescription = payDescription
-                        liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite
+                            contentDescription = payDescription
+                            liveRegion =
+                                androidx.compose.ui.semantics.LiveRegionMode.Polite
+                        },
+                    contentAlignment = Alignment.CenterEnd,
+                ) {
+                BasicTextField(
+                    value = heroText,
+                    onValueChange = { typed ->
+                        entry = AmountEntryPolicy.setText(entry, typed)
+                        invalidateQuote()
+                    },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Decimal,
+                    ),
+                    textStyle = MaterialTheme.typography.headlineMedium.copy(
+                        fontSize = androidx.compose.ui.unit.TextUnit(
+                            26f, androidx.compose.ui.unit.TextUnitType.Sp,
+                        ),
+                        lineHeight = androidx.compose.ui.unit.TextUnit(
+                            32f, androidx.compose.ui.unit.TextUnitType.Sp,
+                        ),
+                        color = if (heroText.isEmpty()) {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        },
+                        textAlign = TextAlign.End,
+                    ),
+                    cursorBrush = SolidColor(
+                        MaterialTheme.colorScheme.primary,
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                        .testTag("swap-amount-hero"),
+                    decorationBox = { inner ->
+                        Box(
+                            Modifier.fillMaxWidth(),
+                            contentAlignment = Alignment.CenterEnd,
+                        ) {
+                            if (heroText.isEmpty()) {
+                                Text(
+                                    "0",
+                                    style = MaterialTheme.typography
+                                        .headlineMedium.copy(
+                                            fontSize = androidx.compose.ui
+                                                .unit.TextUnit(
+                                                    26f,
+                                                    androidx.compose.ui
+                                                        .unit.TextUnitType.Sp,
+                                                ),
+                                        ),
+                                    color = MaterialTheme.colorScheme
+                                        .onSurfaceVariant,
+                                    textAlign = TextAlign.End,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
+                            inner()
+                        }
                     },
                 )
+                }
             }) {
                 AnimatedContent(
                     targetState = SwapSelectorFace(
@@ -1348,6 +1600,7 @@ fun SwapScreen(
                         contract = fromAsset?.contract,
                         title = fromAsset?.symbol ?: stringResource(R.string.swap_select_source_asset),
                         subtitle = fromAsset?.chain?.name ?: "",
+                        dexImageUrl = fromAsset?.iconUrl,
                     ),
                     transitionSpec = { com.bawa.wallet.ui.Motion.crossfade(animatorScale) },
                 ) { face ->
@@ -1357,6 +1610,7 @@ fun SwapScreen(
                         contract = face.contract,
                         title = face.title,
                         subtitle = face.subtitle,
+                        dexImageUrl = face.dexImageUrl,
                         tag = "swap-from-selector",
                     ) { pickerSide = SwapSide.FROM }
                 }
@@ -1368,7 +1622,7 @@ fun SwapScreen(
             // the card and shift the To card/chips below.
             Box(
                 modifier = Modifier.fillMaxWidth()
-                    .heightIn(min = SizeTokens.TouchTarget / 2),
+                    .heightIn(min = SizeTokens.MoneyPanelReservedLine),
                 contentAlignment = Alignment.CenterStart,
             ) {
             when {
@@ -1389,7 +1643,8 @@ fun SwapScreen(
                                 androidx.compose.ui.semantics.LiveRegionMode.Polite
                         },
                 )
-                from != null && from.usdPrice == null -> Text(
+                // REMAINS053: no-price line only once an amount is entered; at rest slot stays blank (height reserved).
+                from != null && from.usdPrice == null && amountValid -> Text(
                     stringResource(R.string.keypad_no_price),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface,
@@ -1430,60 +1685,51 @@ fun SwapScreen(
                 .zIndex(1f),
             contentAlignment = Alignment.Center,
         ) {
-            // Anatomy: white flip pill on the seam.
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.surface,
-                border = androidx.compose.foundation.BorderStroke(
-                    com.bawa.wallet.ui.theme.SizeTokens.Hairline, MaterialTheme.colorScheme.outlineVariant,
-                ),
-                shadowElevation = com.bawa.wallet.ui.theme.SizeTokens.RingStroke,
-                modifier = Modifier
-                    .requiredSize(com.bawa.wallet.ui.theme.SizeTokens.SwapFlip)
-                    .clickable(
-                        enabled = fromAsset != null || toOption != null,
-                        role = androidx.compose.ui.semantics.Role.Button,
-                    ) { flip() }
-                    .testTag("swap-flip"),
-            ) {
-                // B1 loop 2: centred glyph (padding clipped it blank).
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Icon(
-                        AppIcons.SwapOutline,
-                        contentDescription = stringResource(R.string.swap_switch_tokens),
-                        tint = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier
-                            .size(com.bawa.wallet.ui.theme.SizeTokens.IconGlyph)
-                            .graphicsLayer { rotationZ = flipRotation },
-                    )
-                }
-            }
+            SwapFlipDisc(
+                enabled = fromAsset != null || toOption != null,
+                rotation = flipRotation,
+            ) { flip() }
         }
 
         // ---- YOU RECEIVE panel (G16 / W1) ----
         SwapPanel {
-            Row(Modifier.fillMaxWidth().heightIn(min = SizeTokens.TouchTarget),
-                verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.swap_to),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Spacer(Modifier.width(Spacing.sm))
-                val toChain = Chain.ALL.firstOrNull { it.chainId == (toOption?.key?.chainId ?: chain.chainId) } ?: chain
-                TokenIcon(toChain.nativeSymbol, toChain.chainId, null, iconSize = SizeTokens.ChainDiscSmall)
-                Spacer(Modifier.width(Spacing.xs))
-                Text(toChain.name, style = MaterialTheme.typography.titleMedium,
-                    maxLines = 1, softWrap = false)
-                Icon(AppIcons.ChevronDownOutline, contentDescription = null, // chain name text beside it
-                    modifier = Modifier.size(SizeTokens.GlyphSmall))
-                Spacer(Modifier.weight(1f))
-                Text(toOption?.let { opt -> opt.heldRaw?.let { formatTokenAmount(it, opt.decimals, opt.symbol) } } ?: "",
-                    style = MaterialTheme.typography.bodyMedium.asFigures(), maxLines = 1)
-            }
+            val toChain = Chain.ALL.firstOrNull {
+                it.chainId == (toOption?.key?.chainId ?: chain.chainId)
+            } ?: chain
+            SwapPanelHeader(
+                labelRes = R.string.swap_to,
+                chain = toChain,
+                balanceText = toOption?.let { opt ->
+                    opt.heldRaw?.let {
+                        formatTokenAmount(it, opt.decimals, opt.symbol)
+                    }
+                } ?: "",
+                chainTag = "swap-to-chain",
+                onChainClick = { pickerSide = SwapSide.TO },
+            )
             // UI2-6 (AUD-101): the figure renders through
             // SwapReceiveFigurePolicy — an EXPIRED quote lends
             // the panel no figure (the no-figure mark), so the
             // stale amount is never read as current up here.
+            val toAmountDescription =
+                stringResource(R.string.swap_to) + " · " +
+                    (toOption?.symbol
+                        ?: stringResource(
+                            R.string.swap_select_destination_token,
+                        ))
             SwapAmountRow(amount = {
+                Box(
+                    modifier = Modifier.fillMaxWidth().testTag("swap-to-amount-area")
+                        .heightIn(min = SizeTokens.TouchTarget)
+                        .semantics {
+                            contentDescription =
+                                toAmountDescription
+                        }
+                        .clickable(role = androidx.compose.ui.semantics.Role.Button) {
+                            pickerSide = SwapSide.TO
+                        },
+                    contentAlignment = Alignment.CenterEnd,
+                ) {
                 SwapReceiveFigure(
                     // SA-06: a quote with no destination
                     // selected lends no figure, never crashes.
@@ -1495,6 +1741,7 @@ fun SwapScreen(
                     },
                     freshness = freshness,
                 )
+                }
             }) {
                 AnimatedContent(
                     targetState = SwapSelectorFace(
@@ -1505,6 +1752,7 @@ fun SwapScreen(
                         subtitle = toOption?.let { opt ->
                             Chain.ALL.firstOrNull { it.chainId == opt.key.chainId }?.name
                         } ?: "",
+                        dexImageUrl = toOption?.iconUrl,
                     ),
                     transitionSpec = { com.bawa.wallet.ui.Motion.crossfade(animatorScale) },
                 ) { face ->
@@ -1514,23 +1762,40 @@ fun SwapScreen(
                         contract = face.contract,
                         title = face.title,
                         subtitle = face.subtitle,
+                        dexImageUrl = face.dexImageUrl,
                         tag = "swap-to-selector",
                     ) { pickerSide = SwapSide.TO }
                 }
             }
-            quote?.toAmountUsd?.let { usd ->
-                Text(
-                    stringResource(R.string.swap_approx_amount, usdText(usd, fiatDisplay)),
-                    style = MaterialTheme.typography.bodyMedium.asFigures(),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.fillMaxWidth(),
-                    textAlign = TextAlign.Start,
-                    maxLines = 1,
-                )
+            // audit074 panel symmetry: the To panel reserves
+            // the same sub-figure line as From (which holds
+            // fiat/shortfall/no-price), so both panels stand
+            // the same height at rest and quoted instead of
+            // To growing ~22dp when a quote lands.
+            Box(
+                modifier = Modifier.fillMaxWidth()
+                    .heightIn(min = SizeTokens.MoneyPanelReservedLine),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                quote?.toAmountUsd?.let { usd ->
+                    Text(
+                        stringResource(R.string.swap_approx_amount, usdText(usd, fiatDisplay)),
+                        style = MaterialTheme.typography.bodyMedium.asFigures(),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = TextAlign.Start,
+                        maxLines = 1,
+                    )
+                }
             }
         }
 
-        // ---- Shortcut row (G16 / W1): 25 / 50 / 75 / MAX / unit ----
+        // ---- Shortcut row: 25 / 50 / 75 / MAX / slippage % ----
+        // swaprow080 (Bawa, 28 Dec): the USD denomination
+        // button and the "Slippage Auto" words are removed;
+        // the slippage chip shows the percent only ("0.5%"),
+        // tappable beside MAX, all five cells on ONE row.
+        // The spoken label keeps the full meaning.
         Spacer(Modifier.height(Spacing.sm))
         // RETEST10H VA-22: shortcuts need a spendable balance;
         // MAX is filled only when the amount IS the max.
@@ -1539,9 +1804,7 @@ fun SwapScreen(
         }
         val shortcutsEnabled = fromAsset != null &&
             (shortcutBase?.signum() ?: 0) > 0
-        val fiatTarget = entry.mode == AmountMode.TOKEN
-        val toggleLabel = if (fiatTarget) fiatDisplay.currency.code else (fromAsset?.symbol ?: "")
-        SwapShortcuts(toggleLabel) {
+        SwapShortcuts {
             listOf(25, 50, 75).forEach { pct ->
                 ShortcutCell(
                     label = stringResource(R.string.swap_percent, pct),
@@ -1559,18 +1822,27 @@ fun SwapScreen(
                     raw == shortcutBase && raw.signum() > 0,
             ) { applyShortcut(null) }
             ShortcutCell(
-                label = toggleLabel,
-                enabled = fromAsset?.let {
-                    !fiatTarget || it.usdPrice != null
-                } ?: false,
-                tag = "swap-denom-toggle",
+                label = SlippagePolicy.chipLabel(slippage),
+                contentDescription = stringResource(R.string.swap_slippage) +
+                    " " + SlippagePolicy.label(slippage),
+                enabled = true,
+                tag = "swap-slippage-row",
                 modifier = Modifier.weight(1f),
-            ) {
-                entry = AmountEntryPolicy.toggle(
-                    entry,
-                    if (fiatTarget) AmountMode.FIAT else AmountMode.TOKEN,
-                )
-            }
+            ) { showSlippage = true }
+        }
+        // Fix1224 P3 (R5): disabled shortcuts say why when
+        // the held balance cannot cover fees; the unread-fee
+        // line below stays distinct.
+        if (!shortcutsEnabled && fromAsset != null &&
+            (fromAsset?.rawBalance?.signum() ?: 0) > 0 && !nativeMaxFailed
+        ) {
+            Text(
+                stringResource(R.string.swap_shortcut_reason),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = Spacing.xs)
+                    .testTag("swap-shortcut-reason"),
+            )
         }
         if (fromAsset?.contract == null && fromAsset != null && nativeMaxFailed) {
             Text(
@@ -1607,7 +1879,7 @@ fun SwapScreen(
         // was clipped by the pinned CTA at rest (R1 note);
         // the end spacer gives the scroll the range to lift
         // it fully clear.
-        Spacer(Modifier.height(Spacing.md)) // round 3: keys absorb void
+        Spacer(Modifier.height(Spacing.md))
 
         // V7: while a quote is being fetched and none is on
         // screen yet, the quote block's shape fills the space
@@ -1830,33 +2102,32 @@ fun SwapScreen(
                 }
             }
             Spacer(Modifier.height(Spacing.md))
-            // MK-2 (teardown move 7): the from→to visual for
-            // the held quote — the two assets' medallions and
-            // the arrow. Visual only; every figure below is
-            // unchanged (attestation in the MK branch files).
-            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                TokenIconWithBadge(from.symbol, chain.chainId, from.contract)
-                Spacer(Modifier.width(Spacing.md))
-                FromToArrow()
-                Spacer(Modifier.width(Spacing.md))
-                TokenIconWithBadge(to.symbol, to.key.chainId, to.key.contract)
-            }
-            Spacer(Modifier.height(Spacing.xs))
-            // BF4: the quote's surface is the minimum-received
-            // block + the freshness status line (the receive
-            // figure itself is the panel's headline above).
-            // The DU-6 summary line is retired: its rate and
-            // fee figures are the details' own rate and net
-            // lines, verbatim, in the expander below — nothing
-            // is stated twice anymore.
-            Column(
-                modifier = Modifier
-                    .bringIntoViewRequester(minReceivedBringIntoView)
-                    .testTag("swap-min-received-block"),
-            ) {
-                SwapQuoteMinReceived(minReceivedText, estimateOnly = q.estimateOnly)
-                Spacer(Modifier.height(Spacing.sm))
-                SwapFreshnessPillLive(freshnessTextState)
+            // route084: horizontal route — asset, smart routing,
+            // asset, timer top-right. The quote auto-updates
+            // when the timer expires.
+            run {
+                val chosenName = q.toolDisplayName.ifEmpty { q.tool }
+                val chosenVia = routeViaLine?.takeIf {
+                    !it.equals(chosenName, ignoreCase = true)
+                }
+                SwapRouteVisual(
+                    fromSymbol = from.symbol,
+                    fromChainId = chain.chainId,
+                    fromContract = from.contract,
+                    fromIconUrl = from.iconUrl,
+                    fromChainName = chain.name,
+                    toSymbol = to.symbol,
+                    toChainId = to.key.chainId,
+                    toContract = to.key.contract,
+                    toIconUrl = to.iconUrl,
+                    toChainName = Chain.BUILT_INS.firstOrNull {
+                        it.chainId == to.key.chainId
+                    }?.name ?: chain.name,
+                    routingName = chosenName,
+                    timerTextState = quoteTimerTextState,
+                    modifier = Modifier
+                        .bringIntoViewRequester(routeBringIntoView),
+                )
             }
             // Batch 3 (minor12h item 3): the route on the
             // SURFACE — path + venues/hops/splits, no tap
@@ -1867,23 +2138,6 @@ fun SwapScreen(
                 modifier = Modifier.fillMaxWidth().testTag("swap-route-surface"),
                 verticalArrangement = Arrangement.spacedBy(Spacing.xs),
             ) {
-                HouseInfoRow(
-                    stringResource(R.string.swap_route_label),
-                    if (q.toChainId != q.fromChainId) {
-                        stringResource(
-                            R.string.swap_route_cross,
-                            routeTokenPath, chain.name,
-                            Chain.BUILT_INS.firstOrNull {
-                                it.chainId == q.toChainId
-                            }?.name ?: q.toChainId.toString(),
-                        )
-                    } else {
-                        stringResource(
-                            R.string.swap_route_on_chain,
-                            routeTokenPath, chain.name,
-                        )
-                    },
-                )
                 // Wave3 destination review: destination
                 // network + minimum, recipient (always you),
                 // bridge tool + ETA, single-route/refund
@@ -1894,14 +2148,14 @@ fun SwapScreen(
                     }?.name ?: q.toChainId.toString()
                     HouseInfoRow(
                         stringResource(R.string.swap_destination_label),
-                        stringResource(
-                            if (q.estimateOnly) {
-                                R.string.swap_destination_estimate_value
-                            } else {
-                                R.string.swap_destination_value
-                            },
-                            minReceivedText, destName,
-                        ),
+                        if (q.estimateOnly) {
+                            stringResource(
+                                R.string.swap_destination_estimate_name,
+                                destName,
+                            )
+                        } else {
+                            destName
+                        },
                     )
                     HouseInfoRow(
                         stringResource(R.string.swap_recipient_label),
@@ -1932,259 +2186,11 @@ fun SwapScreen(
                         modifier = Modifier.testTag("swap-cross-note"),
                     )
                 }
-                HouseInfoRow(
-                    stringResource(R.string.swap_via_label),
-                    when {
-                        routeViaLine != null -> listOfNotNull(
-                            routeViaLine,
-                            if (q.source == com.bawa.wallet.swap.SwapQuote.SOURCE_KYBER) {
-                                null
-                            } else {
-                                "(" + sourceText + ")"
-                            },
-                            routeHopCount?.let { "· $it" },
-                        ).joinToString(" ")
-                        q.toolDisplayName.isNotBlank() ->
-                            com.bawa.wallet.ui.TokenText.sanitize(
-                                q.toolDisplayName,
-                            ) + " (" + sourceText + ")"
-                        else -> stringResource(
-                            R.string.swap_route_not_stated, sourceText,
-                        )
-                    },
-                )
             }
-            // R2 (gap #9): one Fees & route sheet — network,
-            // provider, impact, tolerance, route named in
-            // one place, "Free" called out, nothing
-            // invented (MoneyScreensPolicy.feeTaxonomyRows).
-            // The Details expander below keeps every figure
-            // verbatim; this is the taxonomy summary.
-            var showFees by remember(q.id) { mutableStateOf(false) }
-            Spacer(Modifier.height(Spacing.sm))
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth().heightIn(min = com.bawa.wallet.ui.theme.SizeTokens.TouchTarget)
-                    .clickable(role = androidx.compose.ui.semantics.Role.Button) {
-                        showFees = true
-                    }
-                    .semantics(mergeDescendants = true) {}
-                    .testTag("swap-fees-route")
-                    .padding(horizontal = Spacing.xs),
-            ) {
-                Text(stringResource(R.string.swap_fees_and_route), style = MaterialTheme.typography.bodyMedium)
-                Spacer(Modifier.weight(1f))
-                Text(
-                    when {
-                        q.gasCostUsd != null &&
-                            q.gasCostUsd.signum() == 0 -> stringResource(R.string.swap_free)
-                        q.gasCostUsd != null -> stringResource(
-                            R.string.swap_approx_amount, usdText(q.gasCostUsd, fiatDisplay),
-                        )
-                        else -> stringResource(R.string.swap_not_stated)
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Icon(
-                    AppIcons.ChevronDownOutline,
-                    contentDescription = null, // D5: merged row
-                    tint = MaterialTheme.colorScheme.onSurface,
-                )
-            }
-            if (showFees) {
-                HouseSheet(onDismissRequest = { showFees = false }) {
-                    Column(
-                        modifier = Modifier.fillMaxWidth()
-                            .houseSheetPadding()
-                            .testTag("swap-fees-sheet"),
-                        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-                    ) {
-                        HouseSheetTitle(
-                            stringResource(R.string.swap_fees_and_route),
-                        )
-                        com.bawa.wallet.ui.MoneyScreensPolicy.feeTaxonomyRows(
-                            networkFeeUsdText = q.gasCostUsd?.let {
-                                usdText(it, fiatDisplay)
-                            },
-                            networkFeeIsZero = q.gasCostUsd != null &&
-                                q.gasCostUsd.signum() == 0,
-                            providerLines = feeLines,
-                            impactText = impactPct?.let {
-                                it.setScale(2, java.math.RoundingMode.HALF_UP)
-                                    .stripTrailingZeros().toPlainString() + "%"
-                            },
-                            toleranceText = SlippagePolicy.label(slippage),
-                            routeText = routeText ?: toolText,
-                            minReceivedText = minReceivedText,
-                            hopRows = routePolicy.hops(q.routeSteps)
-                                .mapIndexedNotNull { index, hop ->
-                                    val venue = com.bawa.wallet.ui
-                                        .TokenText.sanitize(
-                                            routePolicy.prettyVenue(
-                                                hop.toolName.ifBlank { hop.toolKey },
-                                            ),
-                                        )
-                                    val fromPart = if (hop.fromAmount != null &&
-                                        hop.fromDecimals != null &&
-                                        hop.fromSymbol != null
-                                    ) {
-                                        formatTokenAmount(
-                                            hop.fromAmount, hop.fromDecimals,
-                                            com.bawa.wallet.ui.TokenText
-                                                .sanitize(hop.fromSymbol),
-                                        )
-                                    } else {
-                                        null
-                                    }
-                                    val toPart = if (hop.toAmount != null &&
-                                        hop.toDecimals != null &&
-                                        hop.toSymbol != null
-                                    ) {
-                                        formatTokenAmount(
-                                            hop.toAmount, hop.toDecimals,
-                                            com.bawa.wallet.ui.TokenText
-                                                .sanitize(hop.toSymbol),
-                                        )
-                                    } else {
-                                        null
-                                    }
-                                    val amounts = if (fromPart != null && toPart != null) {
-                                        "$fromPart → $toPart"
-                                    } else {
-                                        null
-                                    }
-                                    val pool = hop.poolAddress?.let {
-                                        "Pool " + com.bawa.wallet.ui
-                                            .AddressFormat.preview(it)
-                                    }
-                                    val share = hop.percent?.let {
-                                        routePolicy.percentText(it)
-                                    }
-                                    val value = listOfNotNull(amounts, share, pool)
-                                        .joinToString(" · ")
-                                    if (value.isEmpty() &&
-                                        routePolicy.hops(q.routeSteps).size <= 1
-                                    ) {
-                                        null
-                                    } else {
-                                        com.bawa.wallet.ui.MoneyScreensPolicy
-                                            .FeeRow(
-                                                "Hop ${index + 1} · $venue",
-                                                value.ifEmpty { venue },
-                                            )
-                                    }
-                                },
-                            networkFeeDetail = listOfNotNull(
-                                q.gasCosts.firstOrNull {
-                                    it.type.equals("APPROVE", true)
-                                }?.amountUsd?.let {
-                                    "incl. approval ≈ " + usdText(it, fiatDisplay)
-                                },
-                                q.l1FeeUsd?.let {
-                                    "incl. L1 fee ≈ " + usdText(it, fiatDisplay)
-                                },
-                                q.gasCosts.firstNotNullOfOrNull { g ->
-                                    val amount = g.amount
-                                    val symbol = g.tokenSymbol
-                                    val decimals = g.tokenDecimals
-                                    if (amount != null && symbol != null &&
-                                        decimals != null
-                                    ) {
-                                        formatTokenAmount(
-                                            amount, decimals,
-                                            com.bawa.wallet.ui.TokenText
-                                                .sanitize(symbol),
-                                        )
-                                    } else {
-                                        null
-                                    }
-                                },
-                            ).joinToString(" · ").ifEmpty { null },
-                            rateText = rateText,
-                            sourceText = toolText,
-                            estTimeText = q.executionDurationSec?.let { "≈ ${it}s" },
-                        ).forEach { row ->
-                            Row(modifier = Modifier.fillMaxWidth()) {
-                                Text(
-                                    row.label,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                Text(
-                                    row.value,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    modifier = Modifier.weight(1.4f),
-                                )
-                            }
-                        }
-                        Spacer(Modifier.height(Spacing.sm))
-                    }
-                }
-            }
-            // B5 (R8): the route list — every executable route
-            // for this pair, best first (R9 ranking). Title-only
-            // rows: the tool's name, the receive figure; the
-            // held route is highlighted. Picking a worse route
-            // goes through the G17 diff card (selectRoute).
-            if (routes.size > 1) {
-                Spacer(Modifier.height(Spacing.md))
-                HouseSectionLabel(stringResource(R.string.swap_routes))
-                Spacer(Modifier.height(Spacing.sm))
-                Column(
-                    modifier = Modifier.testTag("swap-routes"),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-                ) {
-                    // Net-of-gas labelling: "Best" belongs
-                    // only to the highest KNOWN net; an
-                    // unknown-net route says so and is never
-                    // crowned, wherever it sits in the list.
-                    val bestRouteId =
-                        com.bawa.wallet.swap.NetOfGasRanking.best(routes)?.id
-                    routes.forEachIndexed { index, route ->
-                        val routeNet =
-                            com.bawa.wallet.swap.NetOfGasRanking.netValueUsd(route)
-                        SwapRouteRow(
-                            toolName = route.toolDisplayName.ifEmpty { route.tool },
-                            viaText = routePolicy.viaLine(route.routeSteps)?.let {
-                                com.bawa.wallet.ui.TokenText.sanitize(it)
-                            },
-                            receiveText = formatTokenAmount(route.toAmount, to.decimals, to.symbol),
-                            usdText = when {
-                                routeNet != null -> stringResource(
-                                    R.string.swap_route_net, usdText(routeNet, fiatDisplay),
-                                )
-                                route.toAmountUsd != null -> stringResource(
-                                    R.string.swap_route_net_unknown_amount,
-                                    usdText(route.toAmountUsd, fiatDisplay),
-                                )
-                                else -> stringResource(R.string.swap_net_unknown)
-                            },
-                            best = route.id == bestRouteId,
-                            selected = route.id == q.id,
-                            tag = "swap-route-row-$index",
-                        ) { selectRoute(route) }
-                    }
-                }
-            }
-            // Mega: the Relay comparison line — net figure
-            // beside the executable routes, labelled
-            // comparison-only, never a selectable row and
-            // never crowned Best.
-            relayComparison?.netValueUsd()?.let { relayNet ->
-                Spacer(Modifier.height(Spacing.sm))
-                Text(
-                    stringResource(
-                        R.string.swap_relay_comparison,
-                        usdText(relayNet, fiatDisplay),
-                    ),
-                    // Wave16: relay money figure full ink.
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.testTag("swap-relay-comparison"),
-                )
-            }
+            // route084: no Fees & route row/sheet and no
+            // Relay comparison display. Details below is the
+            // one place for estimate fee, route, rate,
+            // impact and slippage.
             crossComparisons.forEach { comparison ->
                 comparison.netValueUsd()?.let { net ->
                     Spacer(Modifier.height(Spacing.sm))
@@ -2215,6 +2221,35 @@ fun SwapScreen(
             HouseDetailsExpander(testTag = "swap-quote-details") {
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                     SwapQuoteReceiveLine(receiveText)
+                    // route084: estimate fee + impact live in
+                    // Details only (Fees & route removed).
+                    q.gasCostUsd?.let { gasUsd ->
+                        Text(
+                            stringResource(
+                                R.string.swap_estimate_fee,
+                                usdText(gasUsd, fiatDisplay),
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.testTag(
+                                "swap-details-estimate-fee",
+                            ),
+                        )
+                    }
+                    impactPct?.let { pct ->
+                        Text(
+                            stringResource(
+                                R.string.solana_price_impact_approx,
+                                pct.setScale(
+                                    2,
+                                    java.math.RoundingMode.HALF_UP,
+                                ).stripTrailingZeros().toPlainString(),
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.testTag(
+                                "swap-details-impact",
+                            ),
+                        )
+                    }
                     SwapQuoteDetails(
                         minReceivedText = minReceivedText,
                         rateText = rateText,
@@ -2276,28 +2311,20 @@ fun SwapScreen(
                     .priceImpactPercent(q.fromAmountUsd, q.toAmountUsd, q.extraReceivedUsd)
                 val impactLevel = com.bawa.wallet.swap.SwapService
                     .impactLevel(impactPct)
-                if (quoteExpired) {
-                    SwapFreshnessPillLive(freshnessTextState)
-                    Spacer(Modifier.height(Spacing.sm))
-                }
-            Spacer(Modifier.height(Spacing.md))
-            // S6-2: the device-trust signing banner — the swap
-            // review is this quote card, so the banner stands
-            // directly above the confirm controls; the BLOCK
-            // verdict itself is enforced by the signing funnel.
-            com.bawa.wallet.ui.DeviceTrustPolicy.signingBannerText(deviceTrustState)?.let { banner ->
-                DeviceTrustBanner(
-                    banner,
-                    deviceTrustState.verdict == com.bawa.wallet.ui.DeviceTrustVerdict.BLOCK_SIGNING,
-                )
-                Spacer(Modifier.height(Spacing.md))
-            }
             // VU6: the tap CTA and the swipe track read ONE
             // enablement value and run ONE action — the swipe
             // is armed in exactly the states where Confirm is
             // enabled (fresh quote, no held diff, impact allowed
             // and within the user's ceiling, severe acked).
+            // CV054: quote must match current inputs.
+            val quoteMatchesInputs = quoteInputs?.let { qi ->
+                fromAsset?.swapKey() == qi.fromKey &&
+                    toOption?.key == qi.toKey && raw == qi.raw &&
+                    SlippagePolicy.effectiveFraction(slippage) ==
+                    qi.slippageFraction
+            } == true
             val confirmEnabled = !executing && !overBalance &&
+                quoteMatchesInputs &&
                 freshness == com.bawa.wallet.swap.QuoteFreshness.State.FRESH &&
                 pendingDiff == null &&
                 impactLevel != com.bawa.wallet.swap.ImpactLevel.FORBIDDEN &&
@@ -2445,100 +2472,31 @@ fun SwapScreen(
                     }
                 }
             }
-            // B18: Confirm is live only while the quote is FRESH —
-            // the 3 s buffer and the expired state both disable it.
-            // G17: a pending worse-quote diff disables it too.
-            HousePrimaryButton(
-                label = stringResource(R.string.swap_confirm_swap),
-                enabled = confirmEnabled,
-                working = executing,
-                onClick = {
-                    // G7: click at the press; the double-tick
-                    // belongs to the broadcast inside executeSwap.
-                    haptics.perform(Haptics.Action.CONFIRM_PRESS)
-                    executeSwap()
-                },
-            )
-            Spacer(Modifier.height(Spacing.sm))
+            // swapquote082: ONE single button in the pinned
+            // slot. Before a quote it reads Get quote (below);
+            // with a quote the same slot becomes Swipe to
+            // swap — text and behaviour replaced, nothing
+            // else. Armed only while the quote is FRESH and
+            // every gate passes (same confirmEnabled value);
+            // expiry auto re-quotes and re-arms it.
             SwipeToConfirm(
-                label = if (executing) {
-                    stringResource(R.string.swap_working)
-                } else {
-                    stringResource(R.string.swap_swipe_to_confirm_swap)
+                label = when {
+                    executing -> stringResource(R.string.swap_working)
+                    quoteExpired || busy ->
+                        stringResource(R.string.swap_quote_requoting_short)
+                    else -> stringResource(R.string.swap_swipe_to_swap)
                 },
                 armed = confirmEnabled,
                 onDragStart = { haptics.perform(Haptics.Action.CONFIRM_PRESS) },
                 onConfirm = executeSwap,
                 testTagPrefix = "swap-swipe-confirm",
             )
-            if (requoteFailed || quoteExpired) {
-                HouseSecondaryButton(
-                    label = stringResource(R.string.swap_retry_quote),
-                    modifier = Modifier.fillMaxWidth(),
-                    onClick = { requoteFailed = false; fetchQuote(isRequote = true) },
-                )
-            }
-            HouseSecondaryButton(label = stringResource(R.string.swap_new_quote), modifier = Modifier.fillMaxWidth(), onClick = { invalidateQuote() })
             }
         }
     }
     if (quote == null && gatePassed && watching == null) {
-        // R1 (gap #5): the blocker is the button's own
-        // BH-106/308/401/403/802: slippage + keypad PINNED
-        // above the CTA — slippage can never clip to a 1px
-        // sliver at the fold, and the full keypad is visible
-        // at 320/360dp, font 2.0 and landscape.
-        // Makeover round 2: tolerance is details — after the
-        // amount entry, not between panels and keypad.
-        // B3: price-movement tolerance is a details row under
-        // the panels, plain words, 48dp — not jargon in the panel.
-        Spacer(Modifier.height(Spacing.sm))
-        // B1: tolerance as a tonal chip row (rate/fee/
-        // tolerance facts read as chips, not loose text).
-        // Anatomy loop 3: price-move is a flat row,
-        // not another grey slab competing with CTA.
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            // Anatomy B (W7b G8): slippage reservation is
-            // exactly the 48dp touch floor in every state —
-            // reserved, never clipped, never a taller slab
-            // eating the keypad/chips space.
-            modifier = Modifier.fillMaxWidth().heightIn(min = SizeTokens.TouchTarget)
-                .clickable(role = androidx.compose.ui.semantics.Role.Button) {
-                    showSlippage = true
-                }
-                .semantics(mergeDescendants = true) {}
-                .testTag("swap-slippage-row")
-                .padding(horizontal = Spacing.xs),
-        ) {
-            Text(stringResource(R.string.swap_slippage), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-            Spacer(Modifier.width(Spacing.sm))
-            Text(
-                SlippagePolicy.label(slippage),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.End,
-                modifier = Modifier.weight(1f),
-            )
-            Spacer(Modifier.width(Spacing.xs))
-            Icon(
-                AppIcons.ChevronDownOutline,
-                contentDescription = null, // D5: merged tolerance row
-                tint = MaterialTheme.colorScheme.onSurface,
-            )
-        }
-
-
-        // ---- Keypad (shared G13 component, on tap) ----
-        if (showKeypad) {
-        Spacer(Modifier.height(Spacing.sm))
-        WalletKeypad(
-            onDigit = { entry = AmountEntryPolicy.pressDigit(entry, it); invalidateQuote() },
-            onDot = { entry = AmountEntryPolicy.pressDot(entry); invalidateQuote() },
-            onBackspace = { entry = AmountEntryPolicy.backspace(entry); invalidateQuote() },
-        )
-        }
-
+        // nochips079: slippage lives beside MAX in the
+        // shortcut row; no numeric pad, no pinned slab.
         if (busy) {
             // BH-508: a quote fetch in flight says so where
             // the tap happened — never a dead-looking CTA.
@@ -2555,19 +2513,24 @@ fun SwapScreen(
             Spacer(Modifier.height(Spacing.xs))
         }
 
-        // label — no reason line above a grey button.
-        HousePrimaryButton(
+        // REMAINS053: blocker reason is CTA stateDescription
+        // only (mirrors Send; visible "Enter amount" orphan removed).
+        val swapBlocker = com.bawa.wallet.ui.MoneyScreensPolicy.swapBlockerReason(
+            hasFrom = fromAsset != null,
+            hasTo = toOption != null,
+            amountValid = amountValid,
+            overBalance = overBalance,
+        )
+        MoneyPrimaryButton(
+            modifier = if (swapBlocker != null) {
+                Modifier.semantics { stateDescription = swapBlocker }
+            } else {
+                Modifier
+            },
             label = stringResource(R.string.swap_get_quote),
-            blockerLabel = com.bawa.wallet.ui.MoneyScreensPolicy.swapCtaLabel(
-                hasFrom = fromAsset != null,
-                hasTo = toOption != null,
-                amountValid = amountValid,
-                overBalance = overBalance,
-            ),
+            blockerLabel = null,
             enabled = !busy && fromAsset != null && toOption != null && amountValid,
             working = busy,
-            containerColor = com.bawa.wallet.ui.theme.swapContinueColor(),
-            contentColor = androidx.compose.ui.graphics.Color.White,
             testTag = "swap-get-quote-cta",
             onClick = { diffSuppressed = false; fetchQuote(isRequote = false) },
         )
@@ -2578,7 +2541,6 @@ fun SwapScreen(
     // Sheets extracted (dex register limit: SwapScreen
     // VerifyError v256) — behaviour unchanged.
     SwapSheets(
-        showBuy = showBuy, onShowBuy = { showBuy = it },
         assets = assets, fromAsset = fromAsset, chain = chain,
         watching = watching, onReceiveAsset = onReceiveAsset,
         selectFrom = ::selectFrom, selectTo = ::selectTo,
@@ -2615,7 +2577,6 @@ fun SwapScreen(
 @Suppress("LongParameterList", "LongMethod")
 @Composable
 private fun SwapSheets(
-    showBuy: Boolean, onShowBuy: (Boolean) -> Unit,
     assets: List<AssetRow>, fromAsset: AssetRow?, chain: Chain,
     watching: Any?, onReceiveAsset: (AssetRow?) -> Unit,
     selectFrom: (AssetRow) -> Unit, selectTo: (PickerOption) -> Unit,
@@ -2640,35 +2601,17 @@ private fun SwapSheets(
     onBusy: (Boolean) -> Unit, onError: (String?) -> Unit,
     context: android.content.Context,
 ) {
-    if (showBuy) {
-        com.bawa.wallet.ui.HouseSheet(onDismissRequest = { onShowBuy(false) }) {
-            val heldOther = assets.firstOrNull { (it.rawBalance.signum() > 0) &&
-                !it.swapKey().sameToken(fromAsset?.swapKey() ?: SwapTokenKey(chain.chainId, null)) }
-            SwapBuySheetContent(
-                symbol = fromAsset?.symbol ?: chain.nativeSymbol,
-                watching = watching != null,
-                showSwapHeld = heldOther != null && watching == null,
-                onReceive = { onShowBuy(false); onReceiveAsset(fromAsset) },
-                onSwapHeld = {
-                    onShowBuy(false)
-                    val target = fromAsset
-                    heldOther?.let { selectFrom(it) }
-                    if (target != null) selectTo(target.toPickerOption())
-                },
-            )
-        }
-    }
-
     // ---- Picker sheet (G16 / W2) ----
     pickerSide?.let { side ->
         val scopeChainId = if (side == SwapSide.FROM) chain.chainId
             else (toOption?.key?.chainId ?: chain.chainId)
         val localScoped = buildToOptions(
             Chain.ALL.firstOrNull { it.chainId == scopeChainId } ?: chain, assets)
+        // remains078: opposite-side canonical stays in
+        // the list, rendered disabled + Selected by the
+        // sheet (PEPE/UNI absent, impostors only, before).
         val options = (localScoped + toOptions + fromOptions)
             .distinctBy { it.key.chainId to it.key.contract?.lowercase() }
-            .filter { !SwapPickerPolicy.isExcluded(it,
-                if (side == SwapSide.FROM) toOption?.key else fromKey) }
         SwapTokenPickerSheet(
             options = options,
             addressChain = Chain.ALL.firstOrNull { it.chainId == scopeChainId } ?: chain,
@@ -2703,16 +2646,33 @@ private fun SwapSheets(
                             decimals = registry?.decimals ?: 18,
                             verified = registry != null,
                             source = "search",
+                            iconUrl = com.bawa.wallet.swap
+                                .SwapCatalogueService.safeIconUrl(c.imageUrl),
                         )
                     }
             },
             // C1: mark + scroll to this side's current token.
             selectedKey = if (side == SwapSide.FROM) fromKey else toOption?.key,
+            disabledKey = if (side == SwapSide.FROM) toOption?.key else fromKey,
             onDismiss = { onPickerSide(null) },
             onPick = { option ->
+                // remains078 defence: disabled Selected row
+                // can never construct a same-token pair,
+                // even via catalogue/search twins.
+                val oppositeKey = if (side == SwapSide.FROM) {
+                    toOption?.key
+                } else {
+                    fromKey
+                }
+                if (SwapPickerPolicy.isDisabledSelected(
+                        option, oppositeKey,
+                    )
+                ) {
+                    return@SwapTokenPickerSheet
+                }
                 // BH-101: Solana/TON scopes route to their
                 // executable swap surface.
-                if (option.key.chainId in setOf(-2L, -3L)) {
+                if (option.key.chainId in setOf(-2L, -17L)) {
                     onPickerSide(null)
                     val kind = if (option.key.chainId == -2L) "SOL" else "TON"
                     nonEvmEntries.firstOrNull { it.kind == kind }
@@ -2749,6 +2709,7 @@ private fun SwapSheets(
                                         rawBalance = java.math.BigInteger.ZERO,
                                         decimals = option.decimals,
                                         usdPrice = null, usdValue = null,
+                                        iconUrl = option.iconUrl,
                                     ),
                                 )
                             }
@@ -2803,7 +2764,8 @@ private fun SwapSheets(
                                 symbol = resolved.symbol, name = resolved.name,
                                 contract = resolved.key.contract,
                                 rawBalance = java.math.BigInteger.ZERO,
-                                decimals = resolved.decimals, usdPrice = null, usdValue = null))
+                                decimals = resolved.decimals, usdPrice = null, usdValue = null,
+                                iconUrl = resolved.iconUrl))
                         } else selectTo(resolved)
                     } catch (e: Exception) {
                         onError(context.getString(R.string.swap_address_not_erc20, optChain.name))
@@ -2833,6 +2795,10 @@ private fun SwapSheets(
                                 name = info.name,
                                 decimals = info.decimals,
                                 verified = false,
+                                // 0.10.65: contract-keyed Dex
+                                // CDN icon for address entry.
+                                iconUrl = TokenIconPolicy
+                                    .dexCdnUrl(addrChain.chainId, address),
                             ),
                         )
                     } catch (e: Exception) {
@@ -2862,8 +2828,8 @@ private fun SwapSheets(
 }
 
 /**
- * DS-1: a swap selector's rendering snapshot — the five
- * values SwapSelectorRow draws, captured as data so the
+ * DS-1: a swap selector's rendering snapshot — the values
+ * SwapSelectorRow draws, captured as data so the
  * panels' AnimatedContent crossfade can keep rendering the
  * outgoing token as itself while the incoming one fades in
  * (the content is a function of the face, never of the
@@ -2875,6 +2841,10 @@ private data class SwapSelectorFace(
     val contract: String?,
     val title: String,
     val subtitle: String,
+    // The token's payload/catalogue image, so the selector
+    // disc shows the same icon the picker row showed
+    // instead of dropping to initials on selection.
+    val dexImageUrl: String? = null,
 )
 
 /** One swap panel (G16): the surface the selector, amount and
@@ -2888,7 +2858,7 @@ private fun SwapPanel(content: @Composable () -> Unit) {
     // Anatomy (reference swap): flat grey panel.
     Surface(
         shape = androidx.compose.foundation.shape.RoundedCornerShape(SizeTokens.SwapCardRadius),
-        color = MaterialTheme.colorScheme.surfaceVariant,
+        color = com.bawa.wallet.ui.theme.moneyPanelColor(),
         shadowElevation = Spacing.xs * 0,
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -2898,8 +2868,130 @@ private fun SwapPanel(content: @Composable () -> Unit) {
             // RETEST10H VA-01 + VH-705: panel vertical
             // padding md — the lg slab pushed the % chips
             // under the scroll fold (ghost chips).
-            modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.md),
+            // REMAINS055: vertical sm (was md) reclaims 16dp
+            // over two panels so the default-on keypad fits
+            // without clipping the % chips at rest.
+            modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.xs), // nochips079 smaller panels
         ) { content() }
+    }
+}
+
+
+/**
+ * Swap panel header. swapfrom081 (Bawa): Buy/green
+ * circle removed; From/To unified compact. Only the
+ * chain selector (icon + chain name) is clickable, so
+ * its ripple is bounded to that pill — never the whole
+ * From/To section. Label and balance are plain text.
+ */
+@Composable
+private fun SwapPanelHeader(
+    labelRes: Int,
+    chain: Chain,
+    balanceText: String,
+    chainTag: String,
+    onChainClick: () -> Unit,
+) {
+    val headerDescription = stringResource(labelRes) +
+        " · " + chain.name +
+        (if (balanceText.isNotEmpty()) " · " + balanceText else "")
+    Row(
+        Modifier.fillMaxWidth()
+            .heightIn(min = SizeTokens.MoneyPanelHeaderHeight)
+            .padding(horizontal = Spacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        // route084: fixed label width — "From" is wider than
+        // "To", so without it the chain icon and chain name
+        // (Ethereum) start at different x in the two panels.
+        Text(
+            stringResource(labelRes),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            modifier = Modifier.width(
+                SizeTokens.TouchTarget + Spacing.sm,
+            ),
+        )
+        Spacer(Modifier.width(Spacing.sm))
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .heightIn(min = SizeTokens.MoneyPanelHeaderHeight)
+                .clip(MaterialTheme.shapes.extraLarge)
+                .semantics { contentDescription = headerDescription }
+                .clickable(role = androidx.compose.ui.semantics.Role.Button) {
+                    onChainClick()
+                }
+                .testTag(chainTag)
+                .padding(horizontal = Spacing.sm),
+        ) {
+            TokenIcon(
+                chain.nativeSymbol, chain.chainId, null,
+                iconSize = SizeTokens.ChainDiscSmall,
+            )
+            Spacer(Modifier.width(Spacing.xs))
+            Text(
+                chain.name,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1, softWrap = false,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            )
+        }
+        Spacer(Modifier.weight(1f))
+        Text(
+            balanceText,
+            style = MaterialTheme.typography.bodyMedium.asFigures(),
+            color = MaterialTheme.colorScheme.onSurface, maxLines = 1,
+        )
+    }
+}
+
+/**
+ * Batch C: flip disc extracted from SwapScreen; the
+ * clickable disc itself carries "Switch tokens" (the glyph
+ * inside is decorative), so the container is labelled.
+ */
+@Composable
+private fun SwapFlipDisc(
+    enabled: Boolean,
+    rotation: Float,
+    onClick: () -> Unit,
+) {
+    val flipLabel = stringResource(R.string.swap_switch_tokens)
+    // Anatomy: white flip pill on the seam.
+    Surface(
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surface,
+        border = androidx.compose.foundation.BorderStroke(
+            SizeTokens.Hairline,
+            MaterialTheme.colorScheme.outlineVariant,
+        ),
+        shadowElevation = SizeTokens.RingStroke,
+        modifier = Modifier
+            .requiredSize(SizeTokens.SwapFlip)
+            .clip(CircleShape)
+            .semantics { contentDescription = flipLabel }
+            .clickable(
+                enabled = enabled,
+                role = androidx.compose.ui.semantics.Role.Button,
+            ) { onClick() }
+            .testTag("swap-flip"),
+    ) {
+        // B1 loop 2: centred glyph (padding clipped it blank).
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                AppIcons.SwapOutline,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier
+                    .size(SizeTokens.IconGlyph)
+                    .graphicsLayer { rotationZ = rotation },
+            )
+        }
     }
 }
 
@@ -2934,67 +3026,88 @@ private fun SwapSelectorRow(
     title: String,
     subtitle: String,
     tag: String,
+    dexImageUrl: String? = null,
     onClick: () -> Unit,
 ) {
     // B1: selector is a compact pill beside the amount —
     // symbol over network, one tap to the picker.
     Surface(
-        shape = MaterialTheme.shapes.extraLarge,
+        shape = androidx.compose.foundation.shape
+            .RoundedCornerShape(SizeTokens.MoneySelectorRadius),
         color = androidx.compose.ui.graphics.Color.Transparent,
         modifier = Modifier
             // REDO C2 selector left, no pill ground
-            // RETEST10H VA-22: clip ripple to the pill
+            // RETEST10H VA-22: clip ripple to the selector
             // silhouette (square container corners showed
-            // behind the selector pill).
-            .clip(MaterialTheme.shapes.extraLarge)
+            // behind the selector).
+            // Batch C: label semantics before clickable
+            // (container was unlabelled).
+            // nochips079: selector bracket shrunk to the
+            // 48dp touch floor (was 68dp slab).
+            .heightIn(min = SizeTokens.TouchTarget)
+            .clip(
+                androidx.compose.foundation.shape
+                    .RoundedCornerShape(SizeTokens.MoneySelectorRadius),
+            )
+            .semantics {
+                contentDescription = if (subtitle.isEmpty()) {
+                    title
+                } else {
+                    title + " · " + subtitle
+                }
+            }
             .clickable(role = androidx.compose.ui.semantics.Role.Button) { onClick() }
-            .semantics(mergeDescendants = true) {}
             .testTag(tag),
     ) {
     Row(
         modifier = Modifier
-            .heightIn(min = com.bawa.wallet.ui.theme.SizeTokens.TouchTarget)
+            .heightIn(min = SizeTokens.TouchTarget)
             .padding(horizontal = Spacing.md, vertical = Spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // Connect3h: DiscSmall in the pill — TokenDisc
-        // made the selector dominate the amount figure.
-        Box { TokenIcon(symbol, chainId, contract, iconSize = SizeTokens.SwapDisc) }
+        Box {
+            TokenIcon(
+                symbol, chainId, contract,
+                iconSize = SizeTokens.MoneySelectorIconDisc,
+                dexImageUrl = dexImageUrl,
+            )
+        }
         Spacer(Modifier.width(Spacing.sm))
-        Text(title, style = MaterialTheme.typography.titleLarge.copy(
-            fontSize = androidx.compose.ui.unit.TextUnit(18f, androidx.compose.ui.unit.TextUnitType.Sp)),
-            maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-        Spacer(Modifier.width(Spacing.xs))
+        // audit074: titleMedium (18/24 SemiBold) — the same
+        // selector title species as the Send slab, replacing
+        // the hand-copied 18sp titleLarge copy.
+        Text(
+            title,
+            style = MaterialTheme.typography.titleMedium,
+            maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+        )
+        Spacer(Modifier.width(Spacing.sm))
         Icon(
-            AppIcons.ChevronDownOutline,
-            contentDescription = null, // D5: merged selector
-            modifier = Modifier.size(SizeTokens.GlyphSmall),
+            AppIcons.ChevronRightOutline,
+            contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.size(SizeTokens.GlyphSmall),
         )
     }
     }
 }
 
-/** Keep percentages together when MAX and the unit need a second row. */
-@OptIn(ExperimentalLayoutApi::class)
+/**
+ * swaprow080: one row, five equal cells
+ * (25/50/75/MAX/slippage-%). No wrap, no second row —
+ * the USD button and "Slippage Auto" words that forced
+ * the old 3+3 wrap are gone.
+ */
 @Composable
-private fun SwapShortcuts(unit: String, content: @Composable FlowRowScope.() -> Unit) {
-    val measurer = rememberTextMeasurer()
-    val style = MaterialTheme.typography.labelLarge
-    val density = LocalDensity.current
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val cell = (maxWidth - Spacing.sm * 4) / 5
-        val widest = listOf("25%", "50%", "75%", stringResource(R.string.swap_max), unit)
-            .maxOf { measurer.measure(it, style).size.width }
-        val fits = cell >= SizeTokens.TouchTarget && widest <= with(density) { (cell - Spacing.sm).roundToPx() }
-        FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            maxItemsInEachRow = if (fits) 5 else 3,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-            content = content,
-        )
-    }
+private fun SwapShortcuts(
+    content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+        content = content,
+    )
 }
 
 @Composable
@@ -3004,16 +3117,28 @@ private fun ShortcutCell(
     tag: String,
     modifier: Modifier = Modifier,
     filled: Boolean = false,
+    contentDescription: String = label,
     onClick: () -> Unit,
 ) {
     // Makeover V: pill shortcuts; MAX is the filled one —
-    // button order reads 25/50/75/MAX/unit at a glance.
+    // button order reads 25/50/75/MAX/% at a glance.
     Surface(
         shape = MaterialTheme.shapes.extraLarge,
-        color = if (filled && enabled) {
-            MaterialTheme.colorScheme.primary
+        color = when {
+            filled && enabled -> com.bawa.wallet.ui.theme.moneyPrimaryColor()
+            // Zero-balance chips must read disabled at a
+            // glance: paler ground + hairline, not the
+            // enabled tonal fill with muted text only.
+            !enabled -> MaterialTheme.colorScheme.surfaceContainerHigh
+            else -> MaterialTheme.colorScheme.secondaryContainer
+        },
+        border = if (!enabled) {
+            androidx.compose.foundation.BorderStroke(
+                Spacing.hairline,
+                MaterialTheme.colorScheme.outlineVariant,
+            )
         } else {
-            MaterialTheme.colorScheme.surfaceVariant
+            null
         },
         modifier = modifier
             // RETEST10H VA-01/22: 48dp touch floor (was
@@ -3021,20 +3146,20 @@ private fun ShortcutCell(
             // pill silhouette.
             .heightIn(min = SizeTokens.TouchTarget)
             .clip(MaterialTheme.shapes.extraLarge)
+            .semantics { this.contentDescription = contentDescription }
             .clickable(
                 enabled = enabled,
                 role = androidx.compose.ui.semantics.Role.Button,
             ) { onClick() }
-            .semantics(mergeDescendants = true) {}
             .testTag(tag),
     ) {
-        Box(contentAlignment = Alignment.Center) {
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = Spacing.sm)) {
             Text(
                 label,
                 style = MaterialTheme.typography.labelLarge,
                 color = when {
                     !enabled -> MaterialTheme.colorScheme.onSurfaceVariant
-                    filled -> MaterialTheme.colorScheme.onPrimary
+                    filled -> com.bawa.wallet.ui.theme.moneyOnPrimaryColor()
                     else -> MaterialTheme.colorScheme.onSurface
                 },
                 textAlign = TextAlign.Center,
@@ -3229,11 +3354,15 @@ fun SwapRouteRow(
             MaterialTheme.colorScheme.surfaceVariant
         },
         modifier = Modifier.fillMaxWidth()
+            .semantics {
+                contentDescription = toolName +
+                    (viaText?.let { " · " + it } ?: "") +
+                    " · " + receiveText
+            }
             .selectable(
                 selected = selected,
                 role = androidx.compose.ui.semantics.Role.RadioButton,
             ) { onClick() }
-            .semantics(mergeDescendants = true) {}
             .testTag(tag),
     ) {
         // Autoroutes capture-found: the figure broke
@@ -3316,11 +3445,11 @@ private fun SlippageChoiceRow(
             MaterialTheme.colorScheme.surfaceVariant
         },
         modifier = Modifier.fillMaxWidth()
+            .semantics { contentDescription = label }
             .selectable(
                 selected = selected,
                 role = androidx.compose.ui.semantics.Role.RadioButton,
             ) { onClick() }
-            .semantics(mergeDescendants = true) {}
             .testTag(tag),
     ) {
         Row(
@@ -3411,7 +3540,7 @@ fun SwapQuoteContent(
 fun SwapQuoteReceiveLine(receiveText: String) {
     // VA-04: money is Inter tabular, never mono (mono is
     // addresses/hashes only) — the figure after the
-    // "You receive ≈ " prefix carries tnum in the same
+    // "Receive ≈ " prefix carries tnum in the same
     // Inter face as the sentence around it.
     val prefix = stringResource(R.string.swap_you_receive_prefix)
     Text(
@@ -3588,6 +3717,177 @@ fun SwapQuoteDetails(
  * Reading [textState] here recomposes this leaf each second
  * instead of the whole Swap screen.
  */
+
+/**
+ * route084: horizontal route, house style. The idea is the
+ * familiar left-to-right journey — asset, routing, asset —
+ * drawn with our own money-panel, mint rail and token discs.
+ * No copied badge, pill, icon treatment or warning colour:
+ * the centre is a mint node on a rail with the routing name
+ * beneath it, and the quote timer sits top-centre.
+ * Timer leaf reads [timerTextState] per second.
+ */
+@Suppress("LongParameterList") // route084 route endpoints
+@Composable
+fun SwapRouteVisual(
+    fromSymbol: String,
+    fromChainId: Long,
+    fromContract: String?,
+    fromIconUrl: String?,
+    fromChainName: String,
+    toSymbol: String,
+    toChainId: Long,
+    toContract: String?,
+    toIconUrl: String?,
+    toChainName: String,
+    routingName: String,
+    timerTextState: androidx.compose.runtime.State<String>,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        shape = MaterialTheme.shapes.large,
+        color = com.bawa.wallet.ui.theme.moneyPanelColor(),
+        modifier = modifier.fillMaxWidth().testTag("swap-route-visual"),
+    ) {
+        Box(modifier = Modifier.testTag("swap-route-horizontal")) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth().padding(
+                    start = Spacing.md,
+                    end = Spacing.md,
+                    top = Spacing.lg,
+                    bottom = Spacing.md,
+                ),
+            ) {
+                SwapRouteEndpoint(
+                    symbol = fromSymbol, chainId = fromChainId,
+                    contract = fromContract, iconUrl = fromIconUrl,
+                    chainName = fromChainName,
+                    modifier = Modifier.testTag("swap-route-from"),
+                )
+                SwapRouteCentre(
+                    routingName = routingName,
+                    modifier = Modifier.weight(1f)
+                        .testTag("swap-route-centre"),
+                )
+                SwapRouteEndpoint(
+                    symbol = toSymbol, chainId = toChainId,
+                    contract = toContract, iconUrl = toIconUrl,
+                    chainName = toChainName,
+                    modifier = Modifier.testTag("swap-route-to"),
+                )
+            }
+            Text(
+                timerTextState.value,
+                style = MaterialTheme.typography.labelLarge.asFigures(),
+                color = com.bawa.wallet.ui.theme.moneyInlineColor(),
+                maxLines = 1,
+                modifier = Modifier.align(Alignment.TopCenter)
+                    .padding(top = Spacing.xs)
+                    .testTag("swap-quote-timer"),
+            )
+        }
+    }
+}
+
+@Composable
+private fun SwapRouteEndpoint(
+    symbol: String,
+    chainId: Long,
+    contract: String?,
+    iconUrl: String?,
+    chainName: String,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier.width(SizeTokens.TouchTarget * 7 / 4),
+    ) {
+        TokenIconWithBadge(
+            symbol, chainId, contract,
+            iconSize = SizeTokens.TokenDisc,
+            dexImageUrl = iconUrl,
+        )
+        Spacer(Modifier.height(Spacing.xs))
+        Text(
+            symbol,
+            style = MaterialTheme.typography.titleMedium,
+            maxLines = 1,
+            overflow = androidx.compose.ui.text.style
+                .TextOverflow.Ellipsis,
+        )
+        Text(
+            chainName,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = androidx.compose.ui.text.style
+                .TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun SwapRouteCentre(
+    routingName: String,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier.padding(horizontal = Spacing.sm),
+    ) {
+        // House rail: two mint strokes meeting at a solid node,
+        // aligned with the token discs either side.
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth()
+                .height(SizeTokens.TokenDisc),
+        ) {
+            Box(
+                modifier = Modifier.weight(1f)
+                    .height(Spacing.xs / 2)
+                    .background(
+                        com.bawa.wallet.ui.theme
+                            .moneyInlineColor(),
+                    ),
+            )
+            Box(
+                modifier = Modifier.size(Spacing.md)
+                    .clip(CircleShape)
+                    .background(
+                        com.bawa.wallet.ui.theme
+                            .moneyPrimaryColor(),
+                    ),
+            )
+            Box(
+                modifier = Modifier.weight(1f)
+                    .height(Spacing.xs / 2)
+                    .background(
+                        com.bawa.wallet.ui.theme
+                            .moneyInlineColor(),
+                    ),
+            )
+        }
+        Text(
+            stringResource(R.string.swap_smart_routing),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            textAlign = TextAlign.Center,
+        )
+        Text(
+            routingName,
+            style = MaterialTheme.typography.titleMedium,
+            color = com.bawa.wallet.ui.theme.moneyInlineColor(),
+            maxLines = 1,
+            overflow = androidx.compose.ui.text.style
+                .TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.testTag("swap-routing-name"),
+        )
+    }
+}
+
 @Composable
 fun SwapFreshnessPillLive(
     textState: androidx.compose.runtime.State<String>,
@@ -3643,9 +3943,11 @@ fun SwapReceiveFigure(
             // Wave17: expired dash full ink.
             color = MaterialTheme.colorScheme.onSurface,
             modifier = readout,
+            // REMAINS053: align with From figure (End).
+            textAlign = TextAlign.End,
         )
     } else {
-        MoneyFigure(figure = figure, muted = false, modifier = readout)
+        MoneyFigure(figure = figure, muted = false, modifier = readout, textAlign = TextAlign.End)
     }
 }
 

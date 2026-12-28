@@ -42,6 +42,9 @@ Dependencies audited: 40
 | com.squareup.okhttp3:mockwebserver | 4.12.0 | Apache-2.0 | Square, test only |
 | com.squareup.okhttp3:okhttp | 4.12.0 | Apache-2.0 | Square |
 | io.coil-kt:coil-compose | 2.7.0 | Apache-2.0 | Coil |
+| io.coil-kt:coil-svg | 2.7.0 | Apache-2.0 | Coil |
+| io.coil-kt:coil-gif | 2.7.0 | Apache-2.0 | Coil |
+| com.caverock:androidsvg-aar | 1.4 | Apache-2.0 | AndroidSVG (via coil-svg) |
 | io.github.g0dkar:qrcode-kotlin-android | 4.5.0 | MIT | g0dkar/qrcode-kotlin |
 | junit:junit | 4.13.2 | EPL-1.0 | JUnit, test only |
 | libs/wallet-core-4.8.4.aar | pinned file | Apache-2.0 | Trust Wallet Core, built from source (libs/PROVENANCE.md) |

@@ -116,6 +116,7 @@ class BlockscoutClient(
                 getJson("${chain.blockscoutBase}/api/v2/addresses/$address/transactions")
             },
             routescan = {
+                com.bawa.wallet.net.RoutescanPace.pace()
                 routescanTransactions(
                     getJson(routescanUrl(chain, "address/$address/transactions?limit=$ROUTESCAN_LIMIT")),
                 )
@@ -129,6 +130,7 @@ class BlockscoutClient(
                 getJson("${chain.blockscoutBase}/api/v2/addresses/$address/token-transfers?type=ERC-20")
             },
             routescan = {
+                com.bawa.wallet.net.RoutescanPace.pace()
                 routescanTokenTransfers(
                     getJson(routescanUrl(chain, "address/$address/erc20-transfers?limit=$ROUTESCAN_LIMIT")),
                 )
@@ -167,6 +169,7 @@ class BlockscoutClient(
                 getJson("${chain.blockscoutBase}/api/v2/transactions/$hash")
             },
             routescan = {
+                com.bawa.wallet.net.RoutescanPace.pace()
                 routescanTransaction(
                     getJson(routescanUrl(chain, "transactions/$hash")),
                 )
@@ -314,7 +317,23 @@ class BlockscoutClient(
                     response.body,
                     com.bawa.wallet.net.HouseHttp.LARGE_BODY_BYTES,
                 ) ?: throw IllegalStateException("empty Blockscout response")
-                if (!response.isSuccessful) throw IllegalStateException("Blockscout HTTP ${response.code}")
+                if (!response.isSuccessful) {
+                    if (url.contains("api.routescan.io") &&
+                        response.code == 429
+                    ) {
+                        com.bawa.wallet.net.RoutescanPace
+                            .noteRateLimited(
+                                response.header("Retry-After")
+                                    ?.toLongOrNull()
+                                    ?.times(1000),
+                            )
+                    }
+                    throw IllegalStateException("Blockscout HTTP ${response.code}")
+                }
+                if (url.contains("api.routescan.io")) {
+                    com.bawa.wallet.net.RoutescanPace
+                        .noteSuccess()
+                }
                 json.parseToJsonElement(text).jsonObject
             }
         }

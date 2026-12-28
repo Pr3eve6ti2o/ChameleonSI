@@ -78,7 +78,7 @@ class Wave13VisualTest {
         )
         assertTrue(
             screen("NftMarketplace.kt")
-                .contains("connect/no-connect trust line"),
+                .contains("no note under Buy"), // 25 Dec NFT orders
         )
         assertTrue(
             screen("ResultScreen.kt")

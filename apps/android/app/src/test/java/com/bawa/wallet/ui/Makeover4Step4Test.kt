@@ -62,8 +62,13 @@ class Makeover4Step4Test {
 
     @Test fun welcomeHeroCappedChoicesPinned() {
         val o = read("ui/screens/Onboarding.kt")
-        assertTrue(o.contains("Modifier.fillMaxHeight(0.52f)")) // Anatomy VH-601: hero field 52%
-        assertTrue(o.contains("Spacer(Modifier.weight(1f))"))
+        // fix1224 item 1 (24 Dec, VH-601 fraction reversed):
+        // weight(1f) hero field, roomy gate, scrollable choices.
+        assertFalse(o.contains("Modifier.fillMaxHeight(0.52f)"))
+        assertTrue(o.contains("modifier = Modifier.weight(1f)"))
+        assertTrue(o.contains("scrollable = !roomy"))
+        assertTrue(o.contains("AdaptiveLayoutPolicy.welcomeRoomy(")) // ADAPTIVE: 620 gate in policy
+        assertTrue(o.contains("var wordCount by rememberSaveable"))
     }
 
     @Test fun importCopyDedupedWarningVerbatimPinned() {
@@ -90,14 +95,14 @@ class Makeover4Step4Test {
 
     @Test fun swapPlainWordsNotJargon() {
         val s = read("ui/screens/Swap.kt")
-        assertTrue(s.contains("Text(stringResource(R.string.swap_slippage)"))
+        assertTrue(s.contains("stringResource(R.string.swap_slippage)")) // nochips079 chip beside MAX
         assertFalse(s.contains("Text(\"Tolerance\""))
         assertTrue(s.contains("HouseSheetTitle(stringResource(R.string.swap_slippage_limit))"))
     }
 
     @Test fun approvalsChipPlainVerb() {
         assertEquals(
-            "Approvals: review details",
+            "Approval check unfinished — tap to review",
             MoneyScreensPolicy.approvalsStatus("Check incomplete"),
         )
     }

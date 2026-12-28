@@ -84,12 +84,13 @@ class Makeover4Step4R2Test {
 
     @Test fun swapGeometryGrownDeadBottomShrunk() {
         val s = read("ui/screens/Swap.kt")
+        // nochips079: smaller Swap panels.
         assertTrue(
             s.contains(
-                ".padding(horizontal = Spacing.lg, vertical = Spacing.sm)",
+                "padding(horizontal = Spacing.md, vertical = Spacing.xs)",
             ),
         )
-        assertTrue(s.contains("Text(stringResource(R.string.swap_slippage)"))
+        assertTrue(s.contains("stringResource(R.string.swap_slippage)"))
         assertFalse(s.contains("Text(\"Tolerance\""))
     }
 
@@ -131,7 +132,12 @@ class Makeover4Step4R2Test {
         val count = allMain().sumOf {
             it.readText().split(".border(").size - 1
         }
-        assertTrue("border=$count", count <= 7)
+        // audit075: +2 hairline edges on the light icon
+        // seats (bundled light-disc + remote Fit disc in
+        // Widgets.kt) so a near-white disc keeps its edge
+        // on a white page — icon seating, not container
+        // outlines. Budget 7 -> 9 for those two only.
+        assertTrue("border=$count", count <= 9)
     }
 
     @Test fun copyCutsLandSafetyAckKept() {

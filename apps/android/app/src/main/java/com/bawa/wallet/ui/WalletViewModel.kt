@@ -30,7 +30,6 @@ import com.bawa.wallet.prices.ValuationEntry
 import com.bawa.wallet.qr.PaymentRequest
 import com.bawa.wallet.tokens.TokenInfo
 import com.bawa.wallet.tokens.TokenRegistry
-import com.bawa.wallet.vault.AutoLock
 import com.bawa.wallet.vault.Vault
 import com.bawa.wallet.vault.WalletSecrets
 import kotlinx.coroutines.CancellationException
@@ -195,6 +194,8 @@ data class TokenSecurityUi(
     val totalSupplyRaw: java.math.BigInteger? = null,
     // Batch 3: SPL supply decimals (getTokenSupply).
     val supplyDecimals: Int? = null,
+    // 25 Dec: holders count for Supply & holders row.
+    val holdersCount: Long? = null,
 )
 
 /** Batch 3: CoinGecko token-details state, keyed like
@@ -203,6 +204,7 @@ data class TokenSecurityUi(
 data class TokenDetailsUi(
     val assetKey: String,
     val details: com.bawa.wallet.market.TokenDetails?,
+    val loading: Boolean = false,
 )
 
 /** Token-page market state (B20): stats + chart for one asset/range. */
@@ -243,6 +245,7 @@ data class AssetMarketUi(
     // not apply hourly gap-breaking to it (that left only the
     // last segment drawn). Defaulted for existing constructions.
     val chartIsFallback: Boolean = false,
+    val referencePrice: java.math.BigDecimal? = null,
 )
 
 /**
@@ -485,26 +488,15 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
     val backupState: StateFlow<com.bawa.wallet.vault.WalletBackupState?> =
         _backupState.asStateFlow()
 
-    // A005 residual: true while the stored extra word is in
-    // the legacy non-NFKD form, restored from the payload on
-    // every unlock (afterUnlock). Detection only — the flag
-    // drives the Settings warning and consent flow; it never
-    // rewrites the stored word by itself, because migrating
-    // changes every derived address.
-    private val _passphraseNeedsNfkdMigration = MutableStateFlow(false)
-    val passphraseNeedsNfkdMigration: StateFlow<Boolean> =
-        _passphraseNeedsNfkdMigration.asStateFlow()
-
     // BUGFIX B4b (DSGN-295/RSRCH-052): last quiz-pass stamp.
     private val _backupVerifiedAtMs = MutableStateFlow(0L)
     val backupVerifiedAtMs: StateFlow<Long> = _backupVerifiedAtMs.asStateFlow()
 
     private var vault: Vault? = null
-    private var autoLock: AutoLock? = null
     private var lockWatchJob: Job? = null
 
     // Fix-all Batch D (BH-004): in-memory navigation preserved
-    // across an auto-lock, so re-unlock returns to the screen
+    // across a lock, so re-unlock returns to the screen
     // the user was on instead of Home. Plain vars, never
     // persisted: process death still starts at Home.
     var preservedNavTab: String? = null
@@ -517,8 +509,9 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
     var preservedSendRecipient: String = ""
     var preservedSendAmount: AmountEntryState? = null
     var preservedSwapAmount: AmountEntryState? = null
-    var preservedSwapFromKey: String? = null
-    var preservedSwapToKey: String? = null
+    // Fix1224 P3: saved Swap pair lives in prefs
+    // (SwapSavedPairPolicy), written only on pick/flip;
+    // account switch keeps the pair, amount draft clears.
     var preservedAddTokenContract: String = ""
     var preservedAddTokenChainIndex: Int? = null
     // BH-004 residuals (fix-all close-out): the non-EVM
@@ -536,6 +529,23 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
     var preservedSolSwapAmount: String = ""
     var preservedSolSwapFromMint: String? = null
     var preservedSolSwapToMint: String? = null
+
+    /**
+     * FIX1226-C: end the Send visit's draft. BH-004 keeps
+     * the draft across a lock; a deliberate tab exit (or a
+     * completed broadcast) consumes it, so the next Send
+     * visit starts with a blank recipient and amount —
+     * never a stale recipient waiting on a fresh send.
+     * The selected asset is not draft data and stays.
+     */
+    fun clearSendDraft() {
+        preservedSendRecipient = ""
+        preservedSendAmount = null
+        preservedNonEvmRecipient = ""
+        preservedNonEvmAmount = ""
+        preservedNonEvmDraftKey = null
+        preservedNonEvmSendKey = null
+    }
 
     /** Stable in-memory identity of a non-EVM entry. */
     fun nonEvmDraftKey(item: NonEvmUi): String =
@@ -561,11 +571,6 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
         preservedNonEvmAmount = amount
     }
 
-    // BH-004: non-null while the pre-lock warning is showing;
-    // the value is the wall-clock lock deadline.
-    private val _lockWarningDeadline = MutableStateFlow<Long?>(null)
-    val lockWarningDeadline: StateFlow<Long?> = _lockWarningDeadline.asStateFlow()
-
     private val _address = MutableStateFlow<String?>(null)
     val address: StateFlow<String?> = _address.asStateFlow()
 
@@ -574,6 +579,33 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
 
     private val _totalUsd = MutableStateFlow<BigDecimal?>(null)
     val totalUsd: StateFlow<BigDecimal?> = _totalUsd.asStateFlow()
+
+    // FIX1224 R8: persisted settled-total hold (hero +
+    // Accounts combined). Seeded synchronously on every
+    // address-establishing path before the first combined
+    // publish; recorded only on the settle edge below —
+    // never from recordSnapshotAndPnl (either-leg P&L
+    // semantics stay its own).
+    private val settledStore = SettledTotalStore(app.prefs)
+    private val _settledTotal = MutableStateFlow<OwnedSettledTotal?>(null)
+    val settledTotal: StateFlow<OwnedSettledTotal?> =
+        _settledTotal.asStateFlow()
+    private val _combinedSettledTotal =
+        MutableStateFlow<OwnedSettledTotal?>(null)
+    val combinedSettledTotal: StateFlow<OwnedSettledTotal?> =
+        _combinedSettledTotal.asStateFlow()
+
+    // Settle-edge generation (HomeTotalPolicy.settleRecord
+    // judges; this is the arming state). refreshAll's claim
+    // arms; a queued rerun re-arms on its own claim;
+    // recording disarms until the next claim, so price-tick
+    // republishes can never record.
+    private var settleGeneration = 0
+    private var settleArmed = false
+    private var settleOwnerIndex = 0
+    private var settleOwnerAddress: String? = null
+    private var settleEvmLandedGen = -1
+    private var settleNonEvmLandedGen = -1
 
     // U8: portfolio P&L line state — the pure PortfolioSnapshotPolicy
     // decision (Pending until the first refresh is evaluated).
@@ -613,6 +645,102 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
      */
     private val _pricesStale = MutableStateFlow(false)
     val pricesStale: StateFlow<Boolean> = _pricesStale.asStateFlow()
+
+    // REMAINS053: neutral stale — price fetch failed and
+    // displayed unit prices are cached/last-known, but no
+    // nonzero holding is unpriced (incl. zero holdings).
+    // Shown as a neutral banner, never yellow caution.
+    private val _pricesStaleNeutral = MutableStateFlow(false)
+    val pricesStaleNeutral: StateFlow<Boolean> =
+        _pricesStaleNeutral.asStateFlow()
+
+    // REMAINS054: connectivity is observed, not inferred
+    // from a failed refresh minutes later. Losing the
+    // network makes displayed figures last-known at once
+    // (StaleBannerPolicy); regaining it refreshes, and
+    // only a landed price fetch clears the banner.
+    private val _offline = MutableStateFlow(false)
+    val offline: StateFlow<Boolean> = _offline.asStateFlow()
+    private var networkCallback:
+        android.net.ConnectivityManager.NetworkCallback? = null
+
+    private fun hasDisplayedPrices(): Boolean =
+        _pricesUpdatedAt.value != null ||
+            _assets.value.any { it.usdPrice != null }
+
+    private fun registerConnectivity() {
+        val cm = app.getSystemService(
+            android.net.ConnectivityManager::class.java,
+        ) ?: return
+        // Track every INTERNET network, not just the
+        // default: airplane mode drops Wi-Fi first and
+        // cellular briefly becomes default, so a
+        // default-only onLost + activeNetwork check
+        // returned early and the banner never latched
+        // (0.10.54 first tour, live FAIL).
+        val available = mutableSetOf<android.net.Network>()
+        fun publishOffline() {
+            val nowOffline = available.isEmpty()
+            val wasOffline = _offline.value
+            _offline.value = nowOffline
+            if (nowOffline && !wasOffline) {
+                val decision = StaleBannerPolicy.onConnectivityLost(
+                    hasDisplayedPrices = hasDisplayedPrices(),
+                    hasUnpricedNonzero = _assets.value.any {
+                        it.rawBalance.signum() > 0 && it.usdPrice == null
+                    },
+                    cautionAlreadyLatched = _pricesStale.value,
+                )
+                _pricesStale.value = decision.caution
+                _pricesStaleNeutral.value = decision.neutral
+            } else if (!nowOffline && wasOffline) {
+                refreshAll()
+            }
+        }
+        val callback = object :
+            android.net.ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: android.net.Network) {
+                synchronized(available) { available += network }
+                publishOffline()
+            }
+
+            override fun onLost(network: android.net.Network) {
+                synchronized(available) { available -= network }
+                publishOffline()
+            }
+
+            override fun onUnavailable() {
+                synchronized(available) { available.clear() }
+                publishOffline()
+            }
+        }
+        networkCallback = callback
+        val request = android.net.NetworkRequest.Builder()
+            .addCapability(
+                android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET,
+            )
+            .build()
+        runCatching { cm.registerNetworkCallback(request, callback) }
+            .onFailure {
+                if (it is CancellationException) throw it
+                android.util.Log.w(
+                    "WalletVM",
+                    "connectivity callback failed: ${it.javaClass.simpleName}",
+                )
+            }
+    }
+
+    override fun onCleared() {
+        networkCallback?.let { callback ->
+            runCatching {
+                app.getSystemService(
+                    android.net.ConnectivityManager::class.java,
+                )?.unregisterNetworkCallback(callback)
+            }
+        }
+        networkCallback = null
+        super.onCleared()
+    }
 
     /** When prices last actually landed from a source. */
     private val _pricesUpdatedAt = MutableStateFlow<Long?>(null)
@@ -788,12 +916,21 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
                         ?: _market.value?.takeIf {
                             MarketRefreshPolicy.samePage(it, key, range)
                         }?.stats?.priceUsd
-                    if (!com.bawa.wallet.market.ExchangeChartPolicy
-                            .publishable(
-                                early.candles, early.intervalSeconds,
-                                System.currentTimeMillis() / 1000, reference,
-                            )
-                    ) {
+                    // Fix1224 P3 (R3): log the early verdict
+                    // reason so the live CELO leg is
+                    // identifiable from logcat alone.
+                    val earlyRejection = com.bawa.wallet.market
+                        .ExchangeChartPolicy.rejectionReason(
+                            early.candles, early.intervalSeconds,
+                            System.currentTimeMillis() / 1000, reference,
+                        )
+                    android.util.Log.w(
+                        "WalletVM",
+                        "exchange early verdict: " +
+                            (earlyRejection ?: "publishable") +
+                            " candles=" + early.candles.size,
+                    )
+                    if (reference == null || earlyRejection != null) {
                         return@launch
                     }
                     if (!MarketRefreshPolicy.isCurrentLoad(seq, marketLoadSeq)) {
@@ -804,7 +941,9 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
                     } ?: return@launch
                     _market.value = current.copy(
                         points = early.points,
-                        candles = early.candles,
+                        candles = MarketRefreshPolicy.keepPriorCandles(
+                            current, key, range, early.candles,
+                        ),
                         loading = true,
                         chartAtMillis = fetchStartedAt,
                         chartFailed = false,
@@ -816,9 +955,17 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
             // empty (NO_DATA) — the page states differ, so the
             // outcome is captured instead of swallowed.
             var statsFailed = false
-            val stats = runCatching { app.marketService.fetchStats(asset.chain, asset.contract) }
+            val rawStats = runCatching { app.marketService.fetchStats(asset.chain, asset.contract) }
                 .onFailure { if (it is CancellationException) throw it }
                 .getOrElse { statsFailed = true; null }
+            // REMAINS054: hero settles onto the row's figure
+            // for extra wrapped natives (CELO home/hero gap).
+            val stats = rawStats?.copy(
+                priceUsd = PriceService.heroSettledPrice(
+                    asset.chain.chainId, asset.contract,
+                    rawStats.priceUsd, asset.usdPrice,
+                ),
+            )
             val outcome = when {
                 statsFailed -> StatsOutcome.FAILED
                 stats != null -> StatsOutcome.OK
@@ -904,12 +1051,18 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
                     chart.candles, chart.intervalSeconds,
                     System.currentTimeMillis() / 1000, reference,
                 ).also { ok ->
-                    if (!ok) {
-                        android.util.Log.w(
-                            "WalletVM",
-                            "exchange chart held/discarded: reference check",
-                        )
-                    }
+                    // Fix1224 P3 (R3): final verdict reason.
+                    android.util.Log.w(
+                        "WalletVM",
+                        "exchange final verdict: " +
+                            (com.bawa.wallet.market
+                                .ExchangeChartPolicy.rejectionReason(
+                                    chart.candles, chart.intervalSeconds,
+                                    System.currentTimeMillis() / 1000,
+                                    reference,
+                                ) ?: if (ok) "publishable" else "no-reference") +
+                            " candles=" + chart.candles.size,
+                    )
                 }
             }
             if (exchangeChart != null) {
@@ -999,38 +1152,23 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
                         MarketRefreshPolicy.samePage(it, key, range)
                     }?.stats?.priceUsd
                     ?: asset.usdPrice
-                val closes = if (candles.isNotEmpty()) {
-                    candles.map { it.close }
-                } else {
-                    points.map { it.close }
-                }
-                if (!com.bawa.wallet.market.ChartSeriesSanity
-                        .consistentWith(reference, closes)
+                val (sanePoints, saneCandles) =
+                    MarketRefreshPolicy.saneSeries(reference, points, candles)
+                if (sanePoints.size != points.size ||
+                    saneCandles.size != candles.size
                 ) {
-                    // QA2-003: the discard leaves a trace too —
-                    // the reference and the series' own last
-                    // close are what separate a denomination
-                    // mismatch from a bad fetch.
                     android.util.Log.w(
                         "WalletVM",
-                        "chart series discarded: reference/close mismatch",
+                        "spl chart series half discarded: points=" +
+                            points.size + "->" + sanePoints.size +
+                            " candles=" + candles.size + "->" +
+                            saneCandles.size,
                     )
-                    points = emptyList()
-                    candles = emptyList()
-                    chartUnusable = true
                 }
+                points = sanePoints
+                candles = saneCandles
+                chartUnusable = points.isEmpty() && candles.isEmpty()
             }
-            // QA2-003: the degraded chart — when the OHLCV leg
-            // left the page with nothing plottable (the fetch
-            // failed after its retry, the series came back
-            // empty, or the sanity gate just discarded it) but
-            // the page HAS a stats price, the chart degrades to
-            // the stats-anchored checkpoint series instead of
-            // the dead end the register found on ETH itself.
-            // H24 only — the policy's windows are 24h-bounded,
-            // so D7/D30 keep the honest unavailable state. The
-            // candles stay empty: the Line/Candles toggle only
-            // exists when real candle data does.
             var chartFallbackLanded = false
             if (!chartTooNew && points.isEmpty() && candles.isEmpty()) {
                 val anchorStats = stats
@@ -1049,6 +1187,16 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
                     chartFallbackLanded = true
                 }
             }
+            // Fix1224 P3 (R3): fallback / sanity-discard /
+            // ChartTooNew publishes keep prior candles.
+            candles = MarketRefreshPolicy.keepPriorCandles(
+                prior?.takeIf {
+                    MarketRefreshPolicy.samePage(it, key, range)
+                } ?: _market.value?.takeIf {
+                    MarketRefreshPolicy.samePage(it, key, range)
+                },
+                key, range, candles,
+            )
             // PR-2 (plan 2.5): the 24H volume delta, gated on
             // the chart pool BEING the stats pool — the delta
             // is computed from that pool's own candles, and a
@@ -1214,12 +1362,18 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
                         ?: _splMarket.value?.takeIf {
                             MarketRefreshPolicy.samePage(it, key, range)
                         }?.stats?.priceUsd
-                    if (!com.bawa.wallet.market.ExchangeChartPolicy
-                            .publishable(
-                                early.candles, early.intervalSeconds,
-                                System.currentTimeMillis() / 1000, reference,
-                            )
-                    ) {
+                    val earlyRejection = com.bawa.wallet.market
+                        .ExchangeChartPolicy.rejectionReason(
+                            early.candles, early.intervalSeconds,
+                            System.currentTimeMillis() / 1000, reference,
+                        )
+                    android.util.Log.w(
+                        "WalletVM",
+                        "spl exchange early verdict: " +
+                            (earlyRejection ?: "publishable") +
+                            " candles=" + early.candles.size,
+                    )
+                    if (reference == null || earlyRejection != null) {
                         return@launch
                     }
                     if (!MarketRefreshPolicy.isCurrentLoad(
@@ -1233,7 +1387,9 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
                     } ?: return@launch
                     _splMarket.value = current.copy(
                         points = early.points,
-                        candles = early.candles,
+                        candles = MarketRefreshPolicy.keepPriorCandles(
+                            current, key, range, early.candles,
+                        ),
                         loading = true,
                         chartAtMillis = fetchStartedAt,
                         chartFailed = false,
@@ -1301,7 +1457,19 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
                 com.bawa.wallet.market.ExchangeChartPolicy.publishable(
                     chart.candles, chart.intervalSeconds,
                     System.currentTimeMillis() / 1000, reference,
-                )
+                ).also { ok ->
+                    android.util.Log.w(
+                        "WalletVM",
+                        "spl exchange final verdict: " +
+                            (com.bawa.wallet.market
+                                .ExchangeChartPolicy.rejectionReason(
+                                    chart.candles, chart.intervalSeconds,
+                                    System.currentTimeMillis() / 1000,
+                                    reference,
+                                ) ?: if (ok) "publishable" else "no-reference") +
+                            " candles=" + chart.candles.size,
+                    )
+                }
             }
             if (exchangeChart != null) {
                 exchangeLanded = true
@@ -1392,6 +1560,14 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
                     chartFallbackLanded = true
                 }
             }
+            candles = MarketRefreshPolicy.keepPriorCandles(
+                prior?.takeIf {
+                    MarketRefreshPolicy.samePage(it, key, range)
+                } ?: _splMarket.value?.takeIf {
+                    MarketRefreshPolicy.samePage(it, key, range)
+                },
+                key, range, candles,
+            )
             val fetchedAt = fetchStartedAt // SA-34
             if (!MarketRefreshPolicy.isCurrentLoad(seq, splMarketLoadSeq)) return@launch
             if (_splMarket.value?.assetKey == key && _splMarket.value?.range == range) {
@@ -1481,42 +1657,81 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
             var candles: List<com.bawa.wallet.market.Candle> = emptyList()
             val symbols = com.bawa.wallet.market
                 .ExchangeChartPolicy.forNonEvmKind(kind)
-            val exchange = symbols?.let {
+            // Fix1226 B: the exchange series was discarded
+            // whenever the home row was unpriced
+            // (fallbackPrice null -> publishable() refuses
+            // without a reference), so XRP lost Candles on
+            // every range and APT 7D said "No chart data"
+            // while its Market card priced fine. The
+            // reference now rescues in order: row price,
+            // CoinGecko chart's last close (independent
+            // source, same range), CoinGecko details'
+            // current price. No reference at all still
+            // publishes nothing unchecked.
+            val rawExchange = symbols?.let {
                 runCatching {
                     app.marketService.fetchExchangeChartData(it, range, fallbackPrice)
                 }.onFailure { e -> if (e is CancellationException) throw e }
                     .getOrNull()
-            }?.takeIf { chart ->
+            }
+            var cgPoints: List<com.bawa.wallet.market.ChartPoint> =
+                emptyList()
+            var cgFetched = false
+            val coinId = com.bawa.wallet.market
+                .CoinGeckoPolicy.idForNonEvmKind(kind)
+            suspend fun fetchCg(): List<com.bawa.wallet.market.ChartPoint> {
+                if (cgFetched) return cgPoints
+                cgFetched = true
+                if (coinId == null) return emptyList()
+                val cg = runCatching {
+                    app.marketService.fetchCoinGeckoById(coinId, range)
+                }.onFailure { e ->
+                    if (e is CancellationException) throw e
+                    chartFailed = true
+                }.getOrDefault(emptyList())
+                cgPoints = if (cg.isNotEmpty() &&
+                    com.bawa.wallet.market.ChartSeriesSanity
+                        .consistentWith(fallbackPrice, cg.map { it.close })
+                ) {
+                    chartFailed = false
+                    cg
+                } else {
+                    emptyList()
+                }
+                return cgPoints
+            }
+            var reference = fallbackPrice?.takeIf { it.signum() > 0 }
+            if (reference == null) {
+                cgPoints = fetchCg()
+                reference = cgPoints.lastOrNull()?.close
+                    ?.takeIf { it.signum() > 0 }
+                if (reference == null) {
+                    reference = runCatching {
+                        app.marketService.fetchNativeTokenDetails(kind)
+                            ?.currentPriceUsd
+                    }.onFailure { e ->
+                        if (e is CancellationException) throw e
+                    }.getOrNull()?.takeIf { it.signum() > 0 }
+                }
+            }
+            val exchange = rawExchange?.takeIf { chart ->
                 com.bawa.wallet.market.ExchangeChartPolicy.publishable(
                     chart.candles, chart.intervalSeconds,
-                    System.currentTimeMillis() / 1000, fallbackPrice,
+                    System.currentTimeMillis() / 1000, reference,
                 )
             }
             if (exchange != null) {
                 points = exchange.points
                 candles = exchange.candles
             } else {
-                val coinId = com.bawa.wallet.market
-                    .CoinGeckoPolicy.idForNonEvmKind(kind)
-                if (coinId != null) {
-                    val cg = runCatching {
-                        app.marketService.fetchCoinGeckoById(coinId, range)
-                    }.onFailure { e ->
-                        if (e is CancellationException) throw e
-                        chartFailed = true
-                    }.getOrDefault(emptyList())
-                    if (cg.isNotEmpty() &&
-                        com.bawa.wallet.market.ChartSeriesSanity
-                            .consistentWith(fallbackPrice, cg.map { it.close })
-                    ) {
-                        points = cg
-                        chartFailed = false
-                    } else if (cg.isEmpty() && symbols != null) {
-                        // Both tiers answered/failed with
-                        // nothing: failed only if a leg threw.
-                        chartFailed = chartFailed ||
-                            app.marketService.lastExchangeFailure != null
-                    }
+                if (cgPoints.isEmpty()) cgPoints = fetchCg()
+                if (cgPoints.isNotEmpty()) {
+                    points = cgPoints
+                } else if (symbols != null) {
+                    // Both tiers answered/failed with
+                    // nothing: failed only if a leg threw.
+                    chartFailed = chartFailed ||
+                        app.marketService.lastExchangeFailure != null
                 }
             }
             if (!MarketRefreshPolicy.isCurrentLoad(seq, nativeMarketLoadSeq)) {
@@ -1544,6 +1759,15 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
                     chartAtMillis = keptPrior?.chartAtMillis
                         ?: if (points.isNotEmpty()) fetchStartedAt else null,
                     chartFailed = chartFailed && keptPrior == null,
+                    // audit075: CG fallback series is coarse,
+                    // not bucketed OHLCV (ATOM fragmented).
+                    chartIsFallback = keptPrior?.chartIsFallback
+                        ?: (exchange == null && points.isNotEmpty()),
+                    referencePrice = reference
+                        ?: (keptPrior?.points ?: points)
+                            .lastOrNull()?.close
+                            ?.takeIf { it.signum() > 0 }
+                        ?: keptPrior?.referencePrice,
                 ))
             }
         }
@@ -1577,7 +1801,14 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
         val key = "${asset.chain.chainId}:${contract.lowercase()}"
         val now = System.currentTimeMillis()
         val current = _tokenSecurity.value
-        if (tokenSecurityKey == key && current?.signals != null &&
+        // Fix1226 B: a covered chain's failed Holders
+        // read is not cacheable (PEPE chip stuck 15 min).
+        val covered = asset.chain.blockscoutBase.isNotBlank() ||
+            com.bawa.wallet.market.MarketService
+                .gtNetwork(asset.chain.chainId) != null
+        if (tokenSecurityKey == key &&
+            com.bawa.wallet.ui.TokenSecurityPolicy
+                .cacheable(current?.signals, covered) &&
             ChangeCache.isFresh(tokenSecurityAtMillis, now, 15 * 60_000L)
         ) {
             return
@@ -1611,6 +1842,7 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
                     key, loading = false, signals = signals,
                     ownerAddress = facts?.ownerAddress,
                     totalSupplyRaw = facts?.totalSupplyRaw,
+                    holdersCount = facts?.holdersCount,
                 )
             }
         }
@@ -1627,7 +1859,11 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
     fun loadSplSecurity(mint: String) {
         val now = System.currentTimeMillis()
         val current = _splSecurity.value
-        if (splSecurityMint == mint && current?.signals != null &&
+        // Fix1226 B: GT covers Solana holders, so a
+        // failed Holders read retries next entry.
+        if (splSecurityMint == mint &&
+            com.bawa.wallet.ui.TokenSecurityPolicy
+                .cacheable(current?.signals, covered = true) &&
             ChangeCache.isFresh(splSecurityAtMillis, now, 15 * 60_000L)
         ) {
             return
@@ -1654,6 +1890,7 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
                     mint, loading = false, signals = signals,
                     totalSupplyRaw = solFacts?.totalSupplyRaw,
                     supplyDecimals = solFacts?.supplyDecimals,
+                    holdersCount = solFacts?.holdersCount,
                 )
             }
         }
@@ -1710,15 +1947,22 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
 
     private fun loadTokenDetails(
         key: String,
+        force: Boolean = false,
         fetch: suspend () -> com.bawa.wallet.market.TokenDetails?,
     ) {
         val now = System.currentTimeMillis()
-        if (tokenDetailsKey == key && _tokenDetails.value?.assetKey == key &&
+        // news068: null details are never fresh-cacheable —
+        // a transient failure must re-fetch on re-entry,
+        // not hide Market/About for 15 minutes.
+        if (!force && tokenDetailsKey == key &&
+            _tokenDetails.value?.assetKey == key &&
+            _tokenDetails.value?.details != null &&
             ChangeCache.isFresh(tokenDetailsAtMillis, now, 15 * 60_000L)
         ) {
             return
         }
         tokenDetailsKey = key
+        _tokenDetails.value = TokenDetailsUi(key, null, loading = true)
         viewModelScope.launch {
             val details = runCatching { fetch() }.getOrNull()
             tokenDetailsAtMillis = System.currentTimeMillis()
@@ -1741,23 +1985,36 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    fun loadNativeTokenDetails(kind: String) {
-        loadTokenDetails("native:$kind") {
+    fun loadNativeTokenDetails(kind: String, force: Boolean = false) {
+        loadTokenDetails("native:$kind", force = force) {
             app.marketService.fetchNativeTokenDetails(kind)
         }
     }
 
-    // AUD-090: the locked-state answer is computed once, not
-    // re-read from disk on every recomposition of the unlock
-    // screen (the getter used to load and parse the vault
-    // file per call while locked). The lazy reads only when
-    // a vault exists — during onboarding it never initialises.
-    private val deviceUnlockAtStart: Boolean by lazy {
-        runCatching { app.loadVault().deviceWrapIv() != null }.getOrDefault(false)
-    }
-
+    // Integration remains: no stale snapshot. This used to
+    // OR the live vault with a process-lifetime lazy read
+    // (AUD-090), so a cleared device wrap would keep
+    // reading as enrolled until restart. The vault object
+    // is the one record holder — loadedVault() caches it
+    // after the first disk parse (AUD-090's cost stays
+    // paid once), lock() keeps the object (only the data
+    // key wipes), and reseal/clear swap its record — so
+    // reading it is always the current truth, locked or
+    // not. No vault file (onboarding) never loads.
     val hasDeviceUnlock: Boolean
-        get() = vault?.deviceWrapIv() != null || (app.vaultExists() && deviceUnlockAtStart)
+        get() = (vault ?: if (app.vaultExists()) loadedVault() else null)
+            ?.deviceWrapIv() != null
+
+    /** Turn fingerprint unlock off: clear the device wrap.
+     *  The Settings path verifies the password first; the
+     *  vault additionally requires unlocked state. The
+     *  password unlock is untouched. */
+    fun disableDeviceUnlock(): Boolean {
+        val ok = runCatching { vault?.clearDeviceWrap() == true }
+            .getOrDefault(false)
+        if (ok) _deviceResealPending.value = false
+        return ok
+    }
 
     // BUGFIX B4b (OP-DEVICE-CIPHER): after a legacy-AAD device
     // unlock the blob needs a re-seal; AppRoot offers it once
@@ -1872,12 +2129,9 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
         // state their premise assumes.
         backupDeferred: Boolean = false,
         // BUGFIX B2 (CORE-025/103): the optional extra word,
-        // never trimmed — a trailing space is a different
-        // word and a different wallet. A005: stored in NFKD
-        // form (see the WalletSecrets write below) so this
-        // app, the web wallet and standard restores derive
-        // the same addresses; spaces and case stay as typed.
-        // Empty is the plain wallet, as before.
+        // exactly as typed (never trimmed — a trailing space
+        // is a different word and a different wallet). Empty
+        // is the plain wallet, as before.
         passphrase: String = "",
     ): Boolean {
         _lifecycleError.value = null
@@ -1894,12 +2148,7 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
                     // phrases are already canonical (identity).
                     MnemonicDiagnoser.normalize(mnemonic),
                     origin = origin, backupState = backupState,
-                    // A005: normalise at the storage boundary,
-                    // whichever caller supplied the word, so a
-                    // raw composed form can never be stored
-                    // again. Import already normalises and
-                    // warns; this is the same form, idempotent.
-                    passphrase = PassphrasePolicy.normalizeNfkd(passphrase),
+                    passphrase = passphrase,
                     // BUGFIX B4b (DSGN-295): the quiz pass that
                     // produced a VERIFIED record is timestamped
                     // into the payload at creation.
@@ -1918,21 +2167,6 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
             if (recoveryReplacePending) {
                 runCatching { app.vaultFile.delete() }
                 recoveryReplacePending = false
-                // Error-fix 2026-12-25: the replaced wallet's
-                // state goes with it — wrapped old password,
-                // password-off pref, pending records, settle
-                // sets (WalletReplaceCleanupPolicy) — and its
-                // background worker stops. commit(): a process
-                // death must not resurrect the old wrap.
-                runCatching {
-                    val editor = app.prefs.edit()
-                    com.bawa.wallet.data.WalletReplaceCleanupPolicy
-                        .keysToClear(app.prefs.all.keys)
-                        .forEach { editor.remove(it) }
-                    editor.putBoolean(PASSWORD_UNLOCK_PREF, true).commit()
-                }
-                _passwordUnlockRequired.value = true
-                com.bawa.wallet.data.PortfolioRefreshWorker.cancel(app)
             }
             if (deviceCipher != null) {
                 Vault.createWithDeviceCipher(
@@ -2151,12 +2385,6 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
             // Q1: the backup record rides the same parse.
             _backupState.value = secrets.backupState
             _backupVerifiedAtMs.value = secrets.backupVerifiedAtMs
-            // A005 residual: detect a legacy stored extra word
-            // on the same parse. Warn-only: derivation below
-            // still uses the stored bytes, so the addresses
-            // the user knows do not move under them.
-            _passphraseNeedsNfkdMigration.value =
-                PassphrasePolicy.isLegacyStoredForm(secrets.passphrase)
             buildAccounts(secrets.seedMaterial())
             // G31: the watch list + a persisted watch selection
             // restore before any observer or refresh reads the
@@ -2164,12 +2392,17 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
             // every surface below renders.
             loadWatchAccounts()
             restoreWatchSelection()
+            // FIX1224 R8: seed the settled holds before the
+            // gate opens / observer publishes — cold unlock
+            // shows the seed or —, never the staircase.
+            seedSettledTotal()
+            seedCombinedSettledTotal()
             // U8: don't flash a previous session's P&L figure before
             // the post-unlock refresh re-evaluates it.
             _portfolioPnl.value =
                 com.bawa.wallet.data.PortfolioSnapshotPolicy.State.Pending
             _gate.value = Gate.UNLOCKED
-            startAutoLock(v)
+            startLockWatch(v)
             restartBalanceObserver()
             // G3: this account's hidden home rows.
             loadHiddenHomeRows()
@@ -2276,20 +2509,10 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
         }
         _accountIndex.value = selected
         _address.value = addresses[selected]
-    }
-
-    /**
-     * RECHECK F3 (CORE-032): the address at a receive/change
-     * branch + index, derived from the unlocked phrase. Null
-     * when locked/watching or derivation fails — the Receive
-     * picker then keeps the account's own address and says so,
-     * never a guessed address.
-     */
-    fun receiveAddressAt(branch: Int, index: Int): String? {
-        if (_watching.value != null) return null
-        return runCatching {
-            KeyEngine.evmAddressAt(secrets().seedMaterial(), branch, index)
-        }.getOrNull()
+        // FIX1224 R8-Accounts: the visible set may have
+        // changed (add/remove/restore) — re-key the
+        // combined seed to this set before any publish.
+        seedCombinedSettledTotal()
     }
 
     fun selectAccount(index: Int) {
@@ -2324,8 +2547,6 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
         preservedSendRecipient = ""
         preservedSendAmount = null
         preservedSwapAmount = null
-        preservedSwapFromKey = null
-        preservedSwapToKey = null
         preservedAddTokenContract = ""
         preservedAddTokenChainIndex = null
         preservedNonEvmDraftKey = null
@@ -2356,6 +2577,7 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
         // banner and the previous account's EVM total/assets
         // must not carry across a switch.
         _pricesStale.value = false
+        _pricesStaleNeutral.value = false
         _totalUsd.value = null
         _assets.value = emptyList()
         _homeFeeSample.value = null
@@ -2384,6 +2606,10 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
         } else {
             emptyList()
         }
+        // FIX1224 R8: seed this owner's settled figure (or
+        // clear it) before the observer/refresh publishes —
+        // a switch never shows the previous account's hold.
+        seedSettledTotal()
         restartBalanceObserver()
         refreshAll()
     }
@@ -2583,6 +2809,7 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             refreshDeviceTrust()
         }
+        registerConnectivity()
     }
 
     fun refreshDeviceTrust() {
@@ -2834,6 +3061,10 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun removeWatchAccount(id: String) {
+        // FIX1224 R8/O13: clear the watch settled entry —
+        // re-adding this address later must not resurrect
+        // a stale settled figure.
+        settledStore.clear(SettledTotalStore.WATCH_ACCOUNT_INDEX, id)
         val updated = WatchAccounts.load(app.prefs)
             .filterNot { it.address.lowercase() == id }
         WatchAccounts.save(app.prefs, updated)
@@ -2884,6 +3115,9 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
         } else {
             // The restored selection: afterUnlock's read-only
             // startup for the address it restored.
+            // FIX1224 R8: seed the watch owner's hold first.
+            seedSettledTotal()
+            seedCombinedSettledTotal()
             loadHiddenHomeRows()
             refreshPendingCount()
             observeTxNotes()
@@ -2935,6 +3169,102 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
         return com.bawa.wallet.send.WalletCoreSigner(secrets().seedMaterial(), _accountIndex.value)
     }
 
+    // ---------- settled total hold (FIX1224 R8) ----------
+
+    /** Owner (index, address) of the hero figure: derived
+     *  index, or the O13 watch sentinel -1 while watching —
+     *  never the derived index under a watch address. */
+    private fun settledOwner(): Pair<Int, String>? {
+        val address = _address.value ?: return null
+        val index = if (_watching.value != null) {
+            SettledTotalStore.WATCH_ACCOUNT_INDEX
+        } else {
+            _accountIndex.value
+        }
+        return index to address
+    }
+
+    /** Seed the hero hold for the current owner, or clear
+     *  it. Synchronous: called before refresh/observer
+     *  publishes on unlock, switch and watch paths, so the
+     *  first figure shown is the seed or —. */
+    private fun seedSettledTotal() {
+        val owner = settledOwner()
+        _settledTotal.value = owner?.let { (index, address) ->
+            settledStore.load(index, address)?.let { total ->
+                OwnedSettledTotal(
+                    SettledTotalStore.accountKey(index, address), total,
+                )
+            }
+        }
+    }
+
+    /** Seed the Accounts combined hold for the visible
+     *  derived set. Switch/rename/watch-select keep the
+     *  key; add/remove/restore rebuilds accounts and
+     *  re-keys here to that set's seed or —. */
+    private fun seedCombinedSettledTotal() {
+        val addresses = _accounts.value.map { it.address }
+        _combinedSettledTotal.value = if (addresses.isEmpty()) {
+            null
+        } else {
+            settledStore.loadCombined(addresses)?.let { total ->
+                OwnedSettledTotal(
+                    SettledTotalStore.combinedKey(addresses), total,
+                )
+            }
+        }
+    }
+
+    /**
+     * The settle edge: record iff HomeTotalPolicy's
+     * predicate passes for the armed generation. Called
+     * at leg publishes and at refreshJobs drain (both
+     * finally blocks). Standalone refreshNonEvm never
+     * arms, so it never records alone; it can only
+     * complete an armed refreshAll generation.
+     */
+    private fun maybeRecordSettled() {
+        synchronized(this) {
+            val ownerAddress = settleOwnerAddress ?: return
+            val current = settledOwner()
+            val combined = _totalUsd.value?.let { base ->
+                _nonEvm.value.fold(base) { acc, e ->
+                    acc + (e.usdValue ?: BigDecimal.ZERO)
+                }
+            }
+            val completeness = HomeTotalPolicy.completeness(
+                watching = _watching.value != null,
+                nonEvm = _nonEvm.value,
+                evmUnpricedNonzero = _assets.value.count {
+                    it.rawBalance.signum() > 0 && it.usdValue == null
+                },
+            )
+            val record = HomeTotalPolicy.settleRecord(
+                HomeTotalPolicy.SettleEdge(
+                    armed = settleArmed,
+                    jobsDrained = refreshJobs == 0,
+                    ownerCurrent = current != null &&
+                        current.first == settleOwnerIndex &&
+                        current.second == ownerAddress,
+                    refreshFailed = _lastRefreshFailed.value,
+                    evmLanded = settleEvmLandedGen == settleGeneration,
+                    nonEvmLandedOrWatching = _watching.value != null ||
+                        settleNonEvmLandedGen == settleGeneration,
+                    nonEvmPending = completeness.nonEvmPending,
+                    combined = combined,
+                ),
+            ) ?: return
+            val total = SettledTotal(record, System.currentTimeMillis())
+            settledStore.record(settleOwnerIndex, ownerAddress, total)
+            _settledTotal.value = OwnedSettledTotal(
+                SettledTotalStore.accountKey(settleOwnerIndex, ownerAddress),
+                total,
+            )
+            settleArmed = false
+        }
+    }
+
     // ---------- combined net worth (G28) ----------
 
     /**
@@ -2951,6 +3281,9 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
     val netWorth: StateFlow<NetWorthPolicy.Combined?> = _netWorth.asStateFlow()
 
     fun loadNetWorth() {
+        // FIX1224 R8-Accounts: seed the combined hold for
+        // the current visible set synchronously on entry.
+        seedCombinedSettledTotal()
         viewModelScope.launch {
             val accounts = _accounts.value
             if (accounts.isEmpty()) {
@@ -3031,7 +3364,7 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
             // switch's own reload recomputes for the new
             // account.
             if (_address.value != snapshotAddress) return@launch
-            _netWorth.value = NetWorthPolicy.combine(
+            val combined = NetWorthPolicy.combine(
                 accounts = accounts,
                 worths = worths,
                 currentIndex = snapshotIndex,
@@ -3050,9 +3383,32 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
                         acc + (e.usdValue ?: BigDecimal.ZERO)
                     }
                 },
-                currentNonEvmKnown = snapshotNonEvm.isNotEmpty(),
+                currentNonEvmKnown = snapshotNonEvm.isNotEmpty() &&
+                    snapshotNonEvm.all { it.balanceKnown },
                 lastKnownByIndex = lastKnown,
             )
+            _netWorth.value = combined
+            // FIX1224 R8-Accounts record edge: only a
+            // not-leg-pending publish for the still-current
+            // visible set records (never zero-with-unpriced,
+            // never a P&L snapshot). Switch/rename/watch
+            // keep the set key; add/remove/restore re-keyed
+            // the seed in buildAccounts.
+            val addresses = accounts.map { it.address }
+            if (
+                ManageWalletPolicy.combinedRecordable(
+                    combined, refreshFailed = _lastRefreshFailed.value,
+                ) &&
+                _accounts.value.map { it.address } == addresses
+            ) {
+                val total = SettledTotal(
+                    combined.combinedUsd, System.currentTimeMillis(),
+                )
+                settledStore.recordCombined(addresses, total)
+                _combinedSettledTotal.value = OwnedSettledTotal(
+                    SettledTotalStore.combinedKey(addresses), total,
+                )
+            }
         }
     }
 
@@ -3105,6 +3461,10 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
                 MiniFeaturesPolicy.KEY_NFTS,
                 MiniFeaturesPolicy.DEFAULTS.nfts,
             ),
+            allowScreenshots = app.prefs.safeGetBoolean(
+                MiniFeaturesPolicy.KEY_ALLOW_SCREENSHOTS,
+                MiniFeaturesPolicy.DEFAULTS.allowScreenshots,
+            ),
         ),
     )
     val miniFeatures: StateFlow<MiniFeatures> = _miniFeatures.asStateFlow()
@@ -3133,6 +3493,24 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
         _miniFeatures.value = _miniFeatures.value.copy(nfts = enabled)
     }
 
+    fun setMiniAllowScreenshots(enabled: Boolean) {
+        app.prefs.edit()
+            .putBoolean(MiniFeaturesPolicy.KEY_ALLOW_SCREENSHOTS, enabled).apply()
+        _miniFeatures.value = _miniFeatures.value.copy(allowScreenshots = enabled)
+    }
+
+    // Sensitive-surface refcount: a revealed recovery phrase
+    // (Settings reveal / backup completion) forces FLAG_SECURE
+    // back on while visible, whatever the screenshots toggle
+    // says. MainActivity observes this with miniFeatures+gate.
+    private val _sensitiveSurfaceCount = MutableStateFlow(0)
+    val sensitiveSurfaceCount: StateFlow<Int> = _sensitiveSurfaceCount.asStateFlow()
+
+    fun setSensitiveSurfaceVisible(visible: Boolean) {
+        _sensitiveSurfaceCount.value =
+            (_sensitiveSurfaceCount.value + if (visible) 1 else -1).coerceAtLeast(0)
+    }
+
     // ---------- appearance (VU4) ----------
     // Display-only: the user's System / Light / Dark choice,
     // read from prefs at construction (same pattern as S1) so
@@ -3147,6 +3525,21 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
     fun setAppearanceMode(mode: AppearanceMode) {
         app.prefs.edit().putString(Appearance.PREF_KEY, Appearance.storedValue(mode)).apply()
         _appearanceMode.value = mode
+    }
+
+    // 25 Dec token orders: Appearance chart-style switch.
+    private val _chartStyle = MutableStateFlow(
+        ChartStylePolicy.fromStored(
+            app.prefs.safeGetString(ChartStylePolicy.PREF_KEY, null),
+        ),
+    )
+    val chartStyle: StateFlow<ChartStyle> = _chartStyle.asStateFlow()
+
+    fun setChartStyle(style: ChartStyle) {
+        app.prefs.edit()
+            .putString(ChartStylePolicy.PREF_KEY, ChartStylePolicy.storedValue(style))
+            .apply()
+        _chartStyle.value = style
     }
 
     // ---------- feedback (R4, gap #8) ----------
@@ -3439,39 +3832,33 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
         refreshAll()
     }
 
-    private fun startAutoLock(v: Vault) {
-        autoLock?.stop()
-        _lockWarningDeadline.value = null
-        // getInt's default applies only when the key is absent, so a
-        // stored 0 ("Immediately", S5) round-trips as 0 — never as 2.
-        val timeoutMinutes = app.prefs.safeGetInt(AutoLock.PREF_KEY_MINUTES, AutoLock.DEFAULT_MINUTES)
-        autoLock = AutoLock(
-            v, viewModelScope, AutoLock.timeoutMillisForMinutes(timeoutMinutes),
-            // BH-004: warn before the timed lock destroys the
-            // screen the user is on; any tap re-arms (and
-            // onUserActivity clears this) before it can fire.
-            onWarning = { lead ->
-                _lockWarningDeadline.value = System.currentTimeMillis() + lead
-            },
-            // BH-301: flip the gate in the same frame the vault
-            // locks — no polling window with the unlocked UI
-            // rendered over a locked vault.
-            onLocked = {
-                _lockWarningDeadline.value = null
-                // BH-210: an auto-lock never auto-reopens,
-                // even with password-unlock OFF.
-                autoOpenAttempted = true
-                if (_gate.value == Gate.UNLOCKED) _gate.value = Gate.LOCKED
-            },
-        ).also { it.onActivity() }
+    /**
+     * 25 Dec 2026: auto-lock removed at Bawa's order. No
+     * inactivity/background timer locks the wallet; only manual
+     * lock and password-on-open remain. Stale auto-lock prefs
+     * from older builds are deleted once here; the vault and
+     * every other pref are untouched.
+     */
+    private fun clearLegacyAutoLockPrefs() {
+        if (app.prefs.contains("autolock_minutes") ||
+            app.prefs.contains("autolock_migrated_1224")
+        ) {
+            app.prefs.edit()
+                .remove("autolock_minutes")
+                .remove("autolock_migrated_1224")
+                .apply()
+        }
+    }
+
+    private fun startLockWatch(v: Vault) {
+        clearLegacyAutoLockPrefs()
         lockWatchJob?.cancel()
-        // Backstop only: catches a vault lock that bypassed
-        // AutoLock/lockNow. The normal paths flip synchronously.
+        // Backstop: catches a vault lock from any path and flips
+        // the gate; manual lock flips synchronously in lockNow.
         lockWatchJob = viewModelScope.launch {
             while (true) {
                 delay(500)
                 if (!v.isUnlocked && _gate.value == Gate.UNLOCKED) {
-                    _lockWarningDeadline.value = null
                     _gate.value = Gate.LOCKED
                     break
                 }
@@ -3479,49 +3866,12 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    fun onUserActivity() {
-        if (_gate.value == Gate.UNLOCKED) {
-            _lockWarningDeadline.value = null
-            autoLock?.onActivity()
-        }
-    }
-
-    /**
-     * BH-201: a Settings auto-lock change applies to the
-     * running timer NOW — "Immediately" locks on the next
-     * backgrounding and a new timed value counts from this
-     * moment. (The pref write stays at the Settings call site.)
-     */
-    fun applyAutoLockMinutes(minutes: Int) {
-        _lockWarningDeadline.value = null
-        autoLock?.reconfigure(AutoLock.timeoutMillisForMinutes(minutes))
-    }
-
-    /**
-     * BH-301/BH-118: foreground return (MainActivity.onResume).
-     * If the inactivity deadline passed while the process was
-     * frozen, lock synchronously before the resumed frame; if
-     * the vault is already locked under an unlocked gate, flip
-     * the gate now. Never unlocks anything.
-     */
+    /** Foreground return: never unlocks; flips gate if vault locked. */
     fun onAppResumed() {
         if (_gate.value != Gate.UNLOCKED) return
-        val lockedByDeadline = autoLock?.checkDeadlineOnResume() == true
-        if (!lockedByDeadline && vault?.isUnlocked == false) {
-            _lockWarningDeadline.value = null
+        if (vault?.isUnlocked == false) {
             _gate.value = Gate.LOCKED
         }
-    }
-
-    /**
-     * S5: the app left the foreground (MainActivity.onStop). Only
-     * the "Immediately" auto-lock option acts on this signal —
-     * timed options keep their inactivity countdown. The lock is
-     * the same vault.lock() the countdown performs; the watcher in
-     * startAutoLock flips the gate to the unlock screen.
-     */
-    fun onAppBackgrounded() {
-        if (_gate.value == Gate.UNLOCKED) autoLock?.onBackgrounded()
     }
 
     fun lockNow() {
@@ -3530,10 +3880,6 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
         // with the data key, so nothing signable survives it.
         pendingStake?.let { it.stakeSeed.fill(0); it.ownerSeed.fill(0) }
         pendingStake = null
-        _lockWarningDeadline.value = null
-        // A005: the legacy-form flag is session state; the
-        // next unlock re-detects it from the payload.
-        _passphraseNeedsNfkdMigration.value = false
         // BH-210: "Lock wallet now" with password-unlock OFF
         // used to bounce straight back Home via the cold-start
         // auto-open. A manual lock always waits for the tap.
@@ -3775,29 +4121,6 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
         runCatching { secrets().passphrase.isNotEmpty() }.getOrDefault(false)
 
     /**
-     * A005 residual: migrate a legacy stored extra word to
-     * its standard (NFKD) form — only on explicit consent.
-     * Without consent, with nothing to migrate, or while
-     * locked, this changes nothing and returns false. On
-     * consent the vault payload is rewritten through the
-     * same updateSecrets path as every secrets update, the
-     * accounts are rebuilt from the migrated form (every
-     * address changes, as the consent copy states), and
-     * balances refresh against the new set.
-     */
-    fun migratePassphraseToNfkd(consent: Boolean): Boolean {
-        if (!consent) return false
-        val current = runCatching { secrets() }.getOrNull() ?: return false
-        val migrated = PassphrasePolicy.migratedForm(current.passphrase)
-            ?: return false
-        updateSecrets { it.copy(passphrase = migrated) }
-        _passphraseNeedsNfkdMigration.value = false
-        buildAccounts(secrets().seedMaterial())
-        refreshAll()
-        return true
-    }
-
-    /**
      * RECHECK F3 (RSRCH-053): the encrypted backup file text
      * for the current wallet. The Settings funnel verifies the
      * wallet password first; [backupPassword] is the file's
@@ -3880,8 +4203,64 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
     suspend fun previewCustomToken(chain: Chain, contract: String, screen: Boolean = true) =
         app.tokenRepository.previewCustomToken(chain, contract, screen)
 
+    /**
+     * REMAINS053: search market row -> token page. EVM
+     * unregistered candidate resolved on-chain (metadata/
+     * decimals via preview, real balanceOf for the current
+     * account); nothing saved/added. Null on any failure —
+     * caller falls back to prefilled Add, never a guessed
+     * decimals/zero position. Solana candidates return
+     * null (Add flow) in this batch, stated honestly.
+     */
+    /** Launch in viewModelScope (AppRoot search route). */
+    fun viewModelScopeLaunch(block: suspend () -> Unit) {
+        viewModelScope.launch { block() }
+    }
+
+    suspend fun resolveMarketCandidate(
+        candidate: com.bawa.wallet.market.MarketTokenCandidate,
+    ): AssetRow? {
+        if (candidate.chainId <= 0) return null
+        val chain = Chain.byIdOrNull(candidate.chainId) ?: return null
+        val owner = _address.value ?: return null
+        return try {
+            val info = previewCustomToken(chain, candidate.contract, screen = false).info
+            if (_address.value != owner) return null
+            val rpc = com.bawa.wallet.chains.RpcClient(chain)
+            val hex = rpc.ethCall(
+                candidate.contract,
+                com.bawa.wallet.chains.Erc20.balanceOfData(owner),
+            )
+            val raw = Hex.parseQuantity(hex)
+            if (_address.value != owner) return null
+            val value = candidate.priceUsd?.let { price ->
+                java.math.BigDecimal(raw)
+                    .movePointLeft(info.decimals)
+                    .multiply(price)
+            }
+            AssetRow(
+                chain = chain,
+                token = info,
+                symbol = info.symbol,
+                name = info.name,
+                contract = info.contract,
+                rawBalance = raw,
+                decimals = info.decimals,
+                usdPrice = candidate.priceUsd,
+                usdValue = value,
+                changeH24 = candidate.changeH24,
+                iconUrl = candidate.imageUrl,
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
+        }
+    }
+
     suspend fun saveCustomToken(info: TokenInfo) {
         app.tokenRepository.saveCustomToken(info)
+        unhideHomeRow("evm:${info.chainId}:${info.contract.lowercase()}")
         refreshAll()
     }
 
@@ -3973,6 +4352,7 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
                     ?: com.bawa.wallet.nonevm.SplTokens.unnamedLabel(mint),
                 decimals = mintInfo.decimals,
                 named = named,
+                tokenProgram = mintInfo.tokenProgram,
             ),
             tokenProgram = mintInfo.tokenProgram,
             usdPrice = splDexPrice(mint),
@@ -3983,6 +4363,7 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
         token: com.bawa.wallet.nonevm.CustomSplToken,
     ) {
         app.tokenRepository.saveSplCustomToken(token)
+        unhideHomeRow("nonevm:SPL:${token.mint}")
         refreshAll()
     }
 
@@ -4178,7 +4559,7 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
             // are last-known figures, not a banner that
             // survives recovery under a restored total.
             val pricedKeys = mergedContracts + nativePriceMap(merged)
-            _pricesStale.value = entries.any { entry ->
+            val cautionStale = entries.any { entry ->
                 entry.rawAmount.signum() > 0 &&
                     (entry.chainId to (
                         entry.contract?.lowercase()
@@ -4186,6 +4567,13 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
                                 ?.lowercase() ?: ""
                         )) !in pricedKeys
             }
+            val decision = StaleBannerPolicy.onPriceFetchFailed(
+                cautionStale = cautionStale,
+                mergedEmpty = merged.isEmpty(),
+                hasDisplayedPrices = hasDisplayedPrices(),
+            )
+            _pricesStale.value = decision.caution
+            _pricesStaleNeutral.value = decision.neutral
             return
         }
         // Publish prices the moment they land — the change/
@@ -4203,8 +4591,14 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
         )
         val mergedContracts = merged.filterKeys { it.second != PriceService.NATIVE_KEY }
         _totalUsd.value = PriceService.totalUsd(entries, mergedContracts + nativePriceMap(merged))
-        _pricesStale.value = false
-        _pricesUpdatedAt.value = System.currentTimeMillis()
+        // REMAINS054: a TTL-cache "success" while offline
+        // is not a landed fetch — it must not clear the
+        // last-known banner or re-stamp freshness.
+        if (!_offline.value) {
+            _pricesStale.value = false
+            _pricesStaleNeutral.value = false
+            _pricesUpdatedAt.value = System.currentTimeMillis()
+        }
 
         // S8: 24h changes — fetchPrices already stashed them from
         // its own payload, so this is a cache read in the normal
@@ -4316,6 +4710,7 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
         // first; the generation guard kept publishes
         // ordered, but the network paid twice. A different
         // account (switch mid-refresh) still refreshes.
+        var settleGen = -1
         synchronized(this) {
             if (refreshInFlightFor == addr) {
                 // FIX-ALL BH-307/805: queue one rerun — a
@@ -4326,6 +4721,19 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
             }
             refreshInFlightFor = addr
             refreshJobs += 1
+            // FIX1224 R8: arm the settle generation on the
+            // claim (a queued rerun re-arms on its own
+            // claim). Owner is captured here; a switch
+            // mid-refresh refuses the record.
+            settleGeneration += 1
+            settleArmed = true
+            settleOwnerAddress = addr
+            settleOwnerIndex = if (_watching.value != null) {
+                SettledTotalStore.WATCH_ACCOUNT_INDEX
+            } else {
+                _accountIndex.value
+            }
+            settleGen = settleGeneration
         }
         viewModelScope.launch {
             _refreshing.value = true
@@ -4348,6 +4756,11 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
                         // Cached tag read this.
                         _lastRefreshAt.value = System.currentTimeMillis()
                         _lastRefreshFailed.value = false
+                        // FIX1224 R8: EVM leg landed for the
+                        // armed generation.
+                        synchronized(this@WalletViewModel) {
+                            settleEvmLandedGen = settleGen
+                        }
                     }
                 }
             } catch (e: CancellationException) {
@@ -4376,6 +4789,10 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
                     if (queued) refreshQueuedFor = null
                     queued
                 }
+                // FIX1224 R8: jobs drained here — the settle
+                // edge judges (mid-refresh/failed/pending
+                // refuse inside the predicate).
+                maybeRecordSettled()
                 if (rerun) refreshAll()
             }
         }
@@ -4479,7 +4896,9 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
                     if (scan == null) {
                         complete = false
                     } else {
-                        if (!scan.complete) complete = false
+                        // remains066: window bound is permanent;
+                        // Home completeness = reads completed.
+                        if (!scan.readComplete) complete = false
                         live += scan.entries.size
                         unlimited += scan.entries.count { it.unlimited }
                     }
@@ -4498,6 +4917,17 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
             // one account's approvals never render as another's.
             if (_address.value == addr) {
                 _homeApprovals.value = result
+                if (!result.complete) {
+                    // remains070: one delayed recheck so
+                    // incomplete does not sit until a
+                    // manual refresh happens by chance.
+                    viewModelScope.launch {
+                        kotlinx.coroutines.delay(60_000L)
+                        if (_address.value == addr) {
+                            refreshHomeStatus()
+                        }
+                    }
+                }
             } else {
                 _homeApprovals.value = ApprovalsCheck.NotChecked
                 homeApprovalsAddress = null
@@ -5089,6 +5519,60 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
                             .singlesAddressForKind(mnemonic, index, chain.kind)
                     }
                 val dotPublicKey = com.bawa.wallet.engine.KeyEngine.dotPublicKeyBytes(mnemonic, index)
+                // remains078: seed unknown native rows
+                // immediately (BTC/ALGO/APT symbols from
+                // first frame); the all-or-nothing leg
+                // previously hid every non-EVM row for
+                // ~78s on slow networks. Owner-guarded,
+                // never downgrades known entries.
+                if (NonEvmRefreshPolicy.shouldSeed(_nonEvm.value) &&
+                    NonEvmRefreshPolicy.mayPublish(
+                        launchedAddress, launchedIndex,
+                        _address.value, _accountIndex.value,
+                    )
+                ) {
+                    fun seed(
+                        kind: String, name: String,
+                        symbol: String, address: String,
+                        decimals: Int,
+                    ) = NonEvmRefreshPolicy.nativeEntry(
+                        previous = null, kind = kind,
+                        name = name, symbol = symbol,
+                        address = address, balanceRaw = null,
+                        decimals = decimals, usdPrice = null,
+                        usdValue = null, changeH24 = null,
+                    )
+                    _nonEvm.value = listOf(
+                        seed("BTC", "Bitcoin", "BTC", btcAddress, 8),
+                        seed("SOL", "Solana", "SOL", solAddress, 9),
+                        seed("BCH", "Bitcoin Cash", "BCH", bchAddress, 8),
+                        seed("LTC", "Litecoin", "LTC", ltcAddress, 8),
+                        seed("DOGE", "Dogecoin", "DOGE", dogeAddress, 8),
+                        seed("DASH", "Dash", "DASH", dashAddress, 8),
+                        seed("ZEC", "Zcash", "ZEC", zecAddress, 8),
+                    ) + com.bawa.wallet.nonevm.CosmosChains.ALL
+                        .map { chain ->
+                            seed(
+                                chain.kind, chain.name,
+                                chain.symbol,
+                                cosmosAddresses.getValue(chain.kind),
+                                chain.decimals,
+                            )
+                        } + listOf(
+                        seed("TON", "The Open Network", "TON", tonAddress, 9),
+                        seed("TRX", "TRON", "TRX", tronAddress, 6),
+                        seed("SUI", "Sui", "SUI", suiAddress, 9),
+                        seed("APT", "Aptos", "APT", aptosAddress, 8),
+                    ) + com.bawa.wallet.nonevm.SinglesChains.ALL
+                        .map { chain ->
+                            seed(
+                                chain.kind, chain.name,
+                                chain.symbol,
+                                singlesAddresses.getValue(chain.kind),
+                                chain.decimals,
+                            )
+                        }
+                }
                 // Batch 8 perf: the balance reads run
                 // gated-parallel (PrivacySplitting cap,
                 // the BalanceService discipline) instead
@@ -5437,6 +5921,18 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
                     )
                 } + splEntries
                 _nonEvm.value = landed
+                // FIX1224 R8: non-EVM leg landed — mark the
+                // armed generation (owner-checked) and let
+                // the settle edge judge at drain.
+                synchronized(this@WalletViewModel) {
+                    if (
+                        settleArmed &&
+                        settleOwnerAddress == launchedAddress &&
+                        settleOwnerIndex == launchedIndex
+                    ) {
+                        settleNonEvmLandedGen = settleGeneration
+                    }
+                }
                 // FIX-ALL BH-202: cache this account's leg
                 // for switch-back + Manage wallet fold.
                 nonEvmByAccount[launchedIndex] = landed
@@ -5452,6 +5948,10 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
                     refreshJobs -= 1
                     _refreshing.value = refreshJobs > 0
                 }
+                // FIX1224 R8: drain point for the settle
+                // edge (standalone calls never armed, so
+                // they never record alone).
+                maybeRecordSettled()
             }
         }
     }
@@ -5566,6 +6066,12 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     /** Sends an SPL token to a wallet address (their ATA is created if needed). */
+    // news068: SPL send single-flight — UI busy alone
+    // cannot stop a second coroutine double-sending.
+    private val splSendMutex =
+        kotlinx.coroutines.sync.Mutex()
+
+    @Suppress("LongMethod") // chunked send state machine
     fun splSend(
         holding: com.bawa.wallet.nonevm.SplHolding,
         toWalletAddress: String,
@@ -5573,6 +6079,14 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
         onResult: (Result<String>) -> Unit,
     ) {
         viewModelScope.launch {
+            if (!splSendMutex.tryLock()) {
+                onResult(Result.failure(IllegalStateException(
+                    "A token send is already running. " +
+                        "Wait for it to finish.",
+                )))
+                return@launch
+            }
+            try {
             onResult(
                 runCatching {
                     requireSignable("send")
@@ -5596,73 +6110,245 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
                         val program = holding.account.tokenProgram
                         val recipientAta = com.bawa.wallet.nonevm.SplTokens
                             .ataAddress(toWalletAddress, mint, program)
-                        val instructions = mutableListOf<com.bawa.wallet.nonevm.SolanaInstruction>()
                         val recipientExists = runCatching {
                             app.solService.accountData(recipientAta)
                         }.getOrNull() != null
-                        if (!recipientExists) {
-                            instructions += com.bawa.wallet.nonevm.SplTokens
-                                .createAtaIdempotentInstruction(
-                                    payer = com.bawa.wallet.nonevm.Base58.decode(owner),
-                                    ata = com.bawa.wallet.nonevm.Base58.decode(recipientAta),
-                                    owner = com.bawa.wallet.nonevm.Base58.decode(toWalletAddress),
-                                    mint = com.bawa.wallet.nonevm.Base58.decode(mint),
-                                    tokenProgram = com.bawa.wallet.nonevm.Base58.decode(program),
-                                )
-                        }
-                        instructions += com.bawa.wallet.nonevm.SplTokens
-                            .transferCheckedInstruction(
-                                source = com.bawa.wallet.nonevm.Base58.decode(holding.account.address),
-                                mint = com.bawa.wallet.nonevm.Base58.decode(mint),
-                                destination = com.bawa.wallet.nonevm.Base58.decode(recipientAta),
-                                owner = com.bawa.wallet.nonevm.Base58.decode(owner),
-                                rawAmount = rawAmount,
-                                decimals = holding.account.decimals,
-                                tokenProgram = com.bawa.wallet.nonevm.Base58.decode(program),
-                            )
-                        val blockhash = com.bawa.wallet.nonevm.Base58
-                            .decode(app.solService.latestBlockhash())
-                        val compiled = com.bawa.wallet.nonevm.SolanaMessageCompiler.compile(
-                            feePayer = com.bawa.wallet.nonevm.Base58.decode(owner),
-                            instructions = instructions,
-                            recentBlockhash = blockhash,
-                        )
-                        val tx = com.bawa.wallet.nonevm.SolanaMessageCompiler.signTransaction(
-                            compiled, mapOf(owner to seed),
-                        )
-                        val signature = app.solService.sendTransaction(
-                            android.util.Base64.encodeToString(tx, android.util.Base64.NO_WRAP),
-                        )
-                        app.solService.awaitSignature(signature)
-                        // G30 journal (§7.2): the confirmed SPL send,
-                        // priced at the holding's own price; the fee is
-                        // the protocol-fixed 5000 lamports.
-                        runCatching {
-                            val own = _accounts.value.map {
-                                KeyEngine.solAddress(mnemonic, it.index)
-                            }.toSet()
-                            val spot = runCatching {
-                                com.bawa.wallet.nonevm.SpotPrices.usd("SOLUSDT")
-                            }.getOrNull()
-                            app.accountingService.recordJournal(
-                                com.bawa.wallet.accounting.JournalEvents.send(
-                                    account = owner,
-                                    family = com.bawa.wallet.accounting.Family.SOL,
-                                    chainId = com.bawa.wallet.accounting.AssetKeys.SOL_CHAIN_ID,
-                                    txHash = signature,
-                                    timestampMillis = System.currentTimeMillis(),
-                                    assetKey = com.bawa.wallet.accounting.AssetKeys.spl(mint),
-                                    amountRaw = rawAmount,
-                                    unitPriceUsd = holding.usdPrice,
-                                    recipientIsOwnAccount = toWalletAddress in own,
-                                    feeAssetKey = com.bawa.wallet.accounting.AssetKeys.SOL,
-                                    feeAmountRaw = BigInteger.valueOf(5_000L),
-                                    feeUsd = spot?.let {
-                                        BigDecimal(5_000L).scaleByPowerOfTen(-9) * it
-                                    },
-                                )
+                        if (holding.account.owner != owner) {
+                            throw IllegalStateException(
+                                "This balance can't be sent safely " +
+                                    "right now. Refresh and try again.",
                             )
                         }
+                        // remains067: chunked execution
+                        // behind the form's non-atomicity
+                        // acknowledgement. One chunk = the
+                        // old atomic send. More chunks run
+                        // sequentially: fresh blockhash,
+                        // sign, broadcast, confirm, journal
+                        // — only then the next chunk. A
+                        // mid-send failure states exactly
+                        // how much landed; it never retries
+                        // or re-sends a confirmed chunk.
+                        val chunks = com.bawa.wallet.nonevm.SplTokens
+                            .planChunkedTransfers(holding, rawAmount)
+                        // news068: execution-time SOL cost
+                        // guard — fees per chunk plus ATA
+                        // rent when creation is needed.
+                        // Unknown cost signs nothing.
+                        val rentLamports = if (!recipientExists) {
+                            runCatching {
+                                app.solService
+                                    .minimumBalanceForRentExemption(165)
+                            }.getOrElse {
+                                throw IllegalStateException(
+                                    "Couldn't check costs. " +
+                                        "Nothing was sent.",
+                                )
+                            }
+                        } else {
+                            0L
+                        }
+                        val costLamports = BigInteger.valueOf(
+                            chunks.size * 5_000L + rentLamports,
+                        )
+                        val solBalance = runCatching {
+                            app.solService.balanceLamports(owner)
+                        }.getOrElse {
+                            throw IllegalStateException(
+                                "Couldn't check costs. " +
+                                    "Nothing was sent.",
+                            )
+                        }
+                        if (solBalance < costLamports) {
+                            throw IllegalStateException(
+                                "Not enough SOL for fees: need " +
+                                    "$costLamports lamports, have " +
+                                    "$solBalance. Nothing was sent.",
+                            )
+                        }
+                        // remains070: persist the whole
+                        // plan BEFORE first broadcast.
+                        val sendId = java.util.UUID.randomUUID()
+                            .toString()
+                        val journalDao = app.db
+                            .splSendJournalDao()
+                        val nowMs = System.currentTimeMillis()
+                        journalDao.upsertAll(
+                            chunks.mapIndexed { idx, legs ->
+                                com.bawa.wallet.data
+                                    .SplSendJournalEntity(
+                                        sendId = sendId,
+                                        chunkIndex = idx,
+                                        chunkCount = chunks.size,
+                                        owner = owner,
+                                        mint = mint,
+                                        symbol = holding.symbol,
+                                        decimals = holding.account.decimals,
+                                        tokenProgram = program,
+                                        recipient = toWalletAddress,
+                                        recipientAta = recipientAta,
+                                        totalRaw = rawAmount.toString(),
+                                        chunkRaw = legs.fold(
+                                            BigInteger.ZERO,
+                                        ) { acc, leg ->
+                                            acc + leg.rawAmount
+                                        }.toString(),
+                                        legs = legs.joinToString(",") {
+                                            "${it.source.address}:" +
+                                                it.rawAmount
+                                        },
+                                        createAta = idx == 0 &&
+                                            !recipientExists,
+                                        signature = null,
+                                        blockhash = null,
+                                        usdPrice = holding.usdPrice
+                                            ?.toPlainString(),
+                                        lastValidBlockHeight = 0L,
+                                        state = com.bawa.wallet
+                                            .data.SplJournalPolicy
+                                            .PLANNED,
+                                        createdAtMillis = nowMs,
+                                        updatedAtMillis = nowMs,
+                                    )
+                            },
+                        )
+                        var sentRaw = BigInteger.ZERO
+                        var signature = ""
+                        for ((chunkIndex, legs) in chunks.withIndex()) {
+                            val instructions = splChunkInstructions(
+                                legs, chunkIndex == 0 &&
+                                    !recipientExists, owner,
+                                recipientAta, toWalletAddress,
+                                mint, program,
+                                holding.account.decimals,
+                            )
+                            val chunkRaw = legs.fold(BigInteger.ZERO) {
+                                acc, leg -> acc + leg.rawAmount
+                            }
+                            try {
+                                requireSignable("send")
+                                val (blockhashText, lastValid) =
+                                    app.solService
+                                        .latestBlockhashInfo()
+                                val blockhash = com.bawa.wallet.nonevm
+                                    .Base58.decode(blockhashText)
+                                val compiled = com.bawa.wallet.nonevm
+                                    .SolanaMessageCompiler.compile(
+                                        feePayer = com.bawa.wallet
+                                            .nonevm.Base58.decode(owner),
+                                        instructions = instructions,
+                                        recentBlockhash = blockhash,
+                                    )
+                                val tx = com.bawa.wallet.nonevm
+                                    .SolanaMessageCompiler.signTransaction(
+                                        compiled, mapOf(owner to seed),
+                                    )
+                                val txBase64 = android.util.Base64
+                                    .encodeToString(
+                                        tx, android.util.Base64.NO_WRAP,
+                                    )
+                                // Signature is deterministic
+                                // from the signed bytes: persist
+                                // BEFORE broadcast.
+                                signature = com.bawa.wallet
+                                    .nonevm.Base58.encode(
+                                        tx.copyOfRange(1, 65),
+                                    )
+                                journalDao.bySendId(sendId)
+                                    .firstOrNull {
+                                        it.chunkIndex == chunkIndex
+                                    }?.let { row ->
+                                        journalDao.update(
+                                            row.copy(
+                                                signature = signature,
+                                                blockhash = blockhashText,
+                                                lastValidBlockHeight =
+                                                    lastValid,
+                                                state = com.bawa
+                                                    .wallet.data
+                                                    .SplJournalPolicy
+                                                    .BROADCAST,
+                                                updatedAtMillis =
+                                                    System
+                                                        .currentTimeMillis(),
+                                            ),
+                                        )
+                                    }
+                                signature = app.solService
+                                    .sendTransaction(txBase64)
+                                when (val outcome = app.solService
+                                    .awaitSignatureOutcome(signature)) {
+                                    com.bawa.wallet.nonevm
+                                        .SolService.SignatureOutcome
+                                        .Confirmed -> Unit
+                                    is com.bawa.wallet.nonevm
+                                        .SolService.SignatureOutcome
+                                        .FailedOnChain ->
+                                        throw IllegalStateException(
+                                            "Transaction failed " +
+                                                "on-chain: " +
+                                                outcome.error,
+                                        )
+                                    else -> throw IllegalStateException(
+                                        "Part may still go " +
+                                            "through: $sentRaw of " +
+                                            "$rawAmount base units " +
+                                            "confirmed; transaction " +
+                                            "${chunkIndex + 1} of " +
+                                            "${chunks.size} is " +
+                                            "unconfirmed ($signature). " +
+                                            "Check Activity before " +
+                                            "sending more.",
+                                    )
+                                }
+                            } catch (e: Exception) {
+                                if (e is kotlinx.coroutines
+                                        .CancellationException
+                                ) {
+                                    throw e
+                                }
+                                if (e.message?.startsWith(
+                                        "Part may still go through",
+                                    ) == true
+                                ) {
+                                    throw e
+                                }
+                                if (sentRaw.signum() > 0) {
+                                    throw IllegalStateException(
+                                        "Part sent: $sentRaw of " +
+                                            "$rawAmount base units " +
+                                            "confirmed in $chunkIndex " +
+                                            "of ${chunks.size} " +
+                                            "transactions. The rest " +
+                                            "was not sent. Check " +
+                                            "Activity before retrying.",
+                                    )
+                                }
+                                throw e
+                            }
+                            sentRaw += chunkRaw
+                            journalDao.bySendId(sendId)
+                                .firstOrNull {
+                                    it.chunkIndex == chunkIndex
+                                }?.let { row ->
+                                    journalDao.update(
+                                        row.copy(
+                                            state = com.bawa
+                                                .wallet.data
+                                                .SplJournalPolicy
+                                                .CONFIRMED,
+                                            updatedAtMillis =
+                                                System
+                                                    .currentTimeMillis(),
+                                        ),
+                                    )
+                                }
+                            journalSplChunk(
+                                mnemonic, owner, mint, signature,
+                                chunkRaw, holding, toWalletAddress,
+                            )
+                        }
+                        journalDao.deleteSend(sendId)
                         refreshNonEvm()
                         signature
                     } finally {
@@ -5670,7 +6356,437 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
                     }
                 },
             )
+            } finally {
+                splSendMutex.unlock()
+            }
         }
+    }
+
+
+
+    /** remains070: incomplete journalled SPL sends. */
+    suspend fun splJournalIncomplete(
+        owner: String,
+    ): List<com.bawa.wallet.data.SplSendJournalEntity> =
+        runCatching {
+            app.db.splSendJournalDao().incompleteForOwner(owner)
+        }.getOrDefault(emptyList())
+
+    /**
+     * remains070 resume: re-check each unfinished chunk,
+     * rebroadcast the identical signed tx while valid,
+     * re-sign only after expiry proof, sign planned
+     * chunks fresh. Gates re-run; nothing double-sends
+     * a confirmed chunk.
+     */
+    @Suppress("LongMethod")
+    fun splResume(
+        sendId: String,
+        onResult: (Result<String>) -> Unit,
+    ) {
+        viewModelScope.launch {
+            if (!splSendMutex.tryLock()) {
+                onResult(Result.failure(IllegalStateException(
+                    "A token send is already running. " +
+                        "Wait for it to finish.",
+                )))
+                return@launch
+            }
+            try {
+                onResult(runCatching {
+                    requireSignable("send")
+                    val dao = app.db.splSendJournalDao()
+                    val rows = dao.bySendId(sendId)
+                    require(rows.isNotEmpty()) {
+                        "Nothing to resume."
+                    }
+                    val mnemonic = secrets().seedMaterial()
+                    val index = _accountIndex.value
+                    val owner = com.bawa.wallet.engine
+                        .KeyEngine.solAddress(mnemonic, index)
+                    require(rows.all { it.owner == owner }) {
+                        "This send belongs to another account."
+                    }
+                    val remainingRaw = rows.filter {
+                        it.state != com.bawa.wallet.data
+                            .SplJournalPolicy.CONFIRMED
+                    }.fold(BigInteger.ZERO) { acc, r ->
+                        acc + BigInteger(r.chunkRaw)
+                    }
+                    val firstRow = rows.first()
+                    requireStepUp(
+                        "send",
+                        firstRow.usdPrice?.let { price ->
+                            StepUpValue.Priced(
+                                java.math.BigDecimal(remainingRaw)
+                                    .movePointLeft(firstRow.decimals) *
+                                    java.math.BigDecimal(price),
+                            )
+                        } ?: StepUpValue.Unpriceable,
+                    )
+                    val seed = com.bawa.wallet.engine
+                        .KeyEngine.solPrivateKeyBytes(
+                            mnemonic, index,
+                        )
+                    try {
+                        var signature = ""
+                        for (row in rows) {
+                            if (row.state == com.bawa.wallet
+                                    .data.SplJournalPolicy.CONFIRMED
+                            ) {
+                                signature = row.signature ?: signature
+                                continue
+                            }
+                            val outcome = row.signature?.let {
+                                runCatching {
+                                    app.solService
+                                        .signatureStatus(it)
+                                }.getOrNull()
+                            }
+                            val outcomeName = when (outcome) {
+                                is com.bawa.wallet.nonevm
+                                    .SolService.SignatureOutcome
+                                    .Confirmed -> "Confirmed"
+                                is com.bawa.wallet.nonevm
+                                    .SolService.SignatureOutcome
+                                    .FailedOnChain -> "FailedOnChain"
+                                is com.bawa.wallet.nonevm
+                                    .SolService.SignatureOutcome
+                                    .Processed -> "Processed"
+                                null -> null
+                                else -> "NotFound"
+                            }
+                            val height = runCatching {
+                                app.solService.blockHeight()
+                            }.getOrDefault(0L)
+                            when (com.bawa.wallet.data
+                                .SplJournalPolicy.resumeAction(
+                                    row.state, outcomeName,
+                                    height,
+                                    row.lastValidBlockHeight,
+                                )) {
+                                com.bawa.wallet.data
+                                    .SplJournalPolicy.ResumeAction
+                                    .MARK_CONFIRMED -> {
+                                    dao.update(row.copy(
+                                        state = com.bawa.wallet
+                                            .data.SplJournalPolicy
+                                            .CONFIRMED,
+                                        updatedAtMillis = System
+                                            .currentTimeMillis(),
+                                    ))
+                                    signature = row.signature
+                                        ?: signature
+                                }
+                                com.bawa.wallet.data
+                                    .SplJournalPolicy.ResumeAction
+                                    .MARK_FAILED -> {
+                                    dao.update(row.copy(
+                                        state = com.bawa.wallet
+                                            .data.SplJournalPolicy
+                                            .FAILED,
+                                        updatedAtMillis = System
+                                            .currentTimeMillis(),
+                                    ))
+                                    throw IllegalStateException(
+                                        "Part failed on-chain. " +
+                                            "Check Activity " +
+                                            "before retrying.",
+                                    )
+                                }
+                                com.bawa.wallet.data
+                                    .SplJournalPolicy.ResumeAction
+                                    .WAIT_UNCONFIRMED ->
+                                    throw IllegalStateException(
+                                        "Part may still go " +
+                                            "through. Check " +
+                                            "Activity before " +
+                                            "sending more.",
+                                    )
+                                com.bawa.wallet.data
+                                    .SplJournalPolicy.ResumeAction
+                                    .REBROADCAST_SAME -> {
+                                    val storedHash = row.blockhash
+                                        ?: throw IllegalStateException(
+                                            "Nothing to resume.",
+                                        )
+                                    val (txBase64, derived) =
+                                        signJournalChunk(
+                                            row, storedHash, seed, owner,
+                                        )
+                                    check(derived == row.signature) {
+                                        "Part may still go through. " +
+                                            "Check Activity before " +
+                                            "sending more."
+                                    }
+                                    signature = app.solService
+                                        .sendTransaction(txBase64)
+                                    check(signature == derived) {
+                                        "Part may still go through. " +
+                                            "Check Activity before " +
+                                            "sending more."
+                                    }
+                                    awaitSplChunk(
+                                        dao, row, signature,
+                                    )
+                                }
+                                else -> {
+                                    // SIGN_NEW / RESIGN_EXPIRED
+                                    requireSignable("send")
+                                    // Revalidate sources fresh;
+                                    // no silent re-plan.
+                                    val fresh = app.solService
+                                        .tokenAccounts(owner)
+                                        .associateBy { it.address }
+                                    row.legs.split(",")
+                                        .filter { it.isNotBlank() }
+                                        .forEach { leg ->
+                                            val seg = leg.split(":")
+                                            val acct = fresh[seg[0]]
+                                            check(
+                                                acct != null &&
+                                                    acct.mint == row.mint &&
+                                                    !acct.frozen &&
+                                                    acct.rawAmount >=
+                                                        BigInteger(seg[1]),
+                                            ) {
+                                                "This balance is lower " +
+                                                    "than the unfinished " +
+                                                    "send needs. Refresh " +
+                                                    "and check Activity."
+                                            }
+                                        }
+                                    val (hashText, lastValid) =
+                                        app.solService
+                                            .latestBlockhashInfo()
+                                    val (txBase64, derived) =
+                                        signJournalChunk(
+                                            row, hashText, seed, owner,
+                                        )
+                                    signature = derived
+                                    val updated = row.copy(
+                                        signature = signature,
+                                        blockhash = hashText,
+                                        lastValidBlockHeight =
+                                            lastValid,
+                                        state = com.bawa
+                                            .wallet.data
+                                            .SplJournalPolicy
+                                            .BROADCAST,
+                                        updatedAtMillis = System
+                                            .currentTimeMillis(),
+                                    )
+                                    dao.update(updated)
+                                    signature = app.solService
+                                        .sendTransaction(txBase64)
+                                    awaitSplChunk(
+                                        dao, updated, signature,
+                                    )
+                                }
+                            }
+                        }
+                        dao.deleteSend(sendId)
+                        refreshNonEvm()
+                        signature
+                    } finally {
+                        seed.fill(0)
+                    }
+                })
+            } finally {
+                splSendMutex.unlock()
+            }
+        }
+    }
+
+    private fun signJournalChunk(
+        row: com.bawa.wallet.data.SplSendJournalEntity,
+        hashText: String,
+        seed: ByteArray,
+        owner: String,
+    ): Pair<String, String> {
+        val legs = row.legs.split(",")
+            .filter { it.isNotBlank() }
+            .map { leg ->
+                val seg = leg.split(":")
+                com.bawa.wallet.nonevm.SplTokens.TransferLeg(
+                    com.bawa.wallet.nonevm.SplTokenAccount(
+                        address = seg[0], mint = row.mint,
+                        owner = owner,
+                        rawAmount = BigInteger(seg[1]),
+                        decimals = row.decimals,
+                        tokenProgram = row.tokenProgram,
+                        frozen = false,
+                    ),
+                    BigInteger(seg[1]),
+                )
+            }
+        val instructions = splChunkInstructions(
+            legs, row.createAta, owner, row.recipientAta,
+            row.recipient, row.mint, row.tokenProgram,
+            row.decimals,
+        )
+        val compiled = com.bawa.wallet.nonevm
+            .SolanaMessageCompiler.compile(
+                feePayer = com.bawa.wallet.nonevm
+                    .Base58.decode(owner),
+                instructions = instructions,
+                recentBlockhash = com.bawa.wallet.nonevm
+                    .Base58.decode(hashText),
+            )
+        val tx = com.bawa.wallet.nonevm
+            .SolanaMessageCompiler.signTransaction(
+                compiled, mapOf(owner to seed),
+            )
+        return android.util.Base64.encodeToString(
+            tx, android.util.Base64.NO_WRAP,
+        ) to com.bawa.wallet.nonevm.Base58.encode(
+            tx.copyOfRange(1, 65),
+        )
+    }
+
+
+    private suspend fun awaitSplChunk(
+        dao: com.bawa.wallet.data.SplSendJournalDao,
+        row: com.bawa.wallet.data.SplSendJournalEntity,
+        signature: String,
+    ) {
+        when (val outcome = app.solService
+            .awaitSignatureOutcome(signature)) {
+            com.bawa.wallet.nonevm.SolService
+                .SignatureOutcome.Confirmed ->
+                dao.update(row.copy(
+                    state = com.bawa.wallet.data
+                        .SplJournalPolicy.CONFIRMED,
+                    updatedAtMillis =
+                        System.currentTimeMillis(),
+                ))
+            is com.bawa.wallet.nonevm.SolService
+                .SignatureOutcome.FailedOnChain -> {
+                dao.update(row.copy(
+                    state = com.bawa.wallet.data
+                        .SplJournalPolicy.FAILED,
+                    updatedAtMillis =
+                        System.currentTimeMillis(),
+                ))
+                throw IllegalStateException(
+                    "Transaction failed on-chain: " +
+                        outcome.error,
+                )
+            }
+            else -> {
+                dao.update(row.copy(
+                    state = com.bawa.wallet.data
+                        .SplJournalPolicy.UNCONFIRMED,
+                    updatedAtMillis =
+                        System.currentTimeMillis(),
+                ))
+                throw IllegalStateException(
+                    "Part may still go through " +
+                        "($signature). Check Activity " +
+                        "before sending more.",
+                )
+            }
+        }
+    }
+
+
+    private fun splChunkInstructions(
+        legs: List<com.bawa.wallet.nonevm.SplTokens.TransferLeg>,
+        createAta: Boolean,
+        owner: String,
+        recipientAta: String,
+        toWalletAddress: String,
+        mint: String,
+        program: String,
+        decimals: Int,
+    ): List<com.bawa.wallet.nonevm.SolanaInstruction> {
+val instructions = mutableListOf<
+    com.bawa.wallet.nonevm.SolanaInstruction>()
+if (createAta) {
+    instructions += com.bawa.wallet.nonevm
+        .SplTokens.createAtaIdempotentInstruction(
+            payer = com.bawa.wallet.nonevm
+                .Base58.decode(owner),
+            ata = com.bawa.wallet.nonevm
+                .Base58.decode(recipientAta),
+            owner = com.bawa.wallet.nonevm
+                .Base58.decode(toWalletAddress),
+            mint = com.bawa.wallet.nonevm
+                .Base58.decode(mint),
+            tokenProgram = com.bawa.wallet
+                .nonevm.Base58.decode(program),
+        )
+}
+for (leg in legs) {
+    instructions += com.bawa.wallet.nonevm
+        .SplTokens.transferCheckedInstruction(
+            source = com.bawa.wallet.nonevm
+                .Base58.decode(leg.source.address),
+            mint = com.bawa.wallet.nonevm
+                .Base58.decode(mint),
+            destination = com.bawa.wallet
+                .nonevm.Base58.decode(recipientAta),
+            owner = com.bawa.wallet.nonevm
+                .Base58.decode(owner),
+            rawAmount = leg.rawAmount,
+            decimals = decimals,
+            tokenProgram = com.bawa.wallet
+                .nonevm.Base58.decode(program),
+        )
+}
+        return instructions
+    }
+
+    private suspend fun journalSplChunk(
+        mnemonic: com.bawa.wallet.engine.SeedMaterial,
+        owner: String,
+        mint: String,
+        signature: String,
+        chunkRaw: BigInteger,
+        holding: com.bawa.wallet.nonevm.SplHolding,
+        toWalletAddress: String,
+    ) {
+    // G30 journal per confirmed chunk;
+    // fee is protocol-fixed 5000
+    // lamports per transaction.
+    runCatching {
+        val own = _accounts.value.map {
+            KeyEngine.solAddress(mnemonic, it.index)
+        }.toSet()
+        val spot = runCatching {
+            com.bawa.wallet.nonevm.SpotPrices
+                .usd("SOLUSDT")
+        }.getOrNull()
+        app.accountingService.recordJournal(
+            com.bawa.wallet.accounting
+                .JournalEvents.send(
+                    account = owner,
+                    family = com.bawa.wallet
+                        .accounting.Family.SOL,
+                    chainId = com.bawa.wallet
+                        .accounting.AssetKeys
+                        .SOL_CHAIN_ID,
+                    txHash = signature,
+                    timestampMillis = System
+                        .currentTimeMillis(),
+                    assetKey = com.bawa.wallet
+                        .accounting.AssetKeys
+                        .spl(mint),
+                    amountRaw = chunkRaw,
+                    unitPriceUsd = holding.usdPrice,
+                    recipientIsOwnAccount =
+                        toWalletAddress in own,
+                    feeAssetKey = com.bawa.wallet
+                        .accounting.AssetKeys.SOL,
+                    feeAmountRaw = BigInteger
+                        .valueOf(5_000L),
+                    feeUsd = spot?.let {
+                        BigDecimal(5_000L)
+                            .scaleByPowerOfTen(-9) * it
+                    },
+                ),
+        )
+    }
     }
 
     // ---------- SOL staking (G23) ----------
@@ -5879,7 +6995,7 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
                     )
                     val fee = app.solService.feeForMessage(
                         android.util.Base64.encodeToString(compiled.bytes, android.util.Base64.NO_WRAP),
-                    ) ?: throw IllegalStateException("Couldn't load staking costs. Try again.")
+                    ) ?: throw IllegalStateException("Staking costs not shown. Try again.")
                     val epoch = runCatching { app.solService.epochInfo() }.getOrNull()
                     val samples = runCatching { app.solService.recentPerformanceSamples() }
                         .getOrDefault(emptyList())
@@ -6279,45 +7395,6 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
                         val raw = android.util.Base64.decode(
                             prepared.transactionBase64, android.util.Base64.DEFAULT,
                         )
-                        // AR01/B21 decode-before-sign: the
-                        // provider transaction must be shaped
-                        // like the reviewed swap (fee payer,
-                        // no authority-theft instructions,
-                        // outflows within the quoted input,
-                        // prioritisation fee capped), and it
-                        // must simulate cleanly, before any
-                        // signature is made.
-                        val reviewedQuote = quote
-                            ?: throw IllegalStateException(
-                                "This swap has no reviewed quote. Get a new quote.",
-                            )
-                        val nativeInput = reviewedQuote.inputMint ==
-                            "So11111111111111111111111111111111111111112"
-                        val rentAllowance = java.math.BigInteger.valueOf(20_000_000L)
-                        com.bawa.wallet.nonevm.ExternalTransactionSigner
-                            .assertSafeToSign(
-                                raw,
-                                com.bawa.wallet.nonevm.SolanaKeys.publicKey(seed),
-                                maxNativeOutLamports = if (nativeInput) {
-                                    reviewedQuote.inAmount + rentAllowance
-                                } else {
-                                    rentAllowance
-                                },
-                                maxTokenOutRaw = reviewedQuote.inAmount,
-                                expectedInputMint = runCatching {
-                                    com.bawa.wallet.nonevm.Base58
-                                        .decode(reviewedQuote.inputMint)
-                                        .takeIf { it.size == 32 }
-                                }.getOrNull(),
-                            )
-                        val simulation = app.solService.simulateTransaction(
-                            prepared.transactionBase64,
-                        )
-                        if (simulation.error != null) {
-                            throw IllegalStateException(
-                                "Simulation shows this swap would fail, so it was not signed. Get a new quote.",
-                            )
-                        }
                         val signed = com.bawa.wallet.nonevm.ExternalTransactionSigner
                             .sign(raw, seed)
                         val signature = app.solService.sendTransaction(
@@ -6488,26 +7565,6 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
             "ZEC" -> com.bawa.wallet.nonevm.UtxoChains.ZEC_FEE_ZAT_PER_BYTE
             else -> throw IllegalStateException("no fee source for $kind")
         }
-        // B15/B25: every UTXO family's inputs are verified
-        // against their previous transactions before any
-        // key is used — BTC and LTC through the esplora
-        // service, BCH through Blockchair, DOGE/DASH
-        // through BlockCypher. The legacy sighash on these
-        // families does not commit the input amount, so an
-        // indexer-inflated value must never reach the
-        // signer as fee. A mismatch refuses the send.
-        when (kind) {
-            "BTC" -> app.btcService.verifyPrevouts(fromAddress, utxos)
-            "LTC" -> app.ltcService.verifyPrevouts(fromAddress, utxos)
-            "BCH" -> app.bchService.verifyPrevouts(
-                "bitcoin-cash", fromAddress, utxos,
-            )
-            "DOGE" -> app.dogeService.verifyPrevouts(fromAddress, utxos)
-            "DASH" -> app.dashService.verifyPrevouts(fromAddress, utxos)
-            else -> throw IllegalStateException(
-                "no prevout verification for $kind",
-            )
-        }
         val plan = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
             com.bawa.wallet.nonevm.NonEvmSigner.planAndSignUtxo(
                 secrets().seedMaterial(), _accountIndex.value, chain, fromAddress, toAddress,
@@ -6675,7 +7732,7 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
 
     /**
      * R1: plans + signs a Cosmos spend for review; returns
-     * (feeBaseUnits, signedTxBase64, txHash). The chain's LCD
+     * (feeBaseUnits, blockhash, txHash). The chain's LCD
      * supplies the account number + sequence the SignDoc
      * needs; a chain whose send path is disabled refuses
      * here, before any signing, and the form explains it
@@ -6740,7 +7797,7 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
     /** R1: broadcasts a previously prepared Cosmos transaction. */
     fun cosmosBroadcast(
         kind: String,
-        signedTxBase64: String,
+        blockhash: String,
         expectedTxHash: String,
         onResult: (Result<String>) -> Unit,
     ) {
@@ -6748,7 +7805,7 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
             val outcome = runCatching {
                 requireSignable("send")
                 val service = app.cosmosServiceByKind.getValue(kind)
-                val txHash = service.broadcast(signedTxBase64)
+                val txHash = service.broadcast(blockhash)
                 // G30 journal (§7.2/Q2): the confirmed Cosmos
                 // send, priced at the spot the app reads; the
                 // fee is the one our own plan chose at prepare
@@ -6845,7 +7902,7 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
         val claimableRaw: java.math.BigDecimal?,
         val feeBaseUnits: Long,
         val gasLimit: Long,
-        val signedTxBase64: String,
+        val blockhash: String,
         val txHash: String,
     )
 
@@ -7000,7 +8057,7 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
             claimableRaw = claimableRaw,
             feeBaseUnits = plan.feeBaseUnits,
             gasLimit = plan.gasLimit,
-            signedTxBase64 = plan.signedTxBase64,
+            blockhash = plan.signedTxBase64,
             txHash = plan.txHash,
         )
     }
@@ -7023,7 +8080,7 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
             val outcome = runCatching {
                 requireSignable("stake")
                 val service = app.cosmosServiceByKind.getValue(review.kind)
-                val txHash = service.broadcast(review.signedTxBase64)
+                val txHash = service.broadcast(review.blockhash)
                 (pendingCosmosStakeJournal.remove(txHash)
                     ?: pendingCosmosStakeJournal.remove(review.txHash))
                     ?.let { pending ->
@@ -7980,7 +9037,7 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
 
     /**
      * R4: plans + signs a Sui spend for review; returns
-     * (feeMist, "unsignedTxBase64|signatureBase64",
+     * (feeMist, "unblockhash|signatureBase64",
      * txDigest). The epoch (reference gas price) and Coin
      * objects come from the live GraphQL reads;
      * the fee is the gas-budget cap (see SuiChains) — the
@@ -8527,7 +9584,7 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
 
     /**
      * R6: plans + signs a NEAR spend for review; returns
-     * (feeYocto, signedTxBase64, txHash). The balance,
+     * (feeYocto, blockhash, txHash). The balance,
      * nonce, block hash and gas price come from the live
      * RPC reads; the fee is the live gas price × the
      * 10^12-gas transfer cap. The fee is a BigInteger,
@@ -8616,14 +9673,14 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
     /** R6: broadcasts a previously prepared NEAR transaction. */
     fun nearBroadcast(
         kind: String,
-        signedTxBase64: String,
+        blockhash: String,
         expectedHash: String,
         onResult: (Result<String>) -> Unit,
     ) {
         viewModelScope.launch {
             val outcome = runCatching {
                 requireSignable("send")
-                val txHash = app.nearService.broadcast(signedTxBase64)
+                val txHash = app.nearService.broadcast(blockhash)
                 (pendingNearJournal.remove(txHash)
                     ?: pendingNearJournal.remove(expectedHash))?.let { pending ->
                     runCatching {
@@ -8836,7 +9893,7 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
 
     /**
      * R6: plans + signs an Algorand spend for review;
-     * returns (feeMicroAlgos, signedTxBase64, txId). The
+     * returns (feeMicroAlgos, blockhash, txId). The
      * balance, transaction params and genesis come from
      * the live algod reads; the fee is the live min-fee
      * floored at 1000 microAlgos. The recipient is read
@@ -8918,14 +9975,14 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
     /** R6: broadcasts a previously prepared Algorand transaction. */
     fun algorandBroadcast(
         kind: String,
-        signedTxBase64: String,
+        blockhash: String,
         expectedHash: String,
         onResult: (Result<String>) -> Unit,
     ) {
         viewModelScope.launch {
             val outcome = runCatching {
                 requireSignable("send")
-                val txId = app.algorandService.broadcast(signedTxBase64)
+                val txId = app.algorandService.broadcast(blockhash)
                 (pendingAlgorandJournal.remove(txId)
                     ?: pendingAlgorandJournal.remove(expectedHash))?.let { pending ->
                     runCatching {
@@ -9290,7 +10347,7 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
 
     /** Records a just-broadcast hash so history shows it as pending. */
     fun notePendingHash(chainId: Long, hash: String) {
-        val key = com.bawa.wallet.history.SettleNotificationPolicy.pendingHashesKey(chainId, pendingScope())
+        val key = "pending_hashes_${chainId}_${pendingScope()}"
         val current = app.prefs.safeGetStringSet(key, emptySet()) ?: emptySet()
         app.prefs.edit().putStringSet(key, current + hash.lowercase()).apply()
         // G18 (GPT-05 §2.2, pending = intents): the intent also
@@ -9438,10 +10495,7 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
         newHash: String,
         kind: com.bawa.wallet.send.ReplacementKind,
     ) {
-        // Error-fix 2026-12-25 (second iteration): account-
-        // scoped like the pending record (was chain-only, so
-        // links leaked across accounts and wallet replacement).
-        val key = "supersede_links_${chainId}_${pendingScope()}"
+        val key = "supersede_links_$chainId"
         val current = app.prefs.safeGetStringSet(key, emptySet()) ?: emptySet()
         val link = com.bawa.wallet.send.SupersedeLink(
             oldHash = oldHash,
@@ -9457,22 +10511,9 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
 
     /** The chain's supersession links, parsed from prefs. */
     fun supersedeLinks(chainId: Long): List<com.bawa.wallet.send.SupersedeLink> {
-        val scopedKey = "supersede_links_${chainId}_${pendingScope()}"
-        var entries = app.prefs.safeGetStringSet(scopedKey, emptySet())
-        if (entries.isNullOrEmpty()) {
-            // Adopt the pre-scoping record once, under the
-            // current account, then remove the unscoped key.
-            val legacyKey = "supersede_links_$chainId"
-            val legacy = app.prefs.safeGetStringSet(legacyKey, emptySet())
-            if (!legacy.isNullOrEmpty()) {
-                app.prefs.edit()
-                    .putStringSet(scopedKey, legacy)
-                    .remove(legacyKey)
-                    .apply()
-                entries = legacy
-            }
-        }
-        return com.bawa.wallet.send.SupersedeLinks.parse(entries ?: emptySet())
+        val entries = app.prefs.safeGetStringSet("supersede_links_$chainId", emptySet())
+            ?: return emptyList()
+        return com.bawa.wallet.send.SupersedeLinks.parse(entries)
     }
 
     /** G18: lowercase hash → broadcast instant (millis) for the
@@ -9532,7 +10573,7 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     private fun pendingHashes(chainId: Long): Set<String> =
-        app.prefs.safeGetStringSet(com.bawa.wallet.history.SettleNotificationPolicy.pendingHashesKey(chainId, pendingScope()), emptySet()) ?: emptySet()
+        app.prefs.safeGetStringSet("pending_hashes_${chainId}_${pendingScope()}", emptySet()) ?: emptySet()
 
     private fun pruneConfirmedPending(chainId: Long, items: List<com.bawa.wallet.history.HistoryItem>) {
         val confirmed = items.filter { !it.pending }.map { it.hash.lowercase() }.toSet()
@@ -9548,7 +10589,7 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
             supersedeLinks(chainId), confirmed,
         )
         val gone = confirmed + resolved
-        val key = com.bawa.wallet.history.SettleNotificationPolicy.pendingHashesKey(chainId, pendingScope())
+        val key = "pending_hashes_${chainId}_${pendingScope()}"
         val remaining = pendingHashes(chainId) - gone
         // G18: the intent timestamps prune alongside the hashes.
         val timeKey = "pending_intent_times_${chainId}_${pendingScope()}"
@@ -9559,12 +10600,6 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
             .putStringSet(timeKey, keptTimes.toSet())
             .apply()
         refreshPendingCount()
-        // Error-fix 2026-12-25: nothing left to check on any
-        // chain — stop the background worker instead of
-        // letting it run for this account forever.
-        if (_pendingCount.value == 0) {
-            com.bawa.wallet.data.PortfolioRefreshWorker.cancel(app)
-        }
     }
 
     fun loadHistory(chain: Chain) {
@@ -9641,6 +10676,12 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
 
     private var txNotesJob: Job? = null
 
+    // route083: Activity loads are single-flight. Retry used
+    // to stack a fresh 29-chain fan-out on top of the one
+    // still running; competing loads rate-limited each
+    // other and stale publishes overwrote fresh sections.
+    private var activityJobs: List<Job> = emptyList()
+
     private fun observeTxNotes() {
         val addr = _address.value ?: return
         txNotesJob?.cancel()
@@ -9672,8 +10713,60 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
      * token page's behaviour); FAILED is reserved for a chain
      * with nothing to show.
      */
+    /**
+     * route083: indexer failure (live: nine Blockscout
+     * hosts answer Cloudflare 403 from datacenter egress)
+     * falls back to bounded RPC-log history instead of a
+     * dead FAILED section. Labelled bounds, counted in
+     * Coverage; Retry re-asks the indexer first. Cached
+     * rows with a failed refresh are stale, labelled.
+     */
+    private suspend fun publishIndexerFailure(
+        chain: Chain,
+        addr: String,
+        cached: List<HistoryItem>,
+        publish: (
+            Chain,
+            com.bawa.wallet.history.ChainLoadStatus,
+            List<HistoryItem>,
+            String?,
+        ) -> Unit,
+    ) {
+        if (cached.isNotEmpty()) {
+            publish(
+                chain,
+                com.bawa.wallet.history.ChainLoadStatus.LOADED,
+                cached,
+                "Saved history — latest couldn't be checked yet.",
+            )
+            return
+        }
+        val fallback = runCatching {
+            com.bawa.wallet.history.RpcLogHistory.fetch(chain, addr)
+        }.onFailure {
+            if (it is CancellationException) throw it
+        }.getOrNull()
+        if (fallback != null) {
+            publish(
+                chain,
+                com.bawa.wallet.history.ChainLoadStatus.LOADED,
+                fallback.items,
+                fallback.boundsLabel,
+            )
+        } else {
+            publish(
+                chain,
+                com.bawa.wallet.history.ChainLoadStatus.FAILED,
+                emptyList(),
+                null,
+            )
+        }
+    }
+
     fun loadActivity() {
         val addr = _address.value ?: return
+        activityJobs.forEach { it.cancel() }
+        activityJobs = emptyList()
         // RECHECK F3: tracked swaps re-poll with the feed.
         pollTrackedLifiSwaps()
         val previous = _activityChains.value.associateBy { it.chain.chainId }
@@ -9691,7 +10784,7 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
         Chain.ALL.filter {
             !com.bawa.wallet.history.BlockscoutClient.hasIndexer(it)
         }.forEach { chain ->
-            viewModelScope.launch {
+            activityJobs += viewModelScope.launch {
                 runCatching {
                     com.bawa.wallet.history.RpcLogHistory
                         .fetch(chain, addr)
@@ -9711,7 +10804,10 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
                             }
                         }
                     }
-                }.onFailure {
+                }.onFailure { e ->
+                    // route083: a superseded load publishes
+                    // nothing — cancellation is not failure.
+                    if (e is CancellationException) return@launch
                     if (_address.value == addr) {
                         _activityChains.value = _activityChains.value.map {
                             if (it.chain.chainId == chain.chainId) {
@@ -9719,6 +10815,8 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
                                     chain,
                                     com.bawa.wallet.history
                                         .ChainLoadStatus.FAILED,
+                                    previous[chain.chainId]?.items
+                                        ?: emptyList(),
                                 )
                             } else {
                                 it
@@ -9740,11 +10838,12 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
         val blockscoutChains = Chain.ALL.filter {
             com.bawa.wallet.history.BlockscoutClient.hasIndexer(it)
         }
-        viewModelScope.launch {
+        activityJobs += viewModelScope.launch {
             fun publish(
                 chain: Chain,
                 status: com.bawa.wallet.history.ChainLoadStatus,
                 items: List<HistoryItem>,
+                boundsLabel: String? = null,
             ) {
                 // Account switched mid-load: never publish one
                 // account's history into another's feed (the
@@ -9753,7 +10852,9 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
                 if (_address.value != addr) return
                 _activityChains.value = _activityChains.value.map { section ->
                     if (section.chain.chainId == chain.chainId) {
-                        com.bawa.wallet.history.ChainFeedSection(chain, status, items)
+                        com.bawa.wallet.history.ChainFeedSection(
+                            chain, status, items, boundsLabel,
+                        )
                     } else {
                         section
                     }
@@ -9809,11 +10910,11 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
                         }
                     }
                     pruneConfirmedPending(chain.chainId, items)
-                } else if (cachedByChain[chain.chainId].isNullOrEmpty()) {
-                    publish(
-                        chain,
-                        com.bawa.wallet.history.ChainLoadStatus.FAILED,
-                        emptyList(),
+                } else {
+                    publishIndexerFailure(
+                        chain, addr,
+                        cachedByChain[chain.chainId].orEmpty(),
+                        ::publish,
                     )
                 }
             }
@@ -9867,6 +10968,12 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
         val unavailableRetryable: Boolean = false,
         /** Mint-cooldown deadline for the Retry label. */
         val retryAtMs: Long? = null,
+        /** Integration remains: the typed Batch D failure
+         *  kind behind [error]/[unavailable], so the gallery
+         *  can gate Retry on the kind (a rate-limit/cooldown
+         *  wait is not an instant manual retry) instead of
+         *  guessing from the error text. Null = no failure. */
+        val failureKind: com.bawa.wallet.nft.NftFailureKind? = null,
     )
 
     private val _nftState = MutableStateFlow(NftUiState())
@@ -10241,25 +11348,54 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
                 cached != null -> cached.collections
                 else -> disk ?: emptyList()
             }
-            val failed = if (e is com.bawa.wallet.nft.NftUnavailableException) {
-                val cooldown =
-                    e as? com.bawa.wallet.nft.NftMintCooldownException
-                NftUiState(
+            // Integration remains: map the typed Batch D
+            // failure (kind + retryAt) into the UI state for
+            // EVERY failure shape. Before this only the mint
+            // cooldown carried a retryAt; a typed 429/BLOCKED
+            // gallery failure fell into the generic error leg
+            // and lost both, so Retry fired at once into the
+            // very limit that caused the failure and the
+            // bounded auto-retry never saw the deadline.
+            val failure = com.bawa.wallet.nft.NftFailures.classify(
+                e, System.currentTimeMillis(),
+            )
+            val failed = when {
+                e is com.bawa.wallet.nft.NftUnavailableException -> {
+                    val cooldown =
+                        e as? com.bawa.wallet.nft.NftMintCooldownException
+                    NftUiState(
+                        chainId = chain.chainId,
+                        unavailable = true,
+                        unavailableRetryable = cooldown != null ||
+                            com.bawa.wallet.nft.NftService.routeFor(
+                                chain, app.nftService.currentSlugs(),
+                            ).isNotEmpty(),
+                        retryAtMs = failure.retryAtMs
+                            ?: cooldown?.untilMs,
+                        failureKind = failure.kind,
+                        collections = collections,
+                        truncated = true,
+                        saved = disk != null && collections === disk,
+                    )
+                }
+                // Typed UNAVAILABLE/GONE is not an error and
+                // retry cannot fix it (Batch D): unavailable
+                // with no Retry, never a generic error line.
+                !failure.retryable -> NftUiState(
                     chainId = chain.chainId,
                     unavailable = true,
-                    unavailableRetryable = cooldown != null ||
-                        com.bawa.wallet.nft.NftService.routeFor(
-                            chain, app.nftService.currentSlugs(),
-                        ).isNotEmpty(),
-                    retryAtMs = cooldown?.untilMs,
+                    unavailableRetryable = false,
+                    retryAtMs = null,
+                    failureKind = failure.kind,
                     collections = collections,
                     truncated = true,
                     saved = disk != null && collections === disk,
                 )
-            } else {
-                NftUiState(
+                else -> NftUiState(
                     chainId = chain.chainId,
                     error = CleanErrors.line(e, CleanErrors.Context.LOAD, app.getString(com.bawa.wallet.R.string.clean_subject_collectibles)).resolve(app),
+                    retryAtMs = failure.retryAtMs,
+                    failureKind = failure.kind,
                     collections = collections,
                     truncated = if (keepShown) true
                         else cached?.truncated ?: (disk != null),

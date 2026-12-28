@@ -566,7 +566,7 @@ class Retest10hFunctionalTest {
         val line = CleanErrors.line(
             "y".repeat(100_000), CleanErrors.Context.LOAD, "history",
         ).en()
-        assertEquals("Couldn't load history. Try again.", line)
+        assertEquals("No history shown. Try again.", line)
     }
 
     @Test
@@ -652,7 +652,7 @@ class Retest10hFunctionalTest {
         val src = mainFile("ui/screens/Swap.kt")
         assertTrue(src.contains("nowMillisState"))
         assertTrue(src.contains("derivedStateOf"))
-        assertTrue(src.contains("SwapFreshnessPillLive(freshnessTextState)"))
+        assertTrue(src.contains("timerTextState = quoteTimerTextState")) // swapquote082 timer leaf
         // The screen body never reads the per-second state.
         assertFalse(src.contains("val freshLeftSeconds"))
         assertFalse(src.contains("nowMillis - quoteAtMillis"))

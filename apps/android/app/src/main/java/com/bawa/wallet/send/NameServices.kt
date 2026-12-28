@@ -405,7 +405,7 @@ object SnsResolver {
             // RETEST10H: the reason renders verbatim in the
             // send form — no raw RPC/HTTP/host text in it.
             return SnsOutcome.Unresolvable(
-                "The SNS lookup failed. Check your connection and try again.",
+                "SNS lookup failed — connection unavailable, retry.",
             )
         }
         val nftData = accounts.getOrNull(0)

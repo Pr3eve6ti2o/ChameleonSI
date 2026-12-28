@@ -115,7 +115,7 @@ class AlgorandService {
 
     /** True when [e] is NonEvmHttp's HTTP-404 throw (see the header's 404 discipline). */
     private fun isHttp404(e: Throwable): Boolean =
-        (e.message ?: "").startsWith("HTTP 404")
+        NonEvmHttp.isHttp404(e)
 }
 
 /** The on-chain Algorand account. */
@@ -218,7 +218,13 @@ object AlgorandParses {
 object AlgorandEndpoints {
     const val ALGOD = "https://mainnet-api.algonode.cloud"
 
+    /** remains066: Algonode indexer (same keyless public
+     *  provider as algod), live-verified 27 Dec 2026:
+     *  /health 200, account transactions 200 with pay/
+     *  axfer/appl shapes. Activity reader only. */
+    const val INDEXER = "https://mainnet-idx.algonode.cloud"
+
     /** Every Algorand base URL the service uses — pinned by test
      *  to contain no Upstream service string. */
-    val ALL = listOf(ALGOD)
+    val ALL = listOf(ALGOD, INDEXER)
 }

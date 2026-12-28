@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -54,7 +53,8 @@ import com.bawa.wallet.send.SendErrorPresentation
 import com.bawa.wallet.send.TokenScreen
 import com.bawa.wallet.send.TxIntent
 import com.bawa.wallet.ui.AssetRow
-import com.bawa.wallet.ui.HouseField
+import com.bawa.wallet.ui.HouseOutlinedField
+import com.bawa.wallet.ui.SendFieldLabel
 import com.bawa.wallet.ui.Haptics
 import com.bawa.wallet.ui.WalletViewModel
 import com.bawa.wallet.ui.formatTokenAmount
@@ -205,6 +205,7 @@ fun BatchSendScreen(
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val assets by vm.assets.collectAsState()
+    val assetsRefreshing by vm.refreshing.collectAsState()
     val deviceTrustState by vm.deviceTrust.collectAsState()
     val addressBook by vm.addressBook.collectAsState()
     val history by vm.history.collectAsState()
@@ -221,6 +222,12 @@ fun BatchSendScreen(
     val haptics = rememberHapticPerformer()
 
     var asset by remember { mutableStateOf(initialAsset ?: assets.firstOrNull()) }
+    // Remains060-A parity: adopt the Send default once the
+    // asset list publishes (F-01) — a batch opened before the
+    // first publication sat on "Select asset" forever.
+    LaunchedEffect(assets) {
+        if (asset == null) asset = sendInitialAsset(initialAsset, assets)
+    }
     var drafts by remember {
         mutableStateOf(listOf(BatchLegDraft(), BatchLegDraft()))
     }
@@ -270,6 +277,7 @@ fun BatchSendScreen(
         }
     }
     var stage by remember { mutableStateOf(BatchStage.EDIT) }
+    var showFeeSheet by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var prepared by remember { mutableStateOf<List<PreparedLeg>>(emptyList()) }
@@ -561,13 +569,21 @@ fun BatchSendScreen(
 
         when (stage) {
             BatchStage.EDIT -> {
-                HousePickerField(
-                    strongMenuOption = true,
-                    label = stringResource(R.string.batch_asset),
-                    value = asset?.let { "${it.symbol} · ${it.chain.name} (${it.balanceText})" }
-                        ?: stringResource(R.string.batch_select_asset),
-                    options = assets.map { "${it.symbol} · ${it.chain.name} (${it.balanceText})" },
-                    onSelect = { asset = assets[it] },
+                // Remains060-A parity: the single-Send asset
+                // selector itself (search sheet, token icons,
+                // selected check, honest empty states) — the
+                // dropdown marked selection by string equality,
+                // so duplicate symbol/chain/balance rows all
+                // read selected and there was no search.
+                SendFieldLabel(stringResource(R.string.batch_asset))
+                Spacer(Modifier.height(Spacing.sm))
+                SendAssetSelector(
+                    asset = asset,
+                    assets = assets,
+                    enabled = !busy,
+                    refreshing = assetsRefreshing,
+                    onSelect = { asset = it },
+                    onRetry = { vm.refreshAll() },
                 )
                 Spacer(Modifier.height(Spacing.md))
                 drafts.forEachIndexed { index, draft ->
@@ -583,28 +599,87 @@ fun BatchSendScreen(
                         Text(stringResource(R.string.batch_recipient_n, index + 1), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = Int.MAX_VALUE) // Wave24 full ink; Wave39 recipient heading identity uncapped.
                         if (drafts.size > 1) {
                             HouseTextButton(
+                                enabled = !busy,
                                 label = stringResource(R.string.batch_remove),
                                 onClick = { drafts = drafts.filterIndexed { i, _ -> i != index } },
                             )
                         }
                     }
-                    HouseField(
+                    // Remains060-A parity: Send's label-above
+                    // outlined fields, not the filled in-label
+                    // species. QA-014 kept: recipient NOT
+                    // single-line — a pasted address wraps and
+                    // stays fully visible.
+                    SendFieldLabel(stringResource(R.string.batch_to))
+                    Spacer(Modifier.height(Spacing.sm))
+                    HouseOutlinedField(
+                        enabled = !busy,
                         value = draft.recipient,
                         onValueChange = { value ->
                             drafts = drafts.mapIndexed { i, d ->
                                 if (i == index) d.copy(recipient = value) else d
                             }
                         },
-                        label = stringResource(R.string.batch_to),
-                        // QA-014: NOT single-line — a pasted
-                        // address wraps across lines and stays
-                        // fully visible (the single-send field's
-                        // presentation); singleLine scrolled it
-                        // sideways with the start out of view.
+                        placeholder = stringResource(
+                            R.string.send_search_or_enter,
+                        ),
                         singleLine = false,
-                        modifier = Modifier.fillMaxWidth().testTag("batch-recipient-$index"),
+                        modifier = Modifier.fillMaxWidth()
+                            .heightIn(min = SizeTokens.SendFieldHeight)
+                            .testTag("batch-recipient-$index"),
                     )
-                    HouseField(
+                    // Remains060-A parity: the leg names its
+                    // recipient problem live (zero/own/invalid),
+                    // Send's exact diagnosis + words — before,
+                    // only the pinned CTA hinted a leg was wrong.
+                    val legDiagnosis = com.bawa.wallet.ui
+                        .RecipientShapePolicy.diagnosis(
+                            draft.recipient.trim(),
+                            amountAboveZero = draft.amountText.isNotBlank(),
+                            ownAddress = myAddress,
+                        )
+                    if (legDiagnosis != com.bawa.wallet.ui
+                            .RecipientShapePolicy.Diagnosis.NONE
+                    ) {
+                        Spacer(Modifier.height(Spacing.sm))
+                        Text(
+                            stringResource(
+                                when (legDiagnosis) {
+                                    com.bawa.wallet.ui
+                                        .RecipientShapePolicy
+                                        .Diagnosis.ZERO_ADDRESS ->
+                                        R.string.send_zero_address
+                                    com.bawa.wallet.ui
+                                        .RecipientShapePolicy
+                                        .Diagnosis.OWN_ADDRESS ->
+                                        R.string.send_own_wallet
+                                    else -> R.string.send_invalid_recipient
+                                },
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = if (legDiagnosis ==
+                                com.bawa.wallet.ui
+                                    .RecipientShapePolicy
+                                    .Diagnosis.OWN_ADDRESS
+                            ) {
+                                MaterialTheme.colorScheme.onSurface
+                            } else {
+                                MaterialTheme.colorScheme.error
+                            },
+                            modifier = Modifier.testTag(
+                                "batch-recipient-invalid-$index",
+                            ),
+                        )
+                    }
+                    Spacer(Modifier.height(Spacing.md))
+                    SendFieldLabel(
+                        asset?.symbol?.let {
+                            stringResource(R.string.batch_amount_symbol, it)
+                        } ?: stringResource(R.string.batch_amount),
+                    )
+                    Spacer(Modifier.height(Spacing.sm))
+                    HouseOutlinedField(
+                        enabled = !busy,
                         value = draft.amountText,
                         onValueChange = { value ->
                             val cleaned = batchAmountInput(value)
@@ -612,17 +687,25 @@ fun BatchSendScreen(
                                 if (i == index) d.copy(amountText = cleaned) else d
                             }
                         },
-                        label = asset?.symbol?.let {
-                            stringResource(R.string.batch_amount_symbol, it)
-                        } ?: stringResource(R.string.batch_amount),
+                        placeholder = stringResource(
+                            R.string.send_amount_placeholder,
+                            asset?.symbol ?: "",
+                        ),
                         singleLine = true,
-                        modifier = Modifier.fillMaxWidth().testTag("batch-amount-$index"),
+                        keyboardOptions =
+                            androidx.compose.foundation.text.KeyboardOptions(
+                                keyboardType = androidx.compose.ui.text
+                                    .input.KeyboardType.Decimal,
+                            ),
+                        modifier = Modifier.fillMaxWidth()
+                            .heightIn(min = SizeTokens.SendFieldHeight)
+                            .testTag("batch-amount-$index"),
                     )
                     }
                     Spacer(Modifier.height(Spacing.sm))
                 }
                 if (drafts.size < BatchPolicy.MAX_LEGS) {
-                    HouseSecondaryButton(label = stringResource(R.string.batch_add_recipient), modifier = Modifier.fillMaxWidth(), testTag = "batch-add-leg", onClick = { drafts = drafts + BatchLegDraft() })
+                    HouseSecondaryButton(label = stringResource(R.string.batch_add_recipient), enabled = !busy, modifier = Modifier.fillMaxWidth(), testTag = "batch-add-leg", onClick = { drafts = drafts + BatchLegDraft() })
                 }
                 Spacer(Modifier.height(Spacing.sm))
                 // C1: tier + per-leg figure + total for the
@@ -643,32 +726,40 @@ fun BatchSendScreen(
                     } else {
                         null
                     }
-                HousePickerField(
-                    strongMenuOption = true,
-                    // QA2-009: one fee vocabulary across the
-                    // app — Send also calls this field
-                    // "Network fee".
-                    label = stringResource(R.string.batch_network_fee),
+                HouseSelectorRow(
+                    title = stringResource(R.string.batch_network_fee),
                     value = tier.label() +
                         (feeFigure(draftFeeRaw)?.let { each ->
                             " · $each $eachWord" +
-                                (feeFigure(
-                                    draftFeeRaw?.multiply(
-                                        BigInteger.valueOf(
-                                            drafts.size.toLong(),
-                                        ),
+                            (feeFigure(
+                                draftFeeRaw?.multiply(
+                                    BigInteger.valueOf(
+                                        drafts.size.toLong(),
                                     ),
-                                )?.let { total ->
-                                    " · $total $totalWord"
-                                } ?: "")
+                                ),
+                            )?.let { total ->
+                                " · $total $totalWord"
+                            } ?: "")
                         } ?: ""),
-                    options = FeeTier.entries.map { option ->
-                        option.label() +
-                            (feeFigure(draftFeeByTier[option])
-                                ?.let { " · $it $eachWord" } ?: "")
-                    },
-                    onSelect = { tier = FeeTier.entries[it] },
+                    enabled = !busy,
+                    testTag = "batch-fee-open",
+                    onClick = { showFeeSheet = true },
                 )
+                if (showFeeSheet) {
+                    SendFeeSheet(
+                        current = tier,
+                        estimates = FeeTier.entries.mapNotNull { option ->
+                            feeFigure(draftFeeByTier[option])?.let {
+                                option to "$it $eachWord"
+                            }
+                        }.toMap(),
+                        onDismiss = { showFeeSheet = false },
+                        onSelect = {
+                            tier = it
+                            showFeeSheet = false
+                        },
+                    )
+                }
             }
 
             BatchStage.REVIEW, BatchStage.DONE -> {
@@ -1002,8 +1093,29 @@ fun BatchSendScreen(
     }
 }
 
-// DL-249: the shared mapping (QA2-009's names live there).
-private fun FeeTier.label(): String = com.bawa.wallet.send.FeeTierLabels.name(this)
+// Remains060-A: tier words are Send's consequence labels
+// (internal FeeTier.label in Send.kt) — batch no longer keeps
+// a plainer private copy of the same choice.
+
+/**
+ * Remains060-A accent/state language for leg status: green
+ * only for ready/sent, red only for blocked/failed, amber
+ * only where the user must act or verify (poisoning review,
+ * unconfirmed). In-progress and not-sent are neutral — the
+ * old mapping painted PENDING/PREPARING/SENDING/CONFIRMING/
+ * NOT_SENT amber, so a healthy queue read as warnings.
+ */
+internal fun batchLegStatusTone(status: BatchLegStatus): ChipTone =
+    when (status) {
+        BatchLegStatus.READY, BatchLegStatus.SENT -> ChipTone.OK
+        BatchLegStatus.BLOCKED, BatchLegStatus.FAILED ->
+            ChipTone.FAILED
+        BatchLegStatus.AWAITING_POISON_ACK,
+        BatchLegStatus.UNCONFIRMED -> ChipTone.WARNING
+        BatchLegStatus.PENDING, BatchLegStatus.PREPARING,
+        BatchLegStatus.SENDING, BatchLegStatus.CONFIRMING,
+        BatchLegStatus.NOT_SENT -> ChipTone.NEUTRAL
+    }
 
 /** Plain status words for a leg — never the enum's name. */
 @Composable
@@ -1189,16 +1301,7 @@ fun BatchReviewContent(
                             text = batchLegStatusLabel(
                                 leg.status,
                             ),
-                            tone = when (leg.status) {
-                                BatchLegStatus.SENT ->
-                                    ChipTone.OK
-                                BatchLegStatus.BLOCKED,
-                                BatchLegStatus.FAILED ->
-                                    ChipTone.FAILED
-                                BatchLegStatus.READY ->
-                                    ChipTone.OK
-                                else -> ChipTone.WARNING
-                            },
+                            tone = batchLegStatusTone(leg.status),
                             // Wave6: long status words wrap
                             // in the pill, never squeeze
                             // the title.

@@ -36,7 +36,9 @@ import java.math.BigInteger
 /**
  * G16: the swap token picker sheet and the unverified-token
  * interstitial (GPT-04 §1.3). The sheet searches locally,
- * filters by chain, marks unverified tokens, and offers an
+ * is fixed to the chain chosen in its own Swap section
+ * (nochips079: no network chips row), marks unverified
+ * tokens, and offers an
  * exact-address row only for a valid address on the receive
  * side; the interstitial puts Cancel first and shows the
  * full contract address.
@@ -117,18 +119,23 @@ class G16SwapFormTest {
     }
 
     @Test
-    fun pickerShowsRowsChipsAndUnverifiedMark() {
+    fun pickerShowsRowsNoChipsAndUnverifiedMark() {
         hostPicker()
         rule.onNodeWithTag("swap-picker-search").assertIsDisplayed()
-        // C1: rows DISPLAY at rest (were assertExists under
-        // the chip wall), count + one chip row visible.
+        // C1: rows DISPLAY at rest, count visible.
+        // nochips079: no network chips row, and the
+        // Ethereum option is not listed — the picker is
+        // fixed to Base, the chain section's choice.
         rule.onNodeWithTag("swap-picker-row-8453-native").assertIsDisplayed()
         rule.onNodeWithTag("swap-picker-row-8453-$usdcBase").assertIsDisplayed()
         rule.onNodeWithTag("swap-picker-count").assertIsDisplayed()
-        rule.onNodeWithTag("swap-picker-chips").assertIsDisplayed()
+        rule.onNodeWithTag("swap-picker-chips").assertDoesNotExist()
+        rule.onNodeWithText("All networks").assertDoesNotExist()
         // The unverified namesake carries the chip; the real one doesn't.
         rule.onNodeWithText("Unverified").assertExists()
-        rule.onNodeWithTag("swap-picker-chain-1").assertExists()
+        rule.onNodeWithTag(
+            "swap-picker-row-1-0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+        ).assertDoesNotExist()
         save("g16-picker.png")
     }
 
@@ -141,11 +148,17 @@ class G16SwapFormTest {
     }
 
     @Test
-    fun pickerChainChipRestrictsToThatChain() {
+    fun pickerIsFixedToChainSectionChoice() {
+        // nochips079: searching USDC shows only Base rows;
+        // the Ethereum USDC never appears and there is no
+        // chip to switch chains inside the picker.
         hostPicker()
-        rule.onNodeWithTag("swap-picker-chain-1").performClick()
-        rule.onNodeWithTag("swap-picker-row-1-0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48").assertExists()
-        rule.onNodeWithTag("swap-picker-row-8453-$usdcBase").assertDoesNotExist()
+        rule.onNodeWithTag("swap-picker-search").performTextInput("USDC")
+        rule.onNodeWithTag("swap-picker-row-8453-$usdcBase").assertExists()
+        rule.onNodeWithTag(
+            "swap-picker-row-1-0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+        ).assertDoesNotExist()
+        rule.onNodeWithTag("swap-picker-chips").assertDoesNotExist()
     }
 
     @Test

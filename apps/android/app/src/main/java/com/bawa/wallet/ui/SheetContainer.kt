@@ -2,6 +2,9 @@ package com.bawa.wallet.ui
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.gestures.ScrollableState
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.imePadding
@@ -211,6 +214,12 @@ fun HouseSheet(
         skipPartiallyExpanded = SheetContainerPolicy.skipPartiallyExpanded(kind),
     )
     ModalBottomSheet(
+        // fix1224 item 4: sheet touches are user activity (the
+        // sheet is a separate window; they never reach
+        // Activity.onUserInteraction). Initial-pass observer,
+        // never consumes. The frozen Defense sheet does not
+        // adopt HouseSheet and stays uninstrumented — named gap.
+        modifier = Modifier,
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,
         // B7 §38: sheet radius 28 stated, not library-default

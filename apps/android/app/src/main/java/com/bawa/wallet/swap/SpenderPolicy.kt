@@ -2,7 +2,7 @@ package com.bawa.wallet.swap
 
 /**
  * B18 — bundled per-chain contract policy for the swap integration
- * (the upstream `Contracts{targets, spenders}` frame, enforced
+ * (Gem Wallet's `Contracts{targets, spenders}` frame, enforced
  * centrally and mandatorily in [SwapService.validateQuote]).
  *
  * - targets  = contracts a swap transaction may CALL.

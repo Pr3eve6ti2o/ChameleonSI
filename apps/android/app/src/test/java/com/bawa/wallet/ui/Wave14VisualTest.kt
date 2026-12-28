@@ -1,6 +1,7 @@
 package com.bawa.wallet.ui
 
 import java.io.File
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -72,7 +73,8 @@ class Wave14VisualTest {
             screen("LearnLiveUi.kt")
                 .contains("provenance/trust full ink"),
         )
-        assertTrue(
+        // fix1224 item 9: derivation-path fold removed.
+        assertFalse(
             screen("Receive.kt")
                 .contains("derivation path identity"),
         )
@@ -97,7 +99,7 @@ class Wave14VisualTest {
                 .contains("what-was-taken note full ink"),
         )
         assertTrue(
-            screen("NonEvm.kt")
+            screen("TokenPageAnatomy.kt")
                 .contains("price freshness full ink"),
         )
         assertTrue(

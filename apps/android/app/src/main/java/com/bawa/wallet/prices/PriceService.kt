@@ -556,12 +556,71 @@ class PriceService(
             dex: BigDecimal?,
             candidateCount: Int,
             reference: BigDecimal?,
+            extraWrappedNative: Boolean = false,
         ): BigDecimal? {
+            // REMAINS054: extra wrapped natives are the asset
+            // itself (CELO home $0.0508 vs token hero $0.0443,
+            // 15% gap). The 5% band must run BEFORE the
+            // cluster shortcut: 0.10.53 put it after, and the
+            // caller only fetched a reference for thin keys
+            // (<3 candidates), so a >=3-candidate CELO cluster
+            // never saw the band at all. >5% from the
+            // canonical reference settles on the reference;
+            // no reference + a real cluster still stands.
+            // Registry tokens keep 2x (real chain-local
+            // discounts must not be overwritten).
+            if (extraWrappedNative && dex != null && dex.signum() > 0) {
+                val ref = reference?.takeIf { it.signum() > 0 }
+                    ?: return if (candidateCount >= 3) dex else null
+                val ratio = dex.divide(ref, 8, java.math.RoundingMode.HALF_UP)
+                if (ratio < BigDecimal("0.95") || ratio > BigDecimal("1.05")) {
+                    return ref
+                }
+                return dex
+            }
             if (dex != null && dex.signum() > 0 && candidateCount >= 3) {
                 return dex
             }
             val ref = reference?.takeIf { it.signum() > 0 } ?: return null
             return reconciledPrice(dex, ref)
+        }
+
+        fun isExtraWrappedNative(chainId: Long, contract: String): Boolean =
+            EXTRA_WRAPPED_NATIVES[chainId]
+                ?.equals(contract, ignoreCase = true) == true
+
+        /**
+         * REMAINS054: one settled figure per identity. The
+         * token hero read a raw pool print (MarketService,
+         * 2x sanity only) while Home settled through the
+         * 5% band — CELO $0.0508 home vs $0.0443 hero.
+         * For extra wrapped natives the row's settled
+         * price is the authority: a hero print >5% away
+         * settles onto it. Other assets keep their pool
+         * print (registry chain-local discounts are real).
+         */
+        fun heroSettledPrice(
+            chainId: Long,
+            contract: String?,
+            statsPrice: BigDecimal,
+            rowPrice: BigDecimal?,
+        ): BigDecimal {
+            val identity = contract ?: wrappedNative(chainId)
+                ?: return statsPrice
+            if (!isExtraWrappedNative(chainId, identity)) return statsPrice
+            val row = rowPrice?.takeIf { it.signum() > 0 }
+                ?: return statsPrice
+            if (statsPrice.signum() <= 0) return row
+            val ratio = statsPrice.divide(
+                row, 8, java.math.RoundingMode.HALF_UP,
+            )
+            return if (ratio < BigDecimal("0.95") ||
+                ratio > BigDecimal("1.05")
+            ) {
+                row
+            } else {
+                statsPrice
+            }
         }
 
         /** Batch 10: keys under corroborate-or-drop — every
@@ -886,8 +945,13 @@ class PriceService(
         val scopedKeys = wanted.filter {
             isCorroborationScoped(it.first, it.second)
         }
+        // REMAINS054: extra wrapped natives always take the
+        // reference leg, cluster or not — the 5% band is
+        // meaningless if a >=3-candidate cluster skips it
+        // (CELO home vs hero 15% gap, 0.10.53 live FAIL).
         val thinKeys = scopedKeys.filter {
-            it in byContract && (candidateCounts[it] ?: 0) < 3
+            it in byContract && ((candidateCounts[it] ?: 0) < 3 ||
+                isExtraWrappedNative(it.first, it.second))
         }
         val missingScopedKeys = scopedKeys.filter { it !in byContract }
         // When DexScreener itself threw, the canonical
@@ -938,6 +1002,7 @@ class PriceService(
             }
             val settled = corroboratedPrice(
                 dexPrice, candidates, reference,
+                extraWrappedNative = isExtraWrappedNative(key.first, key.second),
             )
             if (settled != null) {
                 if (settled.compareTo(dexPrice) != 0) refused += key

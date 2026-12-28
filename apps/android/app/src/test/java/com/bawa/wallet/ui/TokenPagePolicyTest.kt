@@ -47,14 +47,14 @@ class TokenPagePolicyTest {
     }
 
     @Test
-    fun registryMatchEarnsAddressVerified() {
+    fun registryMatchMakesNoPositiveClaim() {
         val id = TokenIdentityPolicy.identity(
             "Base",
             contract = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
             registryMatch = true,
         )
         assertEquals("Base · Contract 0x833589fC…bdA02913", id.line)
-        assertEquals("Address verified", id.statusText)
+        assertNull(id.statusText) // 0.10.65 B3
     }
 
     @Test

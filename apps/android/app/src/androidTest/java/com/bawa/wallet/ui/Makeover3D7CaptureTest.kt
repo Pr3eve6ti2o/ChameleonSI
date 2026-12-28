@@ -77,7 +77,7 @@ class Makeover3D7CaptureTest : Makeover3CaptureBase() {
                 com.bawa.wallet.SettingsPrefs.NAME,
                 android.content.Context.MODE_PRIVATE,
             ).edit().putInt(
-                com.bawa.wallet.vault.AutoLock.PREF_KEY_MINUTES, 30,
+                "autolock_minutes", 30,
             ).commit()
         }
         Thread.sleep(2_000)
@@ -343,7 +343,9 @@ class Makeover3D7CaptureTest : Makeover3CaptureBase() {
         section("send") {
             clickText("Send"); passScamGate(); shot("send")
             runCatching {
-                rule.onNodeWithTag("send-fee-line").performScrollTo()
+                // Fix1224 P3: form tail is the balance line;
+                // the fee row moved to review.
+                rule.onNodeWithTag("send-balance-line").performScrollTo()
                 Thread.sleep(700); shot("send-tail")
             }.onFailure { log("FAIL send-tail: $it") }
         }

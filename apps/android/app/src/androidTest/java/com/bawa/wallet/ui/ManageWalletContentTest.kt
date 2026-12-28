@@ -3,6 +3,7 @@ package com.bawa.wallet.ui
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
@@ -44,7 +45,8 @@ class ManageWalletContentTest {
     )
 
     // Account 1 $0.71, Account 2 dust, Trading not loaded:
-    // the combined $0.71 is a partial floor, never exact.
+    // leg-pending (2 of 3 included) — FIX1224 R8-Accounts
+    // holds the settled seed or —, never $0.71 plain.
     private val netWorth = NetWorthPolicy.Combined(
         rows = listOf(
             NetWorthPolicy.Row(0, "Account 1", accounts[0].address, false, true, BigDecimal("0.71"), 0),
@@ -64,6 +66,8 @@ class ManageWalletContentTest {
         onAdd: () -> Unit = {},
         onRename: (Int, String) -> Unit = { _, _ -> },
         onRemoveWatch: (String) -> Unit = {},
+        settledCombined: SettledTotal? = null,
+        hideBalances: Boolean = false,
     ) {
         BawaWalletTheme {
             Surface(Modifier.size(360.dp, 900.dp)) {
@@ -75,6 +79,8 @@ class ManageWalletContentTest {
                     onRename = onRename,
                     onBack = {},
                     netWorth = netWorth,
+                    settledCombined = settledCombined,
+                    hideBalances = hideBalances,
                     watchAccounts = listOf(
                         WatchAccountUi(
                             id = "w1",
@@ -95,11 +101,19 @@ class ManageWalletContentTest {
         rule.onNodeWithText("Manage wallet").assertIsDisplayed()
         rule.onNodeWithText("Search accounts").assertIsDisplayed() // VA-11
         rule.onNodeWithText("Total assets").assertIsDisplayed()
-        // Partial sum reads as a floor, with the pill + count.
+        // FIX1224 R8-Accounts (24 Dec reversal of the
+        // anatomy partial-figure asserts): leg-pending with
+        // no settled seed reads — + Not loaded yet, never
+        // the partial $0.71 plain, no Partial pill, no ≥.
         rule.onNodeWithTag("net-worth-figure").assertIsDisplayed()
-        // VA-06: the combined figure appears ONCE (Total
-        // assets); the group header no longer repeats it.
-        assertEquals(2, rule.onAllNodesWithText("$0.71").fetchSemanticsNodes().size)
+        rule.onNodeWithText("—").assertIsDisplayed()
+        rule.onNodeWithText("Not loaded yet").assertIsDisplayed()
+        rule.onNodeWithText("Partial").assertDoesNotExist()
+        assertEquals(
+            0,
+            rule.onAllNodesWithText("≥", substring = true)
+                .fetchSemanticsNodes().size,
+        )
         rule.onNodeWithText("2 of 3 accounts included").assertIsDisplayed()
         // Group header + plain-named rows + dust.
         rule.onNodeWithText("Bawa wallet").assertIsDisplayed()
@@ -196,5 +210,40 @@ class ManageWalletContentTest {
         rule.waitForIdle()
         rule.onNodeWithTag("watch-remove-w1").performClick()
         assertEquals("w1", removed)
+    }
+
+    @Test
+    fun heldCombinedTotalWithAsOfDetailsSameFigureMaskedLeaksNothing() {
+        // FIX1224 R8-Accounts +1: leg-pending netWorth +
+        // settled seed -> held figure + as-of, Details
+        // shows the same figure, masked leaks nothing.
+        val hide = mutableStateOf(false)
+        rule.setContent {
+            fixture(
+                settledCombined = SettledTotal(
+                    BigDecimal("2618"),
+                    System.currentTimeMillis() - 60_000,
+                ),
+                hideBalances = hide.value,
+            )
+        }
+        rule.onNodeWithTag("net-worth-figure").assertIsDisplayed()
+        rule.onNodeWithText("$2,618.00").assertIsDisplayed()
+        rule.onNodeWithText("As of ", substring = true).assertIsDisplayed()
+        rule.onNodeWithText("Not loaded yet").assertDoesNotExist()
+        // Details: same held figure, never a second number.
+        rule.onNodeWithTag("net-worth-details").performClick()
+        rule.waitForIdle()
+        assertEquals(
+            2,
+            rule.onAllNodesWithText("$2,618.00").fetchSemanticsNodes().size,
+        )
+        rule.onNodeWithTag("net-worth-details-close").performClick()
+        rule.waitForIdle()
+        // Masked: MASK wins, figure and as-of both gone.
+        rule.runOnIdle { hide.value = true }
+        rule.onNodeWithText(BalancePrivacy.MASK).assertIsDisplayed()
+        rule.onNodeWithText("$2,618.00").assertDoesNotExist()
+        rule.onNodeWithText("As of ", substring = true).assertDoesNotExist()
     }
 }

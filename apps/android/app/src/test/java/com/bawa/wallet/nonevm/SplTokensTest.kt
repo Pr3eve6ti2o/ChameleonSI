@@ -25,7 +25,7 @@ class SplTokensTest {
               "isNative":false,"mint":"$usdcMint","owner":"$owner","state":"initialized",
               "tokenAmount":{"amount":"1500000","decimals":6,"uiAmount":1.5,"uiAmountString":"1.5"}
             },"type":"account"},"space":165},"executable":false,"rentEpoch":0}},
-          {"pubkey":"SomeToken2022Account1111111111111111111111","account":{"lamports":2039280,"owner":"TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+          {"pubkey":"J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn","account":{"lamports":2039280,"owner":"TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
             "data":{"program":"spl-token-2022","parsed":{"info":{
               "isNative":false,"mint":"DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263","owner":"$owner","state":"frozen",
               "tokenAmount":{"amount":"42","decimals":5,"uiAmount":0.00042,"uiAmountString":"0.00042"}

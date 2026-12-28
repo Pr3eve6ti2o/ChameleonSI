@@ -13,19 +13,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
@@ -47,8 +45,10 @@ import java.math.BigDecimal
 import java.math.BigInteger
 
 /**
- * G15: Receive hardening (banner, grouped address, request-QR
- * edit invalidation) and Scan routing states, harness-level —
+ * G15: Receive hardening and Scan routing states,
+ * harness-level — fix1224 items 9/13 removed the banner,
+ * grouped address and request-amount legs (asserted absent
+ * below); scan routing unchanged.
  * ReceiveContent / ScanScreen / NonEvmScreen rendered directly,
  * no camera involved (the paste path is the same classifier the
  * camera feeds). Assumes the test device has NOT pre-granted
@@ -89,52 +89,24 @@ class G15ReceiveScanTest {
     }
 
     @Test
-    fun receiveShowsBannerGroupedAddressAndQr() {
+    fun receiveShowsUngroupedAddressAndQrNoWarning() {
+        // fix1224 items 9/13 (24 Dec 2026): reverses the G15
+        // banner/grouped pins — no warning, one ungrouped
+        // address string, QR/Copy/Share only.
         receive()
-        rule.onNodeWithTag("receive-network-warning").assertIsDisplayed()
-        rule.onNodeWithText("same address on every supported EVM network", substring = true)
-            .assertIsDisplayed()
-        rule.onNodeWithText(AddressFormat.grouped(address)).assertIsDisplayed()
+        assertEquals(
+            0,
+            rule.onAllNodesWithTag("receive-network-warning").fetchSemanticsNodes().size,
+        )
+        assertEquals(
+            0,
+            rule.onAllNodesWithTag("receive-set-amount").fetchSemanticsNodes().size,
+        )
+        rule.onNodeWithText(address, useUnmergedTree = true).assertIsDisplayed()
         rule.onNodeWithContentDescription("Receive QR code", substring = true).assertIsDisplayed()
         rule.onNodeWithTag("receive-copy").assertIsDisplayed()
+        rule.onNodeWithTag("receive-share").assertIsDisplayed()
         save("g15-receive.png")
-    }
-
-    @Test
-    fun invalidRequestAmountRemovesQrAndDisablesShare() {
-        receive()
-        rule.onNodeWithContentDescription("Receive QR code", substring = true).assertIsDisplayed()
-        // DU-5 adaptation (recorded in branches/DU-5-receive.md):
-        // the amount field folds behind "Set amount" now.
-        rule.onNodeWithTag("receive-set-amount").performClick()
-        rule.onNodeWithTag("receive-amount").performTextInput("0.0000000000000000001")
-        // No QR at all in request mode with an invalid amount —
-        // never a fall-back to the bare-address QR mid-edit.
-        assertEquals(
-            0,
-            rule.onAllNodesWithContentDescription("Receive QR code", substring = true).fetchSemanticsNodes().size,
-        )
-        rule.onNodeWithText("Enter a valid amount to show the request QR.").assertIsDisplayed()
-        rule.onNodeWithTag("receive-share").assertIsNotEnabled()
-        save("g15-receive-invalid-request.png")
-    }
-
-    @Test
-    fun validRequestAmountBringsQrBackAfterDebounce() {
-        receive()
-        // DU-5: open the "Set amount" fold first (see above).
-        rule.onNodeWithTag("receive-set-amount").performClick()
-        rule.onNodeWithTag("receive-amount").performTextInput("0.0000000000000000001")
-        assertEquals(
-            0,
-            rule.onAllNodesWithContentDescription("Receive QR code", substring = true).fetchSemanticsNodes().size,
-        )
-        rule.onNodeWithTag("receive-amount").performTextClearance()
-        rule.onNodeWithTag("receive-amount").performTextInput("0.5")
-        // The QR returns only after the 300 ms stable-input debounce.
-        rule.waitUntilExactlyOneExists(hasContentDescription("Receive QR code", substring = true), 10_000)
-        rule.onNodeWithContentDescription("Receive QR code", substring = true).assertIsDisplayed()
-        rule.onNodeWithTag("receive-share").assertExists()
     }
 
     // ---------- Scan paste routing (the camera's classifier) ----------
@@ -199,7 +171,7 @@ class G15ReceiveScanTest {
         assertEquals(false, scanned)
     }
 
-    // ---------- NonEvm banners + locked import ----------
+    // ---------- NonEvm detail (no warning, fix1224) + locked import ----------
 
     private fun vm(): WalletViewModel = WalletViewModel(
         InstrumentationRegistry.getInstrumentation().targetContext.applicationContext
@@ -225,7 +197,7 @@ class G15ReceiveScanTest {
     }
 
     @Test
-    fun bitcoinDetailShowsMainnetNotLightningBanner() {
+    fun bitcoinDetailHasNoNetworkWarning() {
         val item = nonEvmItem("BTC")
         rule.setContent {
             BawaWalletTheme {
@@ -234,14 +206,20 @@ class G15ReceiveScanTest {
                 }
             }
         }
-        rule.onNodeWithText(
-            "Send BTC on Bitcoin Mainnet only. This is an on-chain address, not a Lightning invoice.",
-        ).assertIsDisplayed()
+        // fix1224 item 9: warning banner removed; QR card +
+        // Copy only in the detail cluster.
+        assertEquals(
+            0,
+            rule.onAllNodesWithTag("nonevm-network-warning").fetchSemanticsNodes().size,
+        )
+        assertTrue(
+            rule.onAllNodesWithText("Copy address").fetchSemanticsNodes().isNotEmpty(),
+        )
         save("g15-nonevm-btc.png")
     }
 
     @Test
-    fun solanaDetailShowsMainnetBanner() {
+    fun solanaDetailHasNoNetworkWarning() {
         val item = nonEvmItem("SOL")
         rule.setContent {
             BawaWalletTheme {
@@ -250,7 +228,13 @@ class G15ReceiveScanTest {
                 }
             }
         }
-        rule.onNodeWithText("Send SOL on Solana Mainnet only.").assertIsDisplayed()
+        assertEquals(
+            0,
+            rule.onAllNodesWithTag("nonevm-network-warning").fetchSemanticsNodes().size,
+        )
+        assertTrue(
+            rule.onAllNodesWithText("Copy address").fetchSemanticsNodes().isNotEmpty(),
+        )
     }
 
     @Test

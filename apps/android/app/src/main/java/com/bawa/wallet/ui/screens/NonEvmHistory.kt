@@ -59,7 +59,20 @@ fun NonEvmHistorySection(
     // (fixtures) renders history exactly as before.
     vm: WalletViewModel? = null,
 ) {
-    if (item.kind !in NonEvmHistory.KINDS) return
+    if (item.kind !in NonEvmHistory.KINDS) {
+        // remains070 NEAR: named unavailable, never silent.
+        HouseSectionLabel(
+            stringResource(R.string.common_activity),
+            Modifier.testTag("nonevm-history-section"),
+        )
+        Spacer(Modifier.height(Spacing.sm))
+        HouseStateBlock(
+            heading = stringResource(R.string.history_unavailable),
+            compact = true,
+            headingTestTag = "nonevm-history-unavailable",
+        )
+        return
+    }
     val context = LocalContext.current
     SuiSignSection(item, vm)
     var reload by remember(item.kind, item.address) { mutableStateOf(0) }
@@ -86,8 +99,10 @@ fun NonEvmHistorySection(
             },
         )
     }
-    Spacer(Modifier.height(Spacing.xl))
-    HouseSectionLabel(stringResource(R.string.history_title), Modifier.testTag("nonevm-history-section"))
+    // Fix1226 B: Activity above Market (CELO template),
+    // same title as the EVM/unified hosts — was
+    // "History" at the page bottom.
+    HouseSectionLabel(stringResource(R.string.common_activity), Modifier.testTag("nonevm-history-section"))
     Spacer(Modifier.height(Spacing.sm))
     when (val s = state) {
         // B5: one state grammar (HouseStateBlock), honest
@@ -112,6 +127,7 @@ fun NonEvmHistorySection(
                 HouseStateBlock(
                     heading = stringResource(R.string.history_no_transactions),
                     compact = true, headingTestTag = "nonevm-history-empty",
+                    art = { EmptyStateArt(EmptyScene.ACTIVITY) },
                 )
             } else {
                 // Makeover IV B5: Activity grammar — rows in
@@ -138,13 +154,13 @@ private fun HistoryRow(entry: NonEvmHistoryItem, item: WalletViewModel.NonEvmUi)
     val amount = entry.amountRaw
     val title = when {
         amount == null -> stringResource(R.string.history_transaction)
+        // audit075: verb+symbol title, figure trailing
+        // only (was amount twice).
         amount.signum() > 0 -> stringResource(
-            R.string.history_received,
-            formatTokenAmount(amount, item.decimals, item.symbol),
+            R.string.history_received, item.symbol,
         )
         amount.signum() < 0 -> stringResource(
-            R.string.history_sent,
-            formatTokenAmount(amount.abs(), item.decimals, item.symbol),
+            R.string.history_sent, item.symbol,
         )
         else -> stringResource(R.string.history_self_transfer)
     }
@@ -162,8 +178,7 @@ private fun HistoryRow(entry: NonEvmHistoryItem, item: WalletViewModel.NonEvmUi)
     val incoming = amount != null && amount.signum() > 0
     HouseRow(
         title = title,
-        subtitle = listOf(subtitle, shortenMiddle(entry.hash))
-            .filter { it.isNotBlank() }.joinToString(" · "),
+        subtitle = subtitle,
             // Wave17: chain/hash identity subtitle body strength.
             subtitleStrong = true,
         value = amount?.let {
@@ -336,6 +351,15 @@ private fun JettonRow(
         // Wave7: the balance is the row's figure, not
         // metadata — value strength, never ellipsised.
         subtitleStrong = true,
+        // The Jetton's own payload image on its disc (TON
+        // sentinel -17, master as contract); no image =
+        // initials avatar, never the TON native logo.
+        leading = {
+            TokenIconWithBadge(
+                jetton.symbol, -17L, jetton.masterAddress,
+                dexImageUrl = jetton.imageUrl,
+            )
+        },
         chevron = onClick != null,
         showDivider = true,
         testTag = "ton-jetton-row-${jetton.symbol}",
@@ -964,13 +988,6 @@ private fun TonSwapSheet(
                         ),
                         valueMono = true,
                     )
-                    q.cross.toAmountMin?.let { min ->
-                        HouseInfoRow(
-                            stringResource(R.string.swap_minimum_received),
-                            formatTokenAmount(min, ask.decimals, ask.symbol),
-                            valueMono = true,
-                        )
-                    }
                     q.feePercent?.let { fee ->
                         HouseInfoRow(
                             stringResource(R.string.swap_fees),
@@ -982,7 +999,7 @@ private fun TonSwapSheet(
                     }
                     q.estimatedGasNano?.let { gas ->
                         HouseInfoRow(
-                            stringResource(R.string.swap_fees_and_route),
+                            stringResource(R.string.nonevm_network_fee_estimate),
                             formatTokenAmount(gas, 9, "TON") +
                                 " · excess refunded",
                             valueMono = true,
@@ -1105,11 +1122,6 @@ private fun TonSwapSheet(
                         }
                     },
                 )
-                HouseTextButton(
-                    label = stringResource(R.string.swap_new_quote),
-                    enabled = !busy,
-                    onClick = { quote = null },
-                )
             }
             HouseTextButton(
                 label = stringResource(R.string.history_cancel),
@@ -1133,15 +1145,6 @@ private fun TonSwapSheet(
                     ),
                     valueMono = true,
                 )
-                prepared.quote.cross.toAmountMin?.let { min ->
-                    HouseInfoRow(
-                        stringResource(R.string.swap_minimum_received),
-                        formatTokenAmount(
-                            min, prepared.ask.decimals, prepared.ask.symbol,
-                        ),
-                        valueMono = true,
-                    )
-                }
                 HouseInfoRow(
                     stringResource(R.string.history_attached),
                     formatTokenAmount(prepared.attachedNano, 9, "TON"),
@@ -1161,12 +1164,7 @@ private fun TonSwapSheet(
                     modifier = Modifier.testTag("ton-swap-error"),
                 )
             }
-            HousePrimaryButton(
-                label = stringResource(R.string.ton_swap_confirm),
-                enabled = canBroadcast, working = busy,
-                testTag = "ton-swap-confirm",
-                onClick = { broadcast() },
-            )
+            // swapquote082: one single confirm button — swipe.
             SwipeToConfirm(
                 label = stringResource(R.string.ton_swap_swipe),
                 armed = canBroadcast,

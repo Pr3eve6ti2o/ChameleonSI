@@ -787,6 +787,39 @@ class Vault private constructor(
         }
     }
 
+    /**
+     * Integration remains: turn fingerprint/device unlock
+     * OFF — clear the device-wrapped data key. Requires
+     * unlocked state (the caller additionally verifies the
+     * password first, so removing the fingerprint leg can
+     * never strand a user who no longer knows it; the
+     * password wrap is untouched and remains the unlock).
+     * Persist-before-swap, like every record mutation: a
+     * failed persist leaves the old blob — and fingerprint
+     * unlock — exactly as it was, and returns false.
+     * Idempotent while unlocked (already clear = true).
+     * The Keystore key itself is left in place: without a
+     * wrapped blob it decrypts nothing, and deleting it
+     * would only force a fresh key on re-enable.
+     */
+    @Synchronized
+    fun clearDeviceWrap(): Boolean {
+        if (dataKey == null) return false
+        if (record.deviceWrappedDkB64 == null) {
+            deviceWrapNeedsReseal = false
+            return true
+        }
+        return try {
+            val newRecord = record.copy(deviceWrappedDkB64 = null)
+            persist(newRecord)
+            record = newRecord
+            deviceWrapNeedsReseal = false
+            true
+        } catch (e: Exception) {
+            false
+        }
+    }
+
     /** Locks the vault: wipes the data key. After this, no payload access is possible. */
     @Synchronized
     fun lock() {

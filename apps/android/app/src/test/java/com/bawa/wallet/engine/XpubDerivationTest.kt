@@ -5,7 +5,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Differential vectors generated on the build machine (1 Dec 2026) from the standard
+ * Differential vectors generated on neat-vine (1 Dec 2026) from the standard
  * test mnemonic ("abandon" x23 + "art", empty passphrase), path m/44'/60'/0'/0/i.
  * Three independent implementations agree on these values:
  *  - bip_utils (Python) — generated the fixture

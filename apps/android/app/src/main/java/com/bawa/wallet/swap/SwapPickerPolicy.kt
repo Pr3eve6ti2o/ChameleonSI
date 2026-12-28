@@ -16,9 +16,24 @@ import java.math.BigInteger
  * different options, never merged.
  */
 data class SwapTokenKey(val chainId: Long, val contract: String?) {
+    /**
+     * 0.10.65: identity comparison is case-sensitive where
+     * the address encoding is — SPL mints (base58, -2/-3)
+     * and TON jetton masters (base64, -17) differing only
+     * by case are DIFFERENT tokens. EVM hex stays
+     * case-insensitive (checksum casing only).
+     */
     fun sameToken(other: SwapTokenKey): Boolean =
-        chainId == other.chainId &&
-            (contract?.equals(other.contract, ignoreCase = true) ?: (other.contract == null))
+        chainId == other.chainId && when {
+            contract == null || other.contract == null ->
+                contract == null && other.contract == null
+            chainId < 0 -> contract == other.contract
+            else -> contract.equals(other.contract, ignoreCase = true)
+        }
+
+    /** Dedup/lookup key with the same case rule. */
+    fun identityKey(): String =
+        "$chainId:${if (chainId < 0) contract else contract?.lowercase()}"
 }
 
 /** One row of the picker sheet. [verified] means bundled-registry
@@ -36,6 +51,9 @@ data class PickerOption(
     val flagged: Boolean = false,
     val source: String = "local",
     val sourceVerified: Boolean = false,
+    // REMAINS053: catalogue logo (LI.FI logoURI / Jupiter
+    // icon / STON image), https only, exact-identity row.
+    val iconUrl: String? = null,
 )
 
 object SwapPickerPolicy {
@@ -139,7 +157,15 @@ object SwapPickerPolicy {
         options.indexOfFirst { it.key.sameToken(selected) }
     }
 
-    /** The opposite side's token never appears as an option. */
+    /** The opposite side's token stays visible as a
+     *  disabled Selected row (remains078: canonical
+     *  PEPE/UNI vanished from the To picker, leaving only
+     *  impostors) — never selectable, never hidden. */
     fun isExcluded(option: PickerOption, opposite: SwapTokenKey?): Boolean =
         opposite != null && option.key.sameToken(opposite)
+
+    fun isDisabledSelected(
+        option: PickerOption,
+        opposite: SwapTokenKey?,
+    ): Boolean = isExcluded(option, opposite)
 }

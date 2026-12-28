@@ -37,6 +37,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
@@ -152,6 +153,18 @@ fun SwipeToConfirm(
             .semantics {
                 contentDescription = label
                 stateDescription = if (armed) "Ready to swipe" else "Locked"
+                // swapquote082: one single button — the
+                // accessibility tap action lives on the same
+                // track, so no second Confirm button is needed.
+                if (armed) {
+                    onClick(label) {
+                        if (!fired) {
+                            fired = true
+                            currentOnConfirm()
+                        }
+                        true
+                    }
+                }
             }
             .testTag(testTagPrefix),
     ) {

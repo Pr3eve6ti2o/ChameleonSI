@@ -21,8 +21,9 @@ class NftMediaPolicyTest {
             NftMediaState.UNSUPPORTED,
             NftMediaPolicy.classify("data:image/svg+xml;base64,PHN2Zy8+"),
         )
+        // images071: remote SVG renders via Coil SvgDecoder.
         assertEquals(
-            NftMediaState.UNSUPPORTED,
+            NftMediaState.REMOTE,
             NftMediaPolicy.classify("https://md.namefi.io/svg/vitalik.cloud/image.svg"),
         )
         assertEquals(

@@ -153,12 +153,18 @@ class StaticGatesRetest10hTest {
         // SA-27: value-identical token substitutions.
         val dpLiteral = Regex("""\d+(\.\d+)?\.dp""")
         for (rel in listOf(
-            "ui/screens/LearnLiveUi.kt",
             "ui/screens/PriceChart.kt",
             "ui/screens/XpubAddresses.kt",
         )) {
             assertFalse(rel, dpLiteral.containsMatchIn(mainKt(rel)))
         }
+        // Batch B: Source pill visual is the 48dp
+        // TouchTarget token; no dp literal remains here.
+        assertEquals(
+            emptyList<String>(),
+            dpLiteral.findAll(mainKt("ui/screens/LearnLiveUi.kt"))
+                .map { it.value }.toList(),
+        )
         assertEquals(2f, SizeTokens.ChartLineStroke.value)
         assertEquals(1.5f, SizeTokens.ChartLineStrokeThin.value)
         assertEquals(3.5f, SizeTokens.ChartMarkerRadius.value)

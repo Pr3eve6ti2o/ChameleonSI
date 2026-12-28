@@ -69,13 +69,13 @@ class Wave29VisualTest {
         assertTrue(b.contains("connected surface content ink explicit"))
         val s = screen("Send.kt")
         assertTrue(s.contains("contact chip surface content ink explicit"))
-        assertTrue(s.contains("SendFeeLine(")) // C1 fee pill primary view
+        assertTrue(s.contains("SendFeeLine(")) // Fix1224 P3 24 Dec 2026: fee component, review row
         val c = screen("Collectibles.kt")
         assertTrue(c.contains("scrim badge surface content ink explicit"))
         assertTrue(c.contains("options disc surface content ink explicit"))
-        assertTrue(c.contains("chain badge surface content ink explicit"))
+        assertTrue(c.contains("SizeTokens.NftChainBadge"))
         val n = screen("NftMarketplace.kt")
-        assertTrue(n.contains("chain badge surface content ink explicit"))
+        assertTrue(n.contains("SizeTokens.NftChainBadge"))
         assertTrue(n.contains("chain word surface content ink explicit"))
         assertTrue(n.contains("price pill surface content ink explicit"))
         assertTrue(n.contains("buy bar surface content ink explicit"))

@@ -481,8 +481,8 @@ class ContinuationBatch3FaultTest {
                 error, CleanErrors.Context.LOAD, "collectibles",
             ).en()
             assertEquals(
-                "Couldn't load collectibles. " +
-                    "Check your connection and try again.",
+                "No collectibles shown. " +
+                    "Connection unavailable — retry.",
                 load,
             )
             for (context in CleanErrors.Context.entries) {
@@ -505,7 +505,7 @@ class ContinuationBatch3FaultTest {
         // Rate-limit and plain not-found keep their own
         // clean lines; nothing raw rides along.
         assertEquals(
-            "Too many requests right now. Wait a moment and try again.",
+            "Rate limited — retry shortly",
             CleanErrors.line(
                 "LI.FI HTTP 429: {\"message\":\"slow down\"}",
                 CleanErrors.Context.LOAD, "collectibles",
@@ -518,7 +518,7 @@ class ContinuationBatch3FaultTest {
             ).en(),
         )
         assertEquals(
-            "Couldn't load collectibles. Try again.",
+            "No collectibles shown. Try again.",
             CleanErrors.line(
                 null as String?, CleanErrors.Context.LOAD, "collectibles",
             ).en(),
@@ -538,15 +538,15 @@ class ContinuationBatch3FaultTest {
             UnknownHostException("api.routescan.io"),
         )
         assertEquals(
-            "Couldn't load collectibles. " +
-                "Check your connection and try again.",
+            "No collectibles shown. " +
+                "Connection unavailable — retry.",
             CleanErrors.line(
                 wrapped, CleanErrors.Context.LOAD, "collectibles",
             ).en(),
         )
         assertEquals(
-            "Couldn't load collectibles. " +
-                "Check your connection and try again.",
+            "No collectibles shown. " +
+                "Connection unavailable — retry.",
             CleanErrors.line(
                 UnknownHostException("api.routescan.io"),
                 CleanErrors.Context.LOAD, "collectibles",

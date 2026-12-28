@@ -105,17 +105,11 @@ class Makeover3B5Test {
         assertTrue(repl.contains("armed = confirmEnabled"))
         assertTrue(repl.contains("replacement underpriced"))
         assertTrue(repl.contains("nonce too low"))
-        // Non-EVM network warnings verbatim (consequence-first;
-        // SA-01 batch 6: copy in EN resources, key wired here).
+        // fix1224 item 9 (24 Dec): Receive warnings removed;
+        // send-confirm safety stays.
         val nonEvm = read("ui/screens/NonEvm.kt")
-        assertTrue(nonEvm.contains("R.string.nonevm_warn_btc"))
-        val enStrings = File("src/main/res/values/strings.xml")
-            .takeIf { it.exists() }
-            ?: File("app/src/main/res/values/strings.xml")
-        val en = enStrings.readText()
-        assertTrue(en.contains("Send BTC on Bitcoin Mainnet only."))
-        assertTrue(en.contains("not a Lightning invoice"))
-        assertTrue(nonEvm.contains("\"nonevm-network-warning\""))
+        assertFalse(nonEvm.contains("R.string.nonevm_warn_btc"))
+        assertFalse(nonEvm.contains("\"nonevm-network-warning\""))
         assertTrue(nonEvm.contains("\"nonevm-send-confirm\""))
     }
 }

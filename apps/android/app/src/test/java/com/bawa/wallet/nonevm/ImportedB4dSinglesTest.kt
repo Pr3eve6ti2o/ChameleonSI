@@ -28,8 +28,8 @@ import wallet.core.jni.CoinType
  * TEST VECTORS: computed 9 Dec 2026 by an independent
  * pure-Python implementation from the test mnemonic
  * "abandon"×23 + " art" (script
- * ~/workspace/importedb4d-vectors.py, reusing the
- * importedb4b-vectors.py SLIP-10 ed25519 and the importedb3
+ * ~/workspace/gemb4d-vectors.py, reusing the
+ * gemb4b-vectors.py SLIP-10 ed25519 and the gemb3
  * secp256k1 helpers). They are NOT WalletCore output —
  * the instrumented test asserts WalletCore agrees with
  * them on-device. Where no pure-Python path exists
@@ -139,7 +139,7 @@ class ImportedB4dSinglesTest {
         assertEquals(144, SinglesChains.XRP.slip44)
         assertEquals(6, SinglesChains.XRP.decimals)
         assertEquals("XRPUSDT", SinglesChains.XRP.binancePair)
-        val upstream = ImportedChainData.byUpstreamName("Xrp")
+        val upstream = ImportedChainData.byImportedName("Xrp")
         assertNotNull("no Upstream entry for Xrp", upstream)
         upstream!!
         assertEquals("XRP", SinglesChains.XRP.pathForAccount0(), upstream.derivationPath)
@@ -147,7 +147,7 @@ class ImportedB4dSinglesTest {
         assertEquals("XRP", SinglesChains.XRP.decimals, upstream.nativeDecimals)
         assertEquals("XRP", ImportedChainData.AddressFormat.XRP_CLASSIC, upstream.addressFormat)
         assertEquals("XRP", "0", upstream.networkId)
-        assertEquals("XRP", ImportedChainData.UpstreamFamily.XRP, upstream.family)
+        assertEquals("XRP", ImportedChainData.ImportedFamily.XRP, upstream.family)
         assertEquals("XRP", ImportedChainData.DerivationScheme.BIP44, upstream.derivationScheme)
         assertFalse("XRP", upstream.isUtxo)
         assertEquals("XRP", "XRP", upstream.nativeName)
@@ -163,7 +163,7 @@ class ImportedB4dSinglesTest {
         assertEquals(397, SinglesChains.NEAR.slip44)
         assertEquals(24, SinglesChains.NEAR.decimals)
         assertEquals("NEARUSDT", SinglesChains.NEAR.binancePair)
-        val upstream = ImportedChainData.byUpstreamName("Near")
+        val upstream = ImportedChainData.byImportedName("Near")
         assertNotNull("no Upstream entry for Near", upstream)
         upstream!!
         assertEquals("NEAR", SinglesChains.NEAR.pathForAccount0(), upstream.derivationPath)
@@ -171,7 +171,7 @@ class ImportedB4dSinglesTest {
         assertEquals("NEAR", SinglesChains.NEAR.decimals, upstream.nativeDecimals)
         assertEquals("NEAR", ImportedChainData.AddressFormat.NEAR_ACCOUNT, upstream.addressFormat)
         assertEquals("NEAR", "mainnet", upstream.networkId)
-        assertEquals("NEAR", ImportedChainData.UpstreamFamily.NEAR, upstream.family)
+        assertEquals("NEAR", ImportedChainData.ImportedFamily.NEAR, upstream.family)
         assertEquals("NEAR", ImportedChainData.DerivationScheme.SLIP10, upstream.derivationScheme)
         assertFalse("NEAR", upstream.isUtxo)
         assertEquals("NEAR", "Near", upstream.nativeName)
@@ -187,7 +187,7 @@ class ImportedB4dSinglesTest {
         assertEquals(148, SinglesChains.XLM.slip44)
         assertEquals(7, SinglesChains.XLM.decimals)
         assertEquals("XLMUSDT", SinglesChains.XLM.binancePair)
-        val upstream = ImportedChainData.byUpstreamName("Stellar")
+        val upstream = ImportedChainData.byImportedName("Stellar")
         assertNotNull("no Upstream entry for Stellar", upstream)
         upstream!!
         assertEquals("XLM", SinglesChains.XLM.pathForAccount0(), upstream.derivationPath)
@@ -195,7 +195,7 @@ class ImportedB4dSinglesTest {
         assertEquals("XLM", SinglesChains.XLM.decimals, upstream.nativeDecimals)
         assertEquals("XLM", ImportedChainData.AddressFormat.STELLAR_STRKEY, upstream.addressFormat)
         assertEquals("XLM", "Public Global Stellar Network ; September 2015", upstream.networkId)
-        assertEquals("XLM", ImportedChainData.UpstreamFamily.STELLAR, upstream.family)
+        assertEquals("XLM", ImportedChainData.ImportedFamily.STELLAR, upstream.family)
         assertEquals("XLM", ImportedChainData.DerivationScheme.SLIP10, upstream.derivationScheme)
         assertFalse("XLM", upstream.isUtxo)
         assertEquals("XLM", "Stellar", upstream.nativeName)
@@ -211,7 +211,7 @@ class ImportedB4dSinglesTest {
         assertEquals(283, SinglesChains.ALGO.slip44)
         assertEquals(6, SinglesChains.ALGO.decimals)
         assertEquals("ALGOUSDT", SinglesChains.ALGO.binancePair)
-        val upstream = ImportedChainData.byUpstreamName("Algorand")
+        val upstream = ImportedChainData.byImportedName("Algorand")
         assertNotNull("no Upstream entry for Algorand", upstream)
         upstream!!
         assertEquals("ALGO", SinglesChains.ALGO.pathForAccount0(), upstream.derivationPath)
@@ -219,7 +219,7 @@ class ImportedB4dSinglesTest {
         assertEquals("ALGO", SinglesChains.ALGO.decimals, upstream.nativeDecimals)
         assertEquals("ALGO", ImportedChainData.AddressFormat.ALGORAND_BASE32, upstream.addressFormat)
         assertEquals("ALGO", "mainnet-v1.0", upstream.networkId)
-        assertEquals("ALGO", ImportedChainData.UpstreamFamily.ALGORAND, upstream.family)
+        assertEquals("ALGO", ImportedChainData.ImportedFamily.ALGORAND, upstream.family)
         assertEquals("ALGO", ImportedChainData.DerivationScheme.SLIP10, upstream.derivationScheme)
         assertFalse("ALGO", upstream.isUtxo)
         assertEquals("ALGO", "Algorand", upstream.nativeName)
@@ -235,7 +235,7 @@ class ImportedB4dSinglesTest {
         assertEquals(354, SinglesChains.DOT.slip44)
         assertEquals(10, SinglesChains.DOT.decimals)
         assertEquals("DOTUSDT", SinglesChains.DOT.binancePair)
-        val upstream = ImportedChainData.byUpstreamName("Polkadot")
+        val upstream = ImportedChainData.byImportedName("Polkadot")
         assertNotNull("no Upstream entry for Polkadot", upstream)
         upstream!!
         assertEquals("DOT", SinglesChains.DOT.pathForAccount0(), upstream.derivationPath)
@@ -243,7 +243,7 @@ class ImportedB4dSinglesTest {
         assertEquals("DOT", SinglesChains.DOT.decimals, upstream.nativeDecimals)
         assertEquals("DOT", ImportedChainData.AddressFormat.SS58, upstream.addressFormat)
         assertEquals("DOT", "Polkadot Asset Hub", upstream.networkId)
-        assertEquals("DOT", ImportedChainData.UpstreamFamily.POLKADOT, upstream.family)
+        assertEquals("DOT", ImportedChainData.ImportedFamily.POLKADOT, upstream.family)
         assertEquals("DOT", ImportedChainData.DerivationScheme.SLIP10, upstream.derivationScheme)
         assertFalse("DOT", upstream.isUtxo)
         assertEquals("DOT", "Polkadot", upstream.nativeName)
@@ -259,7 +259,7 @@ class ImportedB4dSinglesTest {
         assertEquals(1815, SinglesChains.ADA.slip44)
         assertEquals(6, SinglesChains.ADA.decimals)
         assertEquals("ADAUSDT", SinglesChains.ADA.binancePair)
-        val upstream = ImportedChainData.byUpstreamName("Cardano")
+        val upstream = ImportedChainData.byImportedName("Cardano")
         assertNotNull("no Upstream entry for Cardano", upstream)
         upstream!!
         assertEquals("ADA", SinglesChains.ADA.pathForAccount0(), upstream.derivationPath)
@@ -267,7 +267,7 @@ class ImportedB4dSinglesTest {
         assertEquals("ADA", SinglesChains.ADA.decimals, upstream.nativeDecimals)
         assertEquals("ADA", ImportedChainData.AddressFormat.CARDANO_BECH32, upstream.addressFormat)
         assertEquals("ADA", "764824073", upstream.networkId)
-        assertEquals("ADA", ImportedChainData.UpstreamFamily.CARDANO, upstream.family)
+        assertEquals("ADA", ImportedChainData.ImportedFamily.CARDANO, upstream.family)
         assertEquals("ADA", ImportedChainData.DerivationScheme.CARDANO, upstream.derivationScheme)
         // Cardano IS a UTXO chain in Upstream's table (the only
         // one of the six) — the app's Cardano track plans
@@ -327,9 +327,11 @@ class ImportedB4dSinglesTest {
         // in this batch — recorded honestly, never faked.
         for (chain in SinglesChains.ALL) {
             assertTrue(chain.kind, chain.sendEnabled)
-            // RECHECK F2: Cardano (Koios) reader built;
-            // the other five singles remain without one.
-            if (chain.kind == "ADA") {
+            // RECHECK F2: Cardano; remains066: Algorand;
+            // remains067: Stellar + Polkadot. XRP/NEAR
+            // remain without a singles-flag reader (XRP
+            // reads via the unified feed reader).
+            if (chain.kind in setOf("ADA", "ALGO", "XLM", "DOT")) {
                 assertTrue(chain.kind, chain.historyAvailable)
             } else {
                 assertFalse(chain.kind, chain.historyAvailable)
@@ -1194,12 +1196,12 @@ class ImportedB4dSinglesTest {
     // -- no-Upstream-endpoint guard --
 
     @Test
-    fun noUpstreamEndpointsInSingles() {
+    fun noImportedEndpointsInSingles() {
         // The licence guard: no Upstream endpoint string may
         // appear in any of the six singles' endpoint lists.
         val all = XrpEndpoints.ALL + NearEndpoints.ALL + StellarEndpoints.ALL +
             AlgorandEndpoints.ALL + PolkadotEndpoints.ALL + CardanoEndpoints.ALL
-        assertEquals(2 + 2 + 1 + 1 + 1 + 1, all.size)
+        assertEquals(2 + 2 + 1 + 2 + 2 + 1, all.size) // remains067: +Statescan
         for (endpoint in all) {
             assertFalse(endpoint, endpoint.contains("gemwallet", ignoreCase = true))
             assertFalse(endpoint, endpoint.contains("gemnodes", ignoreCase = true))
@@ -1211,7 +1213,9 @@ class ImportedB4dSinglesTest {
         assertEquals("https://archival-rpc.mainnet.near.org", NearEndpoints.ARCHIVAL)
         assertEquals("https://horizon.stellar.org", StellarEndpoints.HORIZON)
         assertEquals("https://mainnet-api.algonode.cloud", AlgorandEndpoints.ALGOD)
+        assertEquals("https://mainnet-idx.algonode.cloud", AlgorandEndpoints.INDEXER)
         assertEquals("https://polkadot-asset-hub-rpc.polkadot.io", PolkadotEndpoints.RPC)
+        assertEquals("https://ahp-api.statescan.io", PolkadotEndpoints.STATESCAN)
         assertEquals("https://api.koios.rest/api/v1", CardanoEndpoints.KOIOS)
     }
 }

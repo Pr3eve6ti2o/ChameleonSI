@@ -25,7 +25,7 @@ import org.junit.Test
  * TEST VECTORS: computed 9 Dec 2026 by an independent
  * pure-Python BIP39/BIP32/secp256k1 implementation from the
  * test mnemonic "abandon"×23 + " art", account 0, index 0
- * (script ~/workspace/importedb4a-vectors.py). They are NOT
+ * (script ~/workspace/gemb4a-vectors.py). They are NOT
  * WalletCore output — the instrumented test asserts
  * WalletCore agrees with them on-device. The Cosmos Hub
  * vector is additionally confirmed by the chain itself:
@@ -86,7 +86,7 @@ class ImportedB4aCosmosTest {
 
     @Test
     fun registryMatchesImportedChainData() {
-        val byUpstreamName = mapOf(
+        val byImportedName = mapOf(
             "ATOM" to "Cosmos",
             "OSMO" to "Osmosis",
             "TIA" to "Celestia",
@@ -97,7 +97,7 @@ class ImportedB4aCosmosTest {
             "NOBLE" to "Noble",
         )
         for (chain in CosmosChains.ALL) {
-            val upstream = ImportedChainData.byUpstreamName(byUpstreamName.getValue(chain.kind))
+            val upstream = ImportedChainData.byImportedName(byImportedName.getValue(chain.kind))
             assertNotNull("no Upstream entry for ${chain.kind}", upstream)
             upstream!!
             assertEquals(chain.kind, chain.pathForAccount0(), upstream.derivationPath)
@@ -108,7 +108,7 @@ class ImportedB4aCosmosTest {
             assertEquals(chain.kind, chain.bech32Hrp, upstream.bech32Hrp)
             assertEquals(chain.kind, chain.bech32Hrp, upstream.addressPrefix)
             assertEquals(chain.kind, chain.chainId, upstream.networkId)
-            assertEquals(chain.kind, ImportedChainData.UpstreamFamily.COSMOS, upstream.family)
+            assertEquals(chain.kind, ImportedChainData.ImportedFamily.COSMOS, upstream.family)
             assertFalse(chain.kind, upstream.isUtxo)
         }
     }
@@ -373,7 +373,7 @@ class ImportedB4aCosmosTest {
     }
 
     @Test
-    fun explorerEndpointsContainNoUpstreamHost() {
+    fun explorerEndpointsContainNoImportedHost() {
         val forbidden = listOf(
             "gemnodes", "api.gemwallet.com", "gemwallet.com",
             "assets.gemwallet.com", "gemwallet",

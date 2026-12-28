@@ -49,6 +49,17 @@ data class CustomSplToken(
     val decimals: Int,
     /** False when no metadata named the mint (honest unnamed). */
     val named: Boolean,
+    /**
+     * The token program that owns the mint (classic or
+     * Token-2022), read from the mint account at add time
+     * and persisted (Room v10). A Token-2022 mint's ATA and
+     * transfers live under a different program — defaulting
+     * a zero-balance custom to classic derived the WRONG
+     * receive address and a send the network would reject.
+     * Classic is the default only for rows/callers that
+     * predate the field (pre-v10 rows carry NULL).
+     */
+    val tokenProgram: String = SolanaPrograms.TOKEN_B58,
 )
 
 /** DEEPTEST: add-by-mint preview — identity read from chain,
@@ -71,6 +82,14 @@ data class SplHolding(
     /** DEEPTEST: true when the user added this mint by hand —
      *  the remove affordance keys on exactly this. */
     val custom: Boolean = false,
+    /** Remains batch C: every token account aggregated into
+     *  this holding (same mint/decimals/program/frozen).
+     *  [account] is the primary (largest) account carrying
+     *  the summed rawAmount; a send above the primary's own
+     *  balance is planned across these sources by
+     *  [SplTokens.planTransfers] (one TransferChecked leg
+     *  per source, one transaction). */
+    val sourceAccounts: List<SplTokenAccount> = listOf(account),
 ) {
     val usdValue: BigDecimal?
         get() = usdPrice?.let { price ->
@@ -104,29 +123,70 @@ object SplTokens {
      */
     fun parseTokenAccounts(result: JsonElement): List<SplTokenAccount> {
         val values = result.jsonObject["value"]?.jsonArray ?: return emptyList()
+        val seenAddresses = mutableSetOf<String>()
         return values.mapNotNull { entry ->
             runCatching {
                 val obj = entry.jsonObject
                 val address = obj["pubkey"]?.jsonPrimitive?.content ?: return@mapNotNull null
                 val account = obj["account"]?.jsonObject ?: return@mapNotNull null
                 val program = account["owner"]?.jsonPrimitive?.content ?: return@mapNotNull null
+                // Remains batch C: the RPC reply is untrusted.
+                // Only the two token programs may own a token
+                // account (a foreign program id would later be
+                // handed to ATA/transfer construction), every
+                // address must be a canonical 32-byte pubkey,
+                // the amount must be a real u64 (a negative or
+                // over-u64 amount used to parse and then poison
+                // totals/usdValue), decimals must be in the
+                // range the rest of the wallet accepts (a
+                // decimals of 999 or -1 mis-scales every figure
+                // derived from the row), and only an initialized
+                // or frozen account is a holding. A duplicated
+                // account entry counts once — the same account
+                // listed twice double-counted the balance.
+                if (program != SolanaPrograms.TOKEN_B58 &&
+                    program != SolanaPrograms.TOKEN_2022_B58
+                ) {
+                    return@mapNotNull null
+                }
+                if (!Base58.isValidPubkey(address)) return@mapNotNull null
                 val info = account["data"]?.jsonObject?.get("parsed")?.jsonObject
                     ?.get("info")?.jsonObject ?: return@mapNotNull null
+                val mint = info["mint"]?.jsonPrimitive?.content
+                    ?: return@mapNotNull null
+                val owner = info["owner"]?.jsonPrimitive?.content
+                    ?: return@mapNotNull null
+                if (!isValidMint(mint) || !Base58.isValidPubkey(owner)) {
+                    return@mapNotNull null
+                }
+                val state = info["state"]?.jsonPrimitive?.content
+                if (state != "initialized" && state != "frozen") {
+                    return@mapNotNull null
+                }
                 val amount = info["tokenAmount"]?.jsonObject ?: return@mapNotNull null
+                val rawAmount = amount["amount"]?.jsonPrimitive?.content
+                    ?.toBigIntegerOrNull() ?: return@mapNotNull null
+                if (rawAmount.signum() < 0 || rawAmount > U64_MAX) {
+                    return@mapNotNull null
+                }
+                val decimals = amount["decimals"]?.jsonPrimitive?.content
+                    ?.toIntOrNull() ?: return@mapNotNull null
+                if (decimals !in 0..18) return@mapNotNull null
+                if (!seenAddresses.add(address)) return@mapNotNull null
                 SplTokenAccount(
                     address = address,
-                    mint = info["mint"]?.jsonPrimitive?.content ?: return@mapNotNull null,
-                    owner = info["owner"]?.jsonPrimitive?.content ?: return@mapNotNull null,
-                    rawAmount = amount["amount"]?.jsonPrimitive?.content
-                        ?.toBigIntegerOrNull() ?: return@mapNotNull null,
-                    decimals = amount["decimals"]?.jsonPrimitive?.content
-                        ?.toIntOrNull() ?: return@mapNotNull null,
+                    mint = mint,
+                    owner = owner,
+                    rawAmount = rawAmount,
+                    decimals = decimals,
                     tokenProgram = program,
-                    frozen = info["state"]?.jsonPrimitive?.content == "frozen",
+                    frozen = state == "frozen",
                 )
             }.getOrNull()
         }
     }
+
+    private val U64_MAX: BigInteger = BigInteger("18446744073709551615")
 
     /** The associated token address for (owner, mint) under [tokenProgram]. */
     fun ataAddress(owner: String, mint: String, tokenProgram: String): String {
@@ -165,8 +225,30 @@ object SplTokens {
         }
         val name = readString()
         val symbol = readString()
-        if (name.isEmpty() || symbol.isEmpty()) null else name to symbol
+        // Remains batch C: metadata is mint-controlled text
+        // that gets rendered in rows and persisted for custom
+        // tokens — the same control/bidi discipline the EVM
+        // metadata path applies. A symbol that is only spoof
+        // characters names nothing: null, never a guess.
+        val cleanName = cleanTokenText(name).take(64).trim()
+        val cleanSymbol = cleanTokenText(symbol).trim()
+        if (cleanName.isEmpty() || cleanSymbol.isEmpty() ||
+            cleanSymbol.length > 20 ||
+            cleanSymbol.any { it.isWhitespace() }
+        ) {
+            null
+        } else {
+            cleanName to cleanSymbol
+        }
     }.getOrNull()
+
+    /** Strip ISO-control / bidi-override / zero-width spoof
+     *  characters from mint/contract-controlled display text. */
+    internal fun cleanTokenText(text: String): String = text.filterNot {
+        it.isISOControl() || it.code in 0x202A..0x202E ||
+            it.code in 0x2066..0x2069 ||
+            it.code == 0x200B || it.code == 0xFEFF
+    }
 
     /** An SPL mint's two authorities (PR-2): a null field is
      *  an EXACT read — the mint account itself says no such
@@ -240,12 +322,16 @@ object SplTokens {
             val pair = runCatching { el.jsonObject }.getOrNull() ?: continue
             if (pair["chainId"]?.jsonPrimitive?.content != "solana") continue
             val liquidity = pair["liquidity"]?.jsonObject?.get("usd")?.jsonPrimitive?.content
-                ?.toBigDecimalOrNull() ?: BigDecimal.ZERO
+                ?.toBigDecimalOrNull()?.takeIf { it.signum() >= 0 }
+                ?: BigDecimal.ZERO
             val baseAddress = pair["baseToken"]?.jsonObject?.get("address")
                 ?.jsonPrimitive?.content
             val quoteAddress = pair["quoteToken"]?.jsonObject?.get("address")
                 ?.jsonPrimitive?.content
-            val priceUsd = pair["priceUsd"]?.jsonPrimitive?.content?.toBigDecimalOrNull()
+            val priceUsd = pair["priceUsd"]?.jsonPrimitive?.content
+                ?.toBigDecimalOrNull()?.takeIf { it.signum() > 0 }
+            // A self-pair (mint on both sides) prices nothing.
+            if (baseAddress != null && baseAddress == quoteAddress) continue
             when (mint) {
                 baseAddress -> if (priceUsd != null) {
                     // SA-06: local snapshot, no force-unwrap.
@@ -266,9 +352,253 @@ object SplTokens {
                 }
             }
         }
-        bestBase?.let { return it.second }
-        bestQuote?.let { return it.second.divide(it.third, 12, RoundingMode.HALF_UP) }
-        return null
+        // Remains batch C: the deepest pair involving the mint
+        // prices it (the B20 rule in the header) — a shallow
+        // base-side pool used to beat a deep quote-side pool
+        // purely for being base-side. Tie keeps base (direct
+        // price, no division). The quote derivation keeps
+        // significant digits, not a fixed scale: scale-12
+        // division rounded a sub-1e-12 memecoin price to
+        // exactly zero, which then rendered as a real $0.
+        val base = bestBase
+        val quote = bestQuote
+        return when {
+            base != null && (quote == null || base.first >= quote.first) ->
+                base.second
+            quote != null -> quote.second.divide(
+                quote.third,
+                java.math.MathContext(18, RoundingMode.HALF_UP),
+            )
+            else -> null
+        }
+    }
+
+    // ---------- Multi-source send planning ----------
+
+    /** One TransferChecked leg of a multi-source send. */
+    data class TransferLeg(
+        val source: SplTokenAccount,
+        val rawAmount: BigInteger,
+    )
+
+    /** Cap on source accounts per send transaction.
+     *  remains066 exact size: a legacy transaction is
+     *  1232 bytes; worst case (recipient-ATA create +
+     *  N TransferChecked legs, all source keys distinct)
+     *  is 336 + 49N bytes, so 18 legs = 1218 bytes fit
+     *  atomically and 19 = 1267 do not. The old cap of
+     *  12 refused sends one transaction could carry.
+     *  Beyond 18 the send still refuses cleanly —
+     *  multi-transaction chunking is not wired (it needs
+     *  non-atomic disclosure + resume, see remains066
+     *  report), never a partial silent send. */
+    const val MAX_SEND_SOURCE_ACCOUNTS: Int = 18
+
+    /**
+     * remains067: multi-transaction chunking behind
+     * gates. One send may span up to [MAX_SEND_CHUNKS]
+     * sequential transactions of at most
+     * [MAX_SEND_SOURCE_ACCOUNTS] legs each; beyond that
+     * it still refuses cleanly. Chunked sends are NOT
+     * atomic — the form states that and requires an
+     * acknowledgement before arming, each chunk is
+     * confirmed before the next is signed, and a
+     * mid-send failure reports exactly how much landed.
+     */
+    const val MAX_SEND_CHUNKS: Int = 8
+    const val MAX_SEND_LEGS: Int =
+        MAX_SEND_SOURCE_ACCOUNTS * MAX_SEND_CHUNKS
+
+    /** Exact worst-case legacy tx size for [legs] legs. */
+    fun sendTxSizeBytes(legs: Int, createAta: Boolean): Int =
+        (if (createAta) 336 else 230) + 49 * legs
+
+    /** Why a send cannot proceed, judged BEFORE the tap. */
+    enum class SendPreflight {
+        OK, FROZEN, UNSAFE_SOURCE, INSUFFICIENT, TOO_MANY_SOURCES,
+    }
+
+    /**
+     * The send form's preflight: the same refusals
+     * [planTransfers] would throw after the tap (frozen,
+     * mismatched/frozen source, amount above the spendable
+     * total, more legs than one transaction carries),
+     * judged up front so the form can disable + banner
+     * instead of arming a button that only fails inside
+     * splSend. A null/non-positive [rawAmount] is not a
+     * refusal — the form already disables on no amount,
+     * and no banner nags before the user types — except
+     * the amount-independent FROZEN/UNSAFE_SOURCE states,
+     * which refuse at any amount. Pure; planTransfers
+     * remains the signing-path authority.
+     */
+    fun sendPreflight(
+        holding: SplHolding,
+        rawAmount: BigInteger?,
+    ): SendPreflight {
+        val primary = holding.account
+        if (primary.frozen) return SendPreflight.FROZEN
+        val sources = holding.sourceAccounts
+            .distinctBy { it.address }
+            .filter { it.rawAmount.signum() > 0 }
+        if (sources.any { source ->
+                source.mint != primary.mint ||
+                    source.decimals != primary.decimals ||
+                    source.tokenProgram != primary.tokenProgram ||
+                    source.owner != primary.owner ||
+                    source.frozen
+            }
+        ) {
+            return SendPreflight.UNSAFE_SOURCE
+        }
+        if (rawAmount == null || rawAmount.signum() <= 0) {
+            return SendPreflight.OK
+        }
+        val total = sources.fold(BigInteger.ZERO) { acc, s ->
+            acc + s.rawAmount
+        }
+        if (rawAmount > total) return SendPreflight.INSUFFICIENT
+        var remaining = rawAmount
+        var legs = 0
+        for (source in sources.sortedWith(
+            compareByDescending<SplTokenAccount> { it.rawAmount }
+                .thenBy { it.address },
+        )) {
+            if (remaining.signum() == 0) break
+            remaining -= minOf(source.rawAmount, remaining)
+            legs++
+        }
+        if (legs > MAX_SEND_LEGS) {
+            return SendPreflight.TOO_MANY_SOURCES
+        }
+        return SendPreflight.OK
+    }
+
+    /** Transactions a send of [rawAmount] needs (1 = atomic). */
+    fun sendChunkCount(
+        holding: SplHolding,
+        rawAmount: BigInteger?,
+    ): Int {
+        if (rawAmount == null || rawAmount.signum() <= 0) return 1
+        val sources = holding.sourceAccounts
+            .distinctBy { it.address }
+            .filter { it.rawAmount.signum() > 0 }
+            .sortedWith(
+                compareByDescending<SplTokenAccount> { it.rawAmount }
+                    .thenBy { it.address },
+            )
+        var remaining = rawAmount
+        var legs = 0
+        for (source in sources) {
+            if (remaining.signum() == 0) break
+            remaining -= minOf(source.rawAmount, remaining)
+            legs++
+        }
+        if (remaining.signum() > 0) return 1
+        return maxOf(
+            1,
+            (legs + MAX_SEND_SOURCE_ACCOUNTS - 1) /
+                MAX_SEND_SOURCE_ACCOUNTS,
+        )
+    }
+
+    /**
+     * Plan a send of [rawAmount] across [holding]'s source
+     * accounts (largest first, fewest legs). Every source
+     * must be the same mint/decimals/program/owner as the
+     * holding and unfrozen — a mismatched or frozen source
+     * is never silently spent from; duplicate account
+     * entries count once. Refusals are clean authored
+     * lines (the send error presentation passes them
+     * through), never a partial plan.
+     */
+    fun planTransfers(
+        holding: SplHolding,
+        rawAmount: BigInteger,
+    ): List<TransferLeg> {
+        val legs = planLegs(holding, rawAmount)
+        if (legs.size > MAX_SEND_SOURCE_ACCOUNTS) {
+            throw IllegalStateException(
+                "This balance is spread across too many " +
+                    "accounts to send at once. Send a smaller " +
+                    "amount first.",
+            )
+        }
+        return legs
+    }
+
+    /**
+     * remains067: the chunked plan — legs grouped into
+     * sequential transactions of at most
+     * [MAX_SEND_SOURCE_ACCOUNTS], at most
+     * [MAX_SEND_CHUNKS] transactions. Same validation
+     * and refusals as [planTransfers]; the caller must
+     * confirm each chunk before signing the next and
+     * must have disclosed non-atomicity (the form's
+     * acknowledgement gate).
+     */
+    fun planChunkedTransfers(
+        holding: SplHolding,
+        rawAmount: BigInteger,
+    ): List<List<TransferLeg>> {
+        val legs = planLegs(holding, rawAmount)
+        if (legs.size > MAX_SEND_LEGS) {
+            throw IllegalStateException(
+                "This balance is spread across too many " +
+                    "accounts to send at once. Send a smaller " +
+                    "amount first.",
+            )
+        }
+        return legs.chunked(MAX_SEND_SOURCE_ACCOUNTS)
+    }
+
+    private fun planLegs(
+        holding: SplHolding,
+        rawAmount: BigInteger,
+    ): List<TransferLeg> {
+        require(rawAmount.signum() > 0) { "Amount must be above zero." }
+        val primary = holding.account
+        if (primary.frozen) {
+            throw IllegalStateException(
+                "This balance is frozen and can't be sent.",
+            )
+        }
+        val sources = holding.sourceAccounts
+            .distinctBy { it.address }
+            .filter { it.rawAmount.signum() > 0 }
+        for (source in sources) {
+            require(
+                source.mint == primary.mint &&
+                    source.decimals == primary.decimals &&
+                    source.tokenProgram == primary.tokenProgram &&
+                    source.owner == primary.owner &&
+                    !source.frozen,
+            ) {
+                "This balance can't be sent safely right now. " +
+                    "Refresh and try again."
+            }
+        }
+        val total = sources.fold(BigInteger.ZERO) { acc, s ->
+            acc + s.rawAmount
+        }
+        if (rawAmount > total) {
+            throw IllegalStateException(
+                "This balance is lower than the amount to send.",
+            )
+        }
+        val legs = mutableListOf<TransferLeg>()
+        var remaining = rawAmount
+        for (source in sources.sortedWith(
+            compareByDescending<SplTokenAccount> { it.rawAmount }
+                .thenBy { it.address },
+        )) {
+            if (remaining.signum() == 0) break
+            val take = minOf(source.rawAmount, remaining)
+            legs += TransferLeg(source, take)
+            remaining -= take
+        }
+        check(remaining.signum() == 0) { "send plan incomplete" }
+        return legs
     }
 
     // ---------- Instructions ----------
@@ -370,6 +700,56 @@ object SplTokens {
     }
 
     /**
+     * Remains batch C: one holding per mint. The same mint
+     * held in several token accounts (ATA + a non-ATA account
+     * an airdrop created, a second account from another app)
+     * used to list as duplicate partial rows — split balance,
+     * split value, and a send capped at whichever row was
+     * tapped. Accounts aggregate only when summing is exact
+     * and honest: same mint, same decimals (a decimals
+     * disagreement is never summed mis-scaled), same token
+     * program (the send source's program), and same frozen
+     * state (frozen funds are not spendable and must not
+     * inflate the spendable row). The primary account is the
+     * largest; identity prefers a named member, price prefers
+     * the primary's then any member's. A singleton group is
+     * returned untouched. Order follows first appearance.
+     */
+    fun aggregateHoldings(discovered: List<SplHolding>): List<SplHolding> {
+        if (discovered.size < 2) return discovered
+        val groups = LinkedHashMap<List<Any>, MutableList<SplHolding>>()
+        for (holding in discovered) {
+            val a = holding.account
+            val key = listOf<Any>(a.mint, a.decimals, a.tokenProgram, a.frozen)
+            groups.getOrPut(key) { mutableListOf() } += holding
+        }
+        return groups.values.map { group ->
+            if (group.size == 1) {
+                group.single()
+            } else {
+                val primary = group.maxWithOrNull(
+                    compareBy<SplHolding> { it.account.rawAmount }
+                        .thenBy { it.account.address },
+                ) ?: group.first()
+                val total = group.fold(BigInteger.ZERO) { acc, h ->
+                    acc + h.account.rawAmount
+                }
+                val namedMember = group.firstOrNull { it.named }
+                primary.copy(
+                    account = primary.account.copy(rawAmount = total),
+                    symbol = namedMember?.symbol ?: primary.symbol,
+                    name = namedMember?.name ?: primary.name,
+                    named = namedMember != null,
+                    usdPrice = primary.usdPrice
+                        ?: group.firstNotNullOfOrNull { it.usdPrice },
+                    custom = group.any { it.custom },
+                    sourceAccounts = group.map { it.account },
+                )
+            }
+        }
+    }
+
+    /**
      * Merge user-added mints into the discovered holdings:
      * a custom mint already held keeps its real account (and
      * is flagged custom so it can be removed); a custom mint
@@ -377,6 +757,13 @@ object SplTokens {
      * holding — balance 0 is a fact, price may be null
      * (unpriced, never a fake $0.00-as-real). [priceFor] is
      * consulted only for the zero holdings.
+     *
+     * Remains batch C: discovered holdings aggregate per
+     * mint first (see [aggregateHoldings]) — including when
+     * there are no customs, which previously returned the
+     * duplicate rows untouched — and duplicate custom rows
+     * for one mint collapse to the first, so a corrupt or
+     * double-saved custom can never mint a second zero row.
      */
     fun mergeCustomHoldings(
         discovered: List<SplHolding>,
@@ -384,26 +771,38 @@ object SplTokens {
         owner: String,
         priceFor: (String) -> BigDecimal?,
     ): List<SplHolding> {
-        if (customs.isEmpty()) return discovered
-        val customMints = customs.map { it.mint }.toSet()
-        val flagged = discovered.map {
+        val aggregated = aggregateHoldings(discovered)
+        if (customs.isEmpty()) return aggregated
+        val uniqueCustoms = customs.distinctBy { it.mint }
+        val customMints = uniqueCustoms.map { it.mint }.toSet()
+        val flagged = aggregated.map {
             if (it.account.mint in customMints) it.copy(custom = true) else it
         }
-        val heldMints = discovered.map { it.account.mint }.toSet()
-        val zeroHoldings = customs.filter { it.mint !in heldMints }.map { token ->
+        val heldMints = aggregated.map { it.account.mint }.toSet()
+        val zeroHoldings = uniqueCustoms.filter { it.mint !in heldMints }.map { token ->
+            // The mint's own program (persisted at add time):
+            // a Token-2022 custom's ATA is derived under
+            // Token-2022, never classic. A corrupt/foreign
+            // stored program falls back to classic rather
+            // than deriving an address under a program that
+            // does not own the mint.
+            val program = token.tokenProgram.takeIf {
+                it == SolanaPrograms.TOKEN_B58 ||
+                    it == SolanaPrograms.TOKEN_2022_B58
+            } ?: SolanaPrograms.TOKEN_B58
             SplHolding(
                 account = SplTokenAccount(
                     // No token account exists yet; the ATA is
                     // where a balance would land, so it is the
                     // honest address to show/receive to.
                     address = runCatching {
-                        ataAddress(owner, token.mint, SolanaPrograms.TOKEN_B58)
+                        ataAddress(owner, token.mint, program)
                     }.getOrDefault(token.mint),
                     mint = token.mint,
                     owner = owner,
                     rawAmount = BigInteger.ZERO,
                     decimals = token.decimals,
-                    tokenProgram = SolanaPrograms.TOKEN_B58,
+                    tokenProgram = program,
                     frozen = false,
                 ),
                 symbol = token.symbol,

@@ -194,7 +194,7 @@ class ImportedB8aNameServicesTest {
     @Test
     fun solRecordV1VerifiesTheSdkSignatureConstruction() {
         // Deterministic fixture generated with @noble/curves
-        // (seed sha256("importedb8-sns-v1-fixture")): the message
+        // (seed sha256("gemb8-sns-v1-fixture")): the message
         // is the UTF-8 of the lowercase hex of
         // (content || recordKey), verified against the
         // registry owner.

@@ -58,17 +58,7 @@ object DappSigning {
         val printable = text.all { ch ->
             !ch.isISOControl() || ch == '\n' || ch == '\r' || ch == '\t'
         }
-        // B19 wave 3: bidi controls / zero-width characters
-        // can make the rendered message read differently
-        // from the bytes signed (Trojan-source shape); such
-        // a message is shown as hex with a warning, never
-        // as trusted readable text.
-        val spoofing = text.any { ch ->
-            ch in '\u202A'..'\u202E' || ch in '\u2066'..'\u2069' ||
-                ch == '\u200B' || ch == '\u200E' || ch == '\u200F' ||
-                ch == '\uFEFF'
-        }
-        return if (printable && !spoofing) text else null
+        return if (printable) text else null
     }
 }
 
@@ -76,8 +66,6 @@ object DappSigning {
 data class DappRisk(val title: String, val detail: String, val requiresAck: Boolean)
 
 object DappRiskPolicy {
-    /** Canonical Permit2 verifying contract (same on every EVM chain). */
-    const val PERMIT2_CANONICAL = "0x000000000022D473030F116dDEE9F6B43aC78BA3"
     private val UINT256_MAX = BigInteger.ONE.shiftLeft(256) - BigInteger.ONE
     private val UINT160_MAX = BigInteger.ONE.shiftLeft(160) - BigInteger.ONE
 
@@ -199,67 +187,11 @@ object DappRiskPolicy {
         fun amount(obj: JsonObject, name: String): BigInteger? =
             text(obj, name)?.let { Eip712.parseInteger(it) }
 
-        // B19 wave 2: the verifying contract is part of the
-        // grant. Permit2 grants must name the canonical
-        // Permit2 contract; a lookalike verifying contract
-        // is a different (unreviewed) spender surface. A
-        // Permit with no verifying contract names no token
-        // contract at all.
-        val verifyingContract =
-            (typed.domain["verifyingContract"] as? JsonPrimitive)
-                ?.contentOrNull
-        if (typed.primaryType == "PermitSingle" ||
-            typed.primaryType == "PermitBatch" ||
-            typed.primaryType == "PermitTransferFrom" ||
-            typed.primaryType == "PermitBatchTransferFrom" ||
-            typed.primaryType == "PermitWitnessTransferFrom"
-        ) {
-            if (!verifyingContract.equals(PERMIT2_CANONICAL, ignoreCase = true)) {
-                risks += DappRisk(
-                    "Not the canonical Permit2 contract",
-                    "This Permit2 grant names " +
-                        (verifyingContract?.let { short(it) } ?: "no contract") +
-                        " instead of the canonical Permit2 contract. " +
-                        "Only sign if you trust that contract with " +
-                        "the listed token(s).",
-                    requiresAck = true,
-                )
-            }
-        } else if (typed.primaryType == "Permit" &&
-            verifyingContract.isNullOrBlank()
-        ) {
-            risks += DappRisk(
-                "No verifying contract",
-                "This permit does not name the token contract " +
-                    "that would honour it.",
-                requiresAck = true,
-            )
-        }
-        // B19 wave 2: Permit2 detail expirations and the
-        // signature deadline are long-lived-grant shapes the
-        // deadline check above does not see.
-        val farFuture = java.math.BigInteger.valueOf(
-            System.currentTimeMillis() / 1000 + 30L * 24 * 3600,
-        )
-        val sigDeadline = amount(message, "sigDeadline")
-        if (sigDeadline != null && sigDeadline > farFuture) {
-            risks += DappRisk(
-                "Long-lived permit signature",
-                "This permit signature stays usable for more than 30 days.",
-                requiresAck = true,
-            )
-        }
-
         when (typed.primaryType) {
             "Permit" -> {
                 val spender = text(message, "spender") ?: "the spender"
                 val value = amount(message, "value")
-                // B19 wave 3: a near-max value is unlimited
-                // in effect; the exact-max check alone let
-                // UINT256_MAX-1 render as a bounded permit.
-                if (value != null &&
-                    value > BigInteger.ONE.shiftLeft(255)
-                ) {
+                if (value == UINT256_MAX) {
                     risks += DappRisk(
                         "Unlimited token permit",
                         "Signing lets ${short(spender)} spend ALL of this token " +
@@ -285,39 +217,12 @@ object DappRiskPolicy {
                         ?.mapNotNull { it as? JsonObject } ?: emptyList()
                 }
                 val unlimited = details.any { amount(it, "amount") == UINT160_MAX }
-                if (details.any {
-                        val expiration = amount(it, "expiration")
-                        expiration != null && expiration > farFuture
-                    }
-                ) {
-                    risks += DappRisk(
-                        "Long-lived Permit2 grant",
-                        "This grant stays valid for more than 30 days.",
-                        requiresAck = true,
-                    )
-                }
                 risks += DappRisk(
                     if (unlimited) "Unlimited Permit2 grant" else "Permit2 grant",
                     "Signing lets ${short(spender)} spend " +
                         (if (unlimited) "ALL of the listed token(s) " else "the listed token amount(s) ") +
                         "from your account through Permit2, with no further " +
                         "transaction from you.",
-                    requiresAck = true,
-                )
-            }
-            "PermitTransferFrom", "PermitBatchTransferFrom",
-            "PermitWitnessTransferFrom" -> {
-                // B19 wave 3: Permit2 signature-transfer
-                // grants move the permitted token(s) on this
-                // signature alone; they previously fell to
-                // the generic no-ack caution.
-                val spender = text(message, "spender") ?: "the spender"
-                risks += DappRisk(
-                    "Permit2 transfer grant",
-                    "Signing lets ${short(spender)} transfer the " +
-                        "permitted token(s) from your account " +
-                        "through Permit2. No further transaction " +
-                        "from you is needed.",
                     requiresAck = true,
                 )
             }
@@ -339,17 +244,8 @@ object DappRiskPolicy {
      *  (bounded; values truncated, never hidden entirely). */
     fun typedDataLines(typed: Eip712.TypedData, maxLines: Int = 24): List<Pair<String, String>> {
         val lines = mutableListOf<Pair<String, String>>()
-        var truncated = false
         fun walk(prefix: String, element: kotlinx.serialization.json.JsonElement, depth: Int) {
-            if (lines.size >= maxLines) {
-                truncated = true
-                return
-            }
-            if (depth > 4) {
-                // B19: depth truncation is shown, never silent.
-                lines += prefix to "(nested value — not shown in full)"
-                return
-            }
+            if (lines.size >= maxLines || depth > 4) return
             when (element) {
                 is JsonObject -> for ((key, value) in element) {
                     walk(if (prefix.isEmpty()) key else "$prefix.$key", value, depth + 1)
@@ -357,24 +253,12 @@ object DappRiskPolicy {
                 is JsonArray -> element.forEachIndexed { index, value ->
                     walk("$prefix[$index]", value, depth + 1)
                 }
-                is JsonPrimitive -> {
-                    val text = element.contentOrNull.orEmpty()
-                    lines += prefix to if (text.length > 120) {
-                        // B19: value truncation is marked with
-                        // the full length, never silent.
-                        text.take(120) + "… (" + text.length + " characters in full)"
-                    } else {
-                        text
-                    }
-                }
+                is JsonPrimitive -> lines += prefix to
+                    element.contentOrNull.orEmpty().take(120)
                 else -> lines += prefix to "—"
             }
         }
         walk("", typed.message, 0)
-        if (truncated) {
-            lines += "…" to "More fields exist than are shown here. " +
-                "Only sign if you understand the full request."
-        }
         return lines
     }
 
@@ -386,26 +270,6 @@ object DappRiskPolicy {
     private fun uintWord(data: ByteArray, index: Int): BigInteger {
         val start = 4 + index * 32
         return BigInteger(1, data.copyOfRange(start, start + 32))
-    }
-
-    /**
-     * B18 (EIP-7702): risk for an account whose code is a
-     * delegation designator (0xef0100 + delegate), or null
-     * for ordinary code. Callers read eth_getCode for the
-     * sender/recipient and surface this before signing.
-     */
-    fun delegationRisk(codeHex: String?): DappRisk? {
-        if (codeHex == null) return null
-        val code = codeHex.removePrefix("0x").lowercase()
-        if (code.length != 46 || !code.startsWith("ef0100")) return null
-        val delegate = "0x" + code.substring(6)
-        return DappRisk(
-            "Delegated account (EIP-7702)",
-            "This account delegates to contract code at " +
-                short(delegate) + ". Signatures for it carry " +
-                "delegate-code risk.",
-            requiresAck = true,
-        )
     }
 
     fun short(address: String): String =
@@ -472,14 +336,7 @@ object SiwePolicy {
         if (!parsed.address.equals(account, ignoreCase = true)) {
             return "This sign-in message names a different account. It was blocked."
         }
-        // B19 wave 3: EIP-4361 messages name their chain;
-        // a SIWE-shaped message without one is not bound to
-        // this network and is blocked, not waved through.
-        if (parsed.chainId == null) {
-            return "This sign-in message does not name a network. " +
-                "It was blocked."
-        }
-        if (parsed.chainId != chainId) {
+        if (parsed.chainId != null && parsed.chainId != chainId) {
             return "This sign-in message names a different network. It was blocked."
         }
         val expiry = parsed.expirationTime?.let { parseIsoEpoch(it) }

@@ -64,7 +64,14 @@ object TokenMetadata {
             it.isISOControl() || it.code in 0x202A..0x202E ||
                 it.code in 0x2066..0x2069 ||
                 it.code == 0x200B || it.code == 0xFEFF
-        }.trim().take(64)
+        }.trim().let { trimmed ->
+            // Cap without splitting a surrogate pair.
+            if (trimmed.length <= 64) {
+                trimmed
+            } else {
+                trimmed.take(64).trimEnd { it.isHighSurrogate() }
+            }
+        }
         // DEEP-FIX (DL-102): a token whose name() is blank is
         // shown by its symbol — never a blank name (and never
         // un-addable over a display field).
@@ -96,6 +103,14 @@ object TokenMetadata {
             "string offset out of range: $offsetValue"
         }
         val offset = offsetValue.toInt()
+        // Remains batch C: the offset must point past the
+        // offset word itself and be word-aligned — offset 0
+        // made the length word read the offset word, decoding
+        // a plausible string out of the header of a malformed
+        // return instead of failing.
+        require(offset >= 32 && offset % 32 == 0) {
+            "string offset implausible: $offset"
+        }
         require(offset + 32 <= data.size) { "string length word out of bounds" }
         val lengthValue = BigInteger(1, data.copyOfRange(offset, offset + 32))
         require(lengthValue.signum() >= 0 && lengthValue <= BigInteger.valueOf(Int.MAX_VALUE.toLong())) {

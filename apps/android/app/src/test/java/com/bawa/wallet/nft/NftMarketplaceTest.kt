@@ -146,11 +146,9 @@ class NftMarketplaceTest {
                 "0xBC4CA0EdA7647A8aB7C2061c2E118A18a936f13D/7",
             listings[0].buyUrl,
         )
-        assertEquals(
-            "https://rarible.com/token/" +
-                "0xBC4CA0EdA7647A8aB7C2061c2E118A18a936f13D:7",
-            listings[0].altBuyUrl,
-        )
+        // 25 Dec NFT orders: one marketplace only — no
+        // alternate-venue (Rarible) buy data is generated.
+        assertTrue(listings.all { it.marketplace == Marketplace.OPENSEA })
     }
 
     @Test
@@ -271,7 +269,7 @@ class NftMarketplaceTest {
         assertEquals(1, result.listings.size)
         assertEquals(Marketplace.MAGIC_EDEN, result.listings[0].marketplace)
         assertTrue(Marketplace.OPENSEA in result.failed)
-        assertTrue(Marketplace.GETGEMS in result.failed)
+        assertTrue(Marketplace.GETIMPORTEDS in result.failed)
     }
 
     @Test
@@ -312,13 +310,13 @@ class NftMarketplaceTest {
             listOf("2.5 TON"),
             result.listings.map { it.priceText },
         )
-        assertFalse(Marketplace.GETGEMS in result.failed)
+        assertFalse(Marketplace.GETIMPORTEDS in result.failed)
     }
 
     @Test
     fun searchFilterMatchesTileFacts() {
         val listing = MarketListing(
-            marketplace = Marketplace.GETGEMS, chainId = -17,
+            marketplace = Marketplace.GETIMPORTEDS, chainId = -17,
             chainName = "TON", name = "Cake #1",
             collectionName = null, imageUrl = null,
             priceText = "2.5 TON", contract = "EQabc", tokenId = "0:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
@@ -351,7 +349,7 @@ class NftMarketplaceTest {
     }
 
     @Test
-    fun baseListingHasNoGuessedRaribleAlternate() {
+    fun baseListingBuyUrlIsOpenSeaItemPage() {
         val base = NftMarketplaceService.OPENSEA_COLLECTIONS
             .first { it.chainId == 8453L }
         val listings = NftMarketplaceService.parseOpenSeaListings(
@@ -365,7 +363,6 @@ class NftMarketplaceTest {
         )
         assertEquals(1, listings.size)
         assertEquals("0.0113 ETH", listings[0].priceText)
-        assertNull(listings[0].altBuyUrl)
         assertTrue(listings[0].buyUrl.startsWith(
             "https://opensea.io/item/base/",
         ))
@@ -421,11 +418,73 @@ class NftMarketplaceTest {
                 listing(Marketplace.OPENSEA, "a"),
                 listing(Marketplace.OPENSEA, "b"),
                 listing(Marketplace.MAGIC_EDEN, "c"),
-                listing(Marketplace.GETGEMS, "d"),
+                listing(Marketplace.GETIMPORTEDS, "d"),
             ),
         )
         assertEquals(
             listOf("a", "c", "d", "b"), mixed.map { it.tokenId },
         )
+    }
+
+    @Test
+    fun listedBreadthIsManyTypesNotFewFamous() {
+        // 25 Dec NFT orders: all types, not a few famous.
+        assertTrue(
+            NftMarketplaceService.OPENSEA_COLLECTIONS.size >= 10,
+        )
+        assertTrue(
+            NftMarketplaceService.MAGIC_EDEN_COLLECTIONS.size >= 5,
+        )
+        assertEquals(2, NftMarketplaceService.PER_COLLECTION)
+        assertTrue(
+            NftMarketplaceService.OPENSEA_COLLECTIONS
+                .map { it.chainId }.distinct().size >= 2,
+        )
+        assertEquals(
+            NftMarketplaceService.OPENSEA_COLLECTIONS.size,
+            NftMarketplaceService.OPENSEA_COLLECTIONS
+                .map { it.slug }.distinct().size,
+        )
+    }
+
+    @Test
+    fun partialPaintsBeforeSlowestLegSettles() = runBlocking {
+        // 25 Dec NFT speed: the fast leg paints via
+        // onPartial while the slow leg is still in flight;
+        // the old all-or-nothing await painted nothing
+        // until every leg settled.
+        val partials = mutableListOf<Pair<Long, MarketResult>>()
+        val started = System.nanoTime()
+        val service = NftMarketplaceService(
+            openSeaJson = { throw IllegalStateException("down") },
+            getJson = { url ->
+                when {
+                    url.contains("magiceden") -> Json.parseToJsonElement(
+                        """[{"tokenMint":"9zZG2DqMLzqx1fumuQSqk6rTWnPJ3SEZY2GSSSUzZ4iR",
+                          "seller":"FRcfhfbffT6qyHwQRWAJAK2PoiEQS9AEgURtXrbYexUB",
+                          "priceInfo":{"solPrice":{"rawAmount":"5324000000","decimals":9}},
+                          "token":{"name":"Okay Bear #687","collectionName":"Okay Bears",
+                            "image":"https://arweave.net/abc"}}]""",
+                    )
+                    else -> {
+                        kotlinx.coroutines.delay(600)
+                        throw IllegalStateException("slow")
+                    }
+                }
+            },
+        )
+        val result = service.fetchListings { partial ->
+            partials += (System.nanoTime() - started) / 1_000_000 to partial
+        }
+        val settledMs = (System.nanoTime() - started) / 1_000_000
+        assertTrue("a partial must paint", partials.isNotEmpty())
+        assertTrue(
+            "partial ${partials.first().first}ms must precede settle ${settledMs}ms",
+            partials.first().first < settledMs - 200,
+        )
+        assertTrue(partials.first().second.listings.isNotEmpty())
+        assertTrue(partials.first().second.failed.isEmpty())
+        assertTrue(result.listings.isNotEmpty())
+        assertTrue(Marketplace.GETIMPORTEDS in result.failed)
     }
 }

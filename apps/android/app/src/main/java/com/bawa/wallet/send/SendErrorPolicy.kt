@@ -100,6 +100,20 @@ object SendErrorPresentation {
         "The chain id",
         "Only the eip155",
         "Enter a recipient.",
+        // Integration remains: SPL multi-source refusals.
+        "This balance is spread across",
+        "This balance is frozen",
+        "This balance can't be sent safely",
+        "This balance is lower",
+        "Part may still go through",
+        "Part sent",
+        "Part failed on-chain",
+        "Not enough SOL for fees",
+        "Couldn't check costs",
+        "Unfinished send",
+        "A token send is already running",
+        "Nothing to resume",
+        "This send belongs to another account",
     )
 
     private val REJECTED_MARKERS = listOf(

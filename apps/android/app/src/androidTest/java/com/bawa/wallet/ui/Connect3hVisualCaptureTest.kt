@@ -237,28 +237,28 @@ class Connect3hVisualCaptureTest {
                         onClick = {}, enabled = true,
                         modifier = Modifier.weight(1f),
                         discSize = com.bawa.wallet.ui.theme.SizeTokens.ActionPillHeight,
-                        widePill = true,
+                        style = com.bawa.wallet.ui.screens.HouseQuickActionStyle(widePill = true),
                     )
                     HouseQuickAction(
                         icon = AppIcons.SendOutline, label = "Send",
                         onClick = {}, enabled = true,
                         modifier = Modifier.weight(1f),
                         discSize = com.bawa.wallet.ui.theme.SizeTokens.ActionPillHeight,
-                        widePill = true,
+                        style = com.bawa.wallet.ui.screens.HouseQuickActionStyle(widePill = true),
                     )
                     HouseQuickAction(
                         icon = AppIcons.SwapOutline, label = "Swap",
                         onClick = {}, enabled = true,
                         modifier = Modifier.weight(1f),
                         discSize = com.bawa.wallet.ui.theme.SizeTokens.ActionPillHeight,
-                        widePill = true,
+                        style = com.bawa.wallet.ui.screens.HouseQuickActionStyle(widePill = true),
                     )
                     HouseQuickAction(
                         icon = AppIcons.MoreHorizOutline, label = "More",
                         onClick = {}, enabled = true,
                         modifier = Modifier.weight(1f),
                         discSize = com.bawa.wallet.ui.theme.SizeTokens.ActionPillHeight,
-                        widePill = true,
+                        style = com.bawa.wallet.ui.screens.HouseQuickActionStyle(widePill = true),
                     )
                 }
                 Spacer(Modifier.height(Spacing.xl))
@@ -417,13 +417,13 @@ class Connect3hVisualCaptureTest {
                 Text("$3,249.60", style = heroFigureStyle("$3,249.60"))
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                     HouseQuickAction(AppIcons.SendOutline, "Send", {}, true,
-                        Modifier.weight(1f), tinted = true, widePill = true,
+                        Modifier.weight(1f), style = com.bawa.wallet.ui.screens.HouseQuickActionStyle(tinted = true, widePill = true),
                         discSize = com.bawa.wallet.ui.theme.SizeTokens.ActionPillHeight)
                     HouseQuickAction(AppIcons.SwapOutline, "Swap", {}, true,
-                        Modifier.weight(1f), tinted = true, widePill = true,
+                        Modifier.weight(1f), style = com.bawa.wallet.ui.screens.HouseQuickActionStyle(tinted = true, widePill = true),
                         discSize = com.bawa.wallet.ui.theme.SizeTokens.ActionPillHeight)
                     HouseQuickAction(AppIcons.ReceiveOutline, "Receive", {}, true,
-                        Modifier.weight(1f), tinted = true, widePill = true,
+                        Modifier.weight(1f), style = com.bawa.wallet.ui.screens.HouseQuickActionStyle(tinted = true, widePill = true),
                         discSize = com.bawa.wallet.ui.theme.SizeTokens.ActionPillHeight)
                 }
             }

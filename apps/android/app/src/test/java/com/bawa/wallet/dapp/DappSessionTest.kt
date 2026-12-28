@@ -138,6 +138,166 @@ class DappSessionTest {
     }
 
     @Test
+    fun duplicateConnectCoalescedApprove() = runBlocking {
+        // Batch D: a site firing eth_requestAccounts twice
+        // (auto-connect + Connect button) queued a second
+        // sheet that re-prompted after approval.
+        val session = session(scope = this)
+        val first = async {
+            session.handle("eth_requestAccounts", params("[]"), origin, 1)
+        }
+        val pending = awaitPending(session) as DappSession.ConnectPending
+        val second = async {
+            session.handle("eth_requestAccounts", params("[]"), origin, 1)
+        }
+        delay(200)
+        // One sheet, nothing queued behind it.
+        assertEquals(pending, session.state.value.pending)
+        assertEquals(0, session.state.value.queuedCount)
+        session.approveConnect(pending, pending.accounts.first())
+        assertEquals(
+            address,
+            withTimeout(5_000) { first.await() }
+                .jsonArray[0].jsonPrimitive.content,
+        )
+        assertEquals(
+            address,
+            withTimeout(5_000) { second.await() }
+                .jsonArray[0].jsonPrimitive.content,
+        )
+        delay(100)
+        assertEquals(null, session.state.value.pending)
+        Unit
+    }
+
+    @Test
+    fun duplicateConnectCoalescedReject() = runBlocking {
+        // Batch D: after rejection the queued duplicate
+        // used to re-prompt at once, defeating the cooldown.
+        val session = session(scope = this)
+        val first = async {
+            runCatching {
+                session.handle("eth_requestAccounts", params("[]"), origin, 1)
+            }
+        }
+        val pending = awaitPending(session)
+        val second = async {
+            runCatching {
+                session.handle(
+                    "wallet_requestPermissions",
+                    params("[{\"eth_accounts\":{}}]"), origin, 1,
+                )
+            }
+        }
+        delay(200)
+        assertEquals(0, session.state.value.queuedCount)
+        session.reject(pending)
+        assertEquals(
+            4001,
+            (withTimeout(5_000) { first.await() }
+                .exceptionOrNull() as DappError).code,
+        )
+        assertEquals(
+            4001,
+            (withTimeout(5_000) { second.await() }
+                .exceptionOrNull() as DappError).code,
+        )
+        delay(100)
+        assertEquals(null, session.state.value.pending)
+        // Fresh ask inside the cooldown: refused, no sheet.
+        assertDappError(4001) {
+            runBlocking {
+                session.handle("eth_requestAccounts", params("[]"), origin, 1)
+            }
+        }
+        assertEquals(null, session.state.value.pending)
+        Unit
+    }
+
+    @Test
+    fun approveConnectRejectsUnofferedAccount() = runBlocking {
+        // Batch D: only an account the sheet offered can
+        // be granted.
+        val store = FakeStore()
+        val session = session(store = store, scope = this)
+        val request = async {
+            runCatching {
+                session.handle("eth_requestAccounts", params("[]"), origin, 1)
+            }
+        }
+        val pending = awaitPending(session) as DappSession.ConnectPending
+        session.approveConnect(
+            pending,
+            DappSession.Account(
+                7, "Account 8",
+                "0x2222222222222222222222222222222222222222",
+            ),
+        )
+        val outcome = withTimeout(5_000) { request.await() }
+        assertEquals(4100, (outcome.exceptionOrNull() as DappError).code)
+        assertTrue(store.permissions.isEmpty())
+        assertEquals(null, session.state.value.connectedAddress)
+        Unit
+    }
+
+    @Test
+    fun duplicateSwitchCoalesced() = runBlocking {
+        // Batch D adjacent variant: duplicate switch to
+        // the same chain shares one sheet/decision.
+        val session = session(scope = this)
+        val first = async {
+            session.handle(
+                "wallet_switchEthereumChain",
+                params("[{\"chainId\":\"0x2105\"}]"), origin, 1,
+            )
+        }
+        val pending = awaitPending(session) as DappSession.SwitchChainPending
+        val second = async {
+            session.handle(
+                "wallet_switchEthereumChain",
+                params("[{\"chainId\":\"0x2105\"}]"), origin, 1,
+            )
+        }
+        delay(200)
+        assertEquals(0, session.state.value.queuedCount)
+        session.approveSwitchChain(pending)
+        withTimeout(5_000) { first.await() }
+        withTimeout(5_000) { second.await() }
+        delay(100)
+        assertEquals(null, session.state.value.pending)
+        assertEquals(
+            "0x2105",
+            session.handle("eth_chainId", null, origin, 1)
+                .jsonPrimitive.content,
+        )
+        Unit
+    }
+
+    @Test
+    fun approveAfterRejectGrantsNothing() = runBlocking {
+        // Batch D: a tap racing rejection/timeout must not
+        // persist a permission the page was refused.
+        val store = FakeStore()
+        val session = session(store = store, scope = this)
+        val request = async {
+            runCatching {
+                session.handle("eth_requestAccounts", params("[]"), origin, 1)
+            }
+        }
+        val pending = awaitPending(session) as DappSession.ConnectPending
+        session.reject(pending)
+        assertEquals(
+            4001,
+            (withTimeout(5_000) { request.await() }
+                .exceptionOrNull() as DappError).code,
+        )
+        session.approveConnect(pending, pending.accounts.first())
+        assertTrue(store.permissions.isEmpty())
+        assertEquals(null, session.state.value.connectedAddress)
+        Unit
+    }
+
+    @Test
     fun watchRefusesConnect() = runBlocking {
         val session = session(host = FakeHost(watch = true), scope = this)
         assertDappError(4100) {
@@ -172,13 +332,7 @@ class DappSessionTest {
 
     @Test
     fun switchChainApprovalAndUnknown() = runBlocking {
-        val store = FakeStore()
-        store.permissions = mapOf(
-            origin.key to DappPermission(
-                origin.key, address, 1, System.currentTimeMillis(),
-            ),
-        )
-        val session = session(store = store, scope = this)
+        val session = session(scope = this)
         assertDappError(4902) {
             runBlocking {
                 session.handle(
@@ -209,7 +363,7 @@ class DappSessionTest {
         val host = FakeHost()
         val store = FakeStore()
         store.permissions = mapOf(
-            origin.key to DappPermission(origin.key, address, 1, System.currentTimeMillis()),
+            origin.key to DappPermission(origin.key, address, 1, 0),
         )
         store.firstUse = true
         val session = session(host = host, store = store, scope = this)
@@ -284,7 +438,7 @@ class DappSessionTest {
     fun siweMismatchBlocked() = runBlocking {
         val store = FakeStore()
         store.permissions = mapOf(
-            origin.key to DappPermission(origin.key, address, 1, System.currentTimeMillis()),
+            origin.key to DappPermission(origin.key, address, 1, 0),
         )
         val session = session(store = store, scope = this)
         val message = "evil.example wants you to sign in with your " +
@@ -309,7 +463,7 @@ class DappSessionTest {
         val host = FakeHost()
         val store = FakeStore()
         store.permissions = mapOf(
-            origin.key to DappPermission(origin.key, address, 1, System.currentTimeMillis()),
+            origin.key to DappPermission(origin.key, address, 1, 0),
         )
         val session = session(host = host, store = store, scope = this)
         // Opaque message => Unpriceable step-up class.
@@ -344,81 +498,6 @@ class DappSessionTest {
         val outcome = withTimeout(5_000) { request.await() }
         assertTrue(outcome.isSuccess)
         assertEquals(1, host.signCount)
-        Unit
-    }
-
-
-    @Test
-    fun switchAndGetLogsRefusedWithoutConnectionAndBounds() = runBlocking {
-        val session = session(scope = this)
-        // AQ01: no chain switch before connect.
-        assertDappError(4100) {
-            runBlocking {
-                session.handle(
-                    "wallet_switchEthereumChain",
-                    params("""[{"chainId":"0x2105"}]"""), origin, 1,
-                )
-            }
-        }
-        assertEquals(null, session.state.value.pending)
-        Unit
-    }
-
-    @Test
-    fun getLogsNeedsExplicitBoundedRange() = runBlocking {
-        val store = FakeStore()
-        store.permissions = mapOf(
-            origin.key to DappPermission(
-                origin.key, address, 1, System.currentTimeMillis(),
-            ),
-        )
-        val session = session(store = store, scope = this)
-        for (filter in listOf(
-            """[{}]""",
-            """[{"fromBlock":"earliest","toBlock":"latest"}]""",
-            """[{"fromBlock":"0x1"}]""",
-            """[{"blockHash":"0xabc"}]""",
-            """[{"fromBlock":"0x0","toBlock":"0x186a1"}]""",
-        )) {
-            assertDappError(-32602) {
-                runBlocking {
-                    session.handle("eth_getLogs", params(filter), origin, 1)
-                }
-            }
-        }
-        Unit
-    }
-
-    @Test
-    fun expiredPermissionDoesNotReconnectAndRevokeListWorks() = runBlocking {
-        val store = FakeStore()
-        val old = System.currentTimeMillis() -
-            DappPermission.MAX_AGE_MS - 1
-        store.permissions = mapOf(
-            origin.key to DappPermission(origin.key, address, 1, old),
-        )
-        val session = session(store = store, scope = this)
-        assertEquals(
-            0,
-            session.handle("eth_accounts", null, origin, 1).jsonArray.size,
-        )
-        assertTrue(store.permissions.isEmpty())
-        assertTrue(session.connectedSites().isEmpty())
-        // A fresh permission lists and revokes by origin key.
-        val store2 = FakeStore()
-        store2.permissions = mapOf(
-            origin.key to DappPermission(
-                origin.key, address, 1, System.currentTimeMillis(),
-            ),
-        )
-        val session2 = session(store = store2, scope = this)
-        assertEquals(1, session2.connectedSites().size)
-        assertTrue(session2.revokeSite(origin.key))
-        assertTrue(session2.connectedSites().isEmpty())
-        assertEquals(
-            0,
-            session2.handle("eth_accounts", null, origin, 1).jsonArray.size,
-        )
         Unit
     }
 

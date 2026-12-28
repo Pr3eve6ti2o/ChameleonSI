@@ -220,7 +220,7 @@ class SwapB18Test {
                 is IntegratorFeePolicy.Disclosure.Charged,
         )
         assertEquals(
-            "Integrator fee: 0.00001 ETH · included in the quote",
+            "Integrator fee: 0.00001 ETH · in quote",
             IntegratorFeePolicy.line(q.feeCosts) { "0.00001 ETH" },
         )
     }

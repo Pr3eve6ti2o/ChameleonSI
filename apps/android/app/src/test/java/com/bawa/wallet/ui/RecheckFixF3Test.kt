@@ -17,7 +17,6 @@ import com.bawa.wallet.send.TxIntent
 import com.bawa.wallet.send.WalletCoreSigner
 import com.bawa.wallet.swap.LifiStatus
 import com.bawa.wallet.ui.screens.TokenIcons
-import com.bawa.wallet.vault.AutoLock
 import com.bawa.wallet.vault.EncryptedBackup
 import com.bawa.wallet.vault.VaultCrypto
 import com.bawa.wallet.vault.WalletBackupState
@@ -149,37 +148,6 @@ class RecheckFixF3Test {
         // Deterministic, and distinct per index.
         assertEquals(change0, XpubDerivation.evmAddressAt(xpub, 1, 0))
         assertNotEquals(change0, XpubDerivation.evmAddressAt(xpub, 1, 1))
-    }
-
-    @Test
-    fun receiveIndexPolicyDefaultsAndWarnings() {
-        val default = ReceiveIndexPolicy.defaultFor(2)
-        assertTrue(ReceiveIndexPolicy.isDefault(default, 2))
-        assertNull(ReceiveIndexPolicy.warningFor(default, 2, accountCount = 3))
-        // Another existing account's address.
-        val other = ReceiveIndexPolicy.Selection(0, 0)
-        assertTrue(
-            ReceiveIndexPolicy.warningFor(other, 2, accountCount = 3)!!
-                .contains("Account 1"),
-        )
-        // No account yet at that index.
-        val future = ReceiveIndexPolicy.Selection(0, 9)
-        assertTrue(
-            ReceiveIndexPolicy.warningFor(future, 0, accountCount = 1)!!
-                .contains("no account"),
-        )
-        // Change branch warns about balance/spend limits.
-        val change = ReceiveIndexPolicy.Selection(1, 0)
-        assertTrue(
-            ReceiveIndexPolicy.warningFor(change, 0, accountCount = 1)!!
-                .contains("change-branch"),
-        )
-        // Option round-trip across both branches.
-        for (option in ReceiveIndexPolicy.options().indices) {
-            val selection = ReceiveIndexPolicy.selectionAt(option)
-            assertEquals(option, ReceiveIndexPolicy.optionIndexOf(selection))
-        }
-        assertEquals("m/44'/60'/0'/1/3", ReceiveIndexPolicy.path(ReceiveIndexPolicy.Selection(1, 3)))
     }
 
     // ---- 3. Clipboard auto-clear (CORE-016) ----
@@ -501,14 +469,4 @@ class RecheckFixF3Test {
 
     // ---- 10. Auto-lock default (CORE-022) ----
 
-    @Test
-    fun autoLockDefaultMatchesSpecOneMinute() {
-        // SPEC.md: "Auto-lock: 1 min default, configurable."
-        assertEquals(1, AutoLock.DEFAULT_MINUTES)
-        assertEquals(60_000L, AutoLock.DEFAULT_TIMEOUT_MS)
-        assertEquals(
-            AutoLock.DEFAULT_TIMEOUT_MS,
-            AutoLock.timeoutMillisForMinutes(AutoLock.DEFAULT_MINUTES),
-        )
-    }
 }

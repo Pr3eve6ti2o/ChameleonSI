@@ -115,6 +115,12 @@ import java.util.Date
 import java.util.Locale
 import com.bawa.wallet.ui.theme.SizeTokens
 import com.bawa.wallet.ui.theme.Spacing
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * VA-35: every fiat figure on Activity (row + detail) takes
@@ -139,10 +145,18 @@ internal fun activityFiatSpoken(
  * collapsed as before — it no longer leads the day just
  * because it is newest. Real rows keep their order; nothing
  * is hidden (the group still expands in place).
+ * audit075: a lone zero entry is a Single (dust groups need
+ * at least two of one identity), so dust is DustGroups AND
+ * zero-value Singles; an unparseable value is not zero and
+ * keeps its chronological place among the real rows.
  */
-internal fun activityRowsDustLast(rows: List<FeedRow>): List<FeedRow> =
-    rows.filterIsInstance<FeedRow.Single>() +
-        rows.filterIsInstance<FeedRow.DustGroup>()
+internal fun activityRowsDustLast(rows: List<FeedRow>): List<FeedRow> {
+    fun isDust(row: FeedRow): Boolean = when (row) {
+        is FeedRow.DustGroup -> true
+        is FeedRow.Single -> ActivityFeed.isZeroValue(row.entry.item)
+    }
+    return rows.filterNot { isDust(it) } + rows.filter { isDust(it) }
+}
 
 /** VA-35: "Unknown token" is said once — in the title. */
 internal fun activityBadgeToShow(badge: String?, symbol: String): String? =
@@ -189,49 +203,119 @@ fun ActivityScreen(
     var nonEvmSections by remember {
         mutableStateOf<List<ChainFeedSection>>(emptyList())
     }
-    LaunchedEffect(nonEvmAssets.map { it.kind to it.address }) {
+    // route083: Retry must rerun EVERY network. Before, this
+    // effect was keyed only to the asset list, so Retry
+    // refreshed EVM chains while failed non-EVM sections
+    // stayed failed forever. The nonce joins the effect
+    // key; pull-to-refresh and the partial-state Retry both
+    // bump it through onRefresh below.
+    var activityRetryNonce by remember { mutableStateOf(0) }
+    LaunchedEffect(
+        nonEvmAssets.map { it.kind to it.address },
+        activityRetryNonce,
+    ) {
         val held = nonEvmAssets
             .filter { it.kind != "SPL" }
             .distinctBy { it.kind }
+        val previous = nonEvmSections.associateBy {
+            it.chain.chainId
+        }
         nonEvmSections = held.mapNotNull { asset ->
             NonEvmActivity.chainFor(
                 asset.kind, asset.name, asset.symbol, asset.decimals,
             )?.let { chain ->
                 if (NonEvmActivity.hasReader(asset.kind)) {
-                    ChainFeedSection(chain, ChainLoadStatus.LOADING)
+                    ChainFeedSection(
+                        chain, ChainLoadStatus.LOADING,
+                        previous[chain.chainId]?.items ?: emptyList(),
+                    )
                 } else {
                     NonEvmActivity.unavailableSection(chain)
                 }
             }
         }
-        held.forEach { asset ->
-            val chain = NonEvmActivity.chainFor(
-                asset.kind, asset.name, asset.symbol, asset.decimals,
-            ) ?: return@forEach
-            if (!NonEvmActivity.hasReader(asset.kind)) return@forEach
-            val loaded = runCatching {
-                com.bawa.wallet.nonevm.NonEvmHistory
-                    .history(asset.kind, asset.address)
-            }
-            nonEvmSections = nonEvmSections.map { section ->
-                if (section.chain.chainId != chain.chainId) {
-                    section
-                } else {
-                    loaded.fold(
-                        onSuccess = { items ->
-                            ChainFeedSection(
-                                chain, ChainLoadStatus.LOADED,
-                                items.map {
-                                    NonEvmActivity.toHistoryItem(chain.chainId, it)
-                                },
+        // route083: bounded parallel reads (house cap 4, no
+        // chunk barrier, 20s per kind). The serial loop
+        // awaited every reader one by one, so late networks
+        // sat behind slow early ones on Retry.
+        val readable = held.filter {
+            NonEvmActivity.hasReader(it.kind)
+        }
+        val gate = Semaphore(4)
+        coroutineScope {
+            readable.map { asset ->
+                async {
+                    gate.withPermit {
+                        val chain = NonEvmActivity.chainFor(
+                            asset.kind, asset.name,
+                            asset.symbol, asset.decimals,
+                        ) ?: return@withPermit
+                        val loaded = try {
+                            val items = withTimeoutOrNull(20_000) {
+                                com.bawa.wallet.nonevm
+                                    .NonEvmHistory.history(
+                                        asset.kind, asset.address,
+                                    )
+                            } ?: throw IllegalStateException(
+                                "history read timed out",
                             )
-                        },
-                        onFailure = {
-                            ChainFeedSection(chain, ChainLoadStatus.FAILED)
-                        },
-                    )
+                            Result.success(items)
+                        } catch (e: kotlinx.coroutines
+                                .CancellationException
+                        ) {
+                            // A superseded load stamps nothing.
+                            throw e
+                        } catch (e: Exception) {
+                            Result.failure(e)
+                        }
+                        nonEvmSections = nonEvmSections.map {
+                                section ->
+                            if (section.chain.chainId !=
+                                chain.chainId
+                            ) {
+                                section
+                            } else {
+                                loaded.fold(
+                                    onSuccess = { items ->
+                                        ChainFeedSection(
+                                            chain,
+                                            ChainLoadStatus.LOADED,
+                                            items.map {
+                                                NonEvmActivity
+                                                    .toHistoryItem(
+                                                        chain.chainId,
+                                                        it,
+                                                    )
+                                            },
+                                        )
+                                    },
+                                    onFailure = { e ->
+                                        if (e is com.bawa
+                                                .wallet.nonevm
+                                                .HistoryUnavailable
+                                        ) {
+                                            NonEvmActivity
+                                                .unavailableSection(
+                                                    chain,
+                                                )
+                                        } else {
+                                            ChainFeedSection(
+                                                chain,
+                                                ChainLoadStatus
+                                                    .FAILED,
+                                                previous[
+                                                    chain.chainId
+                                                ]?.items
+                                                    ?: emptyList(),
+                                            )
+                                        }
+                                    },
+                                )
+                            }
+                        }
+                    }
                 }
-            }
+            }.awaitAll()
         }
     }
     val sections = evmSections + nonEvmSections
@@ -471,9 +555,12 @@ fun ActivityScreen(
         fxRate = fiatDisplay.rate,
         onOpen = { selected = it },
         onBack = onBack,
-        // V4: pull-to-refresh — the same loadActivity the
-        // screen runs on entry.
-        onRefresh = { vm.loadActivity() },
+        // route083: one Retry for every network — EVM via
+        // loadActivity, non-EVM via the nonce-keyed effect.
+        onRefresh = {
+            activityRetryNonce++
+            vm.loadActivity()
+        },
         ownAddress = address,
         contactNames = contactNames,
         confirmedSentTo = confirmedSentTo,
@@ -631,7 +718,7 @@ fun ActivityFeedContent(
             group to if (searching) {
                 group.entries.map { FeedRow.Single(it) }
             } else {
-                ActivityFeed.rowsFor(group.entries)
+                activityRowsDustLast(ActivityFeed.rowsFor(group.entries))
             }
         }
     }
@@ -685,7 +772,11 @@ fun ActivityFeedContent(
         // the column no longer spaces items apart (a card gap
         // between hairline rows would double the separation).
     ) {
-        item {
+        // FIX1226-C (compose-perf): every lazy item carries
+        // a stable key + contentType — index identity lost
+        // row state on insert/remove/reorder and broke
+        // entrance/placement animation binding.
+        item(key = "activity-header", contentType = "header") {
             // DU-3 (§5.6): the header is one slim line — back,
             // title, and Export as an icon button (its sheet
             // and warnings unchanged; the activity-export tag
@@ -714,7 +805,7 @@ fun ActivityFeedContent(
         }
         // G19: local search + the facet doorway above the feed
         // (DU-3: one FilterButton, not the chip row).
-        item {
+        item(key = "activity-search", contentType = "search") {
             // B3: search and the one Filters doorway share a
             // row (was a tall outlined field over a lone filter
             // button); Clear appears only while facets bite.
@@ -827,8 +918,14 @@ fun ActivityFeedContent(
             }
         }
         if (result.pending.isNotEmpty()) {
-            item { FeedGroupHeader(stringResource(R.string.activity_in_progress)) }
-            itemsIndexed(result.pending) { index, entry ->
+            item(key = "header-pending", contentType = "group-header") {
+                FeedGroupHeader(stringResource(R.string.activity_in_progress))
+            }
+            itemsIndexed(
+                result.pending,
+                key = { _, entry -> keyOf(entry) },
+                contentType = { _, _ -> "activity-row" },
+            ) { index, entry ->
                 // DS-1 (X3): first-composition entrance (see
                 // the registry above the list).
                 Box(modifier = Modifier.listEntrance(listEntrance, keyOf(entry), index)) {
@@ -862,9 +959,17 @@ fun ActivityFeedContent(
         }
         if (replacedRows.isNotEmpty()) {
             if (result.pending.isEmpty()) {
-                item { FeedGroupHeader(stringResource(R.string.activity_replaced)) }
+                item(key = "header-replaced", contentType = "group-header") {
+                    FeedGroupHeader(stringResource(R.string.activity_replaced))
+                }
             }
-            itemsIndexed(replacedRows) { index, row ->
+            itemsIndexed(
+                replacedRows,
+                key = { _, row ->
+                    "replaced:${row.chain.chainId}:${row.loserHash}"
+                },
+                contentType = { _, _ -> "activity-replaced-row" },
+            ) { index, row ->
                 Box(
                     modifier = Modifier.listEntrance(
                         listEntrance,
@@ -877,8 +982,25 @@ fun ActivityFeedContent(
             }
         }
         displayDays.forEach { (group, rows) ->
-            item { FeedGroupHeader(group.label) }
-            itemsIndexed(rows) { index, row ->
+            item(
+                key = "header-day:${group.label}",
+                contentType = "group-header",
+            ) { FeedGroupHeader(group.label) }
+            itemsIndexed(
+                rows,
+                key = { _, row ->
+                    when (row) {
+                        is FeedRow.Single -> keyOf(row.entry)
+                        is FeedRow.DustGroup -> "dust:${row.key}"
+                    }
+                },
+                contentType = { _, row ->
+                    when (row) {
+                        is FeedRow.Single -> "activity-row"
+                        is FeedRow.DustGroup -> "activity-dust-group"
+                    }
+                },
+            ) { index, row ->
                 when (row) {
                     is FeedRow.Single -> {
                         val entry = row.entry
@@ -917,6 +1039,7 @@ fun ActivityFeedContent(
                             )
                             if (expanded) {
                                 row.entries.forEach { entry ->
+                                  androidx.compose.runtime.key(keyOf(entry)) {
                                     ActivityRow(
                                         entry,
                                         notes[TxNotes.key(entry.chain.chainId, entry.item.hash)],
@@ -930,6 +1053,7 @@ fun ActivityFeedContent(
                                     ) {
                                         onOpen(entry)
                                     }
+                                  }
                                 }
                             }
                         }
@@ -938,8 +1062,14 @@ fun ActivityFeedContent(
             }
         }
         if (hiddenShown.isNotEmpty()) {
-            item { FeedGroupHeader(stringResource(R.string.activity_hidden_activity)) }
-            itemsIndexed(hiddenShown) { index, entry ->
+            item(key = "header-hidden", contentType = "group-header") {
+                FeedGroupHeader(stringResource(R.string.activity_hidden_activity))
+            }
+            itemsIndexed(
+                hiddenShown,
+                key = { _, entry -> keyOf(entry) },
+                contentType = { _, _ -> "activity-row" },
+            ) { index, entry ->
                 Box(modifier = Modifier.listEntrance(listEntrance, keyOf(entry), index)) {
                     ActivityRow(
                         entry, notes[TxNotes.key(entry.chain.chainId, entry.item.hash)], fiatCurrency, fxRate,
@@ -957,7 +1087,7 @@ fun ActivityFeedContent(
                     }
                 }
             }
-            item {
+            item(key = "activity-hide-hidden", contentType = "action") {
                 HouseSecondaryButton(
                     label = stringResource(R.string.activity_hide_hidden_activity),
                     onClick = { revealed = false },
@@ -965,7 +1095,7 @@ fun ActivityFeedContent(
             }
         }
         when {
-            searching && emptyState == ActivitySearch.EmptyState.MATCHES_IN_HIDDEN -> item {
+            searching && emptyState == ActivitySearch.EmptyState.MATCHES_IN_HIDDEN -> item(key = "activity-state-hidden-matches", contentType = "state") {
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                     Text(
                         stringResource(R.string.activity_matches_in_hidden, result.hiddenMatchCount),
@@ -977,7 +1107,7 @@ fun ActivityFeedContent(
                     )
                 }
             }
-            searching && emptyState == ActivitySearch.EmptyState.NO_MATCHES_FOR_FILTERS -> item {
+            searching && emptyState == ActivitySearch.EmptyState.NO_MATCHES_FOR_FILTERS -> item(key = "activity-state-no-filter-matches", contentType = "state") {
                 // R3 (gap #4): filtered-empty is its own state,
                 // distinct from empty and from no-matches-in-
                 // loaded below; the way out is one action.
@@ -992,7 +1122,7 @@ fun ActivityFeedContent(
                     art = { EmptyStateArt(EmptyScene.SEARCH, SizeTokens.EmptyArtSmall) },
                 )
             }
-            searching && emptyState == ActivitySearch.EmptyState.NO_MATCHES_IN_LOADED -> item {
+            searching && emptyState == ActivitySearch.EmptyState.NO_MATCHES_IN_LOADED -> item(key = "activity-state-no-loaded-matches", contentType = "state") {
                 HouseStateBlock(
                     heading = stringResource(R.string.activity_no_matches_in_loaded_activity),
                     compact = true,
@@ -1000,7 +1130,7 @@ fun ActivityFeedContent(
                     art = { EmptyStateArt(EmptyScene.SEARCH, SizeTokens.EmptyArtSmall) },
                 )
             }
-            !searching && (sections.isEmpty() || (model.isEmpty && model.anyLoading)) -> item {
+            !searching && (sections.isEmpty() || (model.isEmpty && model.anyLoading)) -> item(key = "activity-state-loading", contentType = "state") {
                 // V7: feed rows in skeleton form while the first
                 // sections load — the branch condition is the
                 // feed model's own (nothing published yet, or
@@ -1009,7 +1139,7 @@ fun ActivityFeedContent(
                 // behind a skeleton.
                 SkeletonHistoryRows()
             }
-            !searching && model.isEmpty && model.anyLoaded -> item {
+            !searching && model.isEmpty && model.anyLoaded -> item(key = "activity-state-empty", contentType = "state") {
                 // R3 (gap #4): an empty feed over a failed
                 // chain is partial, never "no transactions" —
                 // the failed read is the headline, Retry the
@@ -1017,7 +1147,12 @@ fun ActivityFeedContent(
                 // sheet below. A clean empty keeps its scene.
                 if (com.bawa.wallet.ui.SectionStatesPolicy.activityEmpty(
                         anyLoaded = model.anyLoaded,
-                        hasFailureNotice = ActivityFeed.noticesHasFailure(model.notices),
+                        hasFailureNotice = model.notices.any {
+                            it.status ==
+                                com.bawa.wallet.history
+                                    .ChainLoadStatus.FAILED ||
+                                !it.boundsLabel.isNullOrBlank()
+                        },
                     ) == com.bawa.wallet.ui.SectionStatesPolicy.ActivityEmpty.PARTIAL
                 ) {
                     HouseStateBlock(
@@ -1026,7 +1161,7 @@ fun ActivityFeedContent(
                         actionLabel = stringResource(R.string.common_retry),
                         actionTestTag = "activity-partial-retry",
                         onAction = onRefresh,
-                        art = { EmptyStateArt(EmptyScene.OFFLINE) },
+                        art = { EmptyStateArt(EmptyScene.ACTIVITY) }, // swapquote082 unified document+clock
                     )
                 } else {
                     HouseStateBlock(
@@ -1041,7 +1176,7 @@ fun ActivityFeedContent(
         }
         // G18: the reveal row, its count scoped to loaded results.
         if (!searching && hiddenEntries.isNotEmpty() && !revealed) {
-            item {
+            item(key = "activity-reveal-hidden", contentType = "action") {
                 HouseRow(
                     title = stringResource(R.string.activity_show_hidden_count, hiddenEntries.size),
                     chevron = true,
@@ -1059,7 +1194,7 @@ fun ActivityFeedContent(
         // name their bound in plain words on the feed itself.
         // REDO C7: bounds lines live in Coverage sheet, not open feed
         if (model.notices.isNotEmpty()) {
-            item {
+            item(key = "activity-notices-row", contentType = "notices") {
                 Row(modifier = Modifier.padding(top = Spacing.xs)) {
                     HouseStatusPill(
                         text = ActivityFeed.noticesSummary(model.notices),
@@ -2511,6 +2646,12 @@ fun ActivityDetailContent(
                 label = stringResource(R.string.activity_category),
                 value = category.ifBlank { noCategoryLabel },
                 options = listOf(noCategoryLabel) + TxNotes.CATEGORIES,
+                selectedIndex = if (category.isBlank()) {
+                    0
+                } else {
+                    TxNotes.CATEGORIES.indexOf(category)
+                        .takeIf { it >= 0 }?.plus(1)
+                },
                 onSelect = { index ->
                     category = if (index == 0) "" else TxNotes.CATEGORIES[index - 1]
                 },

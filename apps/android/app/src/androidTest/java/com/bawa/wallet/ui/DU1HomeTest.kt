@@ -98,14 +98,11 @@ class DU1HomeTest {
     @Test
     fun slimmedHomeLightAndDark() {
         importWallet()
-        // The caption names the currency; the old separate
-        // freshness line is retired (its fact is folded into
-        // the caption / Data-details sheet).
+        // fix1224 R2 (24 Dec): caption is Balance · Total /
+        // Priced subtotal species; currency tail retired.
         rule.onNodeWithTag("home-balance-label").assertIsDisplayed()
         rule.onNodeWithTag("home-balance-label")
             .assertTextContains("Balance", substring = true)
-        rule.onNodeWithTag("home-balance-label")
-            .assertTextContains("USD", substring = true)
         rule.onNodeWithTag("hero-total").assertIsDisplayed()
         rule.onNodeWithTag("hero-freshness").assertDoesNotExist()
 
@@ -146,7 +143,7 @@ class DU1HomeTest {
             rule.onAllNodesWithTag("hero-total").fetchSemanticsNodes().isNotEmpty()
         }
         rule.onNodeWithTag("home-balance-label")
-            .assertTextContains("USD", substring = true)
+            .assertTextContains("Balance", substring = true)
         rule.onNodeWithTag("hero-freshness").assertDoesNotExist()
         save("du1-home-dark.png")
         pickAppearance("appearance-mode-system")

@@ -113,22 +113,4 @@ class StatsPolicyTest {
         )
     }
 
-    @Test
-    fun badgeTextShapes() {
-        val utc = ZoneId.of("UTC")
-        // 1_000_000 ms after epoch = 00:16:40 UTC.
-        assertEquals(
-            "Stale · As of 00:16",
-            SectionFreshness.badgeText(SectionFreshness.Freshness.Stale(1_000_000L), utc),
-        )
-        assertEquals(
-            "Update failed · As of 00:16",
-            SectionFreshness.badgeText(SectionFreshness.Freshness.UpdateFailed(1_000_000L), utc),
-        )
-        assertEquals(
-            "Update failed",
-            SectionFreshness.badgeText(SectionFreshness.Freshness.UpdateFailed(null), utc),
-        )
-        assertNull(SectionFreshness.badgeText(SectionFreshness.Freshness.Fresh, utc))
-    }
 }

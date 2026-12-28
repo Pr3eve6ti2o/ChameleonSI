@@ -57,7 +57,7 @@ import wallet.core.jni.CoinType
  *
  * TEST VECTORS: pure-Python BIP39/BIP32/secp256k1 from the
  * test mnemonic "abandon"×23 + " art", account 0
- * (~/workspace/importedb3-vectors.py) — not WalletCore output.
+ * (~/workspace/gemb3-vectors.py) — not WalletCore output.
  */
 @OptIn(ExperimentalTestApi::class)
 class ImportedB3UtxoChainsTest {

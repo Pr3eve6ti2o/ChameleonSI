@@ -116,6 +116,11 @@ class NetWorthPolicyTest {
         assertEquals(3, combined.totalAccounts)
         assertEquals(1, combined.unpricedHoldings)
         assertTrue(combined.includesCurrentNonEvm)
+        // FIX1224 R8-Accounts signal: 2 of 3 included and
+        // non-EVM covered for the current account only —
+        // leg-pending (held/—, never partial plain).
+        assertEquals(1, combined.coveredNonEvmAccounts)
+        assertTrue(combined.legPending)
         val rows = combined.rows.associateBy { it.index }
         assertEquals(0, BigDecimal("100").compareTo(rows[0]!!.totalUsd!!))
         assertEquals(0, BigDecimal("57").compareTo(rows[1]!!.totalUsd!!))
@@ -183,6 +188,9 @@ class NetWorthPolicyTest {
             accounts, worths, currentIndex = 0, currentNonEvmUsd = BigDecimal.ZERO,
         )
         assertFalse(own.watchExcluded)
+        // Current leg known by default: covered 1 of 2 is
+        // still leg-pending for the other account.
+        assertTrue(own.legPending)
     }
 
     @Test

@@ -81,11 +81,10 @@ class UiFlowTest {
         // path for that asset.
         rule.waitUntilExactlyOneExists(hasTestTag("receive-asset-evm-1-native"), 10_000)
         rule.onNodeWithTag("receive-asset-evm-1-native").performClick()
-        // G15: Receive shows the full address as a grouped-chunk
-        // AddressBlock (the shortened copy pill is gone); tapping
-        // the block opens the sheet with the full address + Copy.
-        val groupedText = com.bawa.wallet.ui.AddressFormat.grouped(expectedAddress)
-        rule.waitUntilExactlyOneExists(hasText(groupedText), 10_000)
-        rule.onNodeWithText(groupedText).assertIsDisplayed()
+        // fix1224 item 13: Receive shows the full address as
+        // one ungrouped string; tapping the block opens the
+        // sheet with the full address + Copy.
+        rule.waitUntilExactlyOneExists(hasText(expectedAddress), 10_000)
+        rule.onNodeWithText(expectedAddress).assertIsDisplayed()
     }
 }

@@ -65,10 +65,12 @@ class Retest10hHeroSwipeErrorTest {
         // softWrap=false left in the file is the tab label
         // and a text measurer, never the price.
         // Connect3h: ladder lives in HouseKit.heroFigureStyle.
-        assertTrue(src.contains("heroFigureStyle(priceText)"))
+        // fix1224: price hero in TokenPageAnatomy.
+        val anatomy = mainFile("ui/screens/TokenPageAnatomy.kt")
+        assertTrue(anatomy.contains("heroFigureStyle(text)"))
         assertTrue(src.contains("heroFigureStyle(totalText)"))
-        val hero = src.substringAfter("HeroPricePolicy.stackChange")
-            .substringBefore("freshness-price")
+        val hero = anatomy.substringAfter("fun TokenPriceHero(")
+            .substringBefore("lowHighText?.let")
         assertTrue(hero.contains("maxLines = 2"))
         assertFalse(hero.contains("softWrap = false"))
         assertFalse(hero.contains("maxLines = 1"))
@@ -81,12 +83,12 @@ class Retest10hHeroSwipeErrorTest {
         val src = mainFile("ui/screens/Portfolio.kt")
         assertTrue(
             src.contains(
-                "listOfNotNull(asset.chain.name, disambiguator, priceText)",
+                "listOfNotNull(priceText, asset.chain.name, disambiguator)" // fix1224 R1 24 Dec,
             ),
         )
         assertTrue(
             src.contains(
-                "listOfNotNull(asset.chain.name, disambiguator, priceSpoken)",
+                "listOfNotNull(priceSpoken, asset.chain.name, disambiguator)" // fix1224 R1 24 Dec,
             ),
         )
         // Unified row: price before chain count (0.10.5 anatomy).

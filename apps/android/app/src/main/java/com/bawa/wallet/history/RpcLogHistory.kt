@@ -163,30 +163,42 @@ object RpcLogHistory {
         } catch (e: Exception) {
             all.clear()
         }
+        // route083: adaptive shrink. Public RPCs cap
+        // eth_getLogs at 100..10000 blocks by chain; a fixed
+        // 5k chunk read window 0 on eight chains. Halve the
+        // segment on failure (5000..100) and retry the same
+        // ground, capped at 40 getLogs calls so a 100-block
+        // cap still yields a small honest window.
+        var calls = 2
         var chunkEnd = head
-        while (chunkEnd >= windowStart) {
-            val chunkStart = maxOf(windowStart, chunkEnd - CHUNK_BLOCKS + 1)
+        var chunkSize = CHUNK_BLOCKS
+        while (chunkEnd >= windowStart && calls < 40) {
+            val chunkStart = maxOf(
+                windowStart, chunkEnd - chunkSize + 1,
+            )
             try {
                 val outgoing = rpc.getLogs(
                     chunkStart, chunkEnd,
                     listOf(TRANSFER_TOPIC, topicAddress(account)),
                 )
+                calls++
                 val incoming = rpc.getLogs(
                     chunkStart, chunkEnd,
                     listOf(TRANSFER_TOPIC, null, topicAddress(account)),
                 )
+                calls++
                 all += parseLogs(chain, account, outgoing)
                 all += parseLogs(chain, account, incoming)
                 provenFrom = chunkStart
+                if (chunkStart == windowStart) break
+                chunkEnd = chunkStart - 1
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
-                // Stop at the first unreadable chunk: rows
-                // already read are real, the label shrinks.
-                break
+                calls++
+                if (chunkSize <= 100L) break
+                chunkSize = maxOf(100L, chunkSize / 2)
             }
-            if (chunkStart == windowStart) break
-            chunkEnd = chunkStart - 1
         }
         return result(all, provenFrom, head)
     }

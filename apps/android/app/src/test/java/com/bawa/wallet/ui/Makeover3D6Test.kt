@@ -23,7 +23,7 @@ class Makeover3D6Test {
     @Test fun tokenIconDecodeBoundedAndRemembered() {
         val widgets = read("ui/screens/Widgets.kt")
         // Bounded decode (QA-009 discipline) for the disc.
-        assertTrue(widgets.contains("coil.size.Size(160, 160)"))
+        assertTrue(widgets.contains("coil.size.Size(256, 256)"))
         assertTrue(widgets.contains("coil.size.Precision.INEXACT"))
         // Request + candidates remembered, not rebuilt per
         // recomposition.

@@ -115,7 +115,7 @@ class ImportedB1LicencesTest {
     }
 
     @Test
-    fun licencesListAndGemMitDetail() {
+    fun licencesListAndImportedMitDetail() {
         importWallet()
         openLicences()
 

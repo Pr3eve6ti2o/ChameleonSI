@@ -52,8 +52,8 @@ class CardanoService {
     private suspend fun getArrayOrAbsent(url: String): JsonArray {
         val text = try {
             NonEvmHttp.getText(url)
-        } catch (e: IllegalStateException) {
-            if ((e.message ?: "").startsWith("HTTP 404")) return JsonArray(emptyList())
+        } catch (e: com.bawa.wallet.net.HttpStatusException) {
+            if (NonEvmHttp.isHttp404(e)) return JsonArray(emptyList())
             throw e
         }
         return NonEvmHttp.parse(text).jsonArray

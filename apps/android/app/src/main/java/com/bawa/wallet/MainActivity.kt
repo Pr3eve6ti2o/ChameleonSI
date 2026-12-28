@@ -11,6 +11,9 @@ import androidx.fragment.app.FragmentActivity
 import com.bawa.wallet.ui.AppRoot
 import com.bawa.wallet.ui.WalletViewModel
 import javax.crypto.Cipher
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.launch
 
 class MainActivity : FragmentActivity() {
     private val vm: WalletViewModel by viewModels()
@@ -35,11 +38,24 @@ class MainActivity : FragmentActivity() {
         // policy point, app-wide per the reference posture); this
         // is its only application site. B12 introduced the flag
         // here; S6-1 formalises it, it does not newly add it.
-        if (com.bawa.wallet.ui.ScreenProtectionPolicy.windowFlagSecure()) {
-            window.setFlags(
-                android.view.WindowManager.LayoutParams.FLAG_SECURE,
-                android.view.WindowManager.LayoutParams.FLAG_SECURE,
-            )
+        applyScreenProtection()
+        // Bawa 25 Dec 2026: Allow screenshots (Mini
+        // features, default OFF) applies live, no restart.
+        // Onboarding/unlock gate and a revealed phrase stay
+        // secure regardless (ScreenProtectionPolicy).
+        lifecycleScope.launch {
+            combine(
+                vm.miniFeatures,
+                vm.gate,
+                vm.sensitiveSurfaceCount,
+            ) { features, gate, sensitive ->
+                com.bawa.wallet.ui.ScreenProtectionPolicy.windowFlagSecure(
+                    allowScreenshots = features.allowScreenshots,
+                    sensitiveVisible = sensitive > 0 ||
+                        gate == com.bawa.wallet.ui.Gate.NEEDS_WALLET ||
+                        gate == com.bawa.wallet.ui.Gate.LOCKED,
+                )
+            }.collect { secure -> applyScreenProtection(secure) }
         }
         val app = application as WalletApplication
         // B0-CRASH-HARDENING: an OEM fingerprint-HAL fault
@@ -79,6 +95,26 @@ class MainActivity : FragmentActivity() {
         }
     }
 
+    private fun applyScreenProtection(
+        secure: Boolean = com.bawa.wallet.ui.ScreenProtectionPolicy.windowFlagSecure(
+            allowScreenshots = vm.miniFeatures.value.allowScreenshots,
+            sensitiveVisible = vm.sensitiveSurfaceCount.value > 0 ||
+                vm.gate.value == com.bawa.wallet.ui.Gate.NEEDS_WALLET ||
+                vm.gate.value == com.bawa.wallet.ui.Gate.LOCKED,
+        ),
+    ) {
+        if (secure) {
+            window.setFlags(
+                android.view.WindowManager.LayoutParams.FLAG_SECURE,
+                android.view.WindowManager.LayoutParams.FLAG_SECURE,
+            )
+        } else {
+            window.clearFlags(
+                android.view.WindowManager.LayoutParams.FLAG_SECURE,
+            )
+        }
+    }
+
     /** G31 / W4-15: warm-start shortcut delivery (the activity
      *  is singleTop, so a shortcut tap while running lands here). */
     override fun onNewIntent(intent: android.content.Intent) {
@@ -91,30 +127,9 @@ class MainActivity : FragmentActivity() {
             ShortcutTargetPolicy.validated(intent.getStringExtra(EXTRA_SHORTCUT_TARGET))
     }
 
-    /**
-     * BH-301/BH-118: re-check the auto-lock deadline on every
-     * foreground return, synchronously in onResume — before
-     * the resumed frame draws — so a process frozen past its
-     * deadline never flashes the unlocked UI.
-     */
     override fun onResume() {
         super.onResume()
         vm.onAppResumed()
-    }
-
-    override fun onUserInteraction() {
-        super.onUserInteraction()
-        vm.onUserActivity()
-    }
-
-    /**
-     * S5: leaving the foreground is the "Immediately" auto-lock
-     * signal. Timed options ignore it (their inactivity countdown
-     * keeps governing); see AutoLock.onBackgrounded.
-     */
-    override fun onStop() {
-        super.onStop()
-        vm.onAppBackgrounded()
     }
 
     /**

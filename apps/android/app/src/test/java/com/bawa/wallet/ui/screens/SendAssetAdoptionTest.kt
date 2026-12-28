@@ -205,6 +205,25 @@ class SendAssetAdoptionTest {
     }
 
     @Test
+    fun dustAbstractFamilyTopDefaultsToMainnet() {
+        // Fix1224 P3 (R6): $0.01 of Abstract ETH must not
+        // be the Send default when mainnet is canonical.
+        val dust = AssetRow(
+            chain = Chain.ABSTRACT,
+            token = null,
+            symbol = "ETH",
+            name = "ETH",
+            contract = null,
+            rawBalance = BigInteger("3000000000000"),
+            decimals = 18,
+            usdPrice = java.math.BigDecimal("3000"),
+            usdValue = java.math.BigDecimal("0.01"),
+        )
+        val picked = sendInitialAsset(null, listOf(dust))
+        assertEquals(Chain.ETHEREUM.chainId, picked?.chain?.chainId)
+    }
+
+    @Test
     fun noInitialAssetAndNoAssetsIsNull() {
         assertNull(sendInitialAsset(null, emptyList()))
     }

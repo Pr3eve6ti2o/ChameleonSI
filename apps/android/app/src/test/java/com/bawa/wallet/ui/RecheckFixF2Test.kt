@@ -30,7 +30,7 @@ import java.math.BigDecimal
 import java.math.BigInteger
 
 /**
- * RECHECK Step 4 Fix Batch F2: regression tests for the UPSTREAM
+ * RECHECK Step 4 Fix Batch F2: regression tests for the GEM
  * opens/partials. Each pins behaviour that did not exist (or
  * was wrong) on the pre-F2 tree.
  */
@@ -327,15 +327,17 @@ class RecheckFixF2Test {
     }
 
     @Test
-    fun cacaoHistoryIsNamedUnavailable() = runBlocking {
-        try {
-            NonEvmHistory.history(
-                "CACAO", "maya1tzqpazne9ku5ds4jghr94qy2ry2xf7qp3xpequ",
-            )
-            fail("CACAO history must be unavailable, not empty")
-        } catch (expected: HistoryUnavailable) {
-            assertTrue(expected.message!!.contains("403"))
-        }
+    fun cacaoHistoryUsesMidgardActions() {
+        // route083: Maya Midgard actions index is the keyless
+        // reader; the old named-unavailable state is gone.
+        val src = java.io.File(
+            "app/src/main/java/com/bawa/wallet/nonevm/NonEvmHistory.kt",
+        ).takeIf { it.isFile }?.readText()
+            ?: java.io.File(
+                "../app/src/main/java/com/bawa/wallet/nonevm/NonEvmHistory.kt",
+            ).readText()
+        assertTrue(src.contains("midgard.mayachain.info/v2/actions"))
+        assertTrue(src.contains("\"CACAO\" -> mayachainHistory(address)"))
     }
 
     @Test

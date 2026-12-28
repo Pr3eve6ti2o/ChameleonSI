@@ -43,7 +43,7 @@ class Makeover4Step4CaptureTest : Makeover3CaptureBase() {
         section("home$suffix") {
             clickText("Portfolio"); Thread.sleep(4_000)
             save("step4-home$suffix.png"); semanticsDump("home$suffix")
-            log("STEP4 home refreshFailed=${hasTextNow("Couldn't refresh")} chip=${hasTextNow("Approvals: review details")}")
+            log("STEP4 home refreshFailed=${hasTextNow("Couldn't refresh")} chip=${hasTextNow("Approval check unfinished — tap to review")}")
         }
         section("send$suffix") {
             clickText("Send"); passGate(); Thread.sleep(1_500)

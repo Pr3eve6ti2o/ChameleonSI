@@ -526,6 +526,8 @@ fun InAppBrowserScreen(
             if (InAppBrowserPolicy.allowed(target) &&
                 InAppBrowserPolicy.phishingWarning(target) == null
             ) {
+                // fix1224 external-flow grace: open-outside is
+                // our own door, not abandonment.
                 runCatching {
                     context.startActivity(
                         Intent(Intent.ACTION_VIEW, Uri.parse(target)),
@@ -584,6 +586,21 @@ fun InAppBrowserScreen(
                         contentDescription = "$title, $currentHost"
                     },
             )
+            // CV054: Connect lives in the host bar, never
+            // only in the dismissible note chip — dismissing
+            // the note must not remove the only reachable
+            // connect path when the site modal is below fold.
+            if (session != null && sessionState?.origin != null &&
+                sessionState?.connectedAddress == null
+            ) {
+                HouseTextButton(
+                    label = stringResource(
+                        R.string.browser_connect_action,
+                    ),
+                    testTag = "inapp-browser-connect",
+                    onClick = { session.requestConnect() },
+                )
+            }
             // VA-27: kept, but secondary — a quiet text
             // action, not a peer of the page.
             if (!largeChrome) {
@@ -814,12 +831,15 @@ fun InAppBrowserScreen(
                     // phone WebView — text cropped at both edges,
                     // "not fully displayed" on Bawa's phone.
                     settings.useWideViewPort = true
-                    // BH-103: overview mode zooms out to fit
-                    // and lets the layout viewport diverge
-                    // from the visual viewport, pushing
-                    // bottom-anchored modals off-screen.
-                    // Responsive DApps declare device-width;
-                    // pinch zoom stays available below.
+                    // BH-103: overview mode off so the layout
+                    // viewport cannot diverge. REMAINS054
+                    // A/B: overview ON did not move Uniswap's
+                    // below-fold connect modal either
+                    // (viewport probe 412x722 correct, modal
+                    // row still bounds [0,0]) — the site
+                    // dialog itself anchors below the fold,
+                    // so the native Connect chip action is
+                    // the reachable path to our sheet/Reject.
                     settings.loadWithOverviewMode = false
                     // SA-06: follow the system font scale
                     // instead of pinning 100 (large-font
@@ -878,19 +898,16 @@ fun InAppBrowserScreen(
                             view: WebView?,
                             request: WebResourceRequest?,
                         ): Boolean {
-                            val target = request?.url?.toString() ?: return true
-                            // Error-fix 2026-12-25: subframe
-                            // navigations reach this callback too.
-                            // A hostile iframe must not raise the
-                            // connect dialog, the phishing warning
-                            // or the link error over the main page:
-                            // subframes are allowed/blocked
-                            // silently by the same scheme +
-                            // phishing rules, with no UI state.
-                            if (request?.isForMainFrame != true) {
-                                return !InAppBrowserPolicy.allowed(target) ||
-                                    InAppBrowserPolicy.phishingWarning(target) != null
+                            // CV054: subframe navigations are
+                            // not the page — never banner/dialog
+                            // as if the main frame navigated.
+                            // Non-https subframes still refused.
+                            if (request?.isForMainFrame == false) {
+                                val sub = request.url?.toString()
+                                return sub == null ||
+                                    !InAppBrowserPolicy.allowed(sub)
                             }
+                            val target = request?.url?.toString() ?: return true
                             // DEEPTEST fix A3: a Connect tap's
                             // wc:/wallet-connect link gets the
                             // honest connect dialog, never a
@@ -987,17 +1004,31 @@ fun InAppBrowserScreen(
                         }
 
                         override fun onPageFinished(view: WebView?, pageUrl: String?) {
-                            // CONNECT3H: re-announce on finish
-                            // for pages whose scripts ran before
-                            // the start injection (same token;
-                            // the script is idempotent per
-                            // document).
+                            // REMAINS055: rebind-if-changed —
+                            // origin was bound only in
+                            // onPageStarted; a non-adoptable
+                            // first start (about:blank/redirect)
+                            // left session origin null forever
+                            // and Connect silently absent while
+                            // host bar showed the site. Same
+                            // native-URL trust checks; rotate
+                            // only when origin actually changes
+                            // (same-origin SPA must not reject
+                            // pending approvals).
                             if (providerEnabled &&
-                                InAppBrowserPolicy.adoptableAsCurrent(pageUrl) &&
-                                DappOrigin.fromUrl(pageUrl) == bridgeHolder.origin &&
-                                bridgeHolder.origin != null
+                                InAppBrowserPolicy.redirectBlock(pageUrl) == null &&
+                                InAppBrowserPolicy.adoptableAsCurrent(pageUrl)
                             ) {
-                                injectProvider(view, bridgeHolder, session)
+                                val origin = DappOrigin.fromUrl(pageUrl)
+                                if (origin != bridgeHolder.origin) {
+                                    bridgeHolder.rotate(origin)
+                                    session?.onNavigation(
+                                        origin, bridgeHolder.generation,
+                                    )
+                                }
+                                if (origin != null) {
+                                    injectProvider(view, bridgeHolder, session)
+                                }
                             }
                             // BATCH12: a stopped redirect can
                             // still finish — only an allowed
@@ -1008,6 +1039,21 @@ fun InAppBrowserScreen(
                                     InAppBrowserPolicy.hostOf(pageUrl.orEmpty())
                             }
                             canGoBack = view?.canGoBack() == true
+                            // REMAINS054 diagnostic: viewport
+                            // numbers only (no page content),
+                            // so a bottom-modal-below-fold
+                            // report carries its own evidence.
+                            view?.evaluateJavascript(
+                                "(function(){var v=window.visualViewport;" +
+                                    "return [window.innerWidth,window.innerHeight," +
+                                    "v?v.width:0,v?v.height:0,v?v.scale:0," +
+                                    "document.documentElement.clientHeight].join('x')})()",
+                            ) { dims ->
+                                android.util.Log.i(
+                                    "InAppBrowser",
+                                    "viewport ${InAppBrowserPolicy.hostOf(pageUrl.orEmpty())} $dims",
+                                )
+                            }
                         }
 
                         override fun doUpdateVisitedHistory(
@@ -1015,6 +1061,25 @@ fun InAppBrowserScreen(
                             pageUrl: String?,
                             isReload: Boolean,
                         ) {
+                            // REMAINS055: SPA history rebind,
+                            // same rule as onPageFinished.
+                            if (providerEnabled &&
+                                InAppBrowserPolicy.redirectBlock(pageUrl) == null &&
+                                InAppBrowserPolicy.adoptableAsCurrent(pageUrl)
+                            ) {
+                                val origin = DappOrigin.fromUrl(pageUrl)
+                                if (origin != bridgeHolder.origin) {
+                                    bridgeHolder.rotate(origin)
+                                    session?.onNavigation(
+                                        origin, bridgeHolder.generation,
+                                    )
+                                    if (origin != null) {
+                                        injectProvider(
+                                            view, bridgeHolder, session,
+                                        )
+                                    }
+                                }
+                            }
                             if (InAppBrowserPolicy.adoptableAsCurrent(pageUrl)) {
                                 currentUrl = pageUrl.orEmpty()
                                 currentHost =

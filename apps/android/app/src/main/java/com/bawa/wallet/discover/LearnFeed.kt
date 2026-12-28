@@ -1,5 +1,8 @@
 // Learn live (15 Dec 2026): keyless RSS from allowlisted
-// reputable sources, headline+summary+link only. Data layer
+// reputable sources. Fix1224 P4a: tier 1 only — a feed's own
+// content:encoded body is retained as plain text; publisher
+// pages are never fetched or extracted (tier 2 needs
+// Bawa's explicit go + licence/security vetting). Data layer
 // drafted by an external model via Experiential (Bawa's
 // direction), reviewed line-by-line by Muse before landing:
 // XXE-hardened SAX, https+allowlist link gate, per-feed
@@ -14,13 +17,23 @@ import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import javax.xml.parsers.SAXParserFactory
+import java.io.File
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.supervisorScope
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.xml.sax.Attributes
 import org.xml.sax.InputSource
 import org.xml.sax.SAXException
@@ -35,7 +48,12 @@ data class LiveArticle(
     val url: String,
     val imageUrl: String?,
     val publishedAtMillis: Long,
-    val category: String
+    val category: String,
+    // Fix1224 P4a (tier 1): feed-provided full text as
+    // paragraph plain text; "" for excerpt-only feeds.
+    // Last parameter with a default so every existing
+    // constructor/fixture keeps compiling.
+    val body: String = ""
 )
 
 object LearnSources {
@@ -71,14 +89,21 @@ object LearnSources {
         name = "Cointelegraph",
         feedUrl = "https://cointelegraph.com/rss",
         allowedHosts = setOf("cointelegraph.com"),
-        category = "News"
+        category = "News",
+        // remains070 live probe 27 Dec: covers ride
+        // s3-images.ctmedia.io; host rejection made
+        // every Cointelegraph row imageless.
+        imageHosts = setOf(
+            "s3-images.ctmedia.io", "s3.cointelegraph.com",
+        )
     )
 
     val decrypt = Source(
         name = "Decrypt",
         feedUrl = "https://decrypt.co/feed",
         allowedHosts = setOf("decrypt.co"),
-        category = "Web3"
+        category = "Web3",
+        imageHosts = setOf("img.decrypt.co", "cdn.decrypt.co")
     )
 
     val theBlock = Source(
@@ -86,7 +111,7 @@ object LearnSources {
         feedUrl = "https://www.theblock.co/rss.xml",
         allowedHosts = setOf("theblock.co"),
         category = "Markets",
-        imageHosts = setOf("tbstat.com")
+        imageHosts = setOf("tbstat.com", "www.tbstat.com")
     )
 
     val bitcoinMagazine = Source(
@@ -97,14 +122,16 @@ object LearnSources {
         // 200 over https as RSS; carry the canonical URL.
         feedUrl = "https://bitcoinmagazine.com/feed",
         allowedHosts = setOf("bitcoinmagazine.com"),
-        category = "Bitcoin"
+        category = "Bitcoin",
+        imageHosts = setOf("img.youtube.com")
     )
 
     val ethereumFoundation = Source(
         name = "Ethereum Foundation",
         feedUrl = "https://blog.ethereum.org/feed.xml",
         allowedHosts = setOf("ethereum.org"),
-        category = "Ethereum"
+        category = "Ethereum",
+        imageHosts = setOf("storage.googleapis.com", "notes.ethereum.org")
     )
 
     // Mega (19 Dec 2026): five more keyless sources, each
@@ -129,7 +156,11 @@ object LearnSources {
         name = "Blockworks",
         feedUrl = "https://blockworks.com/feed",
         allowedHosts = setOf("blockworks.com"),
-        category = "Markets"
+        category = "Markets",
+        // images071 live feed: Atom enclosure covers ride
+        // blockworks-co.imgix.net; omission made every row
+        // imageless despite a valid enclosure.
+        imageHosts = setOf("blockworks-co.imgix.net")
     )
 
     val dlNews = Source(
@@ -159,6 +190,72 @@ object LearnSources {
         category = "Bitcoin"
     )
 
+
+    // regression065 (27 Dec): exchange + media breadth,
+    // each feed live-verified from the VM 27 Dec (200 +
+    // items + link/image hosts). Binance/Coinbase/OKX/
+    // Bybit publish no keyless RSS reachable here (202/
+    // 403/404 probed) — not guessed, not scraped.
+    val kraken = Source(
+        name = "Kraken",
+        feedUrl = "https://blog.kraken.com/rss.xml",
+        allowedHosts = setOf("kraken.com"),
+        category = "Exchanges",
+        imageHosts = setOf("assets-cms.kraken.com")
+    )
+    val gemini = Source(
+        name = "Gemini",
+        feedUrl = "https://blog.gemini.com/feed",
+        allowedHosts = setOf("gemini.com", "medium.com"),
+        category = "Exchanges",
+        imageHosts = setOf("cdn-images-1.medium.com", "medium.com")
+    )
+    val cryptoSlate = Source(
+        name = "CryptoSlate",
+        feedUrl = "https://cryptoslate.com/feed/",
+        allowedHosts = setOf("cryptoslate.com"),
+        category = "News"
+    )
+    val uToday = Source(
+        name = "U.Today",
+        feedUrl = "https://u.today/rss",
+        allowedHosts = setOf("u.today"),
+        category = "News"
+    )
+    val beInCrypto = Source(
+        name = "BeInCrypto",
+        feedUrl = "https://beincrypto.com/feed/",
+        allowedHosts = setOf("beincrypto.com"),
+        category = "Markets",
+        imageHosts = setOf("assets.beincrypto.com")
+    )
+    val newsBtc = Source(
+        name = "NewsBTC",
+        feedUrl = "https://www.newsbtc.com/feed/",
+        allowedHosts = setOf("newsbtc.com"),
+        category = "Markets"
+    )
+    val ambCrypto = Source(
+        name = "AMBCrypto",
+        feedUrl = "https://ambcrypto.com/feed/",
+        allowedHosts = setOf("ambcrypto.com"),
+        category = "News"
+    )
+    val bitcoinCom = Source(
+        name = "Bitcoin.com",
+        feedUrl = "https://news.bitcoin.com/feed/",
+        allowedHosts = setOf("bitcoin.com"),
+        category = "Bitcoin",
+        imageHosts = setOf("static.news.bitcoin.com")
+    )
+    val protos = Source(
+        name = "Protos",
+        feedUrl = "https://protos.com/feed/",
+        allowedHosts = setOf("protos.com"),
+        category = "News",
+        imageHosts = setOf("protos-media.s3.eu-west-2.amazonaws.com")
+    )
+
     val all: List<Source> = listOf(
         coinDesk,
         cointelegraph,
@@ -170,7 +267,9 @@ object LearnSources {
         blockworks,
         dlNews,
         bankless,
-        bitcoinCore
+        bitcoinCore,
+        kraken, gemini, cryptoSlate, uToday, beInCrypto,
+        newsBtc, ambCrypto, bitcoinCom, protos
     )
 
     /**
@@ -215,11 +314,22 @@ object RssParser {
     private const val MAX_XML_LENGTH = 6_000_000
     private const val MAX_ITEMS = 500
     private const val MAX_DEPTH = 64
-    private const val MAX_FIELD_LENGTH = 24_000
+    // Batch D: 24k raw chars truncated markup-heavy
+    // content:encoded mid-article (image/link markup eats
+    // the budget before the text arrives). 120k raw is
+    // still transient (one field builder, feed fetch caps
+    // at 2MB) and lets the 20k plain-text body cap be the
+    // only completeness bound.
+    private const val MAX_FIELD_LENGTH = 120_000
     private const val MAX_TITLE_LENGTH = 240
     // Spec 23 Dec News reels: ~60-second quick read needs a
     // bit-detailed summary (was 220 chars, one breath).
     private const val MAX_SUMMARY_LENGTH = 900
+    private const val MAX_BODY_LENGTH = 20_000
+    // Batch D: summary/description share the full field
+    // bound — some feeds carry the complete article in
+    // <description> only, and the old 4,096 cap cut it
+    // before toArticle could retain it as the body.
 
     private val forbiddenDeclarations = Regex(
         """<!\s*(?:DOCTYPE|ENTITY)\b""",
@@ -318,6 +428,56 @@ object RssParser {
     private val compactOffset = Regex("""([+-]\d{2})(\d{2})$""")
 
     /**
+     * remains070: article topic from its own words.
+     * Category used to be the SOURCE's fixed label, so
+     * category chips duplicated the source chips (every
+     * Cointelegraph row "News", every Kraken row
+     * "Exchanges"). Keyword score over title+summary;
+     * ties keep declaration order; no signal keeps the
+     * source label. Pure for tests.
+     */
+    internal fun classifyTopic(
+        title: String,
+        summary: String,
+        fallback: String,
+    ): String {
+        val text = " $title $summary ".lowercase(Locale.ROOT)
+        fun hits(vararg words: String): Int = words.count {
+            Regex("""\b${Regex.escape(it)}\b""").containsMatchIn(text)
+        }
+        val scored = listOf(
+            "Security" to hits(
+                "hack", "hacked", "exploit", "breach", "phishing",
+                "scam", "stolen", "vulnerability", "malware",
+            ),
+            "Regulation" to hits(
+                "sec", "regulation", "regulatory", "law", "court",
+                "lawsuit", "mica", "congress", "senate", "ban",
+            ),
+            "Bitcoin" to hits("bitcoin", "btc", "satoshi"),
+            "Ethereum" to hits("ethereum", "ether", "eth", "vitalik"),
+            "DeFi" to hits(
+                "defi", "dex", "lending", "yield", "liquidity",
+                "staking", "validator",
+            ),
+            "Exchanges" to hits(
+                "exchange", "binance", "coinbase", "kraken",
+                "okx", "bybit", "listing",
+            ),
+            "Markets" to hits(
+                "price", "rally", "etf", "trading", "market",
+                "futures", "options", "volume",
+            ),
+        )
+        val best = scored.maxByOrNull { it.second }
+        return if (best != null && best.second > 0) {
+            best.first
+        } else {
+            fallback
+        }
+    }
+
+    /**
      * Parses RSS 2.0 and Atom without Android or third-party XML dependencies.
      * Malformed documents throw; invalid individual articles are skipped.
      */
@@ -414,7 +574,7 @@ object RssParser {
 
             // Media RSS can nest thumbnails inside media:group.
             when (name) {
-                "media:thumbnail" -> {
+                "media:thumbnail", "itunes:image", "image" -> {
                     current.addImage(
                         attributes.getValue("url"),
                         priority = 3
@@ -467,11 +627,12 @@ object RssParser {
 
                     if (!href.isNullOrBlank()) {
                         when {
-                            rel == "enclosure" &&
-                                type?.startsWith(
+                            (rel == "enclosure" || rel == "image_src" ||
+                                rel == "preview") &&
+                                (type?.startsWith(
                                     "image/",
                                     ignoreCase = true
-                                ) == true -> {
+                                ) == true || rel != "enclosure") -> {
                                 current.addImage(href, priority = 1)
                             }
 
@@ -606,6 +767,17 @@ object RssParser {
 
     private class FeedItem {
 
+        companion object {
+            val IMG_SRC = Regex(
+                """<img[^>]+(?:src|data-src|data-lazy-src|data-original)\s*=\s*["']([^"']+)["']""",
+                RegexOption.IGNORE_CASE,
+            )
+            val IMG_SRCSET = Regex(
+                """<img[^>]+srcset\s*=\s*["']([^"']+)["']""",
+                RegexOption.IGNORE_CASE,
+            )
+        }
+
         var title = ""
         var description = ""
         var summary = ""
@@ -643,6 +815,28 @@ object RssParser {
 
             val url = canonicalUrl(uri)
 
+            // remains070: WordPress-style feeds (AMBCrypto)
+            // carry the cover only as <img> inside
+            // content:encoded/description — no media:*
+            // or enclosure. Extract as lowest priority;
+            // host allowlist still decides.
+            for (field in listOf(content, description, summary)) {
+                IMG_SRC.findAll(field).take(3).forEach { match ->
+                    addImage(
+                        match.groupValues[1]
+                            .replace("&amp;", "&"),
+                        priority = 0,
+                    )
+                }
+                IMG_SRCSET.findAll(field).take(3).forEach { match ->
+                    // Largest declared candidate is last in
+                    // WordPress srcsets; host gate still applies.
+                    val candidate = match.groupValues[1]
+                        .split(',').lastOrNull()
+                        ?.trim()?.substringBefore(' ')
+                    addImage(candidate?.replace("&amp;", "&"), priority = 0)
+                }
+            }
             val imageUrl = images
                 .sortedByDescending { it.first }
                 .asSequence()
@@ -652,7 +846,11 @@ object RssParser {
                 .map { canonicalUrl(it) }
                 .firstOrNull()
 
-            // Never retain the original HTML or full article body.
+            // Tier 1 only (fix1224 P4a): retain the feed's
+            // own content:encoded as paragraph plain text
+            // when it is materially longer than the summary.
+            // Publisher HTML/JS never renders; publisher
+            // pages are never fetched (no tier 2).
             val cleanSummary = sequenceOf(summary, description, content)
                 .filter { it.isNotBlank() }
                 .map { plainText(it, MAX_SUMMARY_LENGTH) }
@@ -660,6 +858,24 @@ object RssParser {
                     it.isNotBlank() && !it.equals(cleanTitle, ignoreCase = true)
                 }
                 .orEmpty()
+
+            // Batch D: the complete text is not always in
+            // content:encoded — excerpt-only handling used
+            // to discard a full-length <description> (or
+            // Atom <summary>/<content>) down to the 900-char
+            // summary. Retain the longest feed-provided
+            // field as the body candidate; the materially-
+            // longer gate below still keeps excerpts honest.
+            val longestField = sequenceOf(content, description, summary)
+                .maxByOrNull { it.length }.orEmpty()
+            val candidateBody = if (longestField.isBlank()) {
+                ""
+            } else {
+                plainTextParagraphs(longestField, MAX_BODY_LENGTH)
+            }
+            val cleanBody = candidateBody.takeIf {
+                it.length > maxOf(280, cleanSummary.length * 3 / 2)
+            }.orEmpty()
 
             val publishedAt = parseDate(published)
                 .takeIf { it > 0L }
@@ -674,7 +890,10 @@ object RssParser {
                 url = url,
                 imageUrl = imageUrl,
                 publishedAtMillis = publishedAt,
-                category = source.category
+                category = classifyTopic(
+                    cleanTitle, cleanSummary, source.category,
+                ),
+                body = cleanBody
             )
         }
     }
@@ -730,6 +949,37 @@ object RssParser {
             end = space
         }
 
+        return result.substring(0, end).trimEnd() + "…"
+    }
+
+    private val scriptOrStyle = Regex(
+        """(?is)<(script|style)\b[^>]*>.*?</\1\s*>""")
+    private val blockBreak = Regex(
+        """(?i)</(?:p|div|li|ul|ol|section|article|blockquote|h[1-6]|tr)\s*>|<br\s*/?>""")
+
+    /** Paragraph-preserving plain text for tier-1 bodies:
+     *  block tags become paragraph breaks before stripping,
+     *  script/style content is dropped whole, intra-paragraph
+     *  whitespace collapses, empty paragraphs are trimmed. */
+    private fun plainTextParagraphs(value: String, limit: Int): String {
+        val decoded = decodeEntities(value)
+        val withoutScripts = scriptOrStyle.replace(decoded, " ")
+        val broken = blockBreak.replace(withoutScripts, "\n\n")
+        val stripped = htmlTags.replace(broken, " ")
+        val cleaned = unsafeText.replace(stripped, "")
+        val result = cleaned.split("\n\n")
+            .map { whitespace.replace(it, " ").trim() }
+            .filter { it.isNotEmpty() }
+            .joinToString("\n\n")
+        if (result.length <= limit) return result
+        var end = limit - 1
+        if (end > 0 && Character.isHighSurrogate(result[end - 1])) {
+            end--
+        }
+        val space = result.lastIndexOf(' ', end)
+        if (space >= end - 32 && space > 0) {
+            end = space
+        }
         return result.substring(0, end).trimEnd() + "…"
     }
 
@@ -807,14 +1057,41 @@ object RssParser {
     }
 }
 
+/** Observable News state (fix1224 P4a): progressive
+ *  publishes land here as each source returns, so first
+ *  success paints instead of the slowest feed gating. */
+data class LearnState(
+    val articles: List<LiveArticle> = emptyList(),
+    val searchable: List<LiveArticle> = emptyList(),
+    val updatedAt: Long? = null,
+    val error: String? = null,
+    val refreshing: Boolean = false,
+    val failedSources: Set<String> = emptySet(),
+    val refreshFailed: Boolean = false
+)
+
 class LearnFeedService(
     private val fetcher: suspend (String) -> String,
-    private val clock: () -> Long = System::currentTimeMillis
+    // images071: bounded og:image enrichment for feeds
+    // with no per-item image (U.Today/AMBCrypto/Bitcoin
+    // Core). Metadata only, allowlisted article URL,
+    // capped fetch; never article body extraction.
+    private val imageFetcher: (suspend (String) -> String)? = null,
+    private val clock: () -> Long = System::currentTimeMillis,
+    private val sources: List<LearnSources.Source> = LearnSources.all,
+    private val softDeadlineMillis: Long = SOFT_DEADLINE_MILLIS,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 ) {
 
     companion object {
         const val TTL_MILLIS = 15L * 60L * 1000L
-        const val MAX_ARTICLES = 120
+        const val MAX_ARTICLES = 240 // 20 sources x 12: no source starved out
+        /** Per-source soft deadline: a hung feed is
+         *  failed-this-round, never a gate on paint. */
+        const val SOFT_DEADLINE_MILLIS = 7_000L
+        /** Pre-merge retention per source (merge keeps
+         *  MAX_PER_SOURCE; search pool stays >=40/source). */
+        const val MAX_FETCHED_PER_SOURCE = 40
 
         /** Mega: one prolific feed (Ethereum Foundation
          *  ships its whole 653-item archive, Defiant/
@@ -822,7 +1099,7 @@ class LearnFeedService(
          *  list and push every other source out of the
          *  cap. 20/source × 11 sources still fills 120
          *  with headroom for dead feeds. */
-        const val MAX_PER_SOURCE = 20
+        const val MAX_PER_SOURCE = 12
 
         /**
          * Mega dedupe/quality merge, pure for tests:
@@ -837,40 +1114,56 @@ class LearnFeedService(
         fun mergeArticles(
             articles: List<LiveArticle>,
             nowMillis: Long,
+            maxArticles: Int = MAX_ARTICLES,
+            maxPerSource: Int = MAX_PER_SOURCE,
         ): List<LiveArticle> {
             val sorted = articles.sortedByDescending {
                 minOf(it.publishedAtMillis, nowMillis)
             }
             val seenUrls = HashSet<String>()
-            val seenTitles = HashSet<String>()
+            val seenTitles = HashMap<String, Long>()
             val seenTokenSets = mutableListOf<Set<String>>()
             val perSource = HashMap<String, Int>()
-            val out = ArrayList<LiveArticle>(MAX_ARTICLES)
+            val out = ArrayList<LiveArticle>(maxArticles)
             for (article in sorted) {
-                if (out.size >= MAX_ARTICLES) break
-                if (!seenUrls.add(article.url)) continue
+                if (out.size >= maxArticles) break
+                if (article.url in seenUrls) continue
+                // Cap before identity registration: a
+                // capped-out copy must not block another
+                // publisher's copy of the same story.
+                val count = perSource[article.source] ?: 0
+                if (count >= maxPerSource) continue
                 val fingerprint = titleFingerprint(article.title)
-                // Short generic titles ("Bitcoin") are not
-                // identity; only headline-length fingerprints
-                // dedupe across publishers.
-                if (fingerprint.length >= 24 &&
-                    !seenTitles.add(fingerprint)
-                ) {
-                    continue
+                val words = article.title.trim()
+                    .split(Regex("\\s+")).count { it.isNotBlank() }
+                if (fingerprint.length >= 12 && words >= 2) {
+                    val seenAt = seenTitles[fingerprint]
+                    if (seenAt != null) {
+                        // Short recurring titles dedupe
+                        // only within 72h; long exact
+                        // headlines are one story always.
+                        val within72h = seenAt == 0L ||
+                            article.publishedAtMillis == 0L ||
+                            kotlin.math.abs(
+                                seenAt - article.publishedAtMillis,
+                            ) <= 72L * 60 * 60 * 1000
+                        if (fingerprint.length >= 24 || within72h) {
+                            continue
+                        }
+                    }
                 }
-                // BH-111/113: the same wire story re-headlined
-                // by another publisher (Paribu x2, BitGo x3)
-                // survived exact-fingerprint dedupe. A high
-                // significant-word overlap is the same story.
                 val tokens = titleTokens(article.title)
                 if (tokens.size >= 4 &&
                     seenTokenSets.any { sameStory(it, tokens) }
                 ) {
                     continue
                 }
+                seenUrls += article.url
+                if (fingerprint.length >= 12 && words >= 2) {
+                    seenTitles[fingerprint] =
+                        article.publishedAtMillis
+                }
                 if (tokens.size >= 4) seenTokenSets += tokens
-                val count = perSource[article.source] ?: 0
-                if (count >= MAX_PER_SOURCE) continue
                 perSource[article.source] = count + 1
                 out += article
             }
@@ -919,35 +1212,90 @@ class LearnFeedService(
         }
     }
 
+
     private data class Snapshot(
         val articles: List<LiveArticle> = emptyList(),
         val bySource: Map<String, List<LiveArticle>> = emptyMap(),
+        // Memoised on publish (F-N6): searchable pool and
+        // its lowercase corpus are built once per publish,
+        // never per access or per keystroke.
+        val searchable: List<LiveArticle> = emptyList(),
+        val searchCorpus: Map<String, String> = emptyMap(),
+        val sourceUpdatedAt: Map<String, Long> = emptyMap(),
+        val failedSources: Set<String> = emptySet(),
         val updatedAt: Long? = null,
         val error: String? = null,
-        val generation: Long = 0L,
+        val refreshing: Boolean = false,
         val refreshFailed: Boolean = false
-    )
+    ) {
+        fun toState(): LearnState = LearnState(
+            articles = articles,
+            searchable = searchable,
+            updatedAt = updatedAt,
+            error = error,
+            refreshing = refreshing,
+            failedSources = failedSources,
+            refreshFailed = refreshFailed
+        )
+    }
 
     private data class FeedResult(
         val source: LearnSources.Source,
-        val articles: List<LiveArticle>?
+        val articles: List<LiveArticle>?,
+        val timedOut: Boolean = false
     )
 
-    private val refreshMutex = Mutex()
+    private class InFlight(
+        val generation: Long,
+        val deferred: Deferred<Result<List<LiveArticle>>>
+    )
+
+    // Mutex guards only the generation claim and publishes;
+    // fetching happens outside it (F-N3: a forced refresh
+    // during a hung round cancels that generation instead
+    // of queueing behind it and returning its result).
+    private val mutex = Mutex()
+    private val scope = CoroutineScope(SupervisorJob() + ioDispatcher)
 
     @Volatile
     private var snapshot = Snapshot()
 
+    @Volatile
+    private var claimedGeneration = 0L
+    private var inFlight: InFlight? = null
+    private var diskCache: LearnDiskCache? = null
+    // remains078: per-source og:image enrichment
+    // cooldown after 403/429 — never re-hammer a
+    // publisher bot wall every refresh round.
+    private val enrichCooldownUntil =
+        java.util.concurrent.ConcurrentHashMap<String, Long>()
+    private var seeded = false
+    // Batch B: the seed runs as a service-owned job (see
+    // seedFromDisk); guarded by mutex like inFlight.
+    private var seedInFlight: Deferred<Boolean>? = null
+
+    private val _state = MutableStateFlow(LearnState())
+    val state: StateFlow<LearnState> = _state.asStateFlow()
+
+    /** Diagnostics only: sources that missed the soft
+     *  deadline in the last round. Never shown on screen. */
+    @Volatile
+    var lastTimedOutSources: Set<String> = emptySet()
+        private set
+
     /**
-     * Null until at least one source has successfully returned valid articles.
-     * Failed refreshes never advance this timestamp.
+     * Display stamp: min sourceUpdatedAt of the sources
+     * contributing to the merged list, so a partial round
+     * never advances it alone (F-N1). Null until at least
+     * one source has successfully returned valid articles.
      */
     val lastUpdatedAt: Long?
         get() = snapshot.updatedAt
 
     /**
      * Non-null for partial or complete refresh failures.
-     * Never exposes raw network errors or feed-supplied error text.
+     * Consumer (F-N2): the offline banner path — UI shows
+     * it via failedSources + saved articles, never raw.
      */
     val lastError: String?
         get() = snapshot.error
@@ -955,100 +1303,407 @@ class LearnFeedService(
     val cachedArticles: List<LiveArticle>
         get() = snapshot.articles
 
-    /**
-     * BH-113: search must cover everything fetched, not only
-     * the merged display cap (120 / 20-per-source). This is
-     * every source's fetched list, deduped by URL, newest
-     * first.
-     */
+    /** BH-113: full fetched pool, memoised in Snapshot. */
     val searchableArticles: List<LiveArticle>
-        get() = snapshot.bySource.values.flatten()
-            .distinctBy { it.url }
-            .sortedByDescending { it.publishedAtMillis }
+        get() = snapshot.searchable
 
     val isStale: Boolean
         get() = !isFresh(snapshot)
+
+    fun attachDiskCache(cache: LearnDiskCache) {
+        if (diskCache == null) diskCache = cache
+    }
+
+    /** Seed from disk before the first network result:
+     *  stale seed paints instantly, refresh proceeds by
+     *  the TTL rules. Idempotent; a seed that lands after
+     *  articles already published is dropped.
+     *
+     *  Batch B (cold headlines=0): the seed is a
+     *  service-owned job, never the caller's. The old code
+     *  set `seeded = true` before reading, in the caller's
+     *  coroutine: opening Browser composed the Learn block
+     *  and started the seed, tapping News disposed it
+     *  mid-read, the cancellation ate the publish — and
+     *  `seeded` stayed true, so the News screen's own seed
+     *  call returned at once and cold search had an empty
+     *  pool until the network round landed. Now caller
+     *  cancellation only stops the waiting, concurrent
+     *  callers share the one job, and `seeded` is set only
+     *  when the job settles (published, superseded by
+     *  network articles, or a definitive cache miss). */
+    suspend fun seedFromDisk(): Boolean {
+        val cache = diskCache ?: return false
+        val deferred = mutex.withLock {
+            when {
+                seeded -> null
+                seedInFlight != null -> seedInFlight
+                else -> {
+                    lateinit var job: Deferred<Boolean>
+                    job = scope.async(
+                        start = kotlinx.coroutines.CoroutineStart.LAZY,
+                    ) {
+                        try {
+                            seedOnce(cache)
+                        } finally {
+                            mutex.withLock {
+                                if (seedInFlight === job) {
+                                    seedInFlight = null
+                                }
+                            }
+                        }
+                    }
+                    seedInFlight = job
+                    job
+                }
+            }
+        } ?: return false
+        deferred.start()
+        return deferred.await()
+    }
+
+    /** One seed attempt on the service scope. Returns true
+     *  only when the disk snapshot was published. */
+    private suspend fun seedOnce(cache: LearnDiskCache): Boolean {
+        if (snapshot.articles.isNotEmpty()) {
+            mutex.withLock { seeded = true }
+            return false
+        }
+        val cached = try {
+            withContext(ioDispatcher) { cache.read() }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            // Unexpected read failure: not a definitive miss,
+            // `seeded` stays false so the next entry retries
+            // instead of cold search staying empty all process.
+            return false
+        }
+        return mutex.withLock {
+            // Published, superseded, or no cache on disk:
+            // all three settle the seed for this process.
+            seeded = true
+            if (cached == null || snapshot.articles.isNotEmpty()) {
+                false
+            } else {
+                publishLocked(
+                    buildSnapshot(
+                        bySource = cached.bySource,
+                        sourceUpdatedAt = cached.sourceUpdatedAt,
+                        failedSources = emptySet(),
+                        updatedAt = cached.updatedAt,
+                        error = null,
+                        refreshing = snapshot.refreshing,
+                        refreshFailed = false
+                    )
+                )
+                true
+            }
+        }
+    }
 
     /**
      * The fetcher owns HTTP headers, timeouts, response-size limits and
      * redirect policy. It must throw for non-success HTTP responses.
      *
+     * Progressive (fix1224 P4a): each source publishes into
+     * [state] as it lands; first success paints. A source
+     * past the soft deadline is failed-this-round.
      * Success: fresh articles, or the current unexpired cache.
-     * Partial success: fresh articles merged with cached failed sources.
-     * Total failure: Result.failure; cachedArticles remains available.
-     * The caller can use bundled articles when cachedArticles is empty.
+     * Partial success: fresh merged with cached failed
+     * sources; the round stays stale and the next refresh
+     * refetches only stale/failed sources (F-N1).
+     * Total failure: Result.failure; cachedArticles remains.
      */
     suspend fun refresh(
         force: Boolean = false
     ): Result<List<LiveArticle>> {
-        val observed = snapshot
-
-        if (!force && isFresh(observed)) {
-            return Result.success(observed.articles)
-        }
-
-        return refreshMutex.withLock {
+        val deferred = mutex.withLock {
             val current = snapshot
-
-            // A concurrent refresh completed while this request was waiting.
-            // Forced callers share that result instead of fetching twice.
-            if (current.generation != observed.generation) {
-                return@withLock resultOf(current)
-            }
-
-            if (!force && isFresh(current)) {
-                return@withLock Result.success(current.articles)
-            }
-
-            val results = supervisorScope {
-                LearnSources.all.map { source ->
-                    async(Dispatchers.IO) {
-                        fetchSource(source)
+            val running = inFlight
+            when {
+                !force && isFresh(current) -> null
+                running != null && !force -> running.deferred
+                else -> {
+                    // Force during in-flight cancels the old
+                    // generation (F-N3): claiming generation+1
+                    // makes every late publish from it a no-op,
+                    // and this caller never waits on it.
+                    val generation = ++claimedGeneration
+                    val toFetch = if (force) {
+                        sources
+                    } else {
+                        staleSources(current)
                     }
-                }.awaitAll()
+                    val started = scope.async {
+                        runRound(generation, toFetch)
+                    }
+                    inFlight = InFlight(generation, started)
+                    started
+                }
             }
+        } ?: return Result.success(snapshot.articles)
+        return deferred.await()
+    }
 
-            val successful = results.filter { it.articles != null }
-            val failedCount = results.size - successful.size
-
-            if (successful.isEmpty()) {
-                val failed = current.copy(
-                    error = "Couldn't update articles",
-                    generation = current.generation + 1L,
-                    refreshFailed = true
+    private suspend fun runRound(
+        generation: Long,
+        toFetch: List<LearnSources.Source>
+    ): Result<List<LiveArticle>> {
+        var writes = 0
+        val accounted = mutableSetOf<String>()
+        var successes = 0
+        var failures = 0
+        val timedOut = mutableSetOf<String>()
+        try {
+            mutex.withLock {
+                if (generation == claimedGeneration) {
+                    publishLocked(snapshot.copy(refreshing = true))
+                }
+            }
+            val results = Channel<FeedResult>(toFetch.size.coerceAtLeast(1))
+            val jobs = toFetch.map { source ->
+                scope.launch {
+                    results.trySend(fetchSource(source))
+                }
+            }
+            var remaining = toFetch.size
+            val deadlineAt = System.nanoTime() +
+                softDeadlineMillis * 1_000_000L
+            while (remaining > 0) {
+                val waitMillis = (deadlineAt - System.nanoTime()) / 1_000_000L
+                val result = if (waitMillis <= 0L) {
+                    null
+                } else {
+                    withTimeoutOrNull(waitMillis) { results.receive() }
+                }
+                if (result == null) {
+                    // Soft deadline: everything still missing
+                    // is failed-this-round. Cancelling drops
+                    // cooperative fetchers; a blocking call may
+                    // run to its ceiling but nothing waits on
+                    // it and its late result has no receiver.
+                    jobs.forEach { it.cancel() }
+                    val missing = toFetch.map { it.name }
+                        .filter { it !in accounted }
+                    for (name in missing) {
+                        timedOut += name
+                        failures++
+                        if (publishFailure(generation, name)) {
+                            writes = maybePersist(generation, writes, roundEnd = false)
+                        }
+                    }
+                    break
+                }
+                remaining--
+                accounted += result.source.name
+                if (result.articles != null) {
+                    successes++
+                    if (publishSuccess(generation, result)) {
+                        writes = maybePersist(generation, writes, roundEnd = false)
+                    }
+                } else {
+                    failures++
+                    if (publishFailure(generation, result.source.name)) {
+                        writes = maybePersist(generation, writes, roundEnd = false)
+                    }
+                }
+            }
+            jobs.forEach { it.cancel() }
+            if (generation == claimedGeneration) {
+                lastTimedOutSources = timedOut
+            }
+            val final = mutex.withLock {
+                if (generation != claimedGeneration) {
+                    null
+                } else {
+                    // fix1224: retrying only stale/failed
+                    // sources and failing again is partial
+                    // success while cached articles stand;
+                    // total failure is every source fetched
+                    // and failed (or nothing cached at all).
+                    val failed = successes == 0 && failures > 0 &&
+                        (snapshot.articles.isEmpty() ||
+                            toFetch.size >= sources.size)
+                    val next = snapshot.copy(
+                        refreshing = false,
+                        refreshFailed = failed,
+                        error = errorText(snapshot.failedSources.size)
+                    )
+                    publishLocked(next)
+                    if (inFlight?.generation == generation) {
+                        inFlight = null
+                    }
+                    next
+                }
+            }
+            maybePersist(generation, writes, roundEnd = true)
+            return when {
+                final == null -> Result.success(snapshot.articles)
+                final.refreshFailed -> Result.failure(
+                    LearnFeedException(
+                        final.error ?: "Couldn't update articles"
+                    )
                 )
-
-                snapshot = failed
-                return@withLock resultOf(failed)
+                else -> Result.success(final.articles)
             }
-
-            val bySource = current.bySource.toMutableMap()
-
-            for (result in successful) {
-                bySource[result.source.name] = result.articles.orEmpty()
+        } catch (cancelled: CancellationException) {
+            mutex.withLock {
+                if (inFlight?.generation == generation) {
+                    inFlight = null
+                }
             }
+            throw cancelled
+        }
+    }
 
-            val merged = mergeArticles(
-                bySource.values.flatten(), clock(),
-            )
-
-            val next = Snapshot(
-                articles = merged,
-                bySource = bySource.toMap(),
-                updatedAt = clock(),
-                error = when (failedCount) {
-                    0 -> null
-                    1 -> "1 source unavailable"
-                    else -> "$failedCount sources unavailable"
-                },
-                generation = current.generation + 1L,
+    private suspend fun publishSuccess(
+        generation: Long,
+        result: FeedResult
+    ): Boolean = mutex.withLock {
+        if (generation != claimedGeneration) return@withLock false
+        val current = snapshot
+        val bySource = current.bySource.toMutableMap()
+        bySource[result.source.name] = result.articles.orEmpty()
+        val stamps = current.sourceUpdatedAt.toMutableMap()
+        stamps[result.source.name] = clock()
+        publishLocked(
+            buildSnapshot(
+                bySource = bySource,
+                sourceUpdatedAt = stamps,
+                failedSources = current.failedSources - result.source.name,
+                updatedAt = null,
+                error = errorText(
+                    (current.failedSources - result.source.name).size
+                ),
+                refreshing = true,
                 refreshFailed = false
             )
+        )
+        true
+    }
 
-            snapshot = next
+    private suspend fun publishFailure(
+        generation: Long,
+        sourceName: String
+    ): Boolean = mutex.withLock {
+        if (generation != claimedGeneration) return@withLock false
+        val current = snapshot
+        // Articles never regress: cached articles from the
+        // failed source stay in the merged list.
+        val failed = current.failedSources + sourceName
+        publishLocked(
+            current.copy(
+                failedSources = failed,
+                error = errorText(failed.size),
+                refreshing = true
+            )
+        )
+        true
+    }
 
-            Result.success(next.articles)
+    private fun buildSnapshot(
+        bySource: Map<String, List<LiveArticle>>,
+        sourceUpdatedAt: Map<String, Long>,
+        failedSources: Set<String>,
+        updatedAt: Long?,
+        error: String?,
+        refreshing: Boolean,
+        refreshFailed: Boolean
+    ): Snapshot {
+        val merged = mergeArticles(bySource.values.flatten(), clock())
+        // remains070: search pool runs the SAME dedupe
+        // merge (URL + title fingerprint + same-story)
+        // with wider caps — it used to distinctBy URL
+        // only, so duplicate wire headlines the list
+        // hid reappeared in search results.
+        val searchable = mergeArticles(
+            bySource.values.flatten(), clock(),
+            maxArticles = 600, maxPerSource = 60,
+        )
+        val corpus = searchable.associate { article ->
+            article.id to buildString {
+                append(article.title)
+                append(' ')
+                append(article.summary)
+                append(' ')
+                append(article.source)
+                append(' ')
+                append(article.category)
+                append(' ')
+                append(article.host)
+            }.lowercase(Locale.ROOT)
         }
+        // Display stamp (F-N1): min stamp of contributing
+        // sources; a contributing source with no stamp
+        // keeps the previous stamp rather than advancing.
+        val contributing = merged.map { it.source }.toSet()
+        val stamps = contributing.mapNotNull { sourceUpdatedAt[it] }
+        val stamp = when {
+            updatedAt != null -> updatedAt
+            contributing.isEmpty() -> snapshot.updatedAt
+            stamps.size < contributing.size -> snapshot.updatedAt
+            else -> stamps.minOrNull()
+        }
+        return Snapshot(
+            articles = merged,
+            bySource = bySource.toMap(),
+            searchable = searchable,
+            searchCorpus = corpus,
+            sourceUpdatedAt = sourceUpdatedAt.toMap(),
+            failedSources = failedSources,
+            updatedAt = stamp,
+            error = error,
+            refreshing = refreshing,
+            refreshFailed = refreshFailed
+        )
+    }
+
+    private fun publishLocked(next: Snapshot) {
+        snapshot = next
+        _state.value = next.toState()
+    }
+
+    /** At most two disk writes per round: first publish
+     *  that changes the merged list, plus round end. */
+    private fun maybePersist(
+        generation: Long,
+        writes: Int,
+        roundEnd: Boolean
+    ): Int {
+        if (generation != claimedGeneration) return writes
+        val cache = diskCache ?: return writes
+        if (writes >= 2) return writes
+        if (!roundEnd && writes >= 1) return writes
+        val current = snapshot
+        if (current.articles.isEmpty()) return writes
+        scope.launch {
+            cache.write(
+                bySource = current.bySource,
+                sourceUpdatedAt = current.sourceUpdatedAt,
+                updatedAt = current.updatedAt
+            )
+        }
+        return writes + 1
+    }
+
+    private fun staleSources(
+        current: Snapshot
+    ): List<LearnSources.Source> {
+        val now = clock()
+        val stale = sources.filter { source ->
+            val at = current.sourceUpdatedAt[source.name]
+            source.name in current.failedSources ||
+                at == null ||
+                (now - at) !in 0L until TTL_MILLIS
+        }
+        return stale.ifEmpty { sources }
+    }
+
+    private fun errorText(failedCount: Int): String? = when (failedCount) {
+        0 -> null
+        1 -> "1 source unavailable"
+        else -> "$failedCount sources unavailable"
     }
 
     /**
@@ -1068,16 +1723,13 @@ class LearnFeedService(
 
         if (tokens.isEmpty()) return articles
 
-        // Mega: all tokens must still match (a miss is a
-        // miss), but headline hits rank above summary-only
-        // hits — with 11 sources a summary mention from a
-        // prolific feed buried the actual story. Recency
-        // (input order) breaks ties. Host is searchable so
-        // "blockworks.com" finds its source.
+        // Mega ranking kept; corpus memoised in Snapshot
+        // (F-N6) so keystrokes never rebuild lowercase text
+        // for the fetched pool.
+        val corpus = snapshot.searchCorpus
         return articles.withIndex().mapNotNull { (index, article) ->
-            val title = article.title.lowercase(Locale.ROOT)
-            val searchable = buildString {
-                append(title)
+            val searchable = corpus[article.id] ?: buildString {
+                append(article.title)
                 append(' ')
                 append(article.summary)
                 append(' ')
@@ -1087,11 +1739,20 @@ class LearnFeedService(
                 append(' ')
                 append(article.host)
             }.lowercase(Locale.ROOT)
-            if (!tokens.all { searchable.contains(it) }) {
+            // Batch D: a term that occurs only in the
+            // article body must still find the article.
+            // Scanned on demand (ignoreCase, no lowercase
+            // copy) so the memoised corpus stays small.
+            if (!tokens.all {
+                    searchable.contains(it) ||
+                        article.body.contains(it, ignoreCase = true)
+                }) {
                 null
             } else {
                 Triple(
-                    tokens.count { title.contains(it) },
+                    tokens.count {
+                        article.title.lowercase(Locale.ROOT).contains(it)
+                    },
                     index,
                     article,
                 )
@@ -1107,9 +1768,10 @@ class LearnFeedService(
     ): FeedResult {
         return try {
             val xml = fetcher(source.feedUrl)
-            val articles = RssParser.parse(xml, source)
+            val parsed = RssParser.parse(xml, source)
                 .sortedByDescending { it.publishedAtMillis }
-                .take(MAX_ARTICLES)
+                .take(MAX_FETCHED_PER_SOURCE)
+            val articles = enrichImages(parsed, source)
 
             // An empty or incompatible feed must not erase a useful cache.
             FeedResult(
@@ -1123,22 +1785,118 @@ class LearnFeedService(
         }
     }
 
-    private fun isFresh(value: Snapshot): Boolean {
-        val updatedAt = value.updatedAt ?: return false
-        val age = clock() - updatedAt
-
-        // Clock corrections must not keep the cache fresh indefinitely.
-        return value.articles.isNotEmpty() && age in 0L until TTL_MILLIS
+    private suspend fun enrichImages(
+        articles: List<LiveArticle>,
+        source: LearnSources.Source,
+    ): List<LiveArticle> {
+        val fetch = imageFetcher ?: return articles
+        // remains078: reuse a known image by article id
+        // from snapshot/disk seed — zero og fetches for
+        // articles already enriched in an earlier round.
+        val known = snapshot.searchable
+            .mapNotNull { a -> a.imageUrl?.let { a.id to it } }
+            .toMap()
+        val reused = articles.map { article ->
+            if (article.imageUrl == null) {
+                known[article.id]?.let {
+                    article.copy(imageUrl = it)
+                } ?: article
+            } else {
+                article
+            }
+        }
+        val cooling = (enrichCooldownUntil[source.name] ?: 0L) >
+            System.currentTimeMillis()
+        // Cap 6/source, sequential: the old 12-parallel
+        // burst manufactured publisher 403/429s.
+        val targets = if (cooling) {
+            emptyList()
+        } else {
+            reused.take(MAX_PER_SOURCE)
+                .filter { it.imageUrl == null }
+                .take(6)
+        }
+        val found = mutableMapOf<String, String?>()
+        for (article in targets) {
+            try {
+                found[article.id] =
+                    kotlinx.coroutines.withTimeout(4_000) {
+                        val html = fetch(article.url)
+                        ogImageUrl(html)?.let { raw ->
+                            val abs = try {
+                                URI(article.url).resolve(raw)
+                                    .toString()
+                            } catch (_: Exception) {
+                                raw
+                            }
+                            LearnSources.imageUri(abs, source)
+                                ?.toString()
+                        }
+                    }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+                found[article.id] = null
+                val status = e as?
+                    com.bawa.wallet.net.HttpStatusException
+                if (status != null &&
+                    (status.code == 403 || status.code == 429)
+                ) {
+                    val pause = maxOf(
+                        status.retryAfterMillis ?: 0L,
+                        3_600_000L,
+                    )
+                    enrichCooldownUntil[source.name] =
+                        System.currentTimeMillis() + pause
+                    break
+                }
+            }
+        }
+        return reused.map { article ->
+            if (article.imageUrl != null) article else {
+                val og = found[article.id]
+                // Publisher blocks metadata fetch (U.Today
+                // 403): source favicon beats an initial.
+                val fallback = "https://${article.host}/apple-touch-icon.png" // .ico undecodable by Coil/BitmapFactory
+                article.copy(imageUrl = og ?: fallback)
+            }
+        }
     }
 
-    private fun resultOf(value: Snapshot): Result<List<LiveArticle>> =
-        if (value.refreshFailed) {
-            Result.failure(
-                LearnFeedException(value.error ?: "Couldn't update articles")
-            )
-        } else {
-            Result.success(value.articles)
+
+    private fun isFresh(value: Snapshot): Boolean {
+        if (value.articles.isEmpty()) return false
+        if (value.failedSources.isNotEmpty()) return false
+        val now = clock()
+        // Every source succeeded within TTL (F-N1: partial
+        // rounds stay stale). Clock corrections must not
+        // keep the cache fresh indefinitely.
+        return sources.all { source ->
+            val at = value.sourceUpdatedAt[source.name]
+            at != null && (now - at) in 0L until TTL_MILLIS
         }
+    }
+}
+
+
+private val OG_IMAGE_TAG = Regex(
+    """<meta[^>]+(?:property|name)\s*=\s*["'](?:og:image|twitter:image)["'][^>]*>""",
+    RegexOption.IGNORE_CASE,
+)
+private val META_CONTENT_ATTR = Regex(
+    """content\s*=\s*["']([^"']+)["']""",
+    RegexOption.IGNORE_CASE,
+)
+
+/** images071: og:image/twitter:image from article head. */
+internal fun ogImageUrl(html: String): String? {
+    for (tag in OG_IMAGE_TAG.findAll(html.take(600_000))) {
+        val v = META_CONTENT_ATTR.find(tag.value)
+            ?.groupValues?.get(1)
+            ?.replace("&amp;", "&")?.trim()
+        if (!v.isNullOrBlank()) return v
+    }
+    return null
 }
 
 class LearnFeedException(message: String) : Exception(message)
@@ -1157,36 +1915,61 @@ object LearnLive {
     private val http = com.bawa.wallet.net.HouseHttp
         .client(10, 20, publicHostsOnly = true)
 
-    val service = LearnFeedService(fetcher = { url ->
-        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-            val request = okhttp3.Request.Builder()
-                .url(url)
-                .header("Accept", "application/rss+xml, application/atom+xml, application/xml, text/xml")
-                .header("User-Agent", com.bawa.wallet.net.MarketHttp.USER_AGENT)
-                .get()
-                .build()
-            http.newCall(request).execute().use { response ->
-                com.bawa.wallet.net.MarketHttp.ensureSuccess(
-                    response.code, response.header("Retry-After"), url,
-                    System.currentTimeMillis(),
-                )
-                val body = response.body ?: throw IllegalStateException("empty feed")
-                // Feed size cap: a hostile/broken feed cannot
-                // balloon memory (largest verified feed ~540 KB).
-                val out = java.io.ByteArrayOutputStream()
-                val buf = ByteArray(16_384)
-                body.byteStream().use { input ->
-                    while (true) {
-                        val n = input.read(buf)
-                        if (n < 0) break
-                        out.write(buf, 0, n)
-                        if (out.size() > 2_000_000) {
-                            throw IllegalStateException("feed too large")
-                        }
+    /** Idempotent disk-cache wiring (fix1224 P4a): called
+     *  from rememberLearnLive with filesDir; seeding itself
+     *  is service.seedFromDisk() before the first refresh. */
+    fun ensureInit(filesDir: File) {
+        service.attachDiskCache(
+            LearnDiskCache(File(filesDir, "learn-cache"))
+        )
+    }
+
+    private suspend fun fetchText(
+        url: String, accept: String, cap: Int,
+    ): String = kotlinx.coroutines.withContext(
+        kotlinx.coroutines.Dispatchers.IO,
+    ) {
+        val request = okhttp3.Request.Builder()
+            .url(url)
+            .header("Accept", accept)
+            .header("User-Agent", com.bawa.wallet.net.MarketHttp.USER_AGENT)
+            .get()
+            .build()
+        http.newCall(request).execute().use { response ->
+            com.bawa.wallet.net.MarketHttp.ensureSuccess(
+                response.code, response.header("Retry-After"), url,
+                System.currentTimeMillis(),
+            )
+            val body = response.body
+                ?: throw IllegalStateException("empty response")
+            val out = java.io.ByteArrayOutputStream()
+            val buf = ByteArray(16_384)
+            body.byteStream().use { input ->
+                while (true) {
+                    val n = input.read(buf)
+                    if (n < 0) break
+                    out.write(buf, 0, n)
+                    if (out.size() > cap) {
+                        throw IllegalStateException("response too large")
                     }
                 }
-                String(out.toByteArray(), Charsets.UTF_8)
             }
+            String(out.toByteArray(), Charsets.UTF_8)
         }
-    })
+    }
+
+    val service = LearnFeedService(
+        fetcher = { url ->
+            fetchText(
+                url,
+                "application/rss+xml, application/atom+xml, application/xml, text/xml",
+                2_000_000,
+            )
+        },
+        // images071: og:image metadata only, 512 KB cap,
+        // same public-host redirect guard as feeds.
+        imageFetcher = { url ->
+            fetchText(url, "text/html", 512_000)
+        },
+    )
 }

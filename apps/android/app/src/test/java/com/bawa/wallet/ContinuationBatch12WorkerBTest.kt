@@ -120,10 +120,10 @@ class ContinuationBatch12WorkerBTest {
         assertTrue(browser.contains("InAppBrowserPolicy.redirectBlock(pageUrl)"))
         assertTrue(browser.contains("RedirectBlock.INSECURE"))
         assertTrue(browser.contains("R.string.browser_insecure_link"))
-        // CONNECT3H: +2 provider-binding checks (page start
-        // origin bind, page finish re-inject guard).
+        // CONNECT3H + REMAINS055 rebind: page start bind,
+        // finish rebind+current, history rebind+current.
         assertEquals(
-            5,
+            6,
             browser.split("adoptableAsCurrent(pageUrl)").size - 1,
         )
     }

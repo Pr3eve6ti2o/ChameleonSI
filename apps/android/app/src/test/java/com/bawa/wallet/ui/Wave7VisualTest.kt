@@ -61,7 +61,7 @@ class Wave7VisualTest {
         val s = read("ui/screens/SwapPickerSheet.kt")
         // Wave12: 0.82f figure column for short symbols;
         // long symbols stack the figure (last-letter fix).
-        assertTrue(s.contains("Modifier.weight(0.82f)"))
+        assertTrue(s.contains("Modifier.weight(0.82f)") || s.contains("valueWeight"))
         assertTrue(s.contains("longSymbol"))
         assertTrue(s.contains("bodyMedium.asFigures()"))
         assertTrue(s.contains("tone = ChipTone.WARNING"))

@@ -68,7 +68,7 @@ object RelayClient {
     )
 
     private val json = Json { ignoreUnknownKeys = true }
-    private val http = com.bawa.wallet.net.HouseHttp.client(10, 30)
+    private val http = com.bawa.wallet.net.HouseHttp.client(8, 12)
 
     class ThrottledException :
         IllegalStateException("Relay is rate-limiting keyless quotes")

@@ -15,6 +15,8 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -23,7 +25,7 @@ import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.requiredHeight
+import androidx.compose.ui.zIndex
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -89,7 +91,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.bawa.wallet.history.ActivityFeed
 import com.bawa.wallet.history.CsvExportShare
@@ -377,7 +379,13 @@ fun PortfolioScreen(
             },
             onSendMember = { member ->
                 unifiedDetail = null
-                member.evm?.let { onSendAsset(it) }
+                // Fix1224 P3 (R6): an absent canonical action
+                // member (mainnet zero, dust elsewhere) must
+                // synthesise its zero row — never a dead tap.
+                val evmRow = member.evm
+                    ?: com.bawa.wallet.ui.AssetFamily.defFor(member)
+                        ?.let { com.bawa.wallet.ui.AssetFamily.zeroRow(it) }
+                evmRow?.let { onSendAsset(it) }
                 member.nonEvm?.let {
                     nonEvmMode = NonEvmInitialMode.SEND
                     nonEvmDetail = it
@@ -396,7 +404,10 @@ fun PortfolioScreen(
             },
             onSwapMember = { member ->
                 unifiedDetail = null
-                member.evm?.let { onSwapAsset(it) }
+                val evmRow = member.evm
+                    ?: com.bawa.wallet.ui.AssetFamily.defFor(member)
+                        ?.let { com.bawa.wallet.ui.AssetFamily.zeroRow(it) }
+                evmRow?.let { onSwapAsset(it) }
                 member.nonEvm?.let {
                     nonEvmMode = NonEvmInitialMode.SWAP
                     nonEvmDetail = it
@@ -531,6 +542,7 @@ fun PortfolioScreen(
     // G1/G2: hero freshness + the status strip's sources.
     // Price resilience: prices failed, last-known figures shown.
     val pricesStale by vm.pricesStale.collectAsState()
+    val pricesStaleNeutral by vm.pricesStaleNeutral.collectAsState()
     // B0-CRASH-HARDENING: local-database failure state.
     val databaseError by vm.databaseError.collectAsState()
     val pendingCount by vm.pendingCount.collectAsState()
@@ -611,22 +623,28 @@ fun PortfolioScreen(
             it.rawBalance.signum() > 0 && it.usdValue == null
         },
     )
-    // Anatomy integration (Batch C VH-646/302): hold the last
-    // SETTLED figure, not only a complete one — a permanent
-    // "1 unpriced" holding meant the complete-only hold was
-    // always null and an offline/partial refresh collapsed
-    // the hero to the partial sum. recordSettled refuses
-    // mid-refresh and failed-refresh figures.
-    var lastSettledTotal by remember(address) {
-        mutableStateOf<java.math.BigDecimal?>(null)
-    }
-    LaunchedEffect(combinedTotal, refreshing, lastRefreshFailed, address) {
-        com.bawa.wallet.ui.HomeTotalPolicy.recordSettled(
-            combinedTotal, refreshing, lastRefreshFailed,
-        )?.let { lastSettledTotal = it }
-    }
+    // FIX1224 R8: hold the last SETTLED figure from the
+    // persisted store (seeded in the ViewModel before the
+    // first publish, recorded only on the settle edge) —
+    // composition memory was null every process and cold
+    // unlock staircased $0.01 -> settled plain. Owner-
+    // checked on read: another account's seed never shows.
+    val settledOwned by vm.settledTotal.collectAsState()
+    val settledAddress = address
+    val settled = settledOwned?.takeIf { owned ->
+        settledAddress != null && owned.ownerKey ==
+            com.bawa.wallet.ui.SettledTotalStore.accountKey(
+                if (watching != null) {
+                    com.bawa.wallet.ui.SettledTotalStore
+                        .WATCH_ACCOUNT_INDEX
+                } else {
+                    accountIndex
+                },
+                settledAddress,
+            )
+    }?.total
     val displayedTotal = com.bawa.wallet.ui.HomeTotalPolicy.displayTotal(
-        combinedTotal, completeness.incomplete, lastSettledTotal,
+        combinedTotal, completeness.incomplete, settled?.usd,
     )
     val heldTotal = com.bawa.wallet.ui.HomeTotalPolicy.isHeld(
         combinedTotal, displayedTotal, completeness.incomplete,
@@ -652,7 +670,8 @@ fun PortfolioScreen(
     ) {
         com.bawa.wallet.ui.HeroPolicy.TotalState.MASKED ->
             com.bawa.wallet.ui.BalancePrivacy.MASK
-        com.bawa.wallet.ui.HeroPolicy.TotalState.UNAVAILABLE -> "—"
+        com.bawa.wallet.ui.HeroPolicy.TotalState.UNAVAILABLE ->
+            stringResource(R.string.portfolio_unavailable)
         com.bawa.wallet.ui.HeroPolicy.TotalState.LOADING -> "—"
         com.bawa.wallet.ui.HeroPolicy.TotalState.VALUE ->
             animatedTotal?.let {
@@ -939,6 +958,22 @@ fun PortfolioScreen(
                 homeListState.dispatchRawDelta(-dragAmount)
             }
     }
+    // ADAPTIVE 25 Dec: tier from MEASURED usable height
+    // (after scaffold status/nav insets), central policy.
+    // REGULAR = proven anatomy unchanged (Nord CE3 font
+    // 1.0); COMPACT/TIGHT compress chrome so token rows
+    // reach the fold at 360x640 / Nord font 1.3.
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+    val homeTier = com.bawa.wallet.ui.AdaptiveLayoutPolicy.homeTier(
+        usableHeightDp = maxHeight.value.toInt(),
+        fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale,
+    )
+    val homeChrome =
+        com.bawa.wallet.ui.AdaptiveLayoutPolicy.homeChrome(homeTier)
+    val homeCompact =
+        homeTier != com.bawa.wallet.ui.AdaptiveLayoutPolicy.HomeTier.REGULAR
+    val homeTight =
+        homeTier == com.bawa.wallet.ui.AdaptiveLayoutPolicy.HomeTier.TIGHT
     Column(
         modifier = Modifier.fillMaxSize().padding(
             start = SizeTokens.PageMargin,
@@ -950,7 +985,11 @@ fun PortfolioScreen(
             // dead air 42 -> 26 (-16), quick tile 88 -> 80
             // (-8), allocation->actions lg -> md (-4).
             top = if (heroCompact) Spacing.sm else Spacing.xs,
-            bottom = if (heroCompact) Spacing.sm else Spacing.lg,
+            bottom = when {
+                heroCompact || homeTight -> Spacing.sm
+                homeCompact -> Spacing.md
+                else -> Spacing.lg
+            },
         ),
     ) {
         // Anatomy (reference home): flat white ground, no
@@ -1171,62 +1210,32 @@ fun PortfolioScreen(
                 // unified grid gets the majority of the viewport
                 // instead of ~23% under the pinned Home header.
                 if (!nftsOn || currentSegment != PortfolioSegment.COLLECTIBLES) {
-                Spacer(Modifier.height(if (heroCompact) Spacing.xs else Spacing.sm))
-                // Anatomy: centred grey caption; freshness
-                // honesty line centred beneath it.
-                // FIX-ALL BH-313/009: no open "Updating…"
-                // narration — ≥ + caption carry incompleteness.
-                // BH-707/805: an old stamp says may be out of date.
-                val freshness = if (refreshing && !lastRefreshFailed) {
-                    null
-                } else {
-                    com.bawa.wallet.ui.HeroPolicy.freshnessText(
-                        lastSuccessAtMillis = lastRefreshAt,
-                        lastAttemptFailed = lastRefreshFailed,
-                        unpricedCount = unpricedCount,
-                        refreshing = false,
-                        nowMillis = System.currentTimeMillis(),
-                    )
-                }
-                val balanceMeta = when {
-                    completeness.incomplete -> com.bawa.wallet.ui.HeroPolicy.caption(
-                        anyUnpricedNonzero = true,
-                        currency = fiatDisplay.currency,
-                    ) + (freshness?.let { " · $it" } ?: "")
-                    freshness != null -> "${fiatDisplay.currency.code} · $freshness"
-                    else -> fiatDisplay.currency.code
-                }
+                // FIX1224 item 6 give-back (+4dp portrait):
+                // decluttered hero breathes, net header -8dp.
+                Spacer(Modifier.height(if (heroCompact) Spacing.xs else homeChrome.heroGapDp.dp))
+                // FIX1224 R2 (24 Dec): caption is
+                // `Balance · Total` complete, or
+                // `Balance · Priced subtotal · N unpriced`
+                // incomplete — the unpriced count the
+                // anatomy caption dropped is restored, and
+                // the currency/freshness tail is off the
+                // surface (kept in Data details). Count is
+                // suppressed while masked (privacy).
                 // BH-013 landscape: caption line omitted so
-                // token rows reach the fold (the total keeps
-                // its >= floor prefix; portrait unchanged).
-                // VH-701 (S1): the label is ONE line, always.
-                // Wrapping ("…1 unpriced · as of …") shifted
-                // the whole header +22.1dp between refreshes.
-                // Ellipsis eats the freshness tail first; the
-                // full text stays spoken (contentDescription)
-                // and the >= total + Data details carry the
-                // incompleteness fact visually.
-                val balanceLabelSpoken =
-                    stringResource(R.string.home_balance) + " · " + balanceMeta
-                if (!heroCompact) Text(
-                    buildAnnotatedString {
-                        append(stringResource(R.string.home_balance))
-                        withStyle(
-                            SpanStyle(
-                                color = segmentInactiveColor(),
-                            ),
-                        ) { append("  ·  $balanceMeta") }
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = segmentInactiveColor(),
-                    textAlign = TextAlign.Center,
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.testTag("home-balance-label")
-                        .semantics { contentDescription = balanceLabelSpoken },
-                )
-                if (!heroCompact) Spacer(Modifier.height(Spacing.xs))
+                // token rows reach the fold (portrait
+                // unchanged).
+                // VH-701 (S1) as amended by the 0.10.44
+                // rerun (caption leg, 320dp f1.3/2.0): one
+                // line whenever it fits whole; at narrow
+                // width / large font it WRAPS whole (up to
+                // three lines) instead of ellipsising —
+                // the one-line softWrap=false form cut the
+                // unpriced count / held as-of at 320dp,
+                // which is honesty text, not a tail. The
+                // full text stays spoken
+                // (contentDescription) and Data details
+                // carry freshness visually.
+                // 25 Dec: 'Balance - Priced subtotal' caption removed at Bawa order; detail in Data details.
                 // VU3: the total is the allocation view's door
                 // (the U19 lineage — allocation on the hero). The
                 // tap changes nothing about the figure itself.
@@ -1243,6 +1252,20 @@ fun PortfolioScreen(
                         append(totalText)
                     }
                 }
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    shape = MaterialTheme.shapes.large,
+                    modifier = Modifier.fillMaxWidth().testTag("home-balance-card"),
+                ) {
+                Box(
+                    modifier = Modifier.fillMaxWidth()
+                        .heightIn(min = homeChrome.balanceCardMinDp.dp)
+                        .padding(
+                            horizontal = Spacing.lg,
+                            vertical = homeChrome.balanceCardVerticalPadDp.dp,
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
                 Text(
                     splitTotal,
                     // Connect3h visual B3: the total steps
@@ -1279,56 +1302,14 @@ fun PortfolioScreen(
                     maxLines = 2,
                     textAlign = TextAlign.Center,
                 )
-                // VA-03: landscape drops the PnL line and
-                // allocation strip (both one tap away in the
-                // total's sheet) so token rows stay visible.
-                if (!heroCompact) PortfolioPnlLine(
-                    state = portfolioPnl,
-                    hideBalances = hideBalances,
-                    fiatDisplay = fiatDisplay,
-                    // V2: the figure's subject — an account
-                    // switch snaps instead of tweening (and the
-                    // VM's Pending reset means the old account's
-                    // figure never renders here anyway).
-                    subjectKey = address,
-                )
-                // VR-2 (spec section 3.1): the allocation strip
-                // — directly under the P&L line, one currentSegment per
-                // chain with value, widths the shares of the
-                // priced total, colours the chain accents. No
-                // labels on the bar (figures-first; the
-                // Data-details sheet carries the per-network
-                // breakdown). The policy decides visibility
-                // (>= 2 chains with value, balances not hidden);
-                // when it is not visible there is no bar at all,
-                // never an empty track.
-                // FIX-ALL BH-023/608: the strip slot is
-                // reserved whether or not segments exist, so
-                // empty/funded/loading Homes share one anatomy
-                // and actions never jump.
-                if (!heroCompact) {
-                    // Dead air total->allocation: 26dp
-                    // (change line 22 + xs), was 42 (VH-104).
-                    Spacer(Modifier.height(Spacing.xs))
-                    if (com.bawa.wallet.ui.ChainAllocationPolicy.stripVisible(
-                            chainAllocation, hideBalances,
-                        )
-                    ) {
-                    AllocationStrip(
-                        segments = chainAllocation.segments,
-                        modifier = Modifier.testTag("hero-allocation-strip")
-                            .semantics {
-                                contentDescription = portfolioContext.getString(
-                                    R.string.portfolio_allocation_by_network_desc,
-                                )
-                            },
-                    )
-                    } else {
-                        Spacer(
-                            Modifier.height(SizeTokens.AllocationStripHeight),
-                        )
-                    }
                 }
+                }
+                // FIX1224 item 6 (24 Dec): PnL line and
+                // allocation strip are off the hero surface
+                // (extra price details Bawa ordered
+                // removed). Both components stay: value
+                // change + allocation live in Data details
+                // and the total's allocation sheet.
                 } // NFT-TOUR D3 hero collapse
             }
         }
@@ -1336,7 +1317,13 @@ fun PortfolioScreen(
         // Collectibles (Deposit/Send/Swap/More stay one tab
         // away and in the bottom nav).
         if (!nftsOn || currentSegment != PortfolioSegment.COLLECTIBLES) {
-        Spacer(Modifier.height(if (heroCompact) Spacing.xs else Spacing.md))
+        // FIX1224 item 6 give-back (+4dp portrait).
+        Spacer(
+            Modifier.height(
+                if (heroCompact) Spacing.xs
+                else (homeChrome.sectionGapDp + 4).dp,
+            ),
+        )
         Row(
             modifier = Modifier.fillMaxWidth().then(headerDrag).testTag("home-actions"),
             horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
@@ -1347,21 +1334,48 @@ fun PortfolioScreen(
                 onClick = onReceive, enabled = true,
                 modifier = Modifier.weight(1f), testTag = "home-action-receive",
                 discSize = SizeTokens.QuickTileDisc, // Anatomy: tile 80 total
-                widePill = true, homePressed = true,
+                style = HouseQuickActionStyle(
+                    widePill = true,
+                    homePressed = true,
+                    mode = when {
+                        homeTight -> QuickTileMode.TIGHT
+                        homeChrome.quickTileCompact ->
+                            QuickTileMode.COMPACT
+                        else -> QuickTileMode.REGULAR
+                    },
+                ),
             )
             HouseQuickAction(
                 icon = AppIcons.SendOutline, label = stringResource(R.string.nav_send),
                 onClick = onSend, enabled = true,
                 modifier = Modifier.weight(1f), testTag = "home-action-send",
                 discSize = SizeTokens.QuickTileDisc, // Anatomy: tile 80 total
-                widePill = true, homePressed = true,
+                style = HouseQuickActionStyle(
+                    widePill = true,
+                    homePressed = true,
+                    mode = when {
+                        homeTight -> QuickTileMode.TIGHT
+                        homeChrome.quickTileCompact ->
+                            QuickTileMode.COMPACT
+                        else -> QuickTileMode.REGULAR
+                    },
+                ),
             )
             HouseQuickAction(
                 icon = AppIcons.SwapOutline, label = stringResource(R.string.nav_swap),
                 onClick = onSwap, enabled = true,
                 modifier = Modifier.weight(1f), testTag = "home-action-swap",
                 discSize = SizeTokens.QuickTileDisc, // Anatomy: tile 80 total
-                widePill = true, homePressed = true,
+                style = HouseQuickActionStyle(
+                    widePill = true,
+                    homePressed = true,
+                    mode = when {
+                        homeTight -> QuickTileMode.TIGHT
+                        homeChrome.quickTileCompact ->
+                            QuickTileMode.COMPACT
+                        else -> QuickTileMode.REGULAR
+                    },
+                ),
             )
             HouseQuickAction(
                 icon = AppIcons.MoreHorizOutline,
@@ -1369,14 +1383,27 @@ fun PortfolioScreen(
                 onClick = onMore, enabled = true,
                 modifier = Modifier.weight(1f), testTag = "home-action-more",
                 discSize = SizeTokens.QuickTileDisc, // Anatomy: tile 80 total
-                widePill = true, homePressed = true,
+                style = HouseQuickActionStyle(
+                    widePill = true,
+                    homePressed = true,
+                    mode = when {
+                        homeTight -> QuickTileMode.TIGHT
+                        homeChrome.quickTileCompact ->
+                            QuickTileMode.COMPACT
+                        else -> QuickTileMode.REGULAR
+                    },
+                ),
             )
         }
         } // NFT-TOUR D3 actions collapse
         // G6 (GPT-06 §4): the Portfolio's top-level section
         // rhythm is one 24 dp gap (hero → strip → currentSegment);
         // internal card spacings keep their own scale.
-        Spacer(Modifier.height(if (heroCompact) Spacing.xs else Spacing.md))
+        Spacer(
+            Modifier.height(
+                if (heroCompact) Spacing.xs else homeChrome.sectionGapDp.dp,
+            ),
+        )
         // R1 (gap #1): no Send/Receive row under the balance.
         // Receive appeared three times on home (this row, the
         // empty state, the bottom nav) and Send twice; the nav
@@ -1398,13 +1425,17 @@ fun PortfolioScreen(
                     onAction = { vm.retryDatabaseReads() },
                 )
             }
-            Spacer(Modifier.height(Spacing.lg))
+            Spacer(
+                Modifier.height(
+                    if (homeChrome.bannerCompact) Spacing.sm else Spacing.lg,
+                ),
+            )
         }
         // Step 4: refresh failure is a banner + Retry, not
         // only small hero freshness text (offline debt).
         // Honest words: a failed refresh may be RPC, not
         // offline — never claim "offline" unproven.
-        if ((lastRefreshFailed || pricesStale) && !refreshing) {
+        if (((lastRefreshFailed || pricesStale) && !refreshing) || pricesStaleNeutral) {
             Column(modifier = Modifier.testTag("home-refresh-failed")) {
                 HouseBanner(
                     text = when {
@@ -1413,13 +1444,21 @@ fun PortfolioScreen(
                         lastRefreshFailed -> stringResource(R.string.portfolio_couldnt_refresh)
                         else -> stringResource(R.string.portfolio_couldnt_update_prices_last_known)
                     },
-                    tone = com.bawa.wallet.send.ScreenLevel.CAUTION.toHouseBannerTone(),
+                    tone = if (!lastRefreshFailed && !pricesStale) {
+                        HouseBannerTone.NEUTRAL
+                    } else {
+                        com.bawa.wallet.send.ScreenLevel.CAUTION.toHouseBannerTone()
+                    },
                     actionLabel = stringResource(R.string.common_retry),
                     actionTestTag = "home-refresh-retry",
                     onAction = { vm.refreshAll() },
                 )
             }
-            Spacer(Modifier.height(Spacing.lg))
+            Spacer(
+                Modifier.height(
+                    if (homeChrome.bannerCompact) Spacing.sm else Spacing.lg,
+                ),
+            )
         }
         // G2: the risk & status strip — pinned with the hero
         // under V4's pinned-hero layout (recorded in the G2
@@ -1488,30 +1527,95 @@ fun PortfolioScreen(
             !(reminderDismissed &&
                 com.bawa.wallet.ui.BackupReminderPolicy.dismissible(reminderLevel))
         if (showBackupReminder) {
-            Column(modifier = Modifier.testTag("backup-reminder")) {
-                HouseBanner(
-                    text = com.bawa.wallet.ui.BackupReminderPolicy.line(reminderLevel),
-                    tone = (if (reminderLevel ==
-                        com.bawa.wallet.ui.BackupReminderPolicy.Level.URGENT
-                    ) {
-                        com.bawa.wallet.send.ScreenLevel.DANGER
-                    } else {
-                        com.bawa.wallet.send.ScreenLevel.CAUTION
-                    }).toHouseBannerTone(),
-                )
-                Spacer(Modifier.height(Spacing.sm))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    HousePrimaryButton(
-                        label = com.bawa.wallet.ui.BackupReminderPolicy.ACTION_LABEL,
-                        fillWidth = false,
-                        testTag = "backup-reminder-action",
+            run {
+                // FIX1226-C: ONE banner form at every tier.
+                // The regular-tier stacked form (full
+                // consequence sentence + separate button row,
+                // modelled 122dp and far taller at large
+                // font / narrow width — ~35% of the viewport)
+                // is deleted. Title-only warning + both
+                // actions in one ~64-80dp row; the full
+                // consequence sentence lives in the backup
+                // flow it opens. Warning/action never dropped,
+                // targets stay >=48dp.
+                val urgent = reminderLevel ==
+                    com.bawa.wallet.ui.BackupReminderPolicy.Level.URGENT
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth()
+                        .testTag("backup-reminder"),
+                ) {
+                    Surface(
                         onClick = onBackupNow,
-                    )
+                        shape = MaterialTheme.shapes.small,
+                        color = if (urgent) {
+                            MaterialTheme.colorScheme.errorContainer
+                        } else {
+                            com.bawa.wallet.ui.theme.SemanticColors.Warning
+                                .copy(
+                                    alpha = com.bawa.wallet.ui.theme
+                                        .AlphaTokens.Tint,
+                                )
+                        },
+                        contentColor = if (urgent) {
+                            MaterialTheme.colorScheme.onErrorContainer
+                        } else {
+                            com.bawa.wallet.ui.theme.warningColor()
+                        },
+                        modifier = Modifier.weight(1f)
+                            .heightIn(min = SizeTokens.TouchTarget)
+                            .semantics {
+                                role = Role.Button
+                                liveRegion =
+                                    androidx.compose.ui.semantics
+                                        .LiveRegionMode.Polite
+                            }
+                            .testTag("backup-reminder-action"),
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(
+                                horizontal = Spacing.lg,
+                                vertical = Spacing.sm,
+                            ),
+                        ) {
+                            Icon(
+                                AppIcons.AlertOutline,
+                                contentDescription = null,
+                                modifier = Modifier
+                                    .size(SizeTokens.GlyphSmall),
+                            )
+                            Spacer(Modifier.width(Spacing.md))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    com.bawa.wallet.ui
+                                        .BackupReminderPolicy
+                                        .compactLine(reminderLevel),
+                                    style = MaterialTheme.typography
+                                        .bodyMedium.copy(
+                                            fontWeight = androidx.compose
+                                                .ui.text.font.FontWeight
+                                                .Medium,
+                                        ),
+                                )
+                                Text(
+                                    com.bawa.wallet.ui
+                                        .BackupReminderPolicy.ACTION_LABEL,
+                                    style = MaterialTheme.typography
+                                        .bodyMedium.copy(
+                                            fontWeight = androidx.compose
+                                                .ui.text.font.FontWeight.Bold,
+                                        ),
+                                )
+                            }
+                        }
+                    }
                     if (com.bawa.wallet.ui.BackupReminderPolicy
                             .dismissible(reminderLevel)
                     ) {
                         HouseTextButton(
-                            label = com.bawa.wallet.ui.BackupReminderPolicy.DISMISS_LABEL,
+                            label = com.bawa.wallet.ui
+                                .BackupReminderPolicy.DISMISS_LABEL,
                             testTag = "backup-reminder-dismiss",
                             onClick = {
                                 com.bawa.wallet.ui.BackupReminderPolicy
@@ -1522,8 +1626,12 @@ fun PortfolioScreen(
                         )
                     }
                 }
+                Spacer(
+                    Modifier.height(
+                        if (homeTight) Spacing.xs else Spacing.sm,
+                    ),
+                )
             }
-            Spacer(Modifier.height(Spacing.md))
         }
         val settledZero = !refreshing && assets.isNotEmpty() &&
             assets.all { it.rawBalance.signum() == 0 } &&
@@ -1545,9 +1653,9 @@ fun PortfolioScreen(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(horizontal = Spacing.lg, vertical = if (heroCompact) Spacing.sm else Spacing.lg),
+                    modifier = Modifier.padding(horizontal = Spacing.lg, vertical = if (heroCompact || homeCompact) Spacing.sm else Spacing.lg),
                 ) {
-                    if (!heroCompact) Mascot(SizeTokens.EmptyArtSmall)
+                    if (!heroCompact && !homeCompact) Mascot(SizeTokens.EmptyArtSmall)
                     Spacer(Modifier.width(Spacing.md))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
@@ -1572,7 +1680,12 @@ fun PortfolioScreen(
                     )
                 }
             }
-            Spacer(Modifier.height(if (heroCompact) Spacing.xs else Spacing.md))
+            Spacer(
+                Modifier.height(
+                    if (heroCompact) Spacing.xs
+                    else homeChrome.sectionGapDp.dp,
+                ),
+            )
         }
         // Makeover VI (Bawa): Held/Zero filter buttons
         // removed. One clean row: Tokens/NFTs tabs, search and
@@ -1582,25 +1695,26 @@ fun PortfolioScreen(
         // FIX-ALL BH-313/610: Cached chip retired — it
         // narrated loading openly and reflowed the segment.
         val cached = false
+        // FIX1224 item 6 give-back (+12dp portrait; total
+        // give-back +24dp against 32dp freed, net header
+        // -8dp vs 0.10.43, first row target 40-43%).
+        if (!heroCompact && !homeCompact) Spacer(Modifier.height(Spacing.md))
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             // Reserve two readable tabs before fitting the three fixed-size tools.
             // The Cached chip is measured into the row width (batch-1 review):
             // stacking is gated on measured width, so wide/landscape screens
             // keep tabs and tools on one row even while the cache tag shows.
-            val tabSpace = SizeTokens.ThumbRowHeight * 2 * androidx.compose.ui.platform.LocalDensity.current.fontScale
-            val cachedMeasurer = androidx.compose.ui.text.rememberTextMeasurer()
-            val cachedLabel = stringResource(R.string.portfolio_cached)
-            val cachedStyle = MaterialTheme.typography.labelSmall
-            val cachedWidth = if (cached) {
-                with(androidx.compose.ui.platform.LocalDensity.current) {
-                    cachedMeasurer.measure(cachedLabel, cachedStyle, softWrap = false)
-                        .size.width.toDp()
-                } + Spacing.sm * 3
-            } else {
-                0.dp
-            }
+            // ADAPTIVE 25 Dec: central policy gate. The old
+            // ThumbRowHeight x2 x fontScale reservation
+            // stacked tabs at 360dp/font1.3 and pushed them
+            // below the fold at 640dp height; two labels
+            // need ~116dp at font 1.0 (policy-pinned).
             val stacked = nftsOn &&
-                maxWidth < tabSpace + SizeTokens.TouchTarget * 3 + Spacing.lg + cachedWidth
+                com.bawa.wallet.ui.AdaptiveLayoutPolicy.homeTabsStacked(
+                    contentWidthDp = maxWidth.value.toInt(),
+                    fontScale = androidx.compose.ui.platform
+                        .LocalDensity.current.fontScale,
+                )
             Column {
                 // C2: no Tokens/NFTs tabs while NFTs is off —
                 // the token list header stands alone.
@@ -1616,8 +1730,15 @@ fun PortfolioScreen(
                     // below the 48dp target floor. Pin the
                     // row to the floor; the weighted list
                     // below absorbs the difference.
+                    // FIX1224 item 2: heightIn floor (not a
+                    // required height the list can squeeze
+                    // under) on a solid ground above the
+                    // scrolling rows, so tabs never shrink
+                    // or show rows through while scrolled.
                     modifier = Modifier.fillMaxWidth()
-                        .requiredHeight(SizeTokens.TouchTarget),
+                        .heightIn(min = SizeTokens.TouchTarget)
+                        .background(MaterialTheme.colorScheme.background)
+                        .zIndex(1f),
                     horizontalArrangement = Arrangement.spacedBy(Spacing.xs, Alignment.End),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -1626,6 +1747,24 @@ fun PortfolioScreen(
                     }
                     if (!nftsOn) {
                         Spacer(Modifier.weight(1f))
+                    }
+                    // FIX1224 item 2: reserve the tools'
+                    // width on NFTs so the segment control
+                    // is exactly as wide in both segments
+                    // (152dp = sort+search+add 144 + 2 gaps;
+                    // the row's spacedBy adds the third).
+                    // Width-stable only: the vertical move
+                    // on NFTs is the by-design hero
+                    // collapse (O2), recorded not fixed.
+                    if (!stacked && nftsOn &&
+                        currentSegment == PortfolioSegment.COLLECTIBLES
+                    ) {
+                        Spacer(
+                            Modifier.width(
+                                SizeTokens.TouchTarget * 3 + Spacing.xs * 2,
+                            ).height(SizeTokens.TouchTarget)
+                                .testTag("home-tools-reserve"),
+                        )
                     }
                     if (currentSegment == PortfolioSegment.ASSETS) {
                         HomeListHeader(
@@ -1638,7 +1777,16 @@ fun PortfolioScreen(
                             // withdraws amount ordering.
                             sortMode = sortMode,
                             hideBalances = hideBalances,
-                            onSort = { sortMode = it },
+                            // FIX1224 item 8: every pick lands
+                            // at the head (re-picking the
+                            // current mode included), never
+                            // on the retained scroll tail.
+                            onSort = {
+                                sortMode = it
+                                uiScope.launch {
+                                    homeListState.scrollToItem(0)
+                                }
+                            },
                         )
                         HouseIconButton(
                             icon = AppIcons.SearchOutline,
@@ -1795,6 +1943,43 @@ fun PortfolioScreen(
         // displayedMainRows is computed with the pipeline
         // above (batch-13 stable order until settle).
         val assetList: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit = {
+        // Item 6 exact fill (homeRowStretchDp): measure the
+        // list viewport and share its remainder over the
+        // rows that fit, so no partial last row is clipped
+        // by the nav. The base row height is an upper bound
+        // on row content (identity / figures / disc, each
+        // single-line) floored at the ThumbRowHeight token,
+        // so the enforced minimum is the real pitch.
+        BoxWithConstraints(modifier = Modifier.weight(1f)) {
+        val homeFontScale =
+            androidx.compose.ui.platform.LocalDensity.current.fontScale
+        val homeIdentityDp = (
+            MaterialTheme.typography.titleMedium.lineHeight.value +
+                MaterialTheme.typography.bodySmall.lineHeight.value
+            ) * homeFontScale
+        val homeFiguresDp =
+            MaterialTheme.typography.titleMedium.lineHeight.value *
+                homeFontScale + maxOf(
+                SizeTokens.BadgeDisc.value,
+                MaterialTheme.typography.bodyMedium.lineHeight.value *
+                    homeFontScale,
+            )
+        val homeBaseRowDp = maxOf(
+            SizeTokens.ThumbRowHeight.value,
+            maxOf(
+                homeIdentityDp,
+                homeFiguresDp,
+                SizeTokens.TokenDisc.value,
+            ) + Spacing.sm.value * 2f,
+        )
+        val homeRowMinHeight = (
+            homeBaseRowDp + homeRowStretchDp(
+                viewportDp = maxHeight.value,
+                pitchDp = homeBaseRowDp + Spacing.hairline.value,
+                rowCount = displayedMainRows.size,
+                topPadDp = Spacing.sm.value,
+            )
+            ).dp
         RefreshableList(
             isRefreshing = refreshing,
             onRefresh = {
@@ -1807,7 +1992,7 @@ fun PortfolioScreen(
                 vm.refreshAll()
             },
             testTag = "ptr-portfolio",
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.fillMaxSize(),
         ) {
             // POLISH-1 / P-C1: the hoisted state — the search
             // overlay's scroll-dismiss watches this list.
@@ -1834,6 +2019,7 @@ fun PortfolioScreen(
                                 group = row.group,
                                 hideBalances = hideBalances,
                                 fiatDisplay = fiatDisplay,
+                                rowMinHeight = homeRowMinHeight,
                                 onClick = { unifiedDetail = row.group.familyId },
                                 onLongClick = {
                                     hideRow(row.group.hideKey)
@@ -1843,6 +2029,7 @@ fun PortfolioScreen(
                                 entry = row.entry,
                                 hideBalances = hideBalances,
                                 fiatDisplay = fiatDisplay,
+                                rowMinHeight = homeRowMinHeight,
                                 onClick = { nonEvmDetail = row.entry },
                                 onLongClick = { hideRow(homeRowId(row.entry)) },
                             )
@@ -1850,6 +2037,7 @@ fun PortfolioScreen(
                                 asset = row.asset,
                                 hideBalances = hideBalances,
                                 fiatDisplay = fiatDisplay,
+                                rowMinHeight = homeRowMinHeight,
                                 onClick = { onAssetClick(row.asset) },
                                 disambiguator = disambiguator(row.asset),
                                 onLongClick = { hideRow(homeRowId(row.asset)) },
@@ -1944,6 +2132,7 @@ fun PortfolioScreen(
             }
         }
         }
+        }
         // B1: no stretched group card under the rows — the list
         // sits on the page ground (Phoenix/Rainbow pattern), so a
         // short list ends where its rows end instead of trailing
@@ -1964,6 +2153,7 @@ fun PortfolioScreen(
             )
         }
     }
+    } // ADAPTIVE BoxWithConstraints (usable-height tier)
     if (showDataDetails) {
         // DS-2: the house sheet container owns the rung-2
         // ground (G6's surface3 rule), scrim and detents.
@@ -1979,10 +2169,10 @@ fun PortfolioScreen(
                 balancesText = com.bawa.wallet.ui.HeroPolicy.freshnessText(
                     lastRefreshAt, lastRefreshFailed, unpricedCount,
                     detailed = true,
-                ) ?: "—",
+                ) ?: stringResource(R.string.portfolio_not_refreshed_yet),
                 feesText = stripModel.feesText?.let { band ->
                     "$band · ${feeSample?.chainName ?: com.bawa.wallet.chains.Chain.ETHEREUM.name}"
-                } ?: "—",
+                } ?: stringResource(R.string.portfolio_unavailable),
                 approvalsText = stripModel.approvalsText,
                 pendingCount = pendingCount,
                 totalBasisText = com.bawa.wallet.ui.HeroPolicy.captionDetail(
@@ -2329,13 +2519,14 @@ fun HomeListHeader(
             HouseMenu(
                 expanded = menuOpen,
                 onDismissRequest = { menuOpen = false },
+                // 25 Dec sort order: fixed comfortable width
+                // so every label sits whole at any font —
+                // 24h change was cropped on device.
+                modifier = Modifier.width(SizeTokens.MenuSortWidth),
             ) {
-                // BH-016: the sort menu names itself.
-                HouseMenuItem(
-                    text = { Text(stringResource(R.string.portfolio_sort_by)) },
-                    enabled = false,
-                    onClick = { menuOpen = false },
-                )
+                // FIX1224 item 8: no disabled "Sort by"
+                // header item — first menu row is a real
+                // choice (or the hidden-balances note).
                 // FIX-ALL BH-705: every mode stays offered
                 // and stored while hidden; the note explains
                 // the temporary name ordering, unhiding
@@ -2350,10 +2541,27 @@ fun HomeListHeader(
                 com.bawa.wallet.ui.HomeListPolicy
                     .sortOptions(hideBalances).forEach { option ->
                     HouseMenuItem(
+                        // Check in its own fixed slot: labels
+                        // align whether checked or not, and
+                        // never shift/crop.
+                        leadingIcon = {
+                            if (option == sortMode) {
+                                Icon(
+                                    AppIcons.CheckOutline,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.size(SizeTokens.GlyphSmall),
+                                )
+                            } else {
+                                Spacer(Modifier.size(SizeTokens.GlyphSmall))
+                            }
+                        },
                         text = {
                             Text(
-                                (if (option == sortMode) "✓ " else "") +
-                                    sortLabel(option),
+                                sortLabel(option),
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 2,
                             )
                         },
                         onClick = {
@@ -2437,7 +2645,7 @@ fun DataDetailsContent(
     allocationRows: List<Pair<String, String>> = emptyList(),
 ) {
     Column(
-        // UPSTREAM-B2: tag so the instrumented sheet capture can
+        // GEM-B2: tag so the instrumented sheet capture can
         // target the sheet content itself — root captures in
         // this app return the activity window, not the dialog.
         modifier = Modifier.fillMaxWidth().houseSheetPadding().testTag("data-details-sheet"),
@@ -2678,6 +2886,39 @@ fun AllocationSheetContent(
     }
 }
 
+/**
+ * 0.10.44 rerun item 6: the homepage list ended in a
+ * partial last row (101px of a 179px row at the reference
+ * geometry) — six uniform rows plus a clipped seventh
+ * read as a cropped card. The fix is exact fill: when
+ * more rows exist than fit, the remainder of the list
+ * viewport is shared evenly over the rows that fit, so
+ * the last visible row is whole and flush with the list
+ * bottom at every width/font scale, with no dead band
+ * and no hidden-row ambiguity. Returns the extra dp to
+ * add to each row's minimum height, or 0 when every row
+ * already fits, fewer than two rows fit (stretching one
+ * row to fill the screen would be grotesque), the
+ * viewport is unbounded, or the share would exceed half
+ * a pitch (the natural sliver stays as the scroll cue
+ * in that extreme case).
+ */
+internal fun homeRowStretchDp(
+    viewportDp: Float,
+    pitchDp: Float,
+    rowCount: Int,
+    topPadDp: Float,
+): Float {
+    if (!viewportDp.isFinite() || pitchDp <= 0f) return 0f
+    val usable = viewportDp - topPadDp
+    if (usable <= 0f) return 0f
+    val fit = kotlin.math.floor(usable / pitchDp).toInt()
+    if (fit < 2 || rowCount <= fit) return 0f
+    val remainder = usable - fit * pitchDp
+    val extra = remainder / fit
+    return if (extra > pitchDp / 2f) 0f else extra
+}
+
 @Composable
 fun PortfolioSegmentControl(
     segment: PortfolioSegment,
@@ -2685,7 +2926,10 @@ fun PortfolioSegmentControl(
     modifier: Modifier = Modifier,
 ) {
     val haptics = rememberHapticPerformer()
-    Row(modifier = modifier.testTag("home-tabs")) {
+    // selectableGroup: the two tabs are one tab group in
+    // the hierarchy (collection info), each tab carrying
+    // its own Selected state via selectable() below.
+    Row(modifier = modifier.selectableGroup().testTag("home-tabs")) {
         HomeUnderlineTab(
             label = stringResource(R.string.home_tokens),
             selected = segment == PortfolioSegment.ASSETS,
@@ -2727,10 +2971,24 @@ private fun HomeUnderlineTab(
             .heightIn(min = SizeTokens.TouchTarget)
             .background(if (tabPressed) pressedGround
                 else androidx.compose.ui.graphics.Color.Transparent)
-            .clickable(interactionSource = tabInteraction, indication = null, role = Role.Tab) { onClick() }
-            .semantics(mergeDescendants = true) { this.selected = selected }
+            // 0.10.44 rerun S4: selectable() is the one
+            // modifier that puts Selected + Role.Tab +
+            // OnClick on a single semantics node, which
+            // is what the accessibility delegate maps to
+            // AccessibilityNodeInfo.isSelected. The old
+            // semantics{selected} + clickable(role=Tab)
+            // pair read selected=None/False for every
+            // tab in the live hierarchy. The interaction
+            // source + null indication keep the pressed
+            // ground above exactly as before.
+            .selectable(
+                selected = selected,
+                interactionSource = tabInteraction,
+                indication = null,
+                role = Role.Tab,
+            ) { onClick() }
             .testTag(testTag)
-            .padding(top = Spacing.sm),
+            .padding(top = Spacing.xs),
     ) {
         Text(
             label,
@@ -2745,7 +3003,7 @@ private fun HomeUnderlineTab(
             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             textAlign = androidx.compose.ui.text.style.TextAlign.Start,
         )
-        Spacer(Modifier.height(Spacing.sm))
+        Spacer(Modifier.height(Spacing.xs))
         Box(
             modifier = Modifier.fillMaxWidth().height(SizeTokens.RingStroke)
                 .background(
@@ -2911,6 +3169,10 @@ fun UnifiedRowContent(
     group: com.bawa.wallet.ui.AssetFamily.Unified,
     hideBalances: Boolean,
     fiatDisplay: com.bawa.wallet.ui.FiatDisplay,
+    // Item 6 exact fill: the home list may raise the row
+    // floor so whole rows fill its viewport (see
+    // homeRowStretchDp); fixtures keep the token floor.
+    rowMinHeight: Dp = SizeTokens.ThumbRowHeight,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
 ) {
@@ -2940,16 +3202,20 @@ fun UnifiedRowContent(
                 role = Role.Button,
             )
             .semantics(mergeDescendants = true) {}
-            .heightIn(min = SizeTokens.ThumbRowHeight)
+            .heightIn(min = rowMinHeight)
             .padding(vertical = Spacing.sm)
             .testTag("unified-row-" + group.symbol),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        TokenIconWithBadge(
-            group.symbol,
-            primary.chainId,
-            primary.evm?.contract,
-            dexImageUrl = primary.evm?.iconUrl,
+        // 0.10.63: unified = multi-chain, so no primary-chain
+        // badge (it named one chain for a combined row);
+        // plain TokenIcon like the GlobalSearch family row.
+        val homeIcon = com.bawa.wallet.ui.AssetFamily
+            .iconIdentityForFamily(group.familyId)
+        TokenIcon(
+            homeIcon?.symbol ?: group.symbol,
+            homeIcon?.chainId ?: primary.chainId,
+            homeIcon?.contract,
         )
         HomeAssetFigures(
             symbol = group.symbol,
@@ -2970,7 +3236,7 @@ fun UnifiedRowContent(
                     R.plurals.portfolio_chains_count, group.chainCount, group.chainCount,
                 ),
                 // Batch7: spoken row must carry the same
-                // incompleteness a visible chip
+                // incompleteness the visible "Partial" chip
                 // states — it was silently omitted.
                 if (!group.pricedComplete && group.heldCount > 0 && !hideBalances) {
                     stringResource(R.string.family_total_incomplete_spoken)
@@ -3025,21 +3291,36 @@ private fun UnifiedChartSection(
     // header % above can follow the selected range.
     onRangePoints: ((com.bawa.wallet.market.ChartRange,
         List<com.bawa.wallet.market.ChartPoint>) -> Unit)? = null,
+    // Fix1224 P3 (row 7): hoist the loaded market state so
+    // the host renders Low/High + Market from the same load
+    // (zero new network).
+    onMarketUi: ((com.bawa.wallet.ui.AssetMarketUi?) -> Unit)? = null,
 ) {
-    val member = group.sortedMembers.firstOrNull { it.present }
-        ?: group.primary
+    // Fix1224 P3 (R6): chart/market describe the chain the
+    // pills act on (canonical when the top holding is dust).
+    val member = com.bawa.wallet.ui.FamilyActionPolicy
+        .actionMember(group)
     val evmRow = member.evm
         ?: com.bawa.wallet.ui.AssetFamily.defFor(member)
             ?.takeIf { it.isEvm }
             ?.let { com.bawa.wallet.ui.AssetFamily.zeroRow(it) }
-    val nonEvm = member.nonEvm
+    // Absent non-EVM canonical has no zero row: chart falls
+    // back to the primary present member for loading only
+    // (pills keep the action member; named in readJ 2.2).
+    val chartMember = if (evmRow == null && member.nonEvm == null) {
+        group.primary
+    } else {
+        member
+    }
+    val nonEvm = chartMember.nonEvm
+    val chartEvmRow = evmRow ?: chartMember.evm
     val market by vm.market.collectAsState()
     val splMarket by vm.splMarket.collectAsState()
     val nativeMarket by vm.nativeMarket.collectAsState()
     val ui = when {
-        evmRow != null -> market?.takeIf {
+        chartEvmRow != null -> market?.takeIf {
             it.assetKey ==
-                "${evmRow.chain.chainId}:${evmRow.contract?.lowercase() ?: "native"}"
+                "${chartEvmRow.chain.chainId}:${chartEvmRow.contract?.lowercase() ?: "native"}"
         }
         nonEvm?.kind == "SPL" && nonEvm.mint != null ->
             splMarket?.takeIf { it.assetKey == "solana:${nonEvm.mint}" }
@@ -3050,13 +3331,13 @@ private fun UnifiedChartSection(
     val range = ui?.range ?: com.bawa.wallet.market.ChartRange.H24
     fun load(r: com.bawa.wallet.market.ChartRange) {
         when {
-            evmRow != null -> vm.loadMarket(evmRow, r)
+            chartEvmRow != null -> vm.loadMarket(chartEvmRow, r)
             nonEvm?.kind == "SPL" && nonEvm.mint != null ->
                 vm.loadSplMarket(nonEvm.mint, r, nonEvm.usdPrice)
             nonEvm != null -> vm.loadNativeMarket(nonEvm.kind, r, nonEvm.usdPrice)
         }
     }
-    val memberKey = member.memberKey
+    val memberKey = chartMember.memberKey
     LaunchedEffect(memberKey) { load(com.bawa.wallet.market.ChartRange.H24) }
     val liveRange by androidx.compose.runtime.rememberUpdatedState(range)
     LaunchedEffect(memberKey) {
@@ -3070,25 +3351,46 @@ private fun UnifiedChartSection(
     val points = ui?.points ?: emptyList()
     val candles = ui?.candles ?: emptyList()
     val loading = ui?.loading ?: true
-    LaunchedEffect(range, points) { onRangePoints?.invoke(range, points) }
-    var candleMode by remember(memberKey) { mutableStateOf(false) }
-    val haptics = rememberHapticPerformer()
+    // Fix1226 B: header range-change sees the same
+    // effective series the chart draws (candles-only
+    // included), not raw points alone.
+    val effectivePoints = com.bawa.wallet.ui
+        .TokenChartSeriesPolicy.effectivePoints(points, candles)
+    LaunchedEffect(range, effectivePoints) {
+        onRangePoints?.invoke(range, effectivePoints)
+    }
+    LaunchedEffect(ui) { onMarketUi?.invoke(ui) }
+    val chartStyle by vm.chartStyle.collectAsState()
+    var candleMode by remember(memberKey, chartStyle) {
+        mutableStateOf(chartStyle == com.bawa.wallet.ui.ChartStyle.CANDLES)
+    }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
-        if (points.size >= 2) {
+        // Fix1226 B: candles-only is a series too (CELO
+        // 30D held candles, no points); controls below
+        // render unconditionally so an empty range can
+        // never trap the user without pills.
+        if (com.bawa.wallet.ui.TokenChartSeriesPolicy
+                .hasSeries(points, candles)
+        ) {
             ScrubbableChart(
-                points = points,
+                points = com.bawa.wallet.ui.TokenChartSeriesPolicy
+                    .effectivePoints(points, candles),
                 candles = candles,
                 showCandles = candleMode && candles.size >= 2,
                 range = range,
                 fiatCurrency = fiatDisplay.currency,
                 fxRate = fiatDisplay.rate,
-                accentColor = evmRow?.let {
+                accentColor = chartEvmRow?.let {
                     com.bawa.wallet.ui.TokenAccentPolicy.accentFor(
                         it.chain.chainId, it.contract,
                     )
+                } ?: nonEvm?.let {
+                    com.bawa.wallet.ui.TokenAccentPolicy
+                        .accentForKind(it.kind)
                 },
                 coarseSeries = ui?.chartIsFallback == true,
                 onScrubPrice = onScrubPrice,
+                livePrice = group.price,
             )
         } else if (loading) {
             SkeletonChart()
@@ -3123,55 +3425,20 @@ private fun UnifiedChartSection(
                 modifier = Modifier.testTag("unified-chart-empty"),
             )
         }
-        if (points.size >= 2 || loading) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-            ) {
-                val range24hLabel = stringResource(R.string.portfolio_range_24h)
-                val range7dLabel = stringResource(R.string.portfolio_range_7d)
-                val range30dLabel = stringResource(R.string.portfolio_range_30d)
-                HouseCompactSegment(
-                    items = listOf(range24hLabel, range7dLabel, range30dLabel),
-                    selected = when (range) {
-                        com.bawa.wallet.market.ChartRange.H24 -> range24hLabel
-                        com.bawa.wallet.market.ChartRange.D7 -> range7dLabel
-                        com.bawa.wallet.market.ChartRange.D30 -> range30dLabel
-                    },
-                    onSelect = { label ->
-                        haptics.perform(Haptics.Action.SEGMENT)
-                        load(
-                            when (label) {
-                                range7dLabel ->
-                                    com.bawa.wallet.market.ChartRange.D7
-                                range30dLabel ->
-                                    com.bawa.wallet.market.ChartRange.D30
-                                else -> com.bawa.wallet.market.ChartRange.H24
-                            },
-                        )
-                    },
-                    modifier = Modifier.weight(1f),
-                    equalWeight = true,
-                    testTag = "unified-chart-range-segment",
-                )
-                if (candles.size >= 2) {
-                    HouseTextButton(
-                        label = if (candleMode) {
-                            stringResource(R.string.portfolio_chart_line)
-                        } else {
-                            stringResource(R.string.portfolio_chart_candles)
-                        },
-                        pill = true,
-                        testTag = "unified-chart-mode-segment",
-                        onClick = {
-                            haptics.perform(Haptics.Action.SEGMENT)
-                            candleMode = !candleMode
-                        },
-                    )
-                }
-            }
-        }
+        // Fix1226 B: range pills never vanish — an empty
+        // or failed range is exactly when the user needs
+        // them to leave it (CELO 30D / APT 7D trap).
+        TokenChartControls(
+            range = range,
+            onRange = { load(it) },
+            candlesAvailable = candles.size >= 2,
+            candleMode = candleMode,
+            onToggleCandles = { candleMode = !candleMode },
+            tags = TokenChartTags(
+                range = "unified-chart-range-segment",
+                mode = "unified-chart-mode-segment",
+            ),
+        )
     }
 }
 
@@ -3198,21 +3465,100 @@ fun UnifiedTokenScreen(
 ) {
     // SA-01 batch 7: for the share label inside let{}.
     val unifiedContext = androidx.compose.ui.platform.LocalContext.current
+    var showIdentity by remember(group.familyId) { mutableStateOf(false) }
+    var showMore by remember(group.familyId) { mutableStateOf(false) }
+    var moreHidden by remember(group.familyId) { mutableStateOf(false) }
+    var showSwapUnavailable by remember(group.familyId) { mutableStateOf(false) }
+    var unifiedMarketUi by remember(group.familyId) {
+        mutableStateOf<com.bawa.wallet.ui.AssetMarketUi?>(null)
+    }
+    // Fix1224 P3 (R6): pills/chart act on the canonical
+    // member when the top holding is dust.
+    val actionMember = com.bawa.wallet.ui.FamilyActionPolicy
+        .actionMember(group)
+    // 26 Dec unified parity: details/Supply/About/Activity
+    // like the EVM host, from the CANONICAL member (never
+    // a wrapped/bridged variant's coin page).
+    val canonicalMember = group.sortedMembers.firstOrNull {
+        it.variant ==
+            com.bawa.wallet.ui.AssetFamily.Variant.CANONICAL &&
+            it.present
+    } ?: group.sortedMembers.firstOrNull {
+        it.variant ==
+            com.bawa.wallet.ui.AssetFamily.Variant.CANONICAL
+    } ?: actionMember
+    val unifiedDetailsKey = when {
+        canonicalMember.evm != null ->
+            "${canonicalMember.evm.chain.chainId}:" +
+                (canonicalMember.evm.contract?.lowercase() ?: "native")
+        canonicalMember.nonEvm?.kind == "SPL" ->
+            "solana:${canonicalMember.nonEvm.mint}"
+        canonicalMember.nonEvm != null ->
+            "native:${canonicalMember.nonEvm.kind}"
+        else -> "family:${group.familyId}"
+    }
+    val unifiedDetailsState by vm.tokenDetails.collectAsState()
+    LaunchedEffect(unifiedDetailsKey) {
+        when {
+            canonicalMember.evm != null ->
+                vm.loadEvmTokenDetails(canonicalMember.evm)
+            canonicalMember.nonEvm?.kind == "SPL" ->
+                canonicalMember.nonEvm.mint?.let {
+                    vm.loadSplTokenDetails(it)
+                }
+            canonicalMember.nonEvm != null ->
+                vm.loadNativeTokenDetails(canonicalMember.nonEvm.kind)
+        }
+    }
+    val unifiedDetails = unifiedDetailsState
+        ?.takeIf { it.assetKey == unifiedDetailsKey }?.details
+    // Fix1226 B: unified parity — Holders/Security from
+    // the canonical member, same loaders as its own page
+    // (static audit: holders count + Security absent on
+    // unified). Native canonical has no contract/mint
+    // signals; its Supply rows stand alone, as on the
+    // native page.
+    val unifiedSecurityState by vm.tokenSecurity.collectAsState()
+    val unifiedSplSecurityState by vm.splSecurity.collectAsState()
+    LaunchedEffect(unifiedDetailsKey) {
+        when {
+            canonicalMember.evm?.contract != null ->
+                vm.loadTokenSecurity(canonicalMember.evm)
+            canonicalMember.nonEvm?.kind == "SPL" ->
+                canonicalMember.nonEvm.mint?.let {
+                    vm.loadSplSecurity(it)
+                }
+        }
+    }
+    val unifiedSecurity = when {
+        canonicalMember.evm?.contract != null ->
+            unifiedSecurityState?.takeIf {
+                it.assetKey == unifiedDetailsKey
+            }
+        canonicalMember.nonEvm?.kind == "SPL" ->
+            unifiedSplSecurityState?.takeIf {
+                it.assetKey == canonicalMember.nonEvm.mint
+            }
+        else -> null
+    }
+    var unifiedBrowserPage by remember(group.familyId) {
+        mutableStateOf<Pair<String, String>?>(null)
+    }
+    unifiedBrowserPage?.let { (title, url) ->
+        InAppBrowserScreen(
+            title = title,
+            url = url,
+            viewOnlyNote = null,
+            onBack = { unifiedBrowserPage = null },
+        )
+        return
+    }
     Column(
         modifier = Modifier.fillMaxSize()
             .verticalScroll(rememberScrollState())
-            // VA-21: PageMargin horizontally (was all-sides
-            // Spacing.lg, double-counting vertical rhythm).
             .padding(horizontal = SizeTokens.PageMargin),
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
-        // VA-19: name is the title (symbol moves to the
-        // metadata line); price + 24h change join below —
-        // the screen carried neither, so the normal
-        // multichain tap landed on less than the token page.
-        // Mega unified token click: same header anatomy
-        // as the EVM token page — back, 48dp disc, name,
-        // symbol · chains meta (was bare top-bar title).
         Row(verticalAlignment = Alignment.CenterVertically) {
             HouseIconButton(
                 icon = AppIcons.ChevronLeftOutline,
@@ -3220,45 +3566,59 @@ fun UnifiedTokenScreen(
                 onClick = onBack,
             )
             Spacer(Modifier.width(Spacing.xs))
-            TokenIcon(
-                group.symbol, group.primary.chainId,
-                group.primary.evm?.contract,
-                iconSize = SizeTokens.TouchTarget,
-                dexImageUrl = group.primary.evm?.iconUrl,
-            )
-            Spacer(Modifier.width(Spacing.md))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    group.name.ifBlank { group.symbol },
-                    style = MaterialTheme.typography.titleLarge,
-                    maxLines = 2,
-                )
-                Text(
-                    group.symbol + " · " + pluralStringResource(
-                        R.plurals.portfolio_chains_count, group.chainCount, group.chainCount,
-                    ),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.testTag("unified-detail-chains"),
+            TokenIdentityRow(
+                name = group.name.ifBlank { group.symbol },
+                symbol = group.symbol,
+                chipText = pluralStringResource(
+                    R.plurals.portfolio_chains_count,
+                    group.chainCount, group.chainCount,
+                ),
+                chipChainId = null,
+                statusText = null,
+                statusColor = null,
+                onTap = { showIdentity = true },
+                tags = TokenIdentityTags(
+                    row = "unified-detail-identity",
+                    chip = "unified-detail-chains",
+                ),
+                modifier = Modifier.weight(1f),
+            ) {
+                val detailIcon = com.bawa.wallet.ui.AssetFamily
+                    .iconIdentityForFamily(group.familyId)
+                TokenIcon(
+                    detailIcon?.symbol ?: group.symbol,
+                    detailIcon?.chainId ?: group.primary.chainId,
+                    detailIcon?.contract,
+                    iconSize = SizeTokens.TouchTarget,
                 )
             }
         }
-        // VA-19: unit price + 24h change (primary member's
-        // market, as the Home row). Market data — never
-        // masked by hide-balances.
+        if (showIdentity) {
+            HouseSheet(onDismissRequest = { showIdentity = false }) {
+                Column(
+                    modifier = Modifier.houseSheetPadding()
+                        .testTag("unified-identity-sheet"),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+                ) {
+                    HouseSheetTitle(group.name.ifBlank { group.symbol })
+                    Spacer(Modifier.height(Spacing.sm))
+                    Text(
+                        group.symbol + " · " + pluralStringResource(
+                            R.plurals.portfolio_chains_count,
+                            group.chainCount, group.chainCount,
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(Spacing.sm))
+                }
+            }
+        }
         var unifiedScrubPrice by remember(group.familyId) {
             mutableStateOf<java.math.BigDecimal?>(null)
         }
-        val headlinePrice = com.bawa.wallet.ui.ScrubPricePolicy
-            .headlinePrice(unifiedScrubPrice, group.price)
-        // Tiny-price shape like every token page headline.
-        val priceText = headlinePrice?.let {
-            formatTokenUnitPrice(it, fiatDisplay.currency, fiatDisplay.rate)
-        }
         val primaryChange = group.primary.evm?.changeH24
             ?: group.primary.nonEvm?.changeH24
-        // fixall Batch B BH-506: unified header % follows
-        // the chart range (was a bare unlabelled 24H figure).
         var unifiedRange by remember(group.familyId) {
             mutableStateOf(com.bawa.wallet.market.ChartRange.H24)
         }
@@ -3267,158 +3627,195 @@ fun UnifiedTokenScreen(
                 emptyList(),
             )
         }
+        val unifiedHeroPrice = com.bawa.wallet.ui
+            .NativeHeroPolicy.price(
+                group.price, unifiedDetails?.currentPriceUsd,
+                unifiedMarketUi?.referencePrice, unifiedPoints,
+                unifiedMarketUi?.candles ?: emptyList(),
+            )
+        val headlinePrice = com.bawa.wallet.ui.ScrubPricePolicy
+            .headlinePrice(unifiedScrubPrice, unifiedHeroPrice)
+        val priceText = headlinePrice?.let {
+            formatTokenUnitPrice(it, fiatDisplay.currency, fiatDisplay.rate)
+        }
         val unifiedRangeChange = com.bawa.wallet.market
             .RangeStatsPolicy.rangeChangePct(
                 unifiedPoints, unifiedRange, primaryChange,
             )
-        if (priceText != null || primaryChange != null) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-                modifier = Modifier.testTag("unified-detail-price"),
-            ) {
-                priceText?.let {
-                    Text(
-                        it,
-                        // Mega: price hero like EVM page.
-                        style = heroFigureStyle(it),
-                        maxLines = 2,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-                (unifiedRangeChange ?: primaryChange)?.let { change ->
-                    ChangePill(change)
-                    Text(
-                        com.bawa.wallet.market.RangeStatsPolicy
-                            .rangeChangeLabel(
-                                unifiedRange,
-                                unifiedRangeChange != null,
-                            ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme
-                            .onSurfaceVariant,
-                    )
-                }
-            }
+        // Fix1224 P3 (row 7): Low/High + freshness from the
+        // already-loaded market state (zero new network),
+        // same formatter as the hero (sub-$1 4dp, R3).
+        val unifiedExtremes = com.bawa.wallet.market
+            .RangeStatsPolicy.extremes(
+                unifiedPoints, unifiedMarketUi?.candles ?: emptyList(),
+                livePrice = unifiedHeroPrice,
+            )
+        val unifiedLowHigh = unifiedExtremes?.let { extremes ->
+            com.bawa.wallet.ui.MoneyScreensPolicy.lowLabel(
+                formatTokenUnitPrice(
+                    extremes.low, fiatDisplay.currency, fiatDisplay.rate,
+                ),
+            ) + "  " + com.bawa.wallet.ui.MoneyScreensPolicy.highLabel(
+                formatTokenUnitPrice(
+                    extremes.high, fiatDisplay.currency, fiatDisplay.rate,
+                ),
+            )
         }
-        // Mega token-chart: the unified page carries the same
-        // chart anatomy as every token page (scrub chart,
-        // range segment, candles toggle, skeleton/empty
-        // states) for its primary member — a multichain coin
-        // no longer needs a second tap to reach a chart, and
-        // the member page then opens on the cached snapshot.
+        if (priceText != null || primaryChange != null) {
+            TokenPriceHero(
+                priceText = priceText,
+                priceSpoken = headlinePrice?.let {
+                    com.bawa.wallet.ui.FiatMoney.spokenPrice(
+                        it, fiatDisplay.currency, fiatDisplay.rate,
+                    )
+                },
+                change = unifiedRangeChange ?: primaryChange,
+                rangeLabel = (unifiedRangeChange ?: primaryChange)?.let {
+                    com.bawa.wallet.market.RangeStatsPolicy
+                        .rangeChangeLabel(
+                            unifiedRange, unifiedRangeChange != null,
+                        )
+                },
+                lowHighText = null, // chart row is the one Low/High
+                freshnessText = null, // 25 Dec: no Stale line
+                testTag = "unified-detail-price",
+            )
+        }
         UnifiedChartSection(
             vm = vm, group = group, fiatDisplay = fiatDisplay,
             onScrubPrice = { unifiedScrubPrice = it },
             onRangePoints = { r, pts ->
                 unifiedRange = r; unifiedPoints = pts
             },
+            onMarketUi = { unifiedMarketUi = it },
         )
-        // Actions on the highest held member, chain named —
-        // never an ambiguous family send.
-        val actionMember = group.primary.takeIf { it.present }
-        if (actionMember != null &&
-            (onSendMember != null || onReceiveMember != null || onSwapMember != null)
-        ) {
-            Text(
-                actionMember.symbol + " · " + actionMember.chainName,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.testTag("unified-detail-action-chain"),
-            )
-            // Mega: wide grey action pills, EVM token-page
-            // order Send / Swap / Receive.
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                onSendMember?.let { send ->
-                    HouseQuickAction(
-                        icon = AppIcons.SendOutline,
-                        label = stringResource(R.string.nav_send),
-                        onClick = { send(actionMember) },
-                        enabled = true,
-                        testTag = "unified-detail-send",
-                        modifier = Modifier.weight(1f),
-                        tinted = true, widePill = true,
-                        discSize = SizeTokens.ActionPillHeight,
-                    )
-                }
-                if (actionMember.evm != null ||
-                    actionMember.nonEvm?.kind in setOf("SOL", "TON")
+        // Fix1224 P3 (row 7): four pills unconditional. Swap:
+        // EVM/SOL/TON route to the host; other non-EVM kinds
+        // open the honest unavailable sheet (no venue
+        // evidenced in SwapCatalogue/CrossSwap for them) —
+        // never a dead pill, never a fake quote. The old
+        // action-chain text line is deleted (CELO has none;
+        // chain identity is the first Across row + chip).
+        TokenActionPills(
+            onSend = { onSendMember?.invoke(actionMember) },
+            onSwap = {
+                val kind = actionMember.nonEvm?.kind
+                if (actionMember.evm != null || kind == "SOL" ||
+                    kind == "TON" ||
+                    com.bawa.wallet.ui.AssetFamily
+                        .defFor(actionMember)?.isEvm == true
                 ) {
-                    onSwapMember?.let { swap ->
-                        HouseQuickAction(
-                            icon = AppIcons.SwapOutline,
-                            label = stringResource(R.string.nav_swap),
-                            onClick = { swap(actionMember) },
-                            enabled = true,
-                            testTag = "unified-detail-swap",
-                            modifier = Modifier.weight(1f),
-                            tinted = true, widePill = true,
-                            discSize = SizeTokens.ActionPillHeight,
-                        )
-                    }
+                    onSwapMember?.invoke(actionMember)
+                } else {
+                    showSwapUnavailable = true
                 }
-                onReceiveMember?.let { receive ->
-                    HouseQuickAction(
-                        icon = AppIcons.ReceiveOutline,
-                        label = stringResource(R.string.common_receive),
-                        onClick = { receive(actionMember) },
-                        enabled = true,
-                        testTag = "unified-detail-receive",
-                        modifier = Modifier.weight(1f),
-                        tinted = true, widePill = true,
-                        discSize = SizeTokens.ActionPillHeight,
+            },
+            onReceive = { onReceiveMember?.invoke(actionMember) },
+            onMore = { showMore = true },
+            tags = TokenPillTags(
+                send = "unified-detail-send",
+                swap = "unified-detail-swap",
+                receive = "unified-detail-receive",
+                more = "unified-detail-more",
+            ),
+        )
+        if (showSwapUnavailable) {
+            HouseSheet(onDismissRequest = { showSwapUnavailable = false }) {
+                Column(
+                    modifier = Modifier.houseSheetPadding()
+                        .testTag("unified-swap-unavailable-sheet"),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+                ) {
+                    HouseSheetTitle(group.name.ifBlank { group.symbol })
+                    Spacer(Modifier.height(Spacing.sm))
+                    Text(
+                        stringResource(
+                            R.string.swap_unavailable_for_token, group.symbol,
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    Spacer(Modifier.height(Spacing.sm))
                 }
             }
         }
-        // Mega token-chart: Your position panel, the EVM
-        // token page's position anatomy (label + fiat +
-        // amount + honesty notes in one filled panel).
-        Surface(
-            color = MaterialTheme.colorScheme.surfaceVariant,
-            shape = MaterialTheme.shapes.medium,
-            modifier = Modifier.fillMaxWidth().testTag("unified-detail-position"),
-        ) {
-        Column(
-            modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.md),
-            verticalArrangement = Arrangement.spacedBy(Spacing.xs),
-        ) {
-            HouseSectionLabel(stringResource(R.string.portfolio_your_position))
-            val unifiedTotalText = if (hideBalances) {
+        if (showMore) {
+            HouseSheet(onDismissRequest = { showMore = false }) {
+                Column(
+                    modifier = Modifier.houseSheetPadding()
+                        .testTag("unified-more-sheet"),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+                ) {
+                    HouseSheetTitle(group.name.ifBlank { group.symbol })
+                    Spacer(Modifier.height(Spacing.sm))
+                    // Omit-if-dead: no See-all-activity host
+                    // callback here, so that row is omitted.
+                    com.bawa.wallet.ui.TokenMorePolicy.actions(
+                        hasContract = false,
+                        hasExplorer = false,
+                        canSetPortfolioHidden = true,
+                        portfolioHidden = moreHidden,
+                        canRemoveCustomToken = false,
+                    ).filter {
+                        it != com.bawa.wallet.ui.TokenMorePolicy
+                            .Action.SEE_ALL_ACTIVITY
+                    }.forEach { action ->
+                        com.bawa.wallet.ui.HouseRow(
+                            title = action.title,
+                            testTag = "unified-more-" +
+                                action.name.lowercase(),
+                            onClick = {
+                                when (action) {
+                                    com.bawa.wallet.ui.TokenMorePolicy
+                                        .Action.TOKEN_DETAILS -> {
+                                        showMore = false
+                                        showIdentity = true
+                                    }
+                                    com.bawa.wallet.ui.TokenMorePolicy
+                                        .Action.HIDE_FROM_PORTFOLIO -> {
+                                        vm.hideHomeRow(group.hideKey)
+                                        moreHidden = true
+                                    }
+                                    com.bawa.wallet.ui.TokenMorePolicy
+                                        .Action.SHOW_IN_PORTFOLIO -> {
+                                        vm.unhideHomeRow(group.hideKey)
+                                        moreHidden = false
+                                    }
+                                    else -> showMore = false
+                                }
+                            },
+                        )
+                    }
+                    Spacer(Modifier.height(Spacing.sm))
+                }
+            }
+        }
+        // Amount-first position (CELO order; was fiat-first).
+        TokenPositionPanel(
+            amountText = com.bawa.wallet.ui.BalancePrivacy.mask(
+                formatTokenAmount(
+                    group.totalAmount.movePointRight(18).toBigInteger(),
+                    18, group.symbol,
+                ),
+                hideBalances,
+            ),
+            fiatText = if (hideBalances) {
                 com.bawa.wallet.ui.BalancePrivacy.MASK
             } else {
-                group.totalUsd?.let {
+                "≈ " + (group.totalUsd?.let {
                     com.bawa.wallet.ui.FiatMoney.formatAmount(
                         it, fiatDisplay.currency, fiatDisplay.rate,
                     )
-                } ?: "—"
-            }
-            Text(
-                unifiedTotalText,
-                // Same step-down as the home total: never clip.
-                style = heroFigureStyle(unifiedTotalText),
-                maxLines = 2,
-                modifier = Modifier.testTag("unified-detail-total"),
-            )
-            Text(
-                com.bawa.wallet.ui.BalancePrivacy.mask(
-                    formatTokenAmount(
-                        group.totalAmount.movePointRight(18).toBigInteger(),
-                        18, group.symbol,
-                    ),
-                    hideBalances,
-                ),
-                // VA-19 remainder: the combined amount is a
-                // figure — tabular digits like every other
-                // money line (VA-20), so it does not jitter
-                // width as balances refresh.
-                style = MaterialTheme.typography.bodyLarge.asFigures(),
-                modifier = Modifier.testTag("unified-detail-amount"),
-            )
+                } ?: "—")
+            },
+            accountScope = null,
+            shareText = null,
+            tags = TokenPositionTags(
+                panel = "unified-detail-position",
+                amount = "unified-detail-amount",
+                fiat = "unified-detail-total",
+            ),
+        ) {
             if (!group.pricedComplete && group.heldCount > 0 && !hideBalances) {
                 Text(
                     stringResource(
@@ -3429,8 +3826,6 @@ fun UnifiedTokenScreen(
                     modifier = Modifier.testTag("unified-detail-incomplete"),
                 )
             }
-            // Bridged subtotal stays separate when both kinds
-            // are held — bridged is not issuer-native.
             if (group.hasBridgedHeld && group.hasCanonicalHeld && !hideBalances) {
                 group.bridgedUsd?.let { bridged ->
                     Text(
@@ -3444,7 +3839,6 @@ fun UnifiedTokenScreen(
                     )
                 }
             }
-        }
         }
         HouseSectionLabel(stringResource(R.string.portfolio_across_networks))
         HouseGroupCard {
@@ -3472,15 +3866,21 @@ fun UnifiedTokenScreen(
                         .testTag("unified-member-" + member.memberKey.replace(":", "-")),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    val memberIcon = com.bawa.wallet.ui.AssetFamily
+                        .iconIdentityForMember(member)
                     TokenIconWithBadge(
-                        member.symbol,
-                        member.chainId,
-                        member.evm?.contract
-                            ?: com.bawa.wallet.ui.AssetFamily.defFor(member)?.contract,
+                        memberIcon.symbol,
+                        memberIcon.chainId,
+                        memberIcon.contract,
                         dexImageUrl = member.evm?.iconUrl,
+                        badgeChainId = member.chainId,
                     )
                     HomeAssetFigures(
-                        symbol = member.chainName,
+                        // FIX1226-C: row title IS the chain name.
+                        symbol = com.bawa.wallet.ui.AssetFamily
+                            .chainDisplayName(
+                                member.chainId, member.chainName,
+                            ),
                         // VA-19: share of the combined total,
                         // not the symbol repeated (it is the
                         // page title). Unpriced: symbol stays
@@ -3500,7 +3900,7 @@ fun UnifiedTokenScreen(
                                 com.bawa.wallet.ui.AssetFamily.Variant.CANONICAL -> null
                             },
                             if (!member.known) {
-                                null
+                                unifiedContext.getString(R.string.family_couldnt_check)
                             } else if (!hideBalances &&
                                 member.amount.signum() > 0
                             ) {
@@ -3539,20 +3939,180 @@ fun UnifiedTokenScreen(
                         change = member.evm?.changeH24
                             ?: member.nonEvm?.changeH24,
                     )
-                    if (actionable) {
-                        Icon(
-                            AppIcons.ChevronRightOutline,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(SizeTokens.GlyphSmall),
-                        )
-                    }
                 }
                 if (index < group.sortedMembers.lastIndex) {
                     HorizontalDivider()
                 }
             }
         }
+        // audit075: Activity shows ONLY transactions.
+        // Was one chain-name row per family member
+        // (AVAX+WAVAX both "Avalanche" — Bawa circled
+        // it). Merged family legs, one row per tx.
+        val activitySections by vm.activityChains.collectAsState()
+        LaunchedEffect(group.familyId) { vm.loadActivity() }
+        HouseDetailsExpander(
+            title = stringResource(R.string.common_activity),
+            testTag = "unified-token-activity-expander",
+            initiallyExpanded = false,
+        ) {
+            val memberDefs = group.members.mapNotNull {
+                com.bawa.wallet.ui.AssetFamily.defFor(it)
+            }
+            val nativeChains = memberDefs
+                .filter { it.contract == null && it.isEvm }
+                .map { it.chainId }.toSet()
+            val contracts = memberDefs
+                .mapNotNull { it.contract?.lowercase() }.toSet()
+            val entries = activitySections.flatMap { section ->
+                com.bawa.wallet.history.ActivityLegGrouping
+                    .group(section.items.filter { item ->
+                        if (item.isTokenTransfer) {
+                            item.tokenContract?.lowercase() in contracts
+                        } else {
+                            section.chain.chainId in nativeChains
+                        }
+                    }).map { item ->
+                        com.bawa.wallet.history.FeedEntry(
+                            item, section.chain, null,
+                        )
+                    }
+            }.sortedByDescending { it.item.timestampMillis ?: 0L }
+                .take(20)
+            if (entries.isEmpty()) {
+                HouseStateBlock(
+                    compact = true,
+                    heading = stringResource(
+                        R.string.portfolio_no_transactions_yet,
+                    ),
+                    modifier = Modifier.testTag(
+                        "unified-token-history-empty",
+                    ),
+                    art = { EmptyStateArt(EmptyScene.ACTIVITY) },
+                )
+            } else {
+                Column {
+                    entries.forEach { entry ->
+                        ActivityRow(
+                            entry = entry,
+                            note = null,
+                            fiatCurrency = fiatDisplay.currency,
+                            fxRate = fiatDisplay.rate,
+                            explorerBase = entry.chain.explorerBase,
+                        ) {}
+                    }
+                }
+            }
+        }
+        val unifiedStats = unifiedMarketUi?.stats
+        if (unifiedStats != null) {
+            TokenMarketSection(
+                stats = unifiedStats,
+                chainName = actionMember.chainName,
+                fiatCurrency = fiatDisplay.currency,
+                fxRate = fiatDisplay.rate,
+                range = unifiedRange,
+                points = unifiedPoints,
+                candles = unifiedMarketUi?.candles ?: emptyList(),
+                details = unifiedDetails,
+                tagPrefix = "unified-",
+                // Fix1226 B: Market widens with the hero
+                // (group) price, same as the chart.
+                livePrice = group.price,
+            )
+        } else if (unifiedDetails != null) {
+            TokenDetailsMarketSection(
+                details = unifiedDetails,
+                changeH24Fallback = primaryChange,
+                range = unifiedRange, points = unifiedPoints,
+                candles = unifiedMarketUi?.candles ?: emptyList(),
+                livePrice = group.price ?: unifiedMarketUi?.referencePrice,
+                fiatCurrency = fiatDisplay.currency,
+                fxRate = fiatDisplay.rate, tagPrefix = "unified-",
+            )
+        } else if (unifiedMarketUi?.loading == false) {
+            TokenNoDataSection(
+                label = stringResource(R.string.portfolio_market),
+                testTag = "unified-token-market-unavailable",
+            )
+        }
+        // Fix1226 B: Supply & holders + Security parity.
+        // Contract/SPL canonical: the Security section
+        // (holders signal + supply rows inside, exactly
+        // as its own page). Native canonical: supply
+        // rows or the no-data button.
+        if (unifiedSecurity != null) {
+            TokenSecuritySection(
+                security = unifiedSecurity,
+                sectionTag = "unified-token-security",
+                supplyDecimals = canonicalMember.evm?.decimals
+                    ?: unifiedSecurity.supplyDecimals ?: 18,
+                supplySymbol = group.symbol,
+                details = unifiedDetails,
+            )
+        } else {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(Spacing.md),
+                modifier = Modifier.testTag("unified-token-supply"),
+            ) {
+                HouseSectionLabel(
+                    stringResource(R.string.portfolio_supply_holders),
+                )
+                if (unifiedDetails?.circulatingSupply == null &&
+                    unifiedDetails?.totalSupply == null &&
+                    unifiedDetails?.maxSupply == null
+                ) {
+                    TokenNoDataSection(
+                        label = stringResource(
+                            R.string.portfolio_supply_holders,
+                        ),
+                        testTag = "unified-token-supply-unavailable",
+                    )
+                } else {
+                    HouseGroupCard {
+                        Column(
+                            verticalArrangement =
+                                Arrangement.spacedBy(Spacing.md),
+                        ) {
+                            TokenSupplyRows(
+                                details = unifiedDetails,
+                                symbol = group.symbol,
+                                tagPrefix = "unified-token-supply",
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        TokenAboutSection(
+            contractLabel = if (
+                canonicalMember.evm?.contract != null
+            ) {
+                stringResource(R.string.portfolio_contract)
+            } else {
+                null
+            },
+            contractAddress = canonicalMember.evm?.contract
+                ?: canonicalMember.nonEvm?.mint,
+            poolAddress = unifiedStats?.pairAddress,
+            explorerUrl = canonicalMember.evm?.let { evm ->
+                if (evm.contract != null &&
+                    evm.chain.explorerBase.isNotBlank()
+                ) {
+                    evm.chain.explorerBase + "/token/" + evm.contract
+                } else {
+                    null
+                }
+            },
+            stats = unifiedStats,
+            details = unifiedDetails,
+            fiatCurrency = fiatDisplay.currency,
+            fxRate = fiatDisplay.rate,
+            onOpenUrl = { title, url ->
+                unifiedBrowserPage = title to url
+            },
+            tagPrefix = "unified-",
+        )
         Spacer(Modifier.height(Spacing.xl))
     }
 }
@@ -3563,6 +4123,8 @@ fun AssetRowContent(
     asset: AssetRow,
     hideBalances: Boolean,
     fiatDisplay: com.bawa.wallet.ui.FiatDisplay,
+    // Item 6 exact fill (see UnifiedRowContent).
+    rowMinHeight: Dp = SizeTokens.ThumbRowHeight,
     onClick: () -> Unit,
     // G1: shortened contract for same-name collisions on one network.
     disambiguator: String? = null,
@@ -3622,19 +4184,22 @@ fun AssetRowContent(
             )
             .semantics(mergeDescendants = true) {}
             // Golden+ home row: 68dp ThumbRow floor
-            // (sm padding inside the floor).
-            .heightIn(min = SizeTokens.ThumbRowHeight)
+            // (sm padding inside the floor), raised by
+            // the list's exact fill when it applies.
+            .heightIn(min = rowMinHeight)
             .padding(vertical = Spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         TokenIconWithBadge(asset.symbol, asset.chain.chainId, asset.contract, dexImageUrl = asset.iconUrl)
         HomeAssetFigures(
             symbol = asset.symbol.ifBlank { asset.name },
-            // SA-14: chain + contract disambiguator first,
-            // price last — truncation eats the price, never
-            // the fact distinguishing same-symbol rows.
-            metadata = listOfNotNull(asset.chain.name, disambiguator, priceText).joinToString(" · "),
-            metadataSpoken = listOfNotNull(asset.chain.name, disambiguator, priceSpoken).joinToString(" · "),
+            // FIX1224 R1 (24 Dec): price first, then chain
+            // + contract disambiguator immediately after
+            // the price (SA-14 fact kept, order reverted
+            // from anatomy identity-first; visible and
+            // spoken agree).
+            metadata = listOfNotNull(priceText, asset.chain.name, disambiguator).joinToString(" · "),
+            metadataSpoken = listOfNotNull(priceSpoken, asset.chain.name, disambiguator).joinToString(" · "),
             fiat = if (hideBalances) {
                 com.bawa.wallet.ui.BalancePrivacy.MASK
             } else {
@@ -3663,6 +4228,8 @@ fun NonEvmRowContent(
     entry: WalletViewModel.NonEvmUi,
     hideBalances: Boolean,
     fiatDisplay: com.bawa.wallet.ui.FiatDisplay,
+    // Item 6 exact fill (see UnifiedRowContent).
+    rowMinHeight: Dp = SizeTokens.ThumbRowHeight,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
 ) {
@@ -3716,8 +4283,9 @@ fun NonEvmRowContent(
             )
             .semantics(mergeDescendants = true) {}
             // Golden+ home row: 68dp ThumbRow floor
-            // (sm padding inside the floor).
-            .heightIn(min = SizeTokens.ThumbRowHeight)
+            // (sm padding inside the floor), raised by
+            // the list's exact fill when it applies.
+            .heightIn(min = rowMinHeight)
             .padding(vertical = Spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -3752,8 +4320,9 @@ fun NonEvmRowContent(
         )
         HomeAssetFigures(
             symbol = entry.symbol.ifBlank { entry.name },
-            metadata = listOfNotNull(entry.name, priceText).joinToString(" · "),
-            metadataSpoken = listOfNotNull(entry.name, priceSpoken).joinToString(" · "),
+            // FIX1224 R1: price first (see AssetRowContent).
+            metadata = listOfNotNull(priceText, entry.name).joinToString(" · "),
+            metadataSpoken = listOfNotNull(priceSpoken, entry.name).joinToString(" · "),
             fiat = if (hideBalances) {
                 com.bawa.wallet.ui.BalancePrivacy.MASK
             } else {
@@ -4019,6 +4588,8 @@ fun AssetDetailScreen(
         groupFamilySymbol = family?.symbol,
         groupIncomplete = groupIncomplete,
         onSelectVariant = onSelectVariant,
+        initialCandleMode = vm.chartStyle.collectAsState().value ==
+            com.bawa.wallet.ui.ChartStyle.CANDLES,
     )
 }
 
@@ -4050,32 +4621,35 @@ fun formatTokenUnitPrice(
     ?: formatUsdPrice(value, currency, rate)
 
 /**
- * DEEPTEST D: the live-refresh stale line for a detail
- * section — shown when the data is older than
- * LiveChartPolicy allows for a live page but younger than
- * the section's own G11 badge threshold (past that, the G11
- * badge speaks; the two never stack). Null when fresh, when
- * nothing landed, or when the last attempt failed (the G11
- * update-failed badge owns that state).
+ * Fix1226 B: a Low/High pair at one decimal count. The
+ * CELO capture printed "Low $0.0454 / High $0.057" —
+ * trailing-zero trimming made the pair look like two
+ * different precisions (and two different sources).
+ * Plain decimal shapes pad to the wider count; tiny
+ * subscript shapes and grouped figures pass through
+ * unchanged (their shape already carries precision).
  */
-fun liveStaleText(
-    fetchedAtMillis: Long?,
-    sectionThresholdMs: Long,
-    lastAttemptFailed: Boolean,
-    nowMillis: Long = System.currentTimeMillis(),
-    // SA-01 batch 7: callers that localise pass the
-    // resource format; the default keeps the shipped
-    // English for callers outside this slice.
-    staleFormat: String = "Stale · As of %1\$s",
-): String? {
-    if (lastAttemptFailed) return null
-    val at = fetchedAtMillis ?: return null
-    if (!com.bawa.wallet.market.LiveChartPolicy.isStale(at, nowMillis)) return null
-    if (nowMillis - at > sectionThresholdMs) return null
-    val time = java.time.format.DateTimeFormatter.ofPattern("HH:mm", java.util.Locale.UK)
-        .withZone(java.time.ZoneId.systemDefault())
-        .format(java.time.Instant.ofEpochMilli(at))
-    return staleFormat.format(time)
+fun formatTokenUnitPricePair(
+    low: java.math.BigDecimal,
+    high: java.math.BigDecimal,
+    currency: com.bawa.wallet.ui.FiatCurrency = com.bawa.wallet.ui.FiatCurrency.USD,
+    rate: java.math.BigDecimal = java.math.BigDecimal.ONE,
+): Pair<String, String> {
+    val lowText = formatTokenUnitPrice(low, currency, rate)
+    val highText = formatTokenUnitPrice(high, currency, rate)
+    fun decimals(text: String): Int? {
+        if (text.any { it in '₀'..'₉' } || ',' in text) return null
+        val dot = text.lastIndexOf('.')
+        if (dot < 0) return null
+        val tail = text.substring(dot + 1)
+        return if (tail.all { it.isDigit() }) tail.length else null
+    }
+    val lowDec = decimals(lowText) ?: return lowText to highText
+    val highDec = decimals(highText) ?: return lowText to highText
+    val target = maxOf(lowDec, highDec)
+    fun pad(text: String, dec: Int): String =
+        text + "0".repeat(target - dec)
+    return pad(lowText, lowDec) to pad(highText, highDec)
 }
 
 /** Compact fiat for stats: $1.23B / €45.60M / ₹789K / $12.34 (S2). */
@@ -4569,6 +5143,8 @@ fun AssetDetailContent(
     // page to the tapped variant's own page (every section
     // then loads for that network, PR-2's Security included).
     onSelectVariant: (AssetRow) -> Unit = {},
+    // 25 Dec: Appearance chart style opens the page.
+    initialCandleMode: Boolean = false,
 ) {
     // G7: segment switches on this page (range, Line/Candles).
     val haptics = rememberHapticPerformer()
@@ -4577,8 +5153,8 @@ fun AssetDetailContent(
     val assetKey = "${asset.chain.chainId}:${asset.contract?.lowercase() ?: "native"}"
     // G9 (T2/T3): identity + the one-banner slot. The registry
     // reads are pure lookups over the pinned bundled registry;
-    // "Address verified" is earned only by the exact match
-    // TokenIdentityPolicy is fed here. reportedScam stays
+    // 0.10.65 B3: registry match makes no positive claim;
+    // only the Not-verified warning renders. reportedScam stays
     // false: the app bundles no trusted risk list, so that
     // banner branch (implemented in the policy, priority
     // first) never fires rather than inventing a list.
@@ -4593,58 +5169,8 @@ fun AssetDetailContent(
     // VA-07: Line/Candles state hoisted so its toggle can
     // share the range row below the chart (one control row,
     // not two segment rows sandwiching the chart).
-    var candleMode by remember(assetKey) { mutableStateOf(false) }
-    // VA-07: ONE freshness line for price + chart (worse
-    // state wins, TokenFreshnessPolicy) instead of badge +
-    // live-stale lines for each section.
-    // SA-01 batch 7: raw resource format for the
-    // non-composable run{} below.
-    val staleFormat = androidx.compose.ui.platform.LocalContext.current
-        .getString(R.string.portfolio_stale_as_of)
-    val unifiedFreshness: String? = run {
-        val now = System.currentTimeMillis()
-        val priceFailed = marketUi?.statsOutcome ==
-            com.bawa.wallet.ui.StatsOutcome.FAILED
-        val chartFailed = marketUi?.chartFailed == true
-        fun badge(
-            section: com.bawa.wallet.ui.SectionFreshness.Section,
-            at: Long?,
-            failed: Boolean,
-        ) = com.bawa.wallet.ui.SectionFreshness.badgeText(
-            com.bawa.wallet.ui.SectionFreshness.freshness(
-                section, at, lastAttemptFailed = failed, nowMillis = now,
-            ),
-        )?.let {
-            com.bawa.wallet.ui.TokenFreshnessPolicy.Candidate(it, at)
-        }
-        fun live(
-            section: com.bawa.wallet.ui.SectionFreshness.Section,
-            at: Long?,
-            failed: Boolean,
-        ) = liveStaleText(at, section.thresholdMs, failed, now, staleFormat)?.let {
-            com.bawa.wallet.ui.TokenFreshnessPolicy.Candidate(it, at)
-        }
-        com.bawa.wallet.ui.TokenFreshnessPolicy.worstLine(
-            listOfNotNull(
-                badge(
-                    com.bawa.wallet.ui.SectionFreshness.Section.PRICE,
-                    marketUi?.statsAtMillis, priceFailed,
-                ),
-                live(
-                    com.bawa.wallet.ui.SectionFreshness.Section.PRICE,
-                    marketUi?.statsAtMillis, priceFailed,
-                ),
-                badge(
-                    com.bawa.wallet.ui.SectionFreshness.Section.CHART,
-                    marketUi?.chartAtMillis, chartFailed,
-                ),
-                live(
-                    com.bawa.wallet.ui.SectionFreshness.Section.CHART,
-                    marketUi?.chartAtMillis, chartFailed,
-                ),
-            ),
-        )
-    }
+    var candleMode by remember(assetKey, initialCandleMode) { mutableStateOf(initialCandleMode) }
+    // 26 Dec: no Stale/freshness line anywhere (removed).
     val registryMatch = asset.contract?.let {
         com.bawa.wallet.tokens.TokenRegistry.find(asset.chain.chainId, it)
     } != null
@@ -4719,18 +5245,26 @@ fun AssetDetailContent(
             // address lives in the identity sheet (it already
             // did), one tap away on the header itself. The
             // token-identity-row tag moves with the tap target.
-            Row(
-                modifier = Modifier.weight(1f)
-                    .heightIn(min = com.bawa.wallet.ui.theme.SizeTokens.TouchTarget)
-                    .clickable(role = Role.Button) { showIdentity = true }
-                    .semantics(mergeDescendants = true) {}
-                    .testTag("token-identity-row"),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.md),
-                verticalAlignment = Alignment.CenterVertically,
+            TokenIdentityRow(
+                name = asset.name.ifBlank { asset.symbol },
+                symbol = asset.symbol,
+                chipText = asset.chain.name,
+                chipChainId = asset.chain.chainId,
+                statusText = identity.statusText,
+                statusColor = if (identity.verification ==
+                    com.bawa.wallet.ui.TokenIdentityPolicy.Verification.VERIFIED
+                ) {
+                    com.bawa.wallet.ui.theme.successColor()
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                onTap = { showIdentity = true },
+                tags = TokenIdentityTags(
+                    row = "token-identity-row",
+                    chip = "token-network-chip",
+                ),
+                modifier = Modifier.weight(1f),
             ) {
-                // VR-3: the icon disc gains a 2 dp ring in the
-                // page accent — drawn over the disc's rim, so
-                // the header's footprint is unchanged.
                 Box(modifier = Modifier.size(SizeTokens.TouchTarget)) {
                     TokenIcon(asset.symbol, asset.chain.chainId, asset.contract, iconSize = SizeTokens.TouchTarget, dexImageUrl = asset.iconUrl)
                     Box(
@@ -4739,85 +5273,6 @@ fun AssetDetailContent(
                             .border(SizeTokens.RingStroke, pageAccent, CircleShape),
                     )
                 }
-                Column(modifier = Modifier.weight(1f)) {
-                    // VA-18: the name is the page's subject —
-                    // two lines before ellipsis (was 1, so a
-                    // long name was the first thing cut).
-                    Text(
-                        asset.name.ifBlank { asset.symbol },
-                        style = MaterialTheme.typography.titleLarge,
-                        maxLines = 2,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                    )
-                    // VA-18: symbol + network chip + status
-                    // wrap (FlowRow) instead of clipping or
-                    // squeezing at large font scales.
-                    FlowRow(
-                        verticalArrangement = Arrangement.spacedBy(Spacing.xs),
-                    ) {
-                        val dedupedIdentity = asset.name.equals(asset.chain.name, ignoreCase = true)
-                        Text(
-                            if (dedupedIdentity) asset.symbol else "${asset.symbol} ·",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                        if (!dedupedIdentity) {
-                        Spacer(Modifier.width(Spacing.xs))
-                        // VR-3 (spec section 3.3): the network
-                        // becomes a tint chip — the chain accent
-                        // at 12 percent under its name, the name
-                        // in the accent's measured text variant
-                        // (onSurface where the accent is
-                        // fill-only), the chain dot retained
-                        // inside the chip. The words are the
-                        // same words the plain line carried; no
-                        // word is added or lost.
-                        Surface(
-                            shape = MaterialTheme.shapes.extraLarge,
-                            color = com.bawa.wallet.ui.theme.ChainColors
-                                .forChain(asset.chain.chainId).copy(alpha = com.bawa.wallet.ui.theme.AlphaTokens.Tint),
-                            modifier = Modifier.testTag("token-network-chip"),
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs),
-                            ) {
-                                ChainDot(asset.chain.chainId)
-                                Spacer(Modifier.width(Spacing.xs))
-                                Text(
-                                    asset.chain.name,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = com.bawa.wallet.ui.theme.chainTextColor(asset.chain.chainId)
-                                        ?: MaterialTheme.colorScheme.onSurface,
-                                )
-                            }
-                        }
-                        }
-                        identity.statusText?.let { status ->
-                            Spacer(Modifier.width(Spacing.sm))
-                            Text(
-                                status,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = if (identity.verification ==
-                                    com.bawa.wallet.ui.TokenIdentityPolicy.Verification.VERIFIED
-                                ) {
-                                    com.bawa.wallet.ui.theme.successColor()
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                },
-                            )
-                        }
-                    }
-                }
-                // VA-18: affordance — the header opens the
-                // identity sheet; say so with a chevron.
-                Icon(
-                    AppIcons.ChevronRightOutline,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(SizeTokens.GlyphSmall)
-                        .testTag("token-identity-chevron"),
-                )
             }
             }
             if (showIdentity) {
@@ -4915,10 +5370,6 @@ fun AssetDetailContent(
             ) ?: headlineTarget
             when {
                 stats != null -> {
-                    // DEEPENING D1: step-down keys on chars x
-                    // fontScale (HeroPricePolicy); at large
-                    // fonts the change stacks below the price
-                    // instead of truncating/overlapping it.
                     val priceText = formatTokenUnitPrice(
                         animatedPrice ?: stats.priceUsd, fiatCurrency, fxRate,
                     )
@@ -4927,72 +5378,27 @@ fun AssetDetailContent(
                     )
                     val fontScale =
                         androidx.compose.ui.platform.LocalDensity.current.fontScale
-                    val heroStyle = heroFigureStyle(priceText)
-                    // fixall Batch B BH-506 (shared-file
-                    // surgical): header % follows the
-                    // selected chart range, labelled.
                     val rangeChange = com.bawa.wallet.market
                         .RangeStatsPolicy.rangeChangePct(
-                            points, range, stats.changeH24,
+                            com.bawa.wallet.ui.TokenChartSeriesPolicy
+                                .effectivePoints(points, candles),
+                            range, stats.changeH24,
                         )
-                    val changeRow: @androidx.compose.runtime.Composable () -> Unit = {
-                        (rangeChange ?: stats.changeH24)?.let { change ->
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                ChangePill(change)
-                                Spacer(Modifier.width(Spacing.xs))
-                                Text(
-                                    com.bawa.wallet.market
-                                        .RangeStatsPolicy.rangeChangeLabel(
-                                            range, rangeChange != null,
-                                        ),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
-                    }
-                    // RETEST10H SA-13: never clip a price —
-                    // maxLines 2 with wrapping, so an extreme
-                    // figure at fontScale 2.0 breaks to a
-                    // second line whole instead of cutting
-                    // mid-figure (was maxLines 1, softWrap
-                    // false, overflow Clip).
-                    if (com.bawa.wallet.ui.HeroPricePolicy.stackChange(fontScale)) {
-                        Column {
-                            Text(
-                                priceText,
-                                style = heroStyle,
-                                maxLines = 2,
-                                modifier = Modifier.semantics {
-                                    contentDescription = priceSpoken
-                                },
-                            )
-                            changeRow()
-                        }
-                    } else {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                priceText,
-                                style = heroStyle,
-                                maxLines = 2,
-                                modifier = Modifier.weight(1f).semantics {
-                                    contentDescription = priceSpoken
-                                },
-                            )
-                            changeRow()
-                        }
-                    }
-                    // VA-07: the one freshness line (price +
-                    // chart, worse state) under the price.
-                    unifiedFreshness?.let { line ->
-                        Spacer(Modifier.height(Spacing.xs))
-                        Text(
-                            line,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.testTag("freshness-price"),
-                        )
-                    }
+                    TokenPriceHero(
+                        priceText = priceText,
+                        priceSpoken = priceSpoken,
+                        change = rangeChange ?: stats.changeH24,
+                        rangeLabel = (rangeChange ?: stats.changeH24)?.let {
+                            com.bawa.wallet.market.RangeStatsPolicy
+                                .rangeChangeLabel(range, rangeChange != null)
+                        },
+                        lowHighText = null,
+                        freshnessText = null, // 25 Dec: no Stale line
+                        testTag = null,
+                        stackChange = com.bawa.wallet.ui
+                            .HeroPricePolicy.stackChange(fontScale),
+                        freshnessTag = "freshness-price",
+                    )
                 }
                 // V7: the headline's own box, skeletonised —
                 // no visible "Loading" text, no height change
@@ -5024,7 +5430,13 @@ fun AssetDetailContent(
                 )
             }
         }
-        if (points.size >= 2) {
+        // Fix1226 B: candles-only is a series too — CELO
+        // 30D held candles (Market printed their High/Low)
+        // while points were sanity-discarded, and the page
+        // said "No chart data" over data it held.
+        if (com.bawa.wallet.ui.TokenChartSeriesPolicy
+                .hasSeries(points, candles)
+        ) {
             item {
                 // VA-07: Line/Candles toggle merged into the
                 // range row below the chart; no segment row
@@ -5036,7 +5448,9 @@ fun AssetDetailContent(
                 // (ChartScrubPolicy), the slot's idle content is
                 // the extremes row that used to sit below.
                 ScrubbableChart(
-                    points = points,
+                    points = com.bawa.wallet.ui
+                        .TokenChartSeriesPolicy
+                        .effectivePoints(points, candles),
                     candles = candles,
                     showCandles = showCandles,
                     range = range,
@@ -5049,21 +5463,8 @@ fun AssetDetailContent(
                     // PR-B: the headline follows the scrub.
                     onScrubPrice = { scrubPrice = it },
                     coarseSeries = marketUi?.chartIsFallback == true,
+                    livePrice = stats?.priceUsd,
                 )
-                // VA-07: when the price item could not carry
-                // the one freshness line (no stats), it sits
-                // under the chart instead — still one line.
-                if (stats == null) {
-                    unifiedFreshness?.let { line ->
-                        Spacer(Modifier.height(Spacing.xs))
-                        Text(
-                            line,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.testTag("freshness-price"),
-                        )
-                    }
-                }
             }
         } else if (loading) {
             item {
@@ -5132,74 +5533,28 @@ fun AssetDetailContent(
                 }
             }
         }
-        // Makeover round 2: no chart, no range pills — controls
-        // never float over a void.
-        if (points.size >= 2 || loading) item {
-            // Segmented range control (U2): one track, active pill.
-            // DS-1 (X1): the shared sliding segmented control —
-            // the pill travels between ranges (COSS 200 ms
-            // ease-in-out) instead of recolouring in place.
-            // RETEST10H VA-15: compact range segment —
-            // 36dp visual pill in a 48dp touch row (was a
-            // 56dp slab); labels/order/selection unchanged.
-            // VA-07: range + Line/Candles share one row.
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-            ) {
-            val range24hLabel = stringResource(R.string.portfolio_range_24h)
-            val range7dLabel = stringResource(R.string.portfolio_range_7d)
-            val range30dLabel = stringResource(R.string.portfolio_range_30d)
-            HouseCompactSegment(
-                items = listOf(range24hLabel, range7dLabel, range30dLabel),
-                selected = when (range) {
-                    com.bawa.wallet.market.ChartRange.H24 -> range24hLabel
-                    com.bawa.wallet.market.ChartRange.D7 -> range7dLabel
-                    com.bawa.wallet.market.ChartRange.D30 -> range30dLabel
-                },
-                onSelect = { label ->
-                    haptics.perform(Haptics.Action.SEGMENT)
-                    onRange(
-                        when (label) {
-                            range7dLabel -> com.bawa.wallet.market.ChartRange.D7
-                            range30dLabel -> com.bawa.wallet.market.ChartRange.D30
-                            else -> com.bawa.wallet.market.ChartRange.H24
-                        },
-                    )
-                },
-                modifier = Modifier.weight(1f),
-                equalWeight = true,
-                testTag = "chart-range-segment",
+        // Fix1226 B: range pills never vanish. The old
+        // "no chart, no pills" rule trapped the user on
+        // an empty/failed range (CELO 30D) with Retry as
+        // the only door; the pills are the way back.
+        item {
+            val chartTypeDesc = if (candleMode) {
+                stringResource(R.string.portfolio_chart_type_candles_desc)
+            } else {
+                stringResource(R.string.portfolio_chart_type_line_desc)
+            }
+            TokenChartControls(
+                range = range,
+                onRange = onRange,
+                candlesAvailable = candles.size >= 2,
+                candleMode = candleMode,
+                onToggleCandles = { candleMode = !candleMode },
+                tags = TokenChartTags(
+                    range = "chart-range-segment",
+                    mode = "chart-mode-segment",
+                ),
+                modeDescription = chartTypeDesc,
             )
-            if (candles.size >= 2) {
-                // SA-01 batch 7: resolved here; the
-                // semantics lambda is not composable.
-                val chartTypeDesc = if (candleMode) {
-                    stringResource(R.string.portfolio_chart_type_candles_desc)
-                } else {
-                    stringResource(R.string.portfolio_chart_type_line_desc)
-                }
-                HouseTextButton(
-                    // Label names the chart type it switches
-                    // TO; semantics state current + target.
-                    label = if (candleMode) {
-                        stringResource(R.string.portfolio_chart_line)
-                    } else {
-                        stringResource(R.string.portfolio_chart_candles)
-                    },
-                    pill = true,
-                    testTag = "chart-mode-segment",
-                    modifier = Modifier.semantics {
-                        contentDescription = chartTypeDesc
-                    },
-                    onClick = {
-                        haptics.perform(Haptics.Action.SEGMENT)
-                        candleMode = !candleMode
-                    },
-                )
-            }
-            }
         }
         item {
             // DU-2 (§5.2): the action row — four QuickActions,
@@ -5215,173 +5570,130 @@ fun AssetDetailContent(
                 balanceKnown = true, rawBalance = asset.rawBalance,
                 watchMode = watchMode,
             )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-            ) {
-                HouseQuickAction(
-                    icon = AppIcons.SendOutline, // MK-3 icon set
-                    label = stringResource(R.string.nav_send),
-                    onClick = onSend,
-                    enabled = sendReason == null,
-                    modifier = Modifier.weight(1f),
-                    tinted = true, widePill = true,
-                    discSize = SizeTokens.ActionPillHeight,
-                )
-                HouseQuickAction(
-                    icon = AppIcons.SwapOutline, // MK-3 icon set
-                    label = stringResource(R.string.nav_swap),
-                    onClick = onSwap,
-                    enabled = true,
-                    modifier = Modifier.weight(1f),
-                    tinted = true, widePill = true,
-                    discSize = SizeTokens.ActionPillHeight,
-                )
-                HouseQuickAction(
-                    icon = AppIcons.ReceiveOutline, // MK-3 icon set
-                    label = stringResource(R.string.common_receive),
-                    onClick = onReceive,
-                    enabled = true,
-                    modifier = Modifier.weight(1f),
-                    tinted = true, widePill = true,
-                    discSize = SizeTokens.ActionPillHeight,
-                )
-                // RECHECK F3 (RSRCH-104): the More sheet — the
-                // secondary actions (details, copy contract,
-                // explorer, activity, hide, remove) behind one
-                // action, per TokenMorePolicy.
-                var showMore by remember(assetKey) { mutableStateOf(false) }
-                var moreHidden by remember(assetKey) { mutableStateOf(false) }
-                var confirmingRemoveMore by remember(assetKey) { mutableStateOf(false) }
-                HouseQuickAction(
-                    icon = AppIcons.MoreVertOutline,
-                    label = stringResource(R.string.nav_more),
-                    onClick = { showMore = true },
-                    enabled = true,
-                    testTag = "token-more",
-                    modifier = Modifier.weight(1f),
-                    tinted = true, widePill = true,
-                    discSize = SizeTokens.ActionPillHeight,
-                )
-                if (showMore) {
-                    val moreContext = androidx.compose.ui.platform.LocalContext.current
-                    val openExplorer = com.bawa.wallet.ui.rememberExplorerOpener()
-                    HouseSheet(onDismissRequest = { showMore = false }) {
-                        Column(
-                            modifier = Modifier.houseSheetPadding()
-                                .testTag("token-more-sheet"),
-                            verticalArrangement = Arrangement.spacedBy(Spacing.xs),
-                        ) {
-                            HouseSheetTitle(
-                                asset.name.ifBlank { asset.symbol },
-                            )
-                            Spacer(Modifier.height(Spacing.sm))
-                            com.bawa.wallet.ui.TokenMorePolicy.actions(
-                                hasContract = asset.contract != null,
-                                hasExplorer = asset.chain.explorerBase.isNotBlank(),
-                                canSetPortfolioHidden = onSetPortfolioHidden != null,
-                                portfolioHidden = moreHidden,
-                                canRemoveCustomToken = onRemoveCustomToken != null,
-                            ).forEach { action ->
-                                // RECHECK F4 (DSGN-018 scoped):
-                                // token-more rows on the one
-                                // HouseRow grammar (title-only).
-                                com.bawa.wallet.ui.HouseRow(
-                                    title = action.title,
-                                    testTag = "token-more-${action.name.lowercase()}",
-                                    titleColor = if (
-                                        action == com.bawa.wallet.ui.TokenMorePolicy.Action.REMOVE_TOKEN
-                                    ) {
-                                        MaterialTheme.colorScheme.error
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurface
-                                    },
-                                    onClick = {
-                                        when (action) {
-                                                com.bawa.wallet.ui.TokenMorePolicy.Action.TOKEN_DETAILS -> {
-                                                    showMore = false
-                                                    showIdentity = true
-                                                }
-                                                com.bawa.wallet.ui.TokenMorePolicy.Action.COPY_CONTRACT -> {
-                                                    asset.contract?.let { contract ->
-                                                        com.bawa.wallet.ui.ClipboardGuard
-                                                            .copyPublic(moreContext, "contract", contract)
-                                                    }
-                                                    showMore = false
-                                                }
-                                                com.bawa.wallet.ui.TokenMorePolicy.Action.VIEW_ON_EXPLORER -> {
-                                                    asset.contract?.let { contract ->
-                                                        openExplorer("${asset.chain.explorerBase}/token/$contract")
-                                                    }
-                                                    showMore = false
-                                                }
-                                                com.bawa.wallet.ui.TokenMorePolicy.Action.SEE_ALL_ACTIVITY -> {
-                                                    showMore = false
-                                                    onSeeAllActivity()
-                                                }
-                                                com.bawa.wallet.ui.TokenMorePolicy.Action.HIDE_FROM_PORTFOLIO -> {
-                                                    onSetPortfolioHidden?.invoke(true)
-                                                    moreHidden = true
-                                                }
-                                                com.bawa.wallet.ui.TokenMorePolicy.Action.SHOW_IN_PORTFOLIO -> {
-                                                    onSetPortfolioHidden?.invoke(false)
-                                                    moreHidden = false
-                                                }
-                                                com.bawa.wallet.ui.TokenMorePolicy.Action.REMOVE_TOKEN -> {
-                                                    confirmingRemoveMore = true
-                                                }
-                                            }
-
-                                    },
-                                )
-                            }
-                            Spacer(Modifier.height(Spacing.sm))
-                        }
-                    }
-                }
-                if (confirmingRemoveMore) {
-                    val exit = com.bawa.wallet.ui.rememberDialogExitState()
-                    HouseDialog(
-                        onDismissRequest = { exit.requestExit { confirmingRemoveMore = false } },
-                        modifier = Modifier.dialogMotion(exit),
-                        title = stringResource(R.string.portfolio_remove_this_token),
-                        text = {
-                            Text(
-                                stringResource(R.string.portfolio_remove_token_text, asset.symbol),
-                            )
-                        },
-                        confirmButton = {
-                            // B7 §38: filled destructive confirm.
-                            HousePrimaryButton(
-                                label = stringResource(R.string.common_remove),
-                                destructive = true,
-                                fillWidth = false,
-                                testTag = "token-more-remove-confirm",
+            var showMore by remember(assetKey) { mutableStateOf(false) }
+            var moreHidden by remember(assetKey) { mutableStateOf(false) }
+            var confirmingRemoveMore by remember(assetKey) { mutableStateOf(false) }
+            TokenActionPills(
+                onSend = onSend,
+                onSwap = onSwap,
+                onReceive = onReceive,
+                onMore = { showMore = true },
+                tags = TokenPillTags(
+                    send = "token-send",
+                    swap = "token-swap",
+                    receive = "token-receive",
+                    more = "token-more",
+                    sendReason = "token-send-disabled-reason",
+                ),
+                sendEnabled = sendReason == null,
+                sendDisabledReason = sendReason?.text,
+            )
+            if (showMore) {
+                val moreContext = androidx.compose.ui.platform.LocalContext.current
+                val openExplorer = com.bawa.wallet.ui.rememberExplorerOpener()
+                HouseSheet(onDismissRequest = { showMore = false }) {
+                    Column(
+                        modifier = Modifier.houseSheetPadding()
+                            .testTag("token-more-sheet"),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+                    ) {
+                        HouseSheetTitle(
+                            asset.name.ifBlank { asset.symbol },
+                        )
+                        Spacer(Modifier.height(Spacing.sm))
+                        com.bawa.wallet.ui.TokenMorePolicy.actions(
+                            hasContract = asset.contract != null,
+                            hasExplorer = asset.chain.explorerBase.isNotBlank(),
+                            canSetPortfolioHidden = onSetPortfolioHidden != null,
+                            portfolioHidden = moreHidden,
+                            canRemoveCustomToken = onRemoveCustomToken != null,
+                        ).forEach { action ->
+                            // RECHECK F4 (DSGN-018 scoped):
+                            // token-more rows on the one
+                            // HouseRow grammar (title-only).
+                            com.bawa.wallet.ui.HouseRow(
+                                title = action.title,
+                                testTag = "token-more-${action.name.lowercase()}",
+                                titleColor = if (
+                                    action == com.bawa.wallet.ui.TokenMorePolicy.Action.REMOVE_TOKEN
+                                ) {
+                                    MaterialTheme.colorScheme.error
+                                } else {
+                                    MaterialTheme.colorScheme.onSurface
+                                },
                                 onClick = {
-                                    exit.requestExit {
-                                        confirmingRemoveMore = false
-                                        showMore = false
-                                        onRemoveCustomToken?.invoke()
-                                    }
+                                    when (action) {
+                                            com.bawa.wallet.ui.TokenMorePolicy.Action.TOKEN_DETAILS -> {
+                                                showMore = false
+                                                showIdentity = true
+                                            }
+                                            com.bawa.wallet.ui.TokenMorePolicy.Action.COPY_CONTRACT -> {
+                                                asset.contract?.let { contract ->
+                                                    com.bawa.wallet.ui.ClipboardGuard
+                                                        .copyPublic(moreContext, "contract", contract)
+                                                }
+                                                showMore = false
+                                            }
+                                            com.bawa.wallet.ui.TokenMorePolicy.Action.VIEW_ON_EXPLORER -> {
+                                                asset.contract?.let { contract ->
+                                                    openExplorer("${asset.chain.explorerBase}/token/$contract")
+                                                }
+                                                showMore = false
+                                            }
+                                            com.bawa.wallet.ui.TokenMorePolicy.Action.SEE_ALL_ACTIVITY -> {
+                                                showMore = false
+                                                onSeeAllActivity()
+                                            }
+                                            com.bawa.wallet.ui.TokenMorePolicy.Action.HIDE_FROM_PORTFOLIO -> {
+                                                onSetPortfolioHidden?.invoke(true)
+                                                moreHidden = true
+                                            }
+                                            com.bawa.wallet.ui.TokenMorePolicy.Action.SHOW_IN_PORTFOLIO -> {
+                                                onSetPortfolioHidden?.invoke(false)
+                                                moreHidden = false
+                                            }
+                                            com.bawa.wallet.ui.TokenMorePolicy.Action.REMOVE_TOKEN -> {
+                                                confirmingRemoveMore = true
+                                            }
+                                        }
+
                                 },
                             )
-                        },
-                        dismissButton = {
-                            HouseTextButton(label = stringResource(R.string.common_cancel), onClick = { exit.requestExit { confirmingRemoveMore = false } })
-                        },
-                    )
+                        }
+                        Spacer(Modifier.height(Spacing.sm))
+                    }
                 }
             }
-            sendReason?.let { reason ->
-                // BUG-006: line sits under Send (first column),
-                // not centred under Swap where it misread.
-                Text(
-                    reason.text,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Start,
-                    modifier = Modifier.fillMaxWidth()
-                        .testTag("token-send-disabled-reason"),
+            if (confirmingRemoveMore) {
+                val exit = com.bawa.wallet.ui.rememberDialogExitState()
+                HouseDialog(
+                    onDismissRequest = { exit.requestExit { confirmingRemoveMore = false } },
+                    modifier = Modifier.dialogMotion(exit),
+                    title = stringResource(R.string.portfolio_remove_this_token),
+                    text = {
+                        Text(
+                            stringResource(R.string.portfolio_remove_token_text, asset.symbol),
+                        )
+                    },
+                    confirmButton = {
+                        // B7 §38: filled destructive confirm.
+                        HousePrimaryButton(
+                            label = stringResource(R.string.common_remove),
+                            destructive = true,
+                            fillWidth = false,
+                            testTag = "token-more-remove-confirm",
+                            onClick = {
+                                exit.requestExit {
+                                    confirmingRemoveMore = false
+                                    showMore = false
+                                    onRemoveCustomToken?.invoke()
+                                }
+                            },
+                        )
+                    },
+                    dismissButton = {
+                        HouseTextButton(label = stringResource(R.string.common_cancel), onClick = { exit.requestExit { confirmingRemoveMore = false } })
+                    },
                 )
             }
         }
@@ -5431,80 +5743,33 @@ fun AssetDetailContent(
             // RETEST10H loop2: position panel was oversized
             // (28dp radius + lg padding); medium radius +
             // md vertical padding, figures unchanged.
-            Surface(
-                color = MaterialTheme.colorScheme.surfaceVariant,
-                shape = MaterialTheme.shapes.medium,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-            Column(
-                modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.md),
-                verticalArrangement = Arrangement.spacedBy(Spacing.xs),
-            ) {
-                if (zeroBalance && !hideBalances) {
-                    // B3 compact zero: one line, no empty card stack.
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        HouseSectionLabel(stringResource(R.string.portfolio_your_position))
-                        Spacer(Modifier.weight(1f))
-                        Text(
-                            "0 ${asset.symbol}",
-                            style = MaterialTheme.typography.titleLarge,
-                            color = MaterialTheme.colorScheme.onSurface,
+            TokenPositionPanel(
+                amountText = com.bawa.wallet.ui.BalancePrivacy.mask(
+                    formatTokenAmount(animatedRaw.toBigInteger(), asset.decimals, asset.symbol),
+                    hideBalances,
+                ),
+                fiatText = when {
+                    zeroBalance && hideBalances ->
+                        com.bawa.wallet.ui.BalancePrivacy.MASK
+                    zeroBalance ->
+                        stringResource(R.string.portfolio_you_don_t_hold_this_token)
+                    hideBalances ->
+                        com.bawa.wallet.ui.BalancePrivacy.MASK
+                    else -> animatedFiat?.let {
+                        "≈ " + com.bawa.wallet.ui.FiatMoney.formatAmount(
+                            it, fiatCurrency, fxRate,
                         )
-                    }
+                    } ?: ""
+                },
+                accountScope = accountScope,
+                shareText = null,
+                tags = TokenPositionTags(panel = null),
+                zeroAmountText = if (zeroBalance && !hideBalances) {
+                    "0 ${asset.symbol}"
                 } else {
-                HouseSectionLabel(stringResource(R.string.portfolio_your_position))
-                accountScope?.let { scope ->
-                    Text(
-                        scope,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                Text(
-                    com.bawa.wallet.ui.BalancePrivacy.mask(
-                        formatTokenAmount(animatedRaw.toBigInteger(), asset.decimals, asset.symbol),
-                        hideBalances,
-                    ),
-                    // MK-1: the position amount is money data — mono role.
-                    style = MaterialTheme.typography.titleLarge,
-                )
-                if (zeroBalance) {
-                    // G9 (T8): the zero state in words. Under
-                    // S1 the sentence would itself disclose the
-                    // balance, so the masked page shows the mask
-                    // where the fiat line stood, as before.
-                    if (hideBalances) {
-                        Text(
-                            com.bawa.wallet.ui.BalancePrivacy.MASK,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                    } else {
-                        Text(stringResource(R.string.portfolio_you_don_t_hold_this_token),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                    }
-                } else {
-                    Text(
-                        if (hideBalances) {
-                            com.bawa.wallet.ui.BalancePrivacy.MASK
-                        } else {
-                            animatedFiat?.let { "≈ " + com.bawa.wallet.ui.FiatMoney.formatAmount(it, fiatCurrency, fxRate) } ?: ""
-                        },
-                        // VA-20: position fiat is money —
-                        // tabular (it tweens; no width jitter).
-                        style = MaterialTheme.typography.bodyMedium.asFigures(),
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                }
-                }
-                // S1: the share is derived from the user's own
-                // balances, so it masks whole like U8's line —
-                // and the row shows the mask even when no share
-                // is computable, as the hero total does. Unhidden
-                // with no honest share, the row is omitted. A
-                // zero balance omits it too (T8 zero state).
+                    null
+                },
+            ) {
                 val shareText = when {
                     zeroBalance && !hideBalances -> null
                     hideBalances -> com.bawa.wallet.ui.BalancePrivacy.MASK
@@ -5560,26 +5825,7 @@ fun AssetDetailContent(
                             .testTag("token-allocation-strip"),
                     )
                 }
-                // G11: the balance's own freshness badge — the
-                // position figures come from the portfolio
-                // pipeline, whose clock is G1's lastRefreshAt
-                // (2-minute threshold; a failed refresh on held
-                // figures says so).
-                com.bawa.wallet.ui.SectionFreshness.badgeText(
-                    com.bawa.wallet.ui.SectionFreshness.freshness(
-                        com.bawa.wallet.ui.SectionFreshness.Section.BALANCE,
-                        balanceAtMillis,
-                        lastAttemptFailed = balanceFailed,
-                        nowMillis = System.currentTimeMillis(),
-                    ),
-                )?.let { badge ->
-                    Text(
-                        badge,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.testTag("freshness-balance"),
-                    )
-                }
+                // 25 Dec: no Stale/freshness badge in position.
                 // G30: the cost-basis PnL block — the unrealised
                 // gain over known-basis lots, rendered ONLY with
                 // its coverage state attached (§6's attachment
@@ -5615,8 +5861,6 @@ fun AssetDetailContent(
                         onSelectVariant = onSelectVariant,
                     )
                 }
-
-            }
             }
         }
         // G12 (§6): the approvals footer — ERC-20s only,
@@ -5673,6 +5917,83 @@ fun AssetDetailContent(
                 }
             }
         }
+        // 25 Dec: Activity sits at the top of Market,
+        // open/close like Details — removed from below.
+        item {
+            val context = androidx.compose.ui.platform.LocalContext.current
+            HouseDetailsExpander(
+                title = stringResource(R.string.common_activity),
+                testTag = "token-activity-expander",
+                initiallyExpanded = false,
+            ) {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                if (historyBoundsLabel != null) {
+                    Text(
+                        historyBoundsLabel,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.testTag("history-bounds-label"),
+                    )
+                }
+                // R2 (gap #4): unavailable vs empty are
+                // distinct state blocks, copy verbatim.
+                if (historyUnavailable) {
+                    HouseStateBlock(
+                        compact = true,
+                        heading = stringResource(R.string.portfolio_history_unavailable),
+                        detail = stringResource(
+                            R.string.portfolio_history_isn_t_available_on_this_network_yet_use_the_block_ex,
+                        ),
+                        modifier = Modifier.testTag("token-history-unavailable"),
+                    )
+                } else if (history.isEmpty()) {
+                    HouseStateBlock(
+                        compact = true,
+                        heading = stringResource(R.string.portfolio_no_transactions_yet),
+                        modifier = Modifier.testTag("token-history-empty"),
+                        art = { EmptyStateArt(EmptyScene.ACTIVITY) },
+                    )
+                } else {
+                    Text(stringResource(R.string.portfolio_exports_the_transactions_currently_loaded),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    // Anatomy loop 4: export is a quiet
+                    // text door, not a full-width slab.
+                    HouseTextButton(
+                        label = stringResource(R.string.portfolio_export_csv),
+                        pill = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        testTag = "history-export-csv",
+                        onClick = {
+                            CsvExportShare.shareHistory(
+                                context = context,
+                                items = history,
+                                exportContext = HistoryCsvContext(
+                                    chain = asset.chain,
+                                    assetContract = asset.contract,
+                                    assetSymbol = asset.symbol,
+                                    assetDecimals = asset.decimals,
+                                    assetUsdPrice = asset.usdPrice,
+                                    fiatCurrency = fiatCurrency,
+                                    fiatRate = fxRate,
+                                ),
+                            )
+                        },
+                    )
+                }
+            com.bawa.wallet.history.ActivityLegGrouping.group(history).take(20).forEach { entry ->
+                HistoryRow(entry, asset, fiatCurrency, fxRate)
+            }
+            HouseTextButton(
+                label = stringResource(R.string.portfolio_see_all_activity),
+                pill = true,
+                testTag = "history-see-all",
+                onClick = onSeeAllActivity,
+            )
+            }
+            }
+        }
         if (stats != null) {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
@@ -5695,22 +6016,7 @@ fun AssetDetailContent(
                         details = tokenDetails,
                         showPoolMcapFdv = asset.contract != null,
                     )
-                    com.bawa.wallet.ui.SectionFreshness.badgeText(
-                        com.bawa.wallet.ui.SectionFreshness.freshness(
-                            com.bawa.wallet.ui.SectionFreshness.Section.STATS,
-                            marketUi?.statsAtMillis,
-                            lastAttemptFailed = marketUi?.statsOutcome ==
-                                com.bawa.wallet.ui.StatsOutcome.FAILED,
-                            nowMillis = System.currentTimeMillis(),
-                        ),
-                    )?.let { badge ->
-                        Text(
-                            badge,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.testTag("freshness-stats"),
-                        )
-                    }
+                    // 25 Dec: no Stale/freshness badge under Market.
                 }
             }
         } else if (loading) {
@@ -5751,6 +6057,15 @@ fun AssetDetailContent(
                     }
                 }
             }
+        } else if (!loading) {
+            // 25 Dec: unavailable Market still shows its
+            // button; tap reveals "No data available".
+            item {
+                TokenNoDataSection(
+                    label = stringResource(R.string.portfolio_market),
+                    testTag = "token-market-unavailable",
+                )
+            }
         }
         // PR-2: the Security section — contract assets only
         // (a native asset has no contract whose signals could
@@ -5769,11 +6084,7 @@ fun AssetDetailContent(
                     details = tokenDetails,
                 )
             }
-        } else if (tokenDetails != null &&
-            (tokenDetails.circulatingSupply != null ||
-                tokenDetails.totalSupply != null ||
-                tokenDetails.maxSupply != null)
-        ) {
+        } else if (asset.contract == null) {
             // Native asset: no contract security signals,
             // but supply is a professional fact row set.
             item {
@@ -5784,16 +6095,28 @@ fun AssetDetailContent(
                     HouseSectionLabel(
                         stringResource(R.string.portfolio_supply_holders),
                     )
-                    HouseGroupCard {
-                        Column(
-                            verticalArrangement = Arrangement
-                                .spacedBy(Spacing.md),
-                        ) {
-                            TokenSupplyRows(
-                                details = tokenDetails,
-                                symbol = asset.symbol,
-                                tagPrefix = "token-supply",
-                            )
+                    if (tokenDetails?.circulatingSupply == null &&
+                        tokenDetails?.totalSupply == null &&
+                        tokenDetails?.maxSupply == null
+                    ) {
+                        TokenNoDataSection(
+                            label = stringResource(
+                                R.string.portfolio_supply_holders,
+                            ),
+                            testTag = "token-supply-unavailable",
+                        )
+                    } else {
+                        HouseGroupCard {
+                            Column(
+                                verticalArrangement = Arrangement
+                                    .spacedBy(Spacing.md),
+                            ) {
+                                TokenSupplyRows(
+                                    details = tokenDetails,
+                                    symbol = asset.symbol,
+                                    tagPrefix = "token-supply",
+                                )
+                            }
                         }
                     }
                 }
@@ -5822,84 +6145,6 @@ fun AssetDetailContent(
                 fiatCurrency = fiatCurrency,
                 fxRate = fxRate,
                 onOpenUrl = { title, url -> browserPage = title to url },
-            )
-        }
-        item {
-            val context = androidx.compose.ui.platform.LocalContext.current
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                Text(stringResource(R.string.common_activity), style = MaterialTheme.typography.titleMedium)
-                if (historyBoundsLabel != null) {
-                    Text(
-                        historyBoundsLabel,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.testTag("history-bounds-label"),
-                    )
-                }
-                // R2 (gap #4): unavailable vs empty are
-                // distinct state blocks, copy verbatim.
-                if (historyUnavailable) {
-                    HouseStateBlock(
-                        compact = true,
-                        heading = stringResource(R.string.portfolio_history_unavailable),
-                        detail = stringResource(
-                            R.string.portfolio_history_isn_t_available_on_this_network_yet_use_the_block_ex,
-                        ),
-                        modifier = Modifier.testTag("token-history-unavailable"),
-                    )
-                } else if (history.isEmpty()) {
-                    HouseStateBlock(
-                        compact = true,
-                        heading = stringResource(R.string.portfolio_no_transactions_yet),
-                        modifier = Modifier.testTag("token-history-empty"),
-                    )
-                } else {
-                    Text(stringResource(R.string.portfolio_exports_the_transactions_currently_loaded),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    // Anatomy loop 4: export is a quiet
-                    // text door, not a full-width slab.
-                    HouseTextButton(
-                        label = stringResource(R.string.portfolio_export_csv),
-                        pill = true,
-                        modifier = Modifier.fillMaxWidth(),
-                        testTag = "history-export-csv",
-                        onClick = {
-                            CsvExportShare.shareHistory(
-                                context = context,
-                                items = history,
-                                exportContext = HistoryCsvContext(
-                                    chain = asset.chain,
-                                    assetContract = asset.contract,
-                                    assetSymbol = asset.symbol,
-                                    assetDecimals = asset.decimals,
-                                    assetUsdPrice = asset.usdPrice,
-                                    fiatCurrency = fiatCurrency,
-                                    fiatRate = fxRate,
-                                ),
-                            )
-                        },
-                    )
-                }
-            }
-        }
-        // QA2-014: keyed items (HistoryKeyPolicy — content
-        // identity + occurrence, unique by construction).
-        itemsIndexed(
-            history,
-            key = { index, _ ->
-                com.bawa.wallet.ui.HistoryKeyPolicy.keyAt(history, index)
-            },
-        ) { _, item -> HistoryRow(item, asset, fiatCurrency, fxRate) }
-        item {
-            // U11: this page shows one chain's history; the feed
-            // shows every network's, with the user's notes.
-            HouseTextButton(
-                label = stringResource(R.string.portfolio_see_all_activity),
-                pill = true,
-                testTag = "history-see-all",
-                onClick = onSeeAllActivity,
             )
         }
     }
@@ -6068,7 +6313,10 @@ private fun GroupedPositionBlock(
             ChainDot(variant.chain.chainId)
             Spacer(Modifier.width(Spacing.sm))
             Text(
-                variant.chain.name + " · " + variant.symbol +
+                // FIX1226-C: chain name first, never unnamed.
+                com.bawa.wallet.ui.AssetFamily.chainDisplayName(
+                    variant.chain.chainId, variant.chain.name,
+                ) + " · " + variant.symbol +
                     (com.bawa.wallet.ui.AssetFamily.variantTagForEvm(
                         variant.chain.chainId, variant.contract,
                     )?.let { tag ->
@@ -6180,6 +6428,47 @@ private fun percentOfText(
     return pct.stripTrailingZeros().toPlainString() + "%"
 }
 
+
+/**
+ * 25 Dec token orders: an unavailable section still shows
+ * its button; tapping it reveals "No data available"
+ * instead of the section silently disappearing.
+ */
+@Composable
+fun TokenNoDataSection(label: String, testTag: String) {
+    var shown by remember(label) { mutableStateOf(false) }
+    Column(
+        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+        modifier = Modifier.testTag(testTag),
+    ) {
+        HouseSecondaryButton(
+            label = label,
+            testTag = testTag + "-button",
+            onClick = { shown = !shown },
+        )
+        if (shown) {
+            Text(
+                stringResource(R.string.portfolio_no_data_available),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.testTag(testTag + "-text"),
+            )
+        }
+    }
+}
+
+/**
+ * 26 Dec exact gate: pool figures describe the pool's BASE
+ * token. They render only when parse proved the base
+ * ADDRESS is the viewed token (poolBaseIsToken == true).
+ * Symbol equality and null/unknown never pass — a
+ * same-symbol impostor base or a nameless GT pool cannot
+ * wear this token's Market.
+ */
+internal fun poolDescribesToken(
+    stats: com.bawa.wallet.market.PairStats,
+): Boolean = stats.poolBaseIsToken == true
+
 @Composable
 fun TokenMarketSection(
     stats: com.bawa.wallet.market.PairStats,
@@ -6196,19 +6485,25 @@ fun TokenMarketSection(
     details: com.bawa.wallet.market.TokenDetails? = null,
     showPoolMcapFdv: Boolean = true,
     tagPrefix: String = "",
+    // Fix1226 B: the hero's live price — the SAME figure
+    // the chart readout widens its Low/High with. The
+    // unified page's hero is the group price while
+    // stats.priceUsd is the pool's; widening Market with
+    // the pool price and the chart with the hero price
+    // printed two different Lows on one screen (CELO
+    // header $0.0454 vs Market $0.0482). Null keeps the
+    // stats price (EVM/SPL hosts, where hero == stats).
+    livePrice: java.math.BigDecimal? = null,
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val intFormat = java.text.NumberFormat.getIntegerInstance(java.util.Locale.US)
-    val marketCap = if (showPoolMcapFdv) {
-        stats.marketCap ?: details?.marketCapUsd
-    } else {
-        details?.marketCapUsd
-    }
-    val fdv = if (showPoolMcapFdv) {
-        stats.fdv ?: details?.fdvUsd
-    } else {
-        details?.fdvUsd
-    }
+    val poolIsToken = poolDescribesToken(stats)
+    // CoinGecko describes the token itself; pool mcap/FDV
+    // only stand in when the pool base IS this token.
+    val marketCap = details?.marketCapUsd
+        ?: if (showPoolMcapFdv && poolIsToken) stats.marketCap else null
+    val fdv = details?.fdvUsd
+        ?: if (showPoolMcapFdv && poolIsToken) stats.fdv else null
     // Connect3h visual B3: facts grouped with hairlines.
     // Wave2 finer-details-only: surface keeps the important
     // figures (cap, FDV, liquidity, volume 24h, change 24h,
@@ -6243,16 +6538,16 @@ fun TokenMarketSection(
         }
     }
     group {
-        stats.liquidityUsd?.let {
+        if (poolIsToken) stats.liquidityUsd?.let {
             add(context.getString(R.string.portfolio_pool_liquidity) to
                 formatUsdCompactSpec(it, fiatCurrency, fxRate))
         }
     }
     finerGroup {
-        percentOfText(stats.liquidityUsd, marketCap)?.let {
+        if (poolIsToken) percentOfText(stats.liquidityUsd, marketCap)?.let {
             add(context.getString(R.string.portfolio_liquidity_mcap) to it)
         }
-        if (stats.liquidityBase != null && stats.liquidityQuote != null &&
+        if (poolIsToken && stats.liquidityBase != null && stats.liquidityQuote != null &&
             stats.pairBaseSymbol != null && stats.pairQuoteSymbol != null
         ) {
             add(
@@ -6265,29 +6560,29 @@ fun TokenMarketSection(
         }
     }
     group {
-        stats.volumeH24?.let {
+        if (poolIsToken) stats.volumeH24?.let {
             add(context.getString(R.string.portfolio_pool_volume_24h) to
                 formatUsdCompactSpec(it, fiatCurrency, fxRate))
         }
     }
     finerGroup {
-        volumeDeltaH24?.let {
+        if (poolIsToken) volumeDeltaH24?.let {
             add(context.getString(R.string.portfolio_volume_change_prior_24h) to
                 formatChange(it))
         }
-        stats.volumeH6?.let {
+        if (poolIsToken) stats.volumeH6?.let {
             add(context.getString(R.string.portfolio_volume_6h) to
                 formatUsdCompactSpec(it, fiatCurrency, fxRate))
         }
-        stats.volumeH1?.let {
+        if (poolIsToken) stats.volumeH1?.let {
             add(context.getString(R.string.portfolio_volume_1h) to
                 formatUsdCompactSpec(it, fiatCurrency, fxRate))
         }
-        stats.volumeM5?.let {
+        if (poolIsToken) stats.volumeM5?.let {
             add(context.getString(R.string.portfolio_volume_5m) to
                 formatUsdCompactSpec(it, fiatCurrency, fxRate))
         }
-        ratioText(stats.volumeH24, stats.liquidityUsd)?.let {
+        if (poolIsToken) ratioText(stats.volumeH24, stats.liquidityUsd)?.let {
             add(context.getString(R.string.portfolio_volume_liquidity) to it)
         }
     }
@@ -6313,10 +6608,12 @@ fun TokenMarketSection(
                 )
             }
         }
-        tradesRow("24h", stats.tradesH24, stats.buysH24, stats.sellsH24)
+        if (poolIsToken) {
+            tradesRow("24h", stats.tradesH24, stats.buysH24, stats.sellsH24)
         tradesRow("6h", stats.tradesH6, stats.buysH6, stats.sellsH6)
         tradesRow("1h", stats.tradesH1, stats.buysH1, stats.sellsH1)
-        tradesRow("5m", stats.tradesM5, stats.buysM5, stats.sellsM5)
+            tradesRow("5m", stats.tradesM5, stats.buysM5, stats.sellsM5)
+        }
     }
     finerGroup {
         stats.changeM5?.let {
@@ -6333,103 +6630,86 @@ fun TokenMarketSection(
         stats.changeH24?.let {
             add(context.getString(R.string.portfolio_change_24h) to formatChange(it))
         }
-        if (stats.chartPairAddress != null &&
-            stats.chartPairAddress == stats.pairAddress
-        ) {
+        // Hero and Market print the same extremes: one
+        // series source, no chart-pair gate (25 Dec).
+        // Fix1226 B: and one live price (the hero's) —
+        // see livePrice above.
+        run {
             com.bawa.wallet.market.RangeStatsPolicy
-                .extremes(points, candles)?.let { extremes ->
+                .extremes(
+                    points, candles,
+                    livePrice = livePrice ?: stats.priceUsd,
+                )?.let { extremes ->
                     val rangeName = com.bawa.wallet.market
                         .RangeStatsPolicy.rangeLabel(range)
+                    val (lowText, highText) =
+                        formatTokenUnitPricePair(
+                            extremes.low, extremes.high,
+                            fiatCurrency, fxRate,
+                        )
                     add(
                         context.getString(R.string.portfolio_high_range, rangeName) to
-                            formatTokenUnitPrice(extremes.high, fiatCurrency, fxRate),
+                            highText,
                     )
                     add(
                         context.getString(R.string.portfolio_low_range, rangeName) to
-                            formatTokenUnitPrice(extremes.low, fiatCurrency, fxRate),
+                            lowText,
                     )
                 }
         }
     }
     finerGroup {
-        stats.pairCreatedAtMillis?.let { created ->
+        if (poolIsToken) stats.pairCreatedAtMillis?.let { created ->
             com.bawa.wallet.ui.PoolAge.format(created, System.currentTimeMillis())
                 ?.let { age ->
                     add(context.getString(R.string.portfolio_pool_age) to age)
                 }
         }
     }
-    if (groups.isEmpty() && finerGroups.isEmpty() && stats.pairBaseSymbol == null) return
+    MarketGroups(groups, finerGroups, tagPrefix)
+}
+
+@Composable
+internal fun MarketGroups(
+    groups: List<List<Pair<String, String>>>,
+    finerGroups: List<List<Pair<String, String>>>,
+    tagPrefix: String,
+) {
+    if (groups.isEmpty() && finerGroups.isEmpty()) {
+        TokenNoDataSection(
+            label = stringResource(R.string.portfolio_market),
+            testTag = tagPrefix + "token-market-unavailable",
+        )
+        return
+    }
     Column(
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
         modifier = Modifier.testTag(tagPrefix + "token-market"),
     ) {
         HouseSectionLabel(stringResource(R.string.portfolio_market))
-        if (stats.pairBaseSymbol != null && stats.pairQuoteSymbol != null) {
-            HouseStatusPill(
-                text = com.bawa.wallet.ui.TokenText.sanitize(stats.pairBaseSymbol) +
-                    "/" +
-                    com.bawa.wallet.ui.TokenText.sanitize(stats.pairQuoteSymbol) +
-                    " · " + com.bawa.wallet.ui.TokenText.sanitize(stats.dexId) +
-                    " · " + chainName +
-                    if (stats.pairLabels.isEmpty()) {
-                        ""
-                    } else {
-                        " · " + stats.pairLabels.joinToString(" ") {
-                            com.bawa.wallet.ui.TokenText.sanitize(it)
-                        }
-                    },
-                modifier = Modifier.testTag(tagPrefix + "stats-pool-context"),
-            )
-        }
         HouseGroupCard {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
                 groups.forEachIndexed { index, cells ->
-                    if (index > 0) {
-                        HorizontalDivider(
-                            color = MaterialTheme.colorScheme.outlineVariant,
-                        )
-                    }
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-                    ) {
+                    if (index > 0) HorizontalDivider(
+                        color = MaterialTheme.colorScheme.outlineVariant,
+                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                         cells.forEach { (label, value) ->
                             HouseInfoRow(label = label, value = value)
                         }
                     }
                 }
-                if (stats.pairBaseSymbol == null || stats.pairQuoteSymbol == null) {
-                    if (groups.isNotEmpty()) {
-                        HorizontalDivider(
-                            color = MaterialTheme.colorScheme.outlineVariant,
-                        )
-                    }
-                    HouseInfoRow(
-                        label = stringResource(R.string.portfolio_dex),
-                        value = com.bawa.wallet.ui.TokenText.sanitize(stats.dexId),
-                    )
-                }
             }
         }
         if (finerGroups.isNotEmpty()) {
-            HouseDetailsExpander(
-                testTag = tagPrefix + "token-market-details",
-            ) {
+            HouseDetailsExpander(testTag = tagPrefix + "token-market-details") {
                 HouseGroupCard {
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(Spacing.md),
-                    ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
                         finerGroups.forEachIndexed { index, cells ->
-                            if (index > 0) {
-                                HorizontalDivider(
-                                    color = MaterialTheme.colorScheme
-                                        .outlineVariant,
-                                )
-                            }
-                            Column(
-                                verticalArrangement =
-                                    Arrangement.spacedBy(Spacing.sm),
-                            ) {
+                            if (index > 0) HorizontalDivider(
+                                color = MaterialTheme.colorScheme.outlineVariant,
+                            )
+                            Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                                 cells.forEach { (label, value) ->
                                     HouseInfoRow(label = label, value = value)
                                 }
@@ -6442,6 +6722,62 @@ fun TokenMarketSection(
     }
 }
 
+/** remains070: native Market from CoinGecko details, same anatomy. */
+@Composable
+fun TokenDetailsMarketSection(
+    details: com.bawa.wallet.market.TokenDetails?,
+    changeH24Fallback: java.math.BigDecimal?,
+    range: com.bawa.wallet.market.ChartRange,
+    points: List<com.bawa.wallet.market.ChartPoint>,
+    candles: List<com.bawa.wallet.market.Candle>,
+    livePrice: java.math.BigDecimal?,
+    fiatCurrency: com.bawa.wallet.ui.FiatCurrency,
+    fxRate: java.math.BigDecimal,
+    tagPrefix: String = "",
+) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val groups = mutableListOf<List<Pair<String, String>>>()
+    val finer = mutableListOf<List<Pair<String, String>>>()
+    fun g(block: MutableList<Pair<String,String>>.()->Unit) {
+        val c=mutableListOf<Pair<String,String>>(); c.block()
+        if(c.isNotEmpty()) groups+=c
+    }
+    fun f(block: MutableList<Pair<String,String>>.()->Unit) {
+        val c=mutableListOf<Pair<String,String>>(); c.block()
+        if(c.isNotEmpty()) finer+=c
+    }
+    g {
+        details?.marketCapUsd?.let { add(context.getString(R.string.portfolio_market_cap) to formatUsdCompactSpec(it,fiatCurrency,fxRate)) }
+        details?.fdvUsd?.let { add(context.getString(R.string.portfolio_fdv) to formatUsdCompactSpec(it,fiatCurrency,fxRate)) }
+    }
+    f { ratioText(details?.fdvUsd, details?.marketCapUsd)?.let { add(context.getString(R.string.portfolio_fdv_mcap) to it) } }
+    g { details?.volumeH24Usd?.let { add(context.getString(R.string.portfolio_volume_24h) to formatUsdCompactSpec(it,fiatCurrency,fxRate)) } }
+    g {
+        (changeH24Fallback ?: details?.change24hPct)?.let {
+            add(context.getString(R.string.portfolio_change_24h) to formatChange(it))
+        }
+        val extremes = com.bawa.wallet.market.RangeStatsPolicy.extremes(
+            points, candles, livePrice = livePrice ?: details?.currentPriceUsd,
+        )
+        if (extremes != null) {
+            val rangeName = com.bawa.wallet.market.RangeStatsPolicy.rangeLabel(range)
+            val (lowText, highText) = formatTokenUnitPricePair(extremes.low, extremes.high, fiatCurrency, fxRate)
+            add(context.getString(R.string.portfolio_high_range, rangeName) to highText)
+            add(context.getString(R.string.portfolio_low_range, rangeName) to lowText)
+        } else if (range == com.bawa.wallet.market.ChartRange.H24 &&
+            details?.high24hUsd != null && details.low24hUsd != null) {
+            val (lowText, highText) = formatTokenUnitPricePair(details.low24hUsd, details.high24hUsd, fiatCurrency, fxRate)
+            add(context.getString(R.string.portfolio_high_range, "24h") to highText)
+            add(context.getString(R.string.portfolio_low_range, "24h") to lowText)
+        }
+    }
+    f {
+        details?.change7dPct?.let { add(context.getString(R.string.portfolio_change_7d) to formatChange(it)) }
+        details?.change30dPct?.let { add(context.getString(R.string.portfolio_change_30d) to formatChange(it)) }
+    }
+    MarketGroups(groups, finer, tagPrefix)
+}
+
 /** Supply fact rows from CoinGecko details (+ on-chain total). */
 @Composable
 fun TokenSupplyRows(
@@ -6450,6 +6786,8 @@ fun TokenSupplyRows(
     onChainTotalRaw: java.math.BigInteger? = null,
     supplyDecimals: Int = 18,
     tagPrefix: String = "token-security",
+    // 25 Dec: holders where the source states a count.
+    holdersCount: Long? = null,
 ) {
     val suffix = if (symbol.isBlank()) "" else " $symbol"
     details?.circulatingSupply?.let {
@@ -6482,6 +6820,14 @@ fun TokenSupplyRows(
             label = stringResource(R.string.portfolio_max_supply),
             value = formatSupplyUnits(it) + suffix,
             modifier = Modifier.testTag("$tagPrefix-max-supply"),
+        )
+    }
+    holdersCount?.let { count ->
+        HouseInfoRow(
+            label = stringResource(R.string.portfolio_holders),
+            value = java.text.NumberFormat
+                .getIntegerInstance(java.util.Locale.US).format(count),
+            modifier = Modifier.testTag("$tagPrefix-holders"),
         )
     }
 }
@@ -6530,11 +6876,7 @@ private fun athAtlText(
     if (priceUsd == null) return null
     val parts = mutableListOf(formatTokenUnitPrice(priceUsd, fiatCurrency, fxRate))
     changePct?.let { parts += formatChange(it) }
-    dateMillis?.let { millis ->
-        val format = java.text.SimpleDateFormat("MMM yyyy", java.util.Locale.US)
-        format.timeZone = java.util.TimeZone.getTimeZone("UTC")
-        parts += format.format(java.util.Date(millis))
-    }
+    // 25 Dec: ATH/ATL highs/lows carry no date.
     return parts.joinToString(" · ")
 }
 
@@ -6544,6 +6886,7 @@ private fun athAtlText(
  * deduped), DexScreener pair, ATH/ATL, rank, description.
  * Renders nothing when there is nothing honest to show.
  */
+@Suppress("LongMethod") // one About section, rows only
 @Composable
 fun TokenAboutSection(
     contractLabel: String?,
@@ -6562,7 +6905,7 @@ fun TokenAboutSection(
     val links = ((stats?.links ?: emptyList()) + (details?.links ?: emptyList()))
         .distinctBy { it.url }
         .distinctBy { it.label.lowercase() }
-        .take(6)
+        .take(4)
     val ath = athAtlText(
         details?.athUsd, details?.athChangePct, details?.athDateMillis,
         fiatCurrency, fxRate,
@@ -6571,44 +6914,65 @@ fun TokenAboutSection(
         details?.atlUsd, details?.atlChangePct, details?.atlDateMillis,
         fiatCurrency, fxRate,
     )
-    val hasRows = contractAddress != null || poolAddress != null ||
+    val hasRows = contractAddress != null ||
         explorerUrl != null || links.isNotEmpty() ||
-        stats?.pairUrl != null || ath != null || atl != null ||
+        ath != null || atl != null ||
         details?.marketCapRank != null || !details?.description.isNullOrBlank()
-    if (!hasRows) return
+    if (!hasRows) {
+        TokenNoDataSection(
+            label = stringResource(R.string.portfolio_about_links),
+            testTag = tagPrefix + "token-about-unavailable",
+        )
+        return
+    }
     Column(
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
         modifier = Modifier.testTag(tagPrefix + "token-about"),
     ) {
-        HouseSectionLabel(stringResource(R.string.portfolio_about_links))
+        // 25 Dec: About & links opens/closes with the same
+        // arrow as Details, unified every token.
+        HouseDetailsExpander(
+            title = stringResource(R.string.portfolio_about_links),
+            testTag = tagPrefix + "token-about-expander",
+            initiallyExpanded = true,
+        ) {
         HouseGroupCard {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
                 if (contractAddress != null && contractLabel != null) {
-                    TokenLinkRow(
-                        label = contractLabel,
-                        value = com.bawa.wallet.ui.AddressFormat
-                            .preview(contractAddress),
-                        tag = tagPrefix + "token-about-contract",
+                    // 26 Dec 2026 (Bawa): contract in
+                    // full at normal size, never shortened
+                    // to a preview. Tap copies the whole
+                    // address.
+                    Column(
+                        modifier = Modifier.fillMaxWidth()
+                            .heightIn(min = SizeTokens.TouchTarget)
+                            .clickable(role = Role.Button) {
+                                com.bawa.wallet.ui.ClipboardGuard.copyPublic(
+                                    context, "contract address", contractAddress,
+                                )
+                                haptics.perform(Haptics.Action.COPY)
+                            }
+                            .semantics(mergeDescendants = true) {}
+                            .testTag(tagPrefix + "token-about-contract"),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.xs),
                     ) {
-                        com.bawa.wallet.ui.ClipboardGuard.copyPublic(
-                            context, "contract address", contractAddress,
+                        Text(
+                            contractLabel,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        haptics.perform(Haptics.Action.COPY)
+                        Text(
+                            contractAddress,
+                            style = MaterialTheme.typography.bodyLarge.copy(
+                                fontFamily = com.bawa.wallet.ui.theme.MonoFamily,
+                            ),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = Int.MAX_VALUE,
+                            softWrap = true,
+                        )
                     }
                 }
-                if (!poolAddress.isNullOrBlank()) {
-                    TokenLinkRow(
-                        label = stringResource(R.string.portfolio_pool),
-                        value = com.bawa.wallet.ui.AddressFormat
-                            .preview(poolAddress),
-                        tag = tagPrefix + "token-about-pool",
-                    ) {
-                        com.bawa.wallet.ui.ClipboardGuard.copyPublic(
-                            context, "pool address", poolAddress,
-                        )
-                        haptics.perform(Haptics.Action.COPY)
-                    }
-                }
+                // 25 Dec trim: pool row removed (excess).
                 if (explorerUrl != null) {
                     TokenLinkRow(
                         label = stringResource(R.string.portfolio_explorer),
@@ -6632,13 +6996,7 @@ fun TokenAboutSection(
                             label.lowercase().replace(' ', '-'),
                     ) { onOpenUrl(label, link.url) }
                 }
-                stats?.pairUrl?.let { pairUrl ->
-                    TokenLinkRow(
-                        label = stringResource(R.string.portfolio_dexscreener_pair),
-                        value = "dexscreener.com",
-                        tag = tagPrefix + "token-about-dexscreener",
-                    ) { onOpenUrl("DexScreener", pairUrl) }
-                }
+                // 25 Dec trim: DexScreener pair row removed.
                 ath?.let {
                     HouseInfoRow(
                         label = stringResource(R.string.portfolio_all_time_high),
@@ -6665,15 +7023,15 @@ fun TokenAboutSection(
                         com.bawa.wallet.ui.TokenText.sanitize(text),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 4,
-                        overflow = androidx.compose.ui.text.style
-                            .TextOverflow.Ellipsis,
+                        // 25 Dec: description never cropped.
+                        maxLines = Int.MAX_VALUE,
                         modifier = Modifier.testTag(
                             tagPrefix + "token-about-description",
                         ),
                     )
                 }
             }
+        }
         }
     }
 }
@@ -6737,6 +7095,7 @@ fun TokenSecuritySection(
                 onChainTotalRaw = security?.totalSupplyRaw,
                 supplyDecimals = security?.supplyDecimals ?: supplyDecimals,
                 tagPrefix = sectionTag,
+                holdersCount = security?.holdersCount,
             )
             security?.ownerAddress?.let { owner ->
                 HouseInfoRow(
@@ -6917,6 +7276,7 @@ fun ScrubbableChart(
     // RECHECK F1: points are the QA2-003 checkpoint fallback —
     // no hourly gap-breaking, nearest-checkpoint scrub.
     coarseSeries: Boolean = false,
+    livePrice: java.math.BigDecimal? = null,
 ) {
     val haptics = rememberHapticPerformer()
     val policy = com.bawa.wallet.market.ChartScrubPolicy
@@ -7083,31 +7443,39 @@ fun ScrubbableChart(
                     )
                 }
                 else -> {
-                    // Idle: the extremes row (U12's labels —
-                    // closes for the line, real traded extremes
-                    // for candles), now living in the slot.
-                    val extremes = if (showCandles) {
-                        candlePriceRange(liveCandles)
-                    } else if (livePoints.isNotEmpty()) {
-                        livePoints.minOf { it.close } to livePoints.maxOf { it.close }
-                    } else {
-                        null
-                    }
+                    // Idle extremes: true traded extremes
+                    // (candles when held) in BOTH styles, so
+                    // hero Low/High always match Market
+                    // High/Low — one source (25 Dec).
+                    val extremes = com.bawa.wallet.market
+                        .RangeStatsPolicy.extremes(
+                            livePoints,
+                            liveCandles,
+                            livePrice = livePrice,
+                        )?.let { it.low to it.high }
                     if (extremes != null) {
+                        // Fix1226 B: one decimal count for
+                        // the pair (Low $0.0454 / High
+                        // $0.0570, never $0.057).
+                        val (lowText, highText) =
+                            formatTokenUnitPricePair(
+                                extremes.first, extremes.second,
+                                fiatCurrency, fxRate,
+                            )
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
                             Text(
                                 com.bawa.wallet.ui.MoneyScreensPolicy.lowLabel(
-                                    formatTokenUnitPrice(extremes.first, fiatCurrency, fxRate),
+                                    lowText,
                                 ),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                             Text(
                                 com.bawa.wallet.ui.MoneyScreensPolicy.highLabel(
-                                    formatTokenUnitPrice(extremes.second, fiatCurrency, fxRate),
+                                    highText,
                                 ),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,

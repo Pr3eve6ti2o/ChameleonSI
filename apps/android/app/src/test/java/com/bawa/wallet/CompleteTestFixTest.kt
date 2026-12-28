@@ -34,10 +34,14 @@ class CompleteTestFixTest {
             "mid-screen value column returned",
             figures.contains("Modifier.weight(1f, fill = false).align"),
         )
-        assertTrue(portfolio.split("widePill = true").size - 1 >= 8)
+        assertTrue(
+            portfolio.split("widePill = true").size - 1 +
+                file("app/src/main/java/com/bawa/wallet/ui/screens/TokenPageAnatomy.kt")
+                    .readText().split("widePill = true").size - 1 >= 8,
+        )
         assertTrue(portfolio.contains("Mascot(SizeTokens.EmptyArtSmall)"))
         val strings = file("app/src/main/res/values/strings.xml").readText()
-        assertTrue(strings.contains("<string name=\"home_deposit\">Receive</string>")) // BH-025
+        assertTrue(strings.contains("<string name=\"home_deposit\">Deposit</string>")) // BH-025 reversed fix1224 item 5, 24 Dec
     }
 
     @Test

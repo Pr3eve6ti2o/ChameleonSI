@@ -119,7 +119,7 @@ class RouteDisplayBatch3Test {
         assertEquals(0, BigDecimal("60.0").compareTo(q.routeSteps[0].percent))
         assertEquals(0, BigDecimal("40.0").compareTo(q.routeSteps[1].percent))
         assertEquals(
-            "Uniswap v3 60% · Uniswap v3 40%",
+            "Uniswap v3 60% · 40%",
             RouteDisplayPolicy.viaLine(q.routeSteps),
         )
         assertEquals(0, BigDecimal("0.00002").compareTo(q.l1FeeUsd))
@@ -168,6 +168,35 @@ class RouteDisplayBatch3Test {
         )
         assertEquals(
             "2 hops", RouteDisplayPolicy.jupiterHopCountText(sequential),
+        )
+    }
+
+    @Test
+    fun duplicateVenueNamesCollapse() {
+        // nochips079: duplicate route names read once.
+        fun step(venue: String, pct: String? = null) = RouteStep(
+            type = "swap", toolKey = venue, toolName = venue,
+            fromSymbol = "ETH", toSymbol = "USDC",
+            fromChainId = 1, toChainId = 1,
+            percent = pct?.let { BigDecimal(it) },
+        )
+        assertEquals(
+            "Uniswap v3",
+            RouteDisplayPolicy.viaLine(
+                listOf(step("uniswapv3"), step("uniswapv3")),
+            ),
+        )
+        assertEquals(
+            "Uniswap v3 → Curve",
+            RouteDisplayPolicy.viaLine(
+                listOf(step("uniswapv3"), step("uniswapv3"), step("curve")),
+            ),
+        )
+        assertEquals(
+            "Uniswap v3 60% · 40%",
+            RouteDisplayPolicy.viaLine(
+                listOf(step("uniswapv3", "60"), step("uniswapv3", "40")),
+            ),
         )
     }
 }

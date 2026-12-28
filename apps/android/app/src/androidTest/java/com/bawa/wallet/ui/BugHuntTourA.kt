@@ -48,7 +48,7 @@ class BugHuntTourA : Makeover3CaptureBase() {
         tap("home-small-expand", "home-small-expanded") { clickTag("home-small-balances") }
         tap("home-token-row", "home-token-detail") { clickText("ETH") }
         clickTag("nav-home"); Thread.sleep(1_200)
-        tap("home-approval-banner", "home-approvals") { clickText("Approvals: review details") }
+        tap("home-approval-banner", "home-approvals") { clickText("Approval check unfinished — tap to review") }
         clickTag("nav-home"); Thread.sleep(1_200)
         tap("home-deposit", "home-deposit") { clickText("Receive") }
         clickTag("nav-home"); Thread.sleep(1_200)

@@ -181,7 +181,15 @@ object NftEnrichment {
                     ?.take(MAX_FIELD_CHARS)
             }
         val name = field("name")
-        val image = NftMedia.resolve(field("image", "image_url", "imageUrl"))
+        // images071: image field must not truncate bounded
+        // data URIs at the generic 2k text cap.
+        val rawImage = listOf("image", "image_url", "imageUrl")
+            .firstNotNullOfOrNull {
+                metadata[it]?.jsonPrimitive?.contentOrNull
+                    ?.trim()?.takeIf { v -> v.isNotBlank() }
+                    ?.take(NftMediaPolicy.MAX_DATA_URI_CHARS)
+            }
+        val image = NftMedia.resolve(rawImage)
         if (name == null && image == null) return null
         val attributes = (metadata["attributes"] as? JsonArray)
             ?.mapNotNull { attr ->
@@ -197,7 +205,10 @@ object NftEnrichment {
             }?.take(MAX_ATTRIBUTES) ?: emptyList()
         return item.copy(
             name = item.name?.takeIf { it.isNotBlank() } ?: name,
-            imageUrl = item.imageUrl?.takeIf { it.isNotBlank() } ?: image,
+            imageUrl = item.imageUrl?.takeIf {
+                it.isNotBlank() &&
+                    NftMediaPolicy.classify(it) != NftMediaState.UNSUPPORTED
+            } ?: image,
             description = item.description?.takeIf { it.isNotBlank() }
                 ?: field("description"),
             attributes = item.attributes.ifEmpty { attributes },

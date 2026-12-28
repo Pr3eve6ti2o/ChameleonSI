@@ -1,6 +1,7 @@
 package com.bawa.wallet.ui
 
 import java.io.File
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -25,23 +26,14 @@ class Makeover4B5Test {
         val nonEvm = read("ui/screens/NonEvm.kt")
         // Balance figure hero + grouped actions + gradient QR
         // ground (renderer/payload/size untouched).
-        assertTrue(nonEvm.contains("heroFigureStyle(balanceText)")) // connect3h hero step-down
+        assertTrue(read("ui/screens/TokenPageAnatomy.kt").contains("heroFigureStyle(text)")) // fix1224 hero in anatomy
         assertTrue(nonEvm.contains("\"nonevm-send-open\""))
         // ICON-QR unified Receive: gradient slab retired, white QR card.
         assertTrue(nonEvm.contains("OverlayColors.OnImage"))
         assertTrue(nonEvm.contains("HouseQr("))
-        // Network warning verbatim, non-dismissible (SA-01
-        // batch 6: copy lives in EN resources, key wired here).
-        assertTrue(nonEvm.contains("R.string.nonevm_warn_btc"))
-        val enStrings = File("src/main/res/values/strings.xml")
-            .takeIf { it.exists() }
-            ?: File("app/src/main/res/values/strings.xml")
-        assertTrue(
-            enStrings.readText().contains(
-                "Send BTC on Bitcoin Mainnet only. This is an on-chain address, not a Lightning invoice.",
-            ),
-        )
-        assertTrue(nonEvm.contains("\"nonevm-network-warning\""))
+        // fix1224 item 9 (24 Dec): Receive warning removed.
+        assertFalse(nonEvm.contains("R.string.nonevm_warn_btc"))
+        assertFalse(nonEvm.contains("\"nonevm-network-warning\""))
     }
 
     @Test fun nonEvmSendAmountHeroEveryFamily() {
@@ -59,7 +51,8 @@ class Makeover4B5Test {
         assertTrue(nonEvm.contains("\"nonevm-amount\""))
         // Confirm tags/gates unchanged.
         assertTrue(nonEvm.contains("\"nonevm-send-confirm\""))
-        assertTrue(nonEvm.contains("MoneyScreensPolicy.sendFormCtaLabel"))
+        // Fix1224 P3 reversal 24 Dec 2026: reason-line policy.
+        assertTrue(nonEvm.contains("MoneyScreensPolicy.sendFormBlockerReason"))
     }
 
     @Test fun historyAndSolanaGroupedRows() {

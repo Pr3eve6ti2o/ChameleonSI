@@ -36,6 +36,10 @@ class FixAllBatchATest {
     }
 
     // BH-307: unknown balances are counted, not invisible.
+    // Batch D (25 Dec 2026): counted as unknown, not as
+    // unpriced — the caption's "N unpriced" is only true
+    // nonzero-unpriced holdings (offline zero vault read
+    // "25 unpriced" for 25 unread legs).
     @Test fun unknownBalancesCountAsMissing() {
         val c = HomeTotalPolicy.completeness(
             false,
@@ -43,7 +47,8 @@ class FixAllBatchATest {
             evmUnpricedNonzero = 1,
         )
         assertTrue(c.incomplete)
-        assertEquals(2, c.missingCount)
+        assertEquals(1, c.missingCount)
+        assertEquals(1, c.unknownCount)
     }
 
     // BH-307/009: settled total held, partial floor above it shown.
@@ -59,7 +64,10 @@ class FixAllBatchATest {
             BigDecimal("2700"), incomplete = true,
             lastComplete = BigDecimal("2619.86"),
         )
-        assertEquals(BigDecimal("2700"), floor)
+        // fix1224 R8 reversal (24 Dec 2026): held seed wins
+        // even when partial is higher; partial-above-held
+        // branch deleted (BH-307/009).
+        assertEquals(BigDecimal("2619.86"), floor)
         assertEquals(
             BigDecimal("10"),
             HomeTotalPolicy.displayTotal(BigDecimal("10"), false, BigDecimal("2619")),
@@ -184,10 +192,10 @@ class FixAllBatchATest {
 
     // BH-608: row subtitle anatomy is constant.
     @Test fun rowMetadataAlwaysHasPriceSlot() {
-        // Anatomy package (VH-102): identity first, price
-        // last — one-line ellipsis eats the price.
-        assertEquals("1 chain · —", HomeTotalPolicy.rowMetadata(null, "1 chain"))
-        assertEquals("1 chain · \$5.90", HomeTotalPolicy.rowMetadata("\$5.90", "1 chain"))
+        // fix1224 R1 (24 Dec, VH-102 reversed): price first,
+        // identity after — one-line ellipsis eats identity.
+        assertEquals("— · 1 chain", HomeTotalPolicy.rowMetadata(null, "1 chain"))
+        assertEquals("\$5.90 · 1 chain", HomeTotalPolicy.rowMetadata("\$5.90", "1 chain"))
     }
 
     // BH-511/217/S04: one verdict, scoped empty, words not amber.
@@ -208,7 +216,7 @@ class FixAllBatchATest {
         assertEquals("No positions", PositionsPolicy.emptyHeading(0))
         assertTrue(
             PositionsPolicy.coverageChipLabel(PositionsPolicy.CoverageChip.PARTIAL)
-                == "What's included",
+                .contains("some unpriced"),
         )
     }
 }

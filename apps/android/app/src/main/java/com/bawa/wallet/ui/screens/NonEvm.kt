@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -73,64 +74,6 @@ import com.bawa.wallet.ui.theme.Spacing
  * detail (balance, receive address + QR), send form, and for BTC a
  * review step showing the planner's fee before broadcast.
  */
-
-/** Per-family network warning (shared: detail + unified Receive). */
-@Composable
-internal fun nonEvmReceiveWarning(item: WalletViewModel.NonEvmUi): String =
-    when (item.kind) {
-                    "BTC" ->
-                        stringResource(R.string.nonevm_warn_btc)
-                    "BCH" ->
-                        stringResource(R.string.nonevm_warn_bch)
-                    "LTC" ->
-                        stringResource(R.string.nonevm_warn_ltc)
-                    "DOGE" ->
-                        stringResource(R.string.nonevm_warn_doge)
-                    "DASH" ->
-                        stringResource(R.string.nonevm_warn_dash)
-                    "ZEC" ->
-                        stringResource(R.string.nonevm_warn_zec)
-                    "ATOM" ->
-                        stringResource(R.string.nonevm_warn_atom)
-                    "OSMO" ->
-                        stringResource(R.string.nonevm_warn_osmo)
-                    "TIA" ->
-                        stringResource(R.string.nonevm_warn_tia)
-                    "INJ" ->
-                        stringResource(R.string.nonevm_warn_inj)
-                    "SEI" ->
-                        stringResource(R.string.nonevm_warn_sei)
-                    "RUNE" ->
-                        stringResource(R.string.nonevm_warn_rune)
-                    "CACAO" ->
-                        stringResource(R.string.nonevm_warn_cacao)
-                    "NOBLE" ->
-                        stringResource(R.string.nonevm_warn_noble)
-                    "TON" ->
-                        stringResource(R.string.nonevm_warn_ton)
-                    "TRX" ->
-                        stringResource(R.string.nonevm_warn_trx)
-                    "SUI" ->
-                        stringResource(R.string.nonevm_warn_sui)
-                    "APT" ->
-                        stringResource(R.string.nonevm_warn_apt)
-                    "XRP" ->
-                        stringResource(R.string.nonevm_warn_xrp)
-                    "NEAR" ->
-                        stringResource(R.string.nonevm_warn_near)
-                    "XLM" ->
-                        stringResource(R.string.nonevm_warn_xlm)
-                    "ALGO" ->
-                        stringResource(R.string.nonevm_warn_algo)
-                    "DOT" ->
-                        stringResource(R.string.nonevm_warn_dot)
-                    "ADA" ->
-                        stringResource(R.string.nonevm_warn_ada)
-                    "SPL" ->
-                        stringResource(R.string.nonevm_warn_spl, item.symbol)
-                    else ->
-                        stringResource(R.string.nonevm_warn_sol, item.symbol)
-                }
 
 /** BH-001/014: the intent a caller opens this page with —
  *  Send/Receive/Swap must land on that flow, never erase the
@@ -254,6 +197,12 @@ fun NonEvmScreen(
     // the bounded remaining height so its CTA can pin in
     // thumb reach (HouseFormScaffold) instead of floating
     // mid-screen over a void inside one root scroll.
+    var showIdentity by remember(item.kind, item.mint) { mutableStateOf(false) }
+    var showMore by remember(item.kind, item.mint) { mutableStateOf(false) }
+    var moreHidden by remember(item.kind, item.mint) { mutableStateOf(false) }
+    var showSwapUnavailable by remember(item.kind, item.mint) {
+        mutableStateOf(false)
+    }
     Column(
         modifier = Modifier.fillMaxSize().padding(Spacing.lg),
     ) {
@@ -275,29 +224,57 @@ fun NonEvmScreen(
                 },
             )
             Spacer(Modifier.width(Spacing.xs))
-            if (item.kind == "SPL") {
-                TokenIconWithBadge(item.symbol, -3L, item.mint, iconSize = SizeTokens.TouchTarget)
-            } else {
-                TokenIcon(item.symbol, familyChainKey, null, iconSize = SizeTokens.TouchTarget)
+            TokenIdentityRow(
+                name = item.name,
+                symbol = item.symbol,
+                chipText = if (item.kind == "SPL") "Solana" else item.name, // audit075: not title repeat
+                chipChainId = familyChainKey,
+                statusText = null,
+                statusColor = null,
+                onTap = { showIdentity = true },
+                tags = TokenIdentityTags(
+                    row = "nonevm-identity-row",
+                    chip = "nonevm-network-chip",
+                ),
+                modifier = Modifier.weight(1f),
+            ) {
+                if (item.kind == "SPL") {
+                    TokenIconWithBadge(item.symbol, -3L, item.mint, iconSize = SizeTokens.TouchTarget)
+                } else {
+                    TokenIcon(item.symbol, familyChainKey, null, iconSize = SizeTokens.TouchTarget)
+                }
             }
-            Spacer(Modifier.width(Spacing.md))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    item.name,
-                    style = MaterialTheme.typography.titleLarge,
-                    // Wave35: identity name explicit ink.
-                    color = MaterialTheme.colorScheme.onSurface,
-                    // Wave20: token identity name uncapped.
-                    maxLines = Int.MAX_VALUE,
-                )
-                Text(
-                    item.symbol,
-                    // Wave16: symbol identity full ink.
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    // Wave40: symbol identity uncapped.
-                    maxLines = Int.MAX_VALUE,
-                )
+        }
+        if (showIdentity) {
+            val identityContext = androidx.compose.ui.platform.LocalContext.current
+            com.bawa.wallet.ui.HouseSheet(
+                onDismissRequest = { showIdentity = false },
+            ) {
+                Column(
+                    modifier = Modifier.houseSheetPadding()
+                        .testTag("nonevm-identity-sheet"),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+                ) {
+                    HouseSheetTitle(item.name)
+                    Spacer(Modifier.height(Spacing.sm))
+                    Text(
+                        item.symbol + " · " +
+                            if (item.kind == "SPL") "Solana" else item.name,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    com.bawa.wallet.ui.HouseRow(
+                        title = item.address,
+                        testTag = "nonevm-identity-address",
+                        onClick = {
+                            com.bawa.wallet.ui.ClipboardGuard.copyPublic(
+                                identityContext, "address", item.address,
+                            )
+                            showIdentity = false
+                        },
+                    )
+                    Spacer(Modifier.height(Spacing.sm))
+                }
             }
         }
         Spacer(Modifier.height(Spacing.md))
@@ -349,38 +326,96 @@ fun NonEvmScreen(
             // discs no longer stranded at the edges over void.
             // Wave43: quick action row align — shorter
             // action top-aligns with wrapped neighbour.
-            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.15f) androidx.compose.ui.Alignment.Top else androidx.compose.ui.Alignment.CenterVertically) {
-                HouseQuickAction(
-                    icon = com.bawa.wallet.ui.icons.AppIcons.SendOutline,
-                    label = stringResource(R.string.nonevm_send),
-                    onClick = { sending = true },
-                    enabled = true,
-                    modifier = Modifier.weight(1f),
-                    testTag = "nonevm-send-open", widePill = true, discSize = SizeTokens.ActionPillHeight,
-                    tinted = true,
-                )
-                if (item.kind == "SOL" || item.kind == "TON") {
-                    HouseQuickAction(
-                        icon = com.bawa.wallet.ui.icons.AppIcons.SwapOutline,
-                        label = stringResource(R.string.nav_swap),
-                        onClick = { swapping = true },
-                        enabled = true,
-                        modifier = Modifier.weight(1f),
-                        testTag = "nonevm-swap-open", widePill = true, discSize = SizeTokens.ActionPillHeight,
-                        tinted = true,
-                    )
+            TokenActionPills(
+                onSend = { sending = true },
+                onSwap = {
+                    if (item.kind == "SOL" || item.kind == "TON") {
+                        swapping = true
+                    } else {
+                        showSwapUnavailable = true
+                    }
+                },
+                onReceive = { receiving = true },
+                onMore = { showMore = true },
+                tags = TokenPillTags(
+                    send = "nonevm-send-open",
+                    swap = "nonevm-swap-open",
+                    receive = "nonevm-receive-open",
+                    more = "nonevm-more-open",
+                ),
+            )
+            if (showSwapUnavailable) {
+                com.bawa.wallet.ui.HouseSheet(
+                    onDismissRequest = { showSwapUnavailable = false },
+                ) {
+                    Column(
+                        modifier = Modifier.houseSheetPadding()
+                            .testTag("nonevm-swap-unavailable-sheet"),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+                    ) {
+                        HouseSheetTitle(item.name)
+                        Spacer(Modifier.height(Spacing.sm))
+                        Text(
+                            stringResource(
+                                R.string.swap_unavailable_for_token, item.symbol,
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Spacer(Modifier.height(Spacing.sm))
+                    }
                 }
-                HouseQuickAction(
-                    icon = com.bawa.wallet.ui.icons.AppIcons.ReceiveOutline,
-                    label = stringResource(R.string.common_receive),
-                    // BH-014: Receive opens the receive surface
-                    // (QR/address/copy), never a silent copy.
-                    onClick = { receiving = true },
-                    enabled = true,
-                    modifier = Modifier.weight(1f),
-                    testTag = "nonevm-receive-open", widePill = true, discSize = SizeTokens.ActionPillHeight,
-                    tinted = true,
-                )
+            }
+            if (showMore) {
+                com.bawa.wallet.ui.HouseSheet(
+                    onDismissRequest = { showMore = false },
+                ) {
+                    Column(
+                        modifier = Modifier.houseSheetPadding()
+                            .testTag("nonevm-more-sheet"),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+                    ) {
+                        HouseSheetTitle(item.name)
+                        Spacer(Modifier.height(Spacing.sm))
+                        com.bawa.wallet.ui.TokenMorePolicy.actions(
+                            hasContract = false,
+                            hasExplorer = false,
+                            canSetPortfolioHidden = true,
+                            portfolioHidden = moreHidden,
+                            canRemoveCustomToken = false,
+                        ).filter {
+                            it != com.bawa.wallet.ui.TokenMorePolicy
+                                .Action.SEE_ALL_ACTIVITY
+                        }.forEach { action ->
+                            com.bawa.wallet.ui.HouseRow(
+                                title = action.title,
+                                testTag = "nonevm-more-" +
+                                    action.name.lowercase(),
+                                onClick = {
+                                    when (action) {
+                                        com.bawa.wallet.ui.TokenMorePolicy
+                                            .Action.TOKEN_DETAILS -> {
+                                            showMore = false
+                                            showIdentity = true
+                                        }
+                                        com.bawa.wallet.ui.TokenMorePolicy
+                                            .Action.HIDE_FROM_PORTFOLIO -> {
+                                            vm.hideHomeRow(homeRowId(item))
+                                            moreHidden = true
+                                        }
+                                        com.bawa.wallet.ui.TokenMorePolicy
+                                            .Action.SHOW_IN_PORTFOLIO -> {
+                                            vm.unhideHomeRow(homeRowId(item))
+                                            moreHidden = false
+                                        }
+                                        else -> showMore = false
+                                    }
+                                },
+                            )
+                        }
+                        Spacer(Modifier.height(Spacing.sm))
+                    }
+                }
             }
             if (!item.balanceKnown) {
                 // AUD-016: the failed-read state in words — the
@@ -393,63 +428,62 @@ fun NonEvmScreen(
                     // Wave40: status disclosure uncapped.
                     maxLines = Int.MAX_VALUE,
                 )
-            } else if (item.balanceRaw.signum() == 0) {
-                Text(
-                    stringResource(R.string.nonevm_no_balance_yet),
-                    style = MaterialTheme.typography.bodyMedium,
-                    // Wave35: status line explicit ink.
-                    color = MaterialTheme.colorScheme.onSurface,
-                    // Wave40: status disclosure uncapped.
-                    maxLines = Int.MAX_VALUE,
-                )
             }
             Spacer(Modifier.height(Spacing.md))
             // Mega token-chart: Your position panel after
             // actions — EVM token-page order (identity,
             // price/chart, actions, position, receive,
             // history) on every token family.
-            HouseSectionLabel(stringResource(R.string.portfolio_your_position))
-            Spacer(Modifier.height(Spacing.sm))
-            // Balance hero (U6): the BTC/SOL pages get the token page's
-            // type treatment instead of a bare title + line. S6: the
-            // bundled brand mark sits beside the name/balance, at the
-            // token page's 48 dp icon size.
-            // Makeover IV B5: balance hero panel (F0 filled
-            // group, Token-page grammar) — figure first, fiat
-            // twin under it, chain disc as identity.
-            // Mega: disc lives in header; balance card is the
-            // position figure only (EVM position-card grammar).
-            HouseGroupCard {
-            Row(verticalAlignment = if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.15f) androidx.compose.ui.Alignment.Top else androidx.compose.ui.Alignment.CenterVertically) {
-                Column {
-                    val balanceText = if (item.balanceKnown) {
+            // regression065 unified: identical position
+            // anatomy to CELO/EVM — compact zero row,
+            // "You don't hold…" fiat line at zero, ≈ fiat
+            // when held. BTC differed (full panel + a
+            // duplicate no-balance line above it).
+            val hideBalances by vm.hideBalances.collectAsState()
+            TokenPositionPanel(
+                amountText = com.bawa.wallet.ui.BalancePrivacy.mask(
+                    if (item.balanceKnown) {
                         formatTokenAmount(animatedRaw.toBigInteger(), item.decimals, item.symbol)
                     } else {
-                        // AUD-016: an unknown balance headlines as
-                        // unavailable — never as "0 BTC / 0 SOL".
                         "—"
-                    }
-                    Text(
-                        balanceText,
-                        // Connect3h: hero step-down, never wrap/clip.
-                        style = heroFigureStyle(balanceText),
-                        // Wave35: hero figure explicit ink.
-                        color = MaterialTheme.colorScheme.onSurface,
-                        // Wave20: hero money figure uncapped.
-                        maxLines = Int.MAX_VALUE,
-                    )
-                    animatedUsd?.let {
-                        Text(
-                            "≈ ${formatUsdPrice(it, fiatDisplay.currency, fiatDisplay.rate)}",
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            // Wave40: fiat money uncapped.
-                            maxLines = Int.MAX_VALUE,
+                    },
+                    hideBalances,
+                ),
+                fiatText = when {
+                    // audit075: unknown balance shows no fiat;
+                    // hidden balances mask (privacy parity).
+                    !item.balanceKnown -> null
+                    hideBalances ->
+                        com.bawa.wallet.ui.BalancePrivacy.MASK
+                    item.balanceRaw.signum() == 0 ->
+                        stringResource(
+                            R.string.portfolio_you_don_t_hold_this_token,
                         )
+                    else -> animatedUsd?.let {
+                        "≈ ${formatUsdPrice(it, fiatDisplay.currency, fiatDisplay.rate)}"
                     }
-                }
-            }
-            }
+                },
+                accountScope = null,
+                shareText = null,
+                tags = TokenPositionTags(panel = "nonevm-position"),
+                zeroAmountText = if (
+                    item.balanceKnown && !hideBalances &&
+                    item.balanceRaw.signum() == 0
+                ) {
+                    "0 ${item.symbol}"
+                } else {
+                    null
+                },
+            )
+            Spacer(Modifier.height(Spacing.md))
+            // Fix1226 B: Activity above Market, the CELO
+            // template order every other host already has
+            // (EVM/unified). XRP/APT buried History at the
+            // very bottom, below Market/About. Jettons and
+            // SOL sections are holdings, not Activity —
+            // they stay below.
+            NonEvmHistorySection(item, vm)
+            Spacer(Modifier.height(Spacing.md))
             // DEEPTEST D: SPL tokens get the token page's
             // price + live chart (custom / pump.fun mints
             // included) — before this the SPL detail showed
@@ -470,13 +504,11 @@ fun NonEvmScreen(
                 NativeMarketSection(vm, item, fiatDisplay, TokenMarketPart.DETAILS)
                 Spacer(Modifier.height(Spacing.md))
             }
-            NonEvmReceiveCluster(item)
-            // RECHECK F2: history (and TON Jettons) below the
-            // receive cluster — deadline-bounded reads with
-            // honest empty/error states. The ViewModel is
-            // wired through so Jetton send (TON) and Sui
+            // RECHECK F2: TON Jettons below Market —
+            // deadline-bounded reads with honest
+            // empty/error states. The ViewModel is wired
+            // through so Jetton send (TON) and Sui
             // message signing are reachable from here.
-            NonEvmHistorySection(item, vm)
             TonJettonsSection(item, vm)
             // QA-011: the Send button and the alert entry that
             // used to stand here — below the receive card,
@@ -613,12 +645,31 @@ private fun NonEvmReceiveCluster(item: WalletViewModel.NonEvmUi) {
             copied = false
         }
     }
+    val payload = if (item.kind in com.bawa.wallet.qr.PaymentLinks.UTXO_KINDS) {
+        com.bawa.wallet.qr.PaymentLinks.build(item.kind, item.address)
+            ?: item.address
+    } else {
+        item.address
+    }
+    val mark = remember(item.symbol, item.kind, item.mint) {
+        com.bawa.wallet.ui.QrCentreMarks.bitmap(
+            copyContext,
+            com.bawa.wallet.ui.QrCentreMarks.resolve(
+                item.symbol, nonEvmChainKey(item.kind), item.mint,
+            ),
+        )
+    }
+    val shareScope = androidx.compose.runtime.rememberCoroutineScope()
     Column {
             Spacer(Modifier.height(Spacing.md))
             // B5 loop 2: flat receive cluster — no card-in-card,
             // no duplicate network chip (title + disc carry it).
-            // QR sits on its white plate; grouped address is
-            // plain mono below. Renderer/payload/size unchanged.
+            // QR sits on its white plate; one ungrouped address
+            // (fix1224 item 13) plain mono below. Renderer/
+            // payload/size unchanged. fix1224 item 9: warning
+            // banner + payment-link copy removed; QR card +
+            // Copy only (no Share here — P3 deletes this
+            // cluster; asymmetry recorded, temporary).
             // Makeover IV B5: QR hero on the brand gradient
             // ground (B1 Receive parity); shipped renderer,
             // payload and 256dp size untouched inside.
@@ -644,26 +695,14 @@ private fun NonEvmReceiveCluster(item: WalletViewModel.NonEvmUi) {
                         symbol = item.symbol,
                         chainKey = nonEvmChainKey(item.kind),
                         contract = item.mint,
-                        payload = if (item.kind in com.bawa.wallet.qr.PaymentLinks.UTXO_KINDS) {
-                            com.bawa.wallet.qr.PaymentLinks.build(item.kind, item.address)
-                                ?: item.address
-                        } else {
-                            item.address
-                        },
+                        payload = payload,
+                        mark = mark,
                     )
                     Spacer(Modifier.height(Spacing.xs))
-                    AddressBlock(address = item.address, onLightCard = true)
+                    AddressBlock(address = item.address, onLightCard = true, grouped = false)
                 }
             }
 
-            Spacer(Modifier.height(Spacing.md))
-            // G15 (GPT-03 §4): the per-family network-warning
-            // banner — persistent, non-dismissible.
-            HouseBanner(
-                text = nonEvmReceiveWarning(item),
-                tone = HouseBannerTone.CAUTION,
-                modifier = Modifier.testTag("nonevm-network-warning"),
-            )
             Spacer(Modifier.height(Spacing.md))
             HousePrimaryButton(label = stringResource(R.string.common_copy_address), content = { SettleButtonContent(
                     settled = copied,
@@ -678,39 +717,33 @@ private fun NonEvmReceiveCluster(item: WalletViewModel.NonEvmUi) {
                     copied = true
                     toastMessage = com.bawa.wallet.ui.CopyToastPolicy.messageFor("address")
                 })
-            // RECHECK F2 (R13): copy this chain's payment
-            // link (scheme URI naming the chain + address).
-            // Core receive surface, like the amount request
-            // on the EVM Receive — not Widget-gated (see
-            // qr/PaymentLinks).
-            com.bawa.wallet.qr.PaymentLinks.build(item.kind, item.address)?.let { link ->
-                Spacer(Modifier.height(Spacing.sm))
-                var linkCopied by remember { mutableStateOf(false) }
-                LaunchedEffect(linkCopied) {
-                    if (linkCopied) {
-                        kotlinx.coroutines.delay(com.bawa.wallet.ui.theme.MotionTokens.SettleMs)
-                        linkCopied = false
+            Spacer(Modifier.height(Spacing.sm))
+            // news068: Share QR image here too — Receive
+            // unified token-page vs tab.
+            HouseSecondaryButton(
+                label = stringResource(R.string.receive_share_address),
+                testTag = "nonevm-receive-share",
+                onClick = {
+                    shareScope.launch {
+                        com.bawa.wallet.ui.ReceiveQrShare.share(
+                            copyContext, payload, mark, item.symbol,
+                            if (item.kind == "SPL") "Solana" else item.name,
+                            item.address, item.address,
+                            item.symbol,
+                        )
                     }
-                }
-                HouseSecondaryButton(label = stringResource(R.string.receive_copy_payment_link), modifier = Modifier.fillMaxWidth(), testTag = "nonevm-copy-payment-link", content = { SettleButtonContent(
-                        settled = linkCopied,
-                        // Wave36: settle verb titleMedium +
-                        // paired ink, uncapped centred.
-                        idle = { Text(stringResource(R.string.receive_copy_payment_link), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSecondaryContainer, maxLines = Int.MAX_VALUE, textAlign = androidx.compose.ui.text.style.TextAlign.Center) },
-                        done = { Text(stringResource(R.string.common_copied), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSecondaryContainer, maxLines = Int.MAX_VALUE, textAlign = androidx.compose.ui.text.style.TextAlign.Center) },
-                    ) }, onClick = {
-                        com.bawa.wallet.ui.ClipboardGuard.copyPublic(copyContext, "payment link", link)
-                        haptics.perform(Haptics.Action.COPY)
-                        linkCopied = true
-                        toastMessage = com.bawa.wallet.ui.CopyToastPolicy.messageFor("payment link")
-                    })
-            }
+                },
+            )
     }
 }
 
 /** Sentinel chain key per non-EVM kind (chip + QR centre). */
 internal fun nonEvmChainKey(kind: String): Long = when (kind) {
     "BTC" -> -1L
+    "SOL" -> -2L
+    // 0.10.65 H1: SPL disc sentinel; unknown kinds get no
+    // brand at all (initials) instead of the SOL mark.
+    "SPL" -> -3L
     "BCH" -> -4L
     "LTC" -> -5L
     "DOGE" -> -6L
@@ -724,7 +757,7 @@ internal fun nonEvmChainKey(kind: String): Long = when (kind) {
     "APT" -> com.bawa.wallet.nonevm.AptosChains.chainIdFor(kind)
     "XRP", "NEAR", "XLM", "ALGO", "DOT", "ADA" ->
         com.bawa.wallet.nonevm.SinglesChains.chainIdFor(kind)
-    else -> -2L
+    else -> -999L
 }
 
 
@@ -751,24 +784,41 @@ private fun TokenChartAnatomy(
     // Mega token-chart: scrub drives the price headline,
     // the EVM token page's ScrubPricePolicy behaviour.
     onScrubPrice: ((java.math.BigDecimal?) -> Unit)? = null,
+    // 25 Dec: Appearance chart style opens the page.
+    initialCandleMode: Boolean = false,
+    // Fix1226 B: per-token identity colour (was absent —
+    // the line wore the direction colour, grey on a
+    // flat/down series).
+    accentColor: androidx.compose.ui.graphics.Color? = null,
+    // Fix1226 B: hero price for the Low/High widening —
+    // native pages have no stats price, so the row price
+    // is the one live figure (was null: extremes could
+    // exclude the hero).
+    livePrice: java.math.BigDecimal? = null,
 ) {
     val range = ui?.range ?: com.bawa.wallet.market.ChartRange.H24
     val points = ui?.points ?: emptyList()
     val candles = ui?.candles ?: emptyList()
     val loading = ui?.loading ?: true
-    var candleMode by remember(ui?.assetKey) { mutableStateOf(false) }
+    var candleMode by remember(ui?.assetKey, initialCandleMode) { mutableStateOf(initialCandleMode) }
     val haptics = rememberHapticPerformer()
     Spacer(Modifier.height(Spacing.sm))
-    if (points.size >= 2) {
+    // Fix1226 B: candles-only is a series too.
+    if (com.bawa.wallet.ui.TokenChartSeriesPolicy
+            .hasSeries(points, candles)
+    ) {
         ScrubbableChart(
-            points = points,
+            points = com.bawa.wallet.ui.TokenChartSeriesPolicy
+                .effectivePoints(points, candles),
             candles = candles,
             showCandles = candleMode && candles.size >= 2,
             range = range,
             fiatCurrency = fiatDisplay.currency,
             fxRate = fiatDisplay.rate,
+            accentColor = accentColor,
             coarseSeries = ui?.chartIsFallback == true,
             onScrubPrice = onScrubPrice,
+            livePrice = livePrice ?: ui?.stats?.priceUsd,
         )
     } else if (loading) {
         SkeletonChart()
@@ -797,53 +847,22 @@ private fun TokenChartAnatomy(
             modifier = Modifier.testTag(tagPrefix + "chart-empty"),
         )
     }
-    if (points.size >= 2 || loading) {
+    // Fix1226 B: range pills never vanish — APT 7D
+    // trapped the user on "No chart data" with no way
+    // back to 24H.
+    run {
         Spacer(Modifier.height(Spacing.sm))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.15f) androidx.compose.ui.Alignment.Top else androidx.compose.ui.Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-        ) {
-            val range24hLabel = stringResource(R.string.portfolio_range_24h)
-            val range7dLabel = stringResource(R.string.portfolio_range_7d)
-            val range30dLabel = stringResource(R.string.portfolio_range_30d)
-            HouseCompactSegment(
-                items = listOf(range24hLabel, range7dLabel, range30dLabel),
-                selected = when (range) {
-                    com.bawa.wallet.market.ChartRange.H24 -> range24hLabel
-                    com.bawa.wallet.market.ChartRange.D7 -> range7dLabel
-                    com.bawa.wallet.market.ChartRange.D30 -> range30dLabel
-                },
-                onSelect = { label ->
-                    haptics.perform(Haptics.Action.SEGMENT)
-                    onRange(
-                        when (label) {
-                            range7dLabel -> com.bawa.wallet.market.ChartRange.D7
-                            range30dLabel -> com.bawa.wallet.market.ChartRange.D30
-                            else -> com.bawa.wallet.market.ChartRange.H24
-                        },
-                    )
-                },
-                modifier = Modifier.weight(1f),
-                equalWeight = true,
-                testTag = tagPrefix + "chart-range-segment", // Wave40: segment/mode align
-            )
-            if (candles.size >= 2) {
-                HouseTextButton(
-                    label = if (candleMode) {
-                        stringResource(R.string.portfolio_chart_line)
-                    } else {
-                        stringResource(R.string.portfolio_chart_candles)
-                    },
-                    pill = true,
-                    testTag = tagPrefix + "chart-mode-segment",
-                    onClick = {
-                        haptics.perform(Haptics.Action.SEGMENT)
-                        candleMode = !candleMode
-                    },
-                )
-            }
-        }
+        TokenChartControls(
+            range = range,
+            onRange = onRange,
+            candlesAvailable = candles.size >= 2,
+            candleMode = candleMode,
+            onToggleCandles = { candleMode = !candleMode },
+            tags = TokenChartTags(
+                range = tagPrefix + "chart-range-segment",
+                mode = tagPrefix + "chart-mode-segment",
+            ),
+        )
     }
 }
 
@@ -913,68 +932,43 @@ private fun SplMarketSection(
     }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
     if (part == TokenMarketPart.PRICE_CHART) {
-    HouseGroupCard {
+    // news068: no card — flat CELO anatomy, unified.
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
         when {
             stats != null -> {
-                Row(verticalAlignment = if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.15f) androidx.compose.ui.Alignment.Top else androidx.compose.ui.Alignment.CenterVertically) {
-                    val headline = com.bawa.wallet.ui.ScrubPricePolicy
-                        .headlinePrice(scrubPrice, stats.priceUsd)
-                        ?: stats.priceUsd
-                    val splPriceText = formatTokenUnitPrice(
+                val headline = com.bawa.wallet.ui.ScrubPricePolicy
+                    .headlinePrice(scrubPrice, stats.priceUsd)
+                    ?: stats.priceUsd
+                val splRangeChange = com.bawa.wallet.market
+                    .RangeStatsPolicy.rangeChangePct(
+                        com.bawa.wallet.ui.TokenChartSeriesPolicy
+                            .effectivePoints(points, ui?.candles ?: emptyList()),
+                        range, stats.changeH24,
+                    )
+                // Batch D: extremes widen to the hero price
+                // (or suppress when incoherent with it).
+                val splExtremes = com.bawa.wallet.market
+                    .RangeStatsPolicy.extremes(
+                        points, ui?.candles ?: emptyList(),
+                        livePrice = stats.priceUsd,
+                    )
+                TokenPriceHero(
+                    priceText = formatTokenUnitPrice(
                         headline, fiatDisplay.currency, fiatDisplay.rate,
-                    )
-                    Text(
-                        splPriceText,
-                        style = heroFigureStyle(splPriceText),
-                        // Wave35: hero figure explicit ink.
-                        color = MaterialTheme.colorScheme.onSurface,
-                        // Wave20: hero money figure uncapped.
-                        maxLines = Int.MAX_VALUE,
-                        modifier = Modifier.weight(1f).testTag("spl-market-price") // Wave40: price/pill align
-                            .semantics {
-                                contentDescription =
-                                    com.bawa.wallet.ui.FiatMoney.spokenPrice(
-                                        stats.priceUsd,
-                                        fiatDisplay.currency,
-                                        fiatDisplay.rate,
-                                    )
-                            },
-                    )
-                    // fixall Batch B BH-506: header % follows range.
-                    val splRangeChange = com.bawa.wallet.market
-                        .RangeStatsPolicy.rangeChangePct(
-                            points, range, stats.changeH24,
-                        )
-                    (splRangeChange ?: stats.changeH24)?.let { change ->
-                        ChangePill(change)
-                        Spacer(Modifier.width(Spacing.xs))
-                        Text(
-                            com.bawa.wallet.market.RangeStatsPolicy
-                                .rangeChangeLabel(
-                                    range, splRangeChange != null,
-                                ),
-                            // Wave14: range label full ink.
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            // Wave40: range label disclosure uncapped.
-                            maxLines = Int.MAX_VALUE,
-                        )
-                    }
-                }
-                liveStaleText(
-                    ui?.statsAtMillis,
-                    com.bawa.wallet.ui.SectionFreshness.Section.PRICE.thresholdMs,
-                    lastAttemptFailed = ui?.statsOutcome ==
-                        com.bawa.wallet.ui.StatsOutcome.FAILED,
-                )?.let { stale ->
-                    Text(
-                        stale,
-                        // Wave14: price freshness full ink.
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.testTag("spl-freshness-price-live"),
-                    )
-                }
+                    ),
+                    priceSpoken = com.bawa.wallet.ui.FiatMoney.spokenPrice(
+                        stats.priceUsd, fiatDisplay.currency, fiatDisplay.rate,
+                    ),
+                    change = splRangeChange ?: stats.changeH24,
+                    rangeLabel = (splRangeChange ?: stats.changeH24)?.let {
+                        com.bawa.wallet.market.RangeStatsPolicy
+                            .rangeChangeLabel(range, splRangeChange != null)
+                    },
+                    lowHighText = null, // chart row is the one Low/High
+                    freshnessText = null, // 25 Dec: no Stale line
+                    testTag = "spl-market-price",
+                    freshnessTag = "spl-freshness-price-live",
+                )
                 if (ui?.statsOutcome == com.bawa.wallet.ui.StatsOutcome.FAILED) {
                     Text(
                         stringResource(R.string.nonevm_update_failed),
@@ -1013,13 +1007,18 @@ private fun SplMarketSection(
             onRetry = { vm.loadSplMarket(mint, range, item.usdPrice) },
             emptyState = stats != null || ui?.chartFailed == true,
             onScrubPrice = { scrubPrice = it },
+            initialCandleMode = vm.chartStyle.collectAsState().value ==
+                com.bawa.wallet.ui.ChartStyle.CANDLES,
+            accentColor = com.bawa.wallet.ui.TokenAccentPolicy
+                .accentForKind("SPL"),
+            livePrice = stats?.priceUsd ?: item.usdPrice,
         )
     }
     // Mega token-chart: bonding-curve progress, the
     // pump.fun platform's own launch figure, read
     // on-chain. Graduated curves say so; absent = no row.
     pumpCurve?.let { curve ->
-        HouseGroupCard {
+        Column {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 Row(verticalAlignment = if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.15f) androidx.compose.ui.Alignment.Top else androidx.compose.ui.Alignment.CenterVertically) {
                     // Wave40: bonding label/figure align first line.
@@ -1070,6 +1069,18 @@ private fun SplMarketSection(
     if (part == TokenMarketPart.DETAILS) {
     // Batch 3 (audit B §3.2): the fetched PairStats finally
     // render — same Market block as EVM, pool chip Solana.
+    if (stats == null) {
+        // news068: SPL Market never vanishes.
+        TokenNoDataSection(
+            label = stringResource(R.string.portfolio_market),
+            testTag = "spl-token-market-unavailable",
+        )
+        HouseSecondaryButton(
+            label = stringResource(R.string.common_retry),
+            testTag = "spl-details-retry",
+            onClick = { vm.loadSplMarket(mint, range, item.usdPrice) },
+        )
+    }
     if (stats != null) {
         TokenMarketSection(
             stats = stats,
@@ -1091,7 +1102,12 @@ private fun SplMarketSection(
             supplySymbol = item.symbol,
             details = details,
         )
-    } else if (details != null) {
+    } else if (details == null) {
+        TokenNoDataSection(
+            label = stringResource(R.string.portfolio_supply_holders),
+            testTag = "spl-token-supply-unavailable",
+        )
+    } else {
         Column(
             verticalArrangement = Arrangement.spacedBy(Spacing.md),
             modifier = Modifier.testTag("spl-supply"),
@@ -1161,6 +1177,9 @@ private fun NativeMarketSection(
     val detailsState by vm.tokenDetails.collectAsState()
     val details = detailsState
         ?.takeIf { it.assetKey == "native:${item.kind}" }?.details
+    val detailsLoading = detailsState
+        ?.takeIf { it.assetKey == "native:${item.kind}" }
+        ?.loading == true
     LaunchedEffect(item.kind) { if (part == TokenMarketPart.PRICE_CHART) vm.loadNativeTokenDetails(item.kind) }
     var browserPage by remember(item.kind) {
         mutableStateOf<Pair<String, String>?>(null)
@@ -1174,44 +1193,64 @@ private fun NativeMarketSection(
     }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
     if (part == TokenMarketPart.PRICE_CHART) {
-    HouseGroupCard {
-        if (item.usdPrice != null) {
-            Row(verticalAlignment = if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.15f) androidx.compose.ui.Alignment.Top else androidx.compose.ui.Alignment.CenterVertically) {
-                val headline = com.bawa.wallet.ui.ScrubPricePolicy
-                    .headlinePrice(scrubPrice, item.usdPrice)
-                    ?: item.usdPrice
-                val nativePriceText = formatTokenUnitPrice(
+    // news068: no card — flat CELO anatomy, unified.
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+        val heroPrice = com.bawa.wallet.ui.NativeHeroPolicy.price(
+            item.usdPrice, details?.currentPriceUsd,
+            ui?.referencePrice, points, ui?.candles ?: emptyList(),
+        )
+        if (heroPrice != null) {
+            val headline = com.bawa.wallet.ui.ScrubPricePolicy
+                .headlinePrice(scrubPrice, heroPrice)
+                ?: heroPrice
+            val nativeRangeChange = com.bawa.wallet.market
+                .RangeStatsPolicy.rangeChangePct(
+                    com.bawa.wallet.ui.TokenChartSeriesPolicy
+                        .effectivePoints(points, ui?.candles ?: emptyList()),
+                    range, item.changeH24 ?: details?.change24hPct,
+                )
+            // Batch D: extremes widen to the hero price
+            // (or suppress when incoherent with it).
+            val nativeExtremes = com.bawa.wallet.market
+                .RangeStatsPolicy.extremes(
+                    points, ui?.candles ?: emptyList(),
+                    livePrice = heroPrice,
+                )
+            TokenPriceHero(
+                priceText = formatTokenUnitPrice(
                     headline, fiatDisplay.currency, fiatDisplay.rate,
-                )
-                Text(
-                    nativePriceText,
-                    style = heroFigureStyle(nativePriceText),
-                        // Wave35: hero figure explicit ink.
-                        color = MaterialTheme.colorScheme.onSurface,
-                    // Wave20: hero money figure uncapped.
-                        maxLines = Int.MAX_VALUE,
-                    modifier = Modifier.weight(1f).testTag("native-market-price"),
-                )
-                // fixall Batch B BH-506: header % follows range.
-                val nativeRangeChange = com.bawa.wallet.market
-                    .RangeStatsPolicy.rangeChangePct(
-                        points, range, item.changeH24,
-                    )
-                (nativeRangeChange ?: item.changeH24)?.let { change ->
-                    ChangePill(change)
-                    Spacer(Modifier.width(Spacing.xs))
-                    Text(
-                        com.bawa.wallet.market.RangeStatsPolicy
-                            .rangeChangeLabel(
-                                range, nativeRangeChange != null,
-                            ),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        // Wave40: range label disclosure uncapped.
-                        maxLines = Int.MAX_VALUE,
-                    )
-                }
+                ),
+                priceSpoken = com.bawa.wallet.ui.FiatMoney.spokenPrice(
+                    heroPrice, fiatDisplay.currency, fiatDisplay.rate,
+                ),
+                change = nativeRangeChange ?: item.changeH24
+                    ?: details?.change24hPct,
+                rangeLabel = (nativeRangeChange ?: item.changeH24
+                    ?: details?.change24hPct)?.let {
+                    com.bawa.wallet.market.RangeStatsPolicy
+                        .rangeChangeLabel(range, nativeRangeChange != null)
+                },
+                lowHighText = null, // chart row is the one Low/High
+                freshnessText = null, // 25 Dec: no Stale line
+                testTag = "native-market-price",
+                freshnessTag = "native-freshness-price-live",
+            )
+        } else if (ui == null || ui.loading || detailsLoading) {
+            Box(modifier = Modifier.testTag("native-market-loading")) {
+                SkeletonHeroValue()
             }
+        } else {
+            HouseStateBlock(
+                compact = true,
+                heading = stringResource(R.string.nonevm_no_reliable_price),
+                actionLabel = stringResource(R.string.common_retry),
+                actionTestTag = "native-price-retry",
+                onAction = {
+                    vm.loadNativeMarket(item.kind, range, item.usdPrice)
+                    vm.loadNativeTokenDetails(item.kind, force = true)
+                },
+                modifier = Modifier.testTag("native-price-no-data"),
+            )
         }
         TokenChartAnatomy(
             ui = ui,
@@ -1220,61 +1259,129 @@ private fun NativeMarketSection(
             onRange = { r -> vm.loadNativeMarket(item.kind, r, item.usdPrice) },
             onRetry = { vm.loadNativeMarket(item.kind, range, item.usdPrice) },
             onScrubPrice = { scrubPrice = it },
+            initialCandleMode = vm.chartStyle.collectAsState().value ==
+                com.bawa.wallet.ui.ChartStyle.CANDLES,
+            accentColor = com.bawa.wallet.ui.TokenAccentPolicy
+                .accentForKind(item.kind),
+            livePrice = heroPrice,
         )
     }
     }
     if (part == TokenMarketPart.DETAILS) {
-    // for non-EVM natives (CoinGecko, labelled by section).
-    if (details != null && !details.isEmpty) {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(Spacing.md),
-            modifier = Modifier.testTag("native-market-details"),
-        ) {
+    // news068: details ALWAYS render (CELO order) —
+    // Market, Supply & holders, About. A failed/empty
+    // CoinGecko read is NoData + Retry, never a vanished
+    // section (ALGO showed no details at all).
+    Column(
+        verticalArrangement = Arrangement.spacedBy(Spacing.md),
+        modifier = Modifier.testTag("native-market-details"),
+    ) {
+        val hasMarket = details != null &&
+            (details.marketCapUsd != null || details.fdvUsd != null ||
+                details.volumeH24Usd != null ||
+                item.changeH24 != null || details.change24hPct != null)
+        val hasSupply = details != null &&
+            (details.circulatingSupply != null ||
+                details.totalSupply != null ||
+                details.maxSupply != null)
+        if (detailsLoading) {
             HouseSectionLabel(stringResource(R.string.portfolio_market))
             HouseGroupCard {
-                Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
-                    details.marketCapUsd?.let {
-                        HouseInfoRow(
-                            stringResource(R.string.portfolio_market_cap),
-                            formatUsdCompactSpec(
-                                it, fiatDisplay.currency, fiatDisplay.rate,
-                            ),
-                        )
-                    }
-                    details.fdvUsd?.let {
-                        HouseInfoRow(
-                            stringResource(R.string.portfolio_fdv),
-                            formatUsdCompactSpec(
-                                it, fiatDisplay.currency, fiatDisplay.rate,
-                            ),
-                        )
-                    }
-                    TokenSupplyRows(
-                        details = details, symbol = item.symbol,
-                        tagPrefix = "native-supply",
-                    )
-                }
+                Text(
+                    stringResource(R.string.positions_loading),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.testTag("native-details-loading"),
+                )
             }
+        } else if (hasMarket || hasSupply) {
+            if (hasMarket) {
+                TokenDetailsMarketSection(
+                    details = details,
+                    changeH24Fallback = item.changeH24,
+                    range = range, points = points,
+                    candles = ui?.candles ?: emptyList(),
+                    livePrice = item.usdPrice
+                        ?: details?.currentPriceUsd
+                        ?: ui?.referencePrice,
+                    fiatCurrency = fiatDisplay.currency,
+                    fxRate = fiatDisplay.rate,
+                    tagPrefix = "native-",
+                )
+            } else {
+                TokenNoDataSection(
+                    label = stringResource(R.string.portfolio_market),
+                    testTag = "native-token-market-unavailable",
+                )
+            }
+            HouseSectionLabel(
+                stringResource(R.string.portfolio_supply_holders),
+            )
+            if (hasSupply && details != null) {
+                HouseGroupCard {
+                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                        TokenSupplyRows(
+                            details = details, symbol = item.symbol,
+                            tagPrefix = "native-supply",
+                        )
+                    }
+                }
+            } else {
+                TokenNoDataSection(
+                    label = stringResource(
+                        R.string.portfolio_supply_holders,
+                    ),
+                    testTag = "native-token-supply-unavailable",
+                )
+            }
+        } else {
+            TokenNoDataSection(
+                label = stringResource(R.string.portfolio_market),
+                testTag = "native-token-market-unavailable",
+            )
+            HouseSecondaryButton(
+                label = stringResource(R.string.common_retry),
+                testTag = "native-details-retry",
+                onClick = {
+                    vm.loadNativeTokenDetails(item.kind, force = true)
+                },
+            )
+            TokenNoDataSection(
+                label = stringResource(
+                    R.string.portfolio_supply_holders,
+                ),
+                testTag = "native-token-supply-unavailable",
+            )
         }
-        TokenAboutSection(
-            contractLabel = null,
-            contractAddress = null,
-            poolAddress = null,
-            explorerUrl = null,
-            stats = null,
-            details = details,
-            fiatCurrency = fiatDisplay.currency,
-            fxRate = fiatDisplay.rate,
-            onOpenUrl = { title, url -> browserPage = title to url },
-            tagPrefix = "native-",
-        )
     }
+    TokenAboutSection(
+        contractLabel = null,
+        contractAddress = null,
+        poolAddress = null,
+        explorerUrl = com.bawa.wallet.history
+            .NonEvmActivity.explorerFor(item.kind),
+        stats = null,
+        details = details,
+        fiatCurrency = fiatDisplay.currency,
+        fxRate = fiatDisplay.rate,
+        onOpenUrl = { title, url -> browserPage = title to url },
+        tagPrefix = "native-",
+    )
     }
     }
 }
 
 @Composable
-internal fun QrMatrix(payload: String, symbol: String, chainKey: Long, contract: String?) {
+internal fun QrMatrix(
+    payload: String,
+    symbol: String,
+    chainKey: Long,
+    contract: String?,
+    // fix1224 item 9: hoisted centre mark from unified
+    // Receive, so Share renders the exact on-screen QR.
+    // Null (detail cluster) resolves its own, as before.
+    mark: android.graphics.Bitmap? = null,
+) {
     // MK-1: the styled QR, same as the EVM receive screen —
     // EC-H encode with the owl centre mark (StyledQrBitmap).
     // UI2-10 (DEEP-UI #7): drawn at 256 dp, the EVM card's
@@ -1290,12 +1397,15 @@ internal fun QrMatrix(payload: String, symbol: String, chainKey: Long, contract:
     // intends.
     val context = androidx.compose.ui.platform.LocalContext.current
     // Makeover V: centre = asset logo (bundled), not the owl.
-    val mark = remember(symbol, chainKey, contract) {
+    // Always remembered (conditional remember is illegal);
+    // a hoisted mark wins for bitmap identity with Share.
+    val rememberedMark = remember(symbol, chainKey, contract) {
         com.bawa.wallet.ui.QrCentreMarks.bitmap(
             context,
             com.bawa.wallet.ui.QrCentreMarks.resolve(symbol, chainKey, contract),
         )
     }
+    val resolvedMark = mark ?: rememberedMark
     var inspectOpen by remember { mutableStateOf(false) }
     // Makeover VI: qrcode-kotlin-built QR (HouseQr), same as EVM Receive.
     // Wave36: QR width-capped to its card (EVM
@@ -1311,7 +1421,7 @@ internal fun QrMatrix(payload: String, symbol: String, chainKey: Long, contract:
         )
     com.bawa.wallet.ui.HouseQr(
         payload = payload,
-        mark = mark,
+        mark = resolvedMark,
         contentDescription = stringResource(R.string.nonevm_receive_qr_cd),
         modifier = Modifier.size(qrSize)
             .clickable(
@@ -1346,7 +1456,7 @@ internal fun QrMatrix(payload: String, symbol: String, chainKey: Long, contract:
                         )
                     com.bawa.wallet.ui.HouseQr(
                         payload = payload,
-                        mark = mark,
+                        mark = resolvedMark,
                         contentDescription = stringResource(R.string.nonevm_enlarged_qr_cd),
                         modifier = Modifier.padding(Spacing.md).size(qrSize)
                             .testTag("nonevm-qr-enlarged"),
@@ -1373,7 +1483,7 @@ internal fun QrMatrix(payload: String, symbol: String, chainKey: Long, contract:
 internal fun SendFormTitle(symbol: String) {
     Text(
         stringResource(R.string.send_title_symbol, symbol),
-        style = MaterialTheme.typography.headlineMedium,
+        style = MaterialTheme.typography.headlineSmall,
         color = MaterialTheme.colorScheme.onSurface,
         textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         modifier = Modifier.fillMaxWidth()
@@ -1387,6 +1497,11 @@ internal fun SendRecipientField(
     onValueChange: (String) -> Unit,
     readOnly: Boolean,
     modifier: Modifier = Modifier,
+    // Integration remains (busy parity): while a send is
+    // preparing/broadcasting the field and its Paste action
+    // disable together — edits over a snapshot they no
+    // longer feed were the Batch A EVM defect, live here.
+    enabled: Boolean = true,
 ) {
     val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
@@ -1394,11 +1509,13 @@ internal fun SendRecipientField(
         HouseOutlinedField(
             value = value, onValueChange = onValueChange,
             placeholder = stringResource(R.string.send_search_or_enter),
+            enabled = enabled,
             readOnly = readOnly,
             trailingIcon = if (readOnly) null else {
                 {
                     HouseTextButton(
                         label = stringResource(R.string.send_paste),
+                        enabled = enabled,
                         testTag = "nonevm-paste",
                         onClick = {
                             com.bawa.wallet.ui.PastePolicy
@@ -1408,7 +1525,7 @@ internal fun SendRecipientField(
                     )
                 }
             },
-            modifier = modifier.heightIn(min = SizeTokens.ButtonHeight),
+            modifier = modifier.heightIn(min = SizeTokens.SendFieldHeight),
         )
     }
 }
@@ -1422,12 +1539,14 @@ internal fun SendAmountField(
     balanceText: String,
     description: String?,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
         SendFieldLabel(stringResource(R.string.send_amount_label))
         HouseOutlinedField(
             value = value, onValueChange = onValueChange,
             placeholder = stringResource(R.string.send_amount_placeholder, symbol),
+            enabled = enabled,
             readOnly = readOnly,
             description = description,
             trailingIcon = {
@@ -1440,13 +1559,14 @@ internal fun SendAmountField(
                     if (!readOnly) {
                         HouseTextButton(
                             label = stringResource(R.string.send_max),
+                            enabled = enabled,
                             testTag = "nonevm-max",
                             onClick = { onValueChange(balanceText) },
                         )
                     }
                 }
             },
-            modifier = modifier.heightIn(min = SizeTokens.ButtonHeight),
+            modifier = modifier.heightIn(min = SizeTokens.SendFieldHeight),
         )
     }
 }
@@ -1585,7 +1705,7 @@ private fun SolSendForm(
             // Wave35: status line explicit ink.
             color = MaterialTheme.colorScheme.onSurface,
         )
-        HouseTextButton(label = stringResource(R.string.nonevm_start_manual_send), testTag = "nonevm-start-manual", onClick = { lockActive = false; to = ""; amount = ""; review = null })
+        HouseTextButton(label = stringResource(R.string.nonevm_start_manual_send), testTag = "nonevm-start-manual", enabled = !busy, onClick = { lockActive = false; to = ""; amount = ""; review = null })
     }
     // DS-3 (X6): house chrome on both fields; the
     // fee/balance line becomes the amount field's
@@ -1595,6 +1715,7 @@ private fun SolSendForm(
     SendRecipientField(
         value = to, onValueChange = { to = it; resolvedNote = null; review = null },
         readOnly = recipientLocked,
+        enabled = !busy,
         modifier = Modifier.fillMaxWidth().testTag("nonevm-recipient"),
     )
     if (!recipientLocked &&
@@ -1640,9 +1761,10 @@ private fun SolSendForm(
     Spacer(Modifier.height(Spacing.sm))
     SendAmountField(
         value = amount, onValueChange = { amount = it; review = null },
-        readOnly = amountLocked, symbol = item.symbol,
+        readOnly = amountLocked,
+        enabled = !busy, symbol = item.symbol,
         balanceText = java.math.BigDecimal(item.balanceRaw).movePointLeft(item.decimals).stripTrailingZeros().toPlainString(),
-        description = stringResource(R.string.nonevm_sol_fee_balance, formatTokenAmount(item.balanceRaw, 9, "SOL")),
+        description = stringResource(R.string.nonevm_balance_only, formatTokenAmount(item.balanceRaw, 9, "SOL")),
         modifier = Modifier.fillMaxWidth().testTag("nonevm-amount"),
     )
     message?.let {
@@ -1722,17 +1844,21 @@ private fun SolSendForm(
     }
     if (review == null) {
     Spacer(Modifier.height(Spacing.md))
-    HousePrimaryButton(label = com.bawa.wallet.ui.MoneyScreensPolicy.sendFormCtaLabel(
-                recipientBlank = to.isBlank(),
+    run {
+        val ctaReason = com.bawa.wallet.ui.MoneyScreensPolicy.sendFormBlockerReason(                recipientBlank = to.isBlank(),
                 amountValid = lamports != null,
-                readyLabel = stringResource(R.string.send_next),
                 recipientInvalid = com.bawa.wallet.ui.RecipientShapePolicy
                         .nonEvmClearlyInvalid(item.kind, to) ||
                         (to.isNotBlank() && lamports != null &&
-                        !(to.trim().length >= 32)),
-            ), enabled = !busy && to.trim().length >= 32 && lamports != null &&
+                        !(to.trim().length >= 32)),)
+        ctaReason?.let { reason ->
+            Text(reason, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("nonevm-send-cta-reason"))
+            Spacer(Modifier.height(Spacing.xs))
+        }
+    }
+    MoneyPrimaryButton(label = stringResource(R.string.send_next), blockerLabel = null, enabled = !busy && to.trim().length >= 32 && lamports != null &&
             (lamports ?: 0L) > 0 && (lamports ?: Long.MAX_VALUE) <= item.balanceRaw.toLong(), working = busy, testTag = "nonevm-review", onClick = {
-            val lam = lamports ?: return@HousePrimaryButton
+            val lam = lamports ?: return@MoneyPrimaryButton
             message = null
             review = to.trim() to lam
         })
@@ -1745,13 +1871,14 @@ private fun SolSendForm(
         testTagPrefix = "nonevm-sol-swipe",
     )
     Spacer(Modifier.height(Spacing.sm))
-    HousePrimaryButton(
+    MoneyPrimaryButton(
         label = stringResource(R.string.nonevm_confirm_broadcast),
         enabled = !busy, working = busy,
         testTag = "nonevm-send-confirm", onClick = confirmSend,
     )
     HouseTextButton(
         label = stringResource(R.string.nonevm_change_amount),
+        enabled = !busy,
         onClick = { review = null },
     )
     }
@@ -1884,7 +2011,7 @@ private fun UtxoSendForm(
                 modifier = Modifier.testTag("nonevm-imported-label"),
             )
         }
-        HouseTextButton(label = stringResource(R.string.nonevm_start_manual_send), testTag = "nonevm-start-manual", onClick = { lockActive = false; to = ""; amount = ""; prepared = null })
+        HouseTextButton(label = stringResource(R.string.nonevm_start_manual_send), testTag = "nonevm-start-manual", enabled = !busy, onClick = { lockActive = false; to = ""; amount = ""; prepared = null })
     }
     // DS-3 (X6): as the SOL form above — house chrome,
     // the balance line in the amount field's description
@@ -1892,12 +2019,14 @@ private fun UtxoSendForm(
     SendRecipientField(
         value = to, onValueChange = { to = it; prepared = null; broadcastTxid = null; confirmationsLine = null; broadcastConfirmations = null },
         readOnly = recipientLocked,
+        enabled = !busy,
         modifier = Modifier.fillMaxWidth().testTag("nonevm-recipient"),
     )
     Spacer(Modifier.height(Spacing.sm))
     SendAmountField(
         value = amount, onValueChange = { amount = it; prepared = null; broadcastTxid = null; confirmationsLine = null; broadcastConfirmations = null },
-        readOnly = amountLocked, symbol = item.symbol,
+        readOnly = amountLocked,
+        enabled = !busy, symbol = item.symbol,
         balanceText = java.math.BigDecimal(item.balanceRaw).movePointLeft(item.decimals).stripTrailingZeros().toPlainString(),
         description = stringResource(R.string.nonevm_balance_line, formatTokenAmount(item.balanceRaw, item.decimals, item.symbol)),
         modifier = Modifier.fillMaxWidth().testTag("nonevm-amount"),
@@ -1961,17 +2090,21 @@ private fun UtxoSendForm(
         footer = {
     if (plan == null) {
         Spacer(Modifier.height(Spacing.md))
-        HousePrimaryButton(label = com.bawa.wallet.ui.MoneyScreensPolicy.sendFormCtaLabel(
-                    recipientBlank = to.isBlank(),
+        run {
+            val ctaReason = com.bawa.wallet.ui.MoneyScreensPolicy.sendFormBlockerReason(                    recipientBlank = to.isBlank(),
                     amountValid = sats != null,
-                    readyLabel = stringResource(R.string.send_next),
                     recipientInvalid = com.bawa.wallet.ui.RecipientShapePolicy
                             .nonEvmClearlyInvalid(item.kind, to) ||
                             (to.isNotBlank() && sats != null &&
-                            !(com.bawa.wallet.nonevm.UtxoAddress.isValid(item.kind, to.trim()))),
-                ), enabled = !busy && com.bawa.wallet.nonevm.UtxoAddress.isValid(item.kind, to.trim()) && sats != null &&
+                            !(com.bawa.wallet.nonevm.UtxoAddress.isValid(item.kind, to.trim()))),)
+            ctaReason?.let { reason ->
+                Text(reason, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("nonevm-send-cta-reason"))
+                Spacer(Modifier.height(Spacing.xs))
+            }
+        }
+        MoneyPrimaryButton(label = stringResource(R.string.send_next), blockerLabel = null, enabled = !busy && com.bawa.wallet.nonevm.UtxoAddress.isValid(item.kind, to.trim()) && sats != null &&
                 (sats ?: 0L) > 0 && (sats ?: Long.MAX_VALUE) < item.balanceRaw.toLong(), working = busy, onClick = {
-                val s = sats ?: return@HousePrimaryButton
+                val s = sats ?: return@MoneyPrimaryButton
                 busy = true
                 message = null
                 scope.launch {
@@ -1989,7 +2122,7 @@ private fun UtxoSendForm(
                 }
             })
     } else {        Spacer(Modifier.height(Spacing.sm))
-        HousePrimaryButton(label = stringResource(R.string.nonevm_confirm_broadcast), enabled = !busy, working = busy, testTag = "nonevm-send-confirm", onClick = {
+        MoneyPrimaryButton(label = stringResource(R.string.nonevm_confirm_broadcast), enabled = !busy, working = busy, testTag = "nonevm-send-confirm", onClick = {
                 busy = true
                 vm.utxoBroadcast(item.kind, plan.second, plan.third) { result ->
                     busy = false
@@ -2011,7 +2144,7 @@ private fun UtxoSendForm(
                     )
                 }
             })
-        HouseTextButton(label = stringResource(R.string.nonevm_change_amount), onClick = { prepared = null; broadcastTxid = null; confirmationsLine = null; broadcastConfirmations = null })
+        HouseTextButton(label = stringResource(R.string.nonevm_change_amount), enabled = !busy, onClick = { prepared = null; broadcastTxid = null; confirmationsLine = null; broadcastConfirmations = null })
         }
 
     HouseTextButton(label = stringResource(R.string.nonevm_back), onClick = onDone)
@@ -2144,19 +2277,21 @@ private fun CosmosSendForm(
             // Wave35: status line explicit ink.
             color = MaterialTheme.colorScheme.onSurface,
         )
-        HouseTextButton(label = stringResource(R.string.nonevm_start_manual_send), testTag = "nonevm-start-manual", onClick = { lockActive = false; to = ""; amount = ""; prepared = null })
+        HouseTextButton(label = stringResource(R.string.nonevm_start_manual_send), testTag = "nonevm-start-manual", enabled = !busy, onClick = { lockActive = false; to = ""; amount = ""; prepared = null })
     }
     SendRecipientField(
         value = to, onValueChange = { to = it; prepared = null; broadcastTxid = null; confirmationsLine = null; broadcastConfirmations = null },
         readOnly = recipientLocked,
+        enabled = !busy,
         modifier = Modifier.fillMaxWidth().testTag("nonevm-recipient"),
     )
     Spacer(Modifier.height(Spacing.sm))
     SendAmountField(
         value = amount, onValueChange = { amount = it; prepared = null; broadcastTxid = null; confirmationsLine = null; broadcastConfirmations = null },
-        readOnly = amountLocked, symbol = item.symbol,
+        readOnly = amountLocked,
+        enabled = !busy, symbol = item.symbol,
         balanceText = java.math.BigDecimal(item.balanceRaw).movePointLeft(item.decimals).stripTrailingZeros().toPlainString(),
-        description = stringResource(R.string.nonevm_cosmos_fee_balance, formatTokenAmount(java.math.BigInteger.valueOf(chain.feeBaseUnits), item.decimals, item.symbol), formatTokenAmount(item.balanceRaw, item.decimals, item.symbol)),
+        description = stringResource(R.string.nonevm_balance_only, formatTokenAmount(item.balanceRaw, item.decimals, item.symbol)),
         modifier = Modifier.fillMaxWidth().testTag("nonevm-amount"),
     )
     message?.let {
@@ -2215,18 +2350,22 @@ private fun CosmosSendForm(
         footer = {
     if (plan == null) {
         Spacer(Modifier.height(Spacing.md))
-        HousePrimaryButton(label = com.bawa.wallet.ui.MoneyScreensPolicy.sendFormCtaLabel(
-                    recipientBlank = to.isBlank(),
+        run {
+            val ctaReason = com.bawa.wallet.ui.MoneyScreensPolicy.sendFormBlockerReason(                    recipientBlank = to.isBlank(),
                     amountValid = amountBase != null,
-                    readyLabel = stringResource(R.string.send_next),
                     recipientInvalid = com.bawa.wallet.ui.RecipientShapePolicy
                             .nonEvmClearlyInvalid(item.kind, to) ||
                             (to.isNotBlank() && amountBase != null &&
-                            !(com.bawa.wallet.nonevm.CosmosAddress.isValid(item.kind, to.trim()))),
-                ), enabled = !busy && com.bawa.wallet.nonevm.CosmosAddress.isValid(item.kind, to.trim()) && amountBase != null &&
+                            !(com.bawa.wallet.nonevm.CosmosAddress.isValid(item.kind, to.trim()))),)
+            ctaReason?.let { reason ->
+                Text(reason, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("nonevm-send-cta-reason"))
+                Spacer(Modifier.height(Spacing.xs))
+            }
+        }
+        MoneyPrimaryButton(label = stringResource(R.string.send_next), blockerLabel = null, enabled = !busy && com.bawa.wallet.nonevm.CosmosAddress.isValid(item.kind, to.trim()) && amountBase != null &&
                 (amountBase ?: java.math.BigInteger.ZERO).signum() > 0 &&
                 (amountBase ?: item.balanceRaw) < item.balanceRaw, working = busy, onClick = {
-                val amt = amountBase ?: return@HousePrimaryButton
+                val amt = amountBase ?: return@MoneyPrimaryButton
                 busy = true
                 message = null
                 scope.launch {
@@ -2244,7 +2383,7 @@ private fun CosmosSendForm(
                 }
             })
     } else {        Spacer(Modifier.height(Spacing.sm))
-        HousePrimaryButton(label = stringResource(R.string.nonevm_confirm_broadcast), enabled = !busy, working = busy, testTag = "nonevm-send-confirm", onClick = {
+        MoneyPrimaryButton(label = stringResource(R.string.nonevm_confirm_broadcast), enabled = !busy, working = busy, testTag = "nonevm-send-confirm", onClick = {
                 busy = true
                 vm.cosmosBroadcast(item.kind, plan.second, plan.third) { result ->
                     busy = false
@@ -2266,7 +2405,7 @@ private fun CosmosSendForm(
                     )
                 }
             })
-        HouseTextButton(label = stringResource(R.string.nonevm_change_amount), onClick = { prepared = null; broadcastTxid = null; confirmationsLine = null; broadcastConfirmations = null })
+        HouseTextButton(label = stringResource(R.string.nonevm_change_amount), enabled = !busy, onClick = { prepared = null; broadcastTxid = null; confirmationsLine = null; broadcastConfirmations = null })
         }
 
     HouseTextButton(label = stringResource(R.string.nonevm_back), onClick = onDone)
@@ -2379,19 +2518,21 @@ private fun TonSendForm(
             // Wave35: status line explicit ink.
             color = MaterialTheme.colorScheme.onSurface,
         )
-        HouseTextButton(label = stringResource(R.string.nonevm_start_manual_send), testTag = "nonevm-start-manual", onClick = { lockActive = false; to = ""; amount = ""; prepared = null })
+        HouseTextButton(label = stringResource(R.string.nonevm_start_manual_send), testTag = "nonevm-start-manual", enabled = !busy, onClick = { lockActive = false; to = ""; amount = ""; prepared = null })
     }
     SendRecipientField(
         value = to, onValueChange = { to = it; prepared = null; broadcastTxid = null; broadcastConfirmations = null },
         readOnly = recipientLocked,
+        enabled = !busy,
         modifier = Modifier.fillMaxWidth().testTag("nonevm-recipient"),
     )
     Spacer(Modifier.height(Spacing.sm))
     SendAmountField(
         value = amount, onValueChange = { amount = it; prepared = null; broadcastTxid = null; broadcastConfirmations = null },
-        readOnly = amountLocked, symbol = item.symbol,
+        readOnly = amountLocked,
+        enabled = !busy, symbol = item.symbol,
         balanceText = java.math.BigDecimal(item.balanceRaw).movePointLeft(item.decimals).stripTrailingZeros().toPlainString(),
-        description = stringResource(R.string.nonevm_ton_fee_balance, formatTokenAmount(item.balanceRaw, item.decimals, item.symbol)),
+        description = stringResource(R.string.nonevm_balance_only, formatTokenAmount(item.balanceRaw, item.decimals, item.symbol)),
         modifier = Modifier.fillMaxWidth().testTag("nonevm-amount"),
     )
     message?.let {
@@ -2440,6 +2581,7 @@ private fun TonSendForm(
         HouseInfoRow(stringResource(R.string.send_recipient), to.trim(), valueMono = true)
         HouseInfoRow(stringResource(R.string.nonevm_amount), "${formatTokenAmount(amountBase ?: java.math.BigInteger.ZERO, item.decimals, item.symbol)}", valueMono = true)
         HouseInfoRow(stringResource(R.string.nonevm_network_fee), "${formatTokenAmount(java.math.BigInteger.valueOf(plan.first), item.decimals, item.symbol)}", valueMono = true)
+        Text(stringResource(R.string.nonevm_ton_first_send), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         HouseInfoRow(
             stringResource(R.string.nonevm_you_send_total),
             "${formatTokenAmount((amountBase ?: java.math.BigInteger.ZERO) + java.math.BigInteger.valueOf(plan.first), item.decimals, item.symbol)}",
@@ -2451,18 +2593,22 @@ private fun TonSendForm(
         footer = {
     if (plan == null) {
         Spacer(Modifier.height(Spacing.md))
-        HousePrimaryButton(label = com.bawa.wallet.ui.MoneyScreensPolicy.sendFormCtaLabel(
-                    recipientBlank = to.isBlank(),
+        run {
+            val ctaReason = com.bawa.wallet.ui.MoneyScreensPolicy.sendFormBlockerReason(                    recipientBlank = to.isBlank(),
                     amountValid = amountBase != null,
-                    readyLabel = stringResource(R.string.send_next),
                     recipientInvalid = com.bawa.wallet.ui.RecipientShapePolicy
                             .nonEvmClearlyInvalid(item.kind, to) ||
                             (to.isNotBlank() && amountBase != null &&
-                            !(com.bawa.wallet.nonevm.TonAddress.isValid(to.trim()))),
-                ), enabled = !busy && com.bawa.wallet.nonevm.TonAddress.isValid(to.trim()) && amountBase != null &&
+                            !(com.bawa.wallet.nonevm.TonAddress.isValid(to.trim()))),)
+            ctaReason?.let { reason ->
+                Text(reason, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("nonevm-send-cta-reason"))
+                Spacer(Modifier.height(Spacing.xs))
+            }
+        }
+        MoneyPrimaryButton(label = stringResource(R.string.send_next), blockerLabel = null, enabled = !busy && com.bawa.wallet.nonevm.TonAddress.isValid(to.trim()) && amountBase != null &&
                 (amountBase ?: java.math.BigInteger.ZERO).signum() > 0 &&
                 (amountBase ?: item.balanceRaw) < item.balanceRaw, working = busy, onClick = {
-                val amt = amountBase ?: return@HousePrimaryButton
+                val amt = amountBase ?: return@MoneyPrimaryButton
                 busy = true
                 message = null
                 scope.launch {
@@ -2480,7 +2626,7 @@ private fun TonSendForm(
                 }
             })
     } else {        Spacer(Modifier.height(Spacing.sm))
-        HousePrimaryButton(label = stringResource(R.string.nonevm_confirm_broadcast), enabled = !busy, working = busy, testTag = "nonevm-send-confirm", onClick = {
+        MoneyPrimaryButton(label = stringResource(R.string.nonevm_confirm_broadcast), enabled = !busy, working = busy, testTag = "nonevm-send-confirm", onClick = {
                 busy = true
                 vm.tonBroadcast(item.kind, plan.second, plan.third) { result ->
                     busy = false
@@ -2501,7 +2647,7 @@ private fun TonSendForm(
                     )
                 }
             })
-        HouseTextButton(label = stringResource(R.string.nonevm_change_amount), onClick = { prepared = null; broadcastTxid = null; broadcastConfirmations = null })
+        HouseTextButton(label = stringResource(R.string.nonevm_change_amount), enabled = !busy, onClick = { prepared = null; broadcastTxid = null; broadcastConfirmations = null })
         }
 
     HouseTextButton(label = stringResource(R.string.nonevm_back), onClick = onDone)
@@ -2608,19 +2754,21 @@ private fun TronSendForm(
             // Wave35: status line explicit ink.
             color = MaterialTheme.colorScheme.onSurface,
         )
-        HouseTextButton(label = stringResource(R.string.nonevm_start_manual_send), testTag = "nonevm-start-manual", onClick = { lockActive = false; to = ""; amount = ""; prepared = null })
+        HouseTextButton(label = stringResource(R.string.nonevm_start_manual_send), testTag = "nonevm-start-manual", enabled = !busy, onClick = { lockActive = false; to = ""; amount = ""; prepared = null })
     }
     SendRecipientField(
         value = to, onValueChange = { to = it; prepared = null; broadcastTxid = null; confirmationsLine = null; broadcastConfirmations = null },
         readOnly = recipientLocked,
+        enabled = !busy,
         modifier = Modifier.fillMaxWidth().testTag("nonevm-recipient"),
     )
     Spacer(Modifier.height(Spacing.sm))
     SendAmountField(
         value = amount, onValueChange = { amount = it; prepared = null; broadcastTxid = null; confirmationsLine = null; broadcastConfirmations = null },
-        readOnly = amountLocked, symbol = item.symbol,
+        readOnly = amountLocked,
+        enabled = !busy, symbol = item.symbol,
         balanceText = java.math.BigDecimal(item.balanceRaw).movePointLeft(item.decimals).stripTrailingZeros().toPlainString(),
-        description = stringResource(R.string.nonevm_tron_fee_balance, formatTokenAmount(item.balanceRaw, item.decimals, item.symbol)),
+        description = stringResource(R.string.nonevm_balance_only, formatTokenAmount(item.balanceRaw, item.decimals, item.symbol)),
         modifier = Modifier.fillMaxWidth().testTag("nonevm-amount"),
     )
     message?.let {
@@ -2668,6 +2816,7 @@ private fun TronSendForm(
         HouseInfoRow(stringResource(R.string.send_recipient), to.trim(), valueMono = true)
         HouseInfoRow(stringResource(R.string.nonevm_amount), "${formatTokenAmount(amountBase ?: java.math.BigInteger.ZERO, item.decimals, item.symbol)}", valueMono = true)
         HouseInfoRow(stringResource(R.string.nonevm_network_fee), "${formatTokenAmount(java.math.BigInteger.valueOf(plan.first), item.decimals, item.symbol)}", valueMono = true)
+        Text(stringResource(R.string.nonevm_tron_first_transfer), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (plan.first == 0L) {
             Text(
                 stringResource(R.string.nonevm_tron_no_burn),
@@ -2687,18 +2836,22 @@ private fun TronSendForm(
         footer = {
     if (plan == null) {
         Spacer(Modifier.height(Spacing.md))
-        HousePrimaryButton(label = com.bawa.wallet.ui.MoneyScreensPolicy.sendFormCtaLabel(
-                    recipientBlank = to.isBlank(),
+        run {
+            val ctaReason = com.bawa.wallet.ui.MoneyScreensPolicy.sendFormBlockerReason(                    recipientBlank = to.isBlank(),
                     amountValid = amountBase != null,
-                    readyLabel = stringResource(R.string.send_next),
                     recipientInvalid = com.bawa.wallet.ui.RecipientShapePolicy
                             .nonEvmClearlyInvalid(item.kind, to) ||
                             (to.isNotBlank() && amountBase != null &&
-                            !(com.bawa.wallet.nonevm.TronAddress.isValid(to.trim()))),
-                ), enabled = !busy && com.bawa.wallet.nonevm.TronAddress.isValid(to.trim()) && amountBase != null &&
+                            !(com.bawa.wallet.nonevm.TronAddress.isValid(to.trim()))),)
+            ctaReason?.let { reason ->
+                Text(reason, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("nonevm-send-cta-reason"))
+                Spacer(Modifier.height(Spacing.xs))
+            }
+        }
+        MoneyPrimaryButton(label = stringResource(R.string.send_next), blockerLabel = null, enabled = !busy && com.bawa.wallet.nonevm.TronAddress.isValid(to.trim()) && amountBase != null &&
                 (amountBase ?: java.math.BigInteger.ZERO).signum() > 0 &&
                 (amountBase ?: item.balanceRaw) < item.balanceRaw, working = busy, onClick = {
-                val amt = amountBase ?: return@HousePrimaryButton
+                val amt = amountBase ?: return@MoneyPrimaryButton
                 busy = true
                 message = null
                 scope.launch {
@@ -2716,7 +2869,7 @@ private fun TronSendForm(
                 }
             })
     } else {        Spacer(Modifier.height(Spacing.sm))
-        HousePrimaryButton(label = stringResource(R.string.nonevm_confirm_broadcast), enabled = !busy, working = busy, testTag = "nonevm-send-confirm", onClick = {
+        MoneyPrimaryButton(label = stringResource(R.string.nonevm_confirm_broadcast), enabled = !busy, working = busy, testTag = "nonevm-send-confirm", onClick = {
                 busy = true
                 vm.tronBroadcast(item.kind, plan.second, plan.third) { result ->
                     busy = false
@@ -2738,7 +2891,7 @@ private fun TronSendForm(
                     )
                 }
             })
-        HouseTextButton(label = stringResource(R.string.nonevm_change_amount), onClick = { prepared = null; broadcastTxid = null; confirmationsLine = null; broadcastConfirmations = null })
+        HouseTextButton(label = stringResource(R.string.nonevm_change_amount), enabled = !busy, onClick = { prepared = null; broadcastTxid = null; confirmationsLine = null; broadcastConfirmations = null })
         }
 
     HouseTextButton(label = stringResource(R.string.nonevm_back), onClick = onDone)
@@ -2866,19 +3019,21 @@ private fun SuiSendForm(
             // Wave35: status line explicit ink.
             color = MaterialTheme.colorScheme.onSurface,
         )
-        HouseTextButton(label = stringResource(R.string.nonevm_start_manual_send), testTag = "nonevm-start-manual", onClick = { lockActive = false; to = ""; amount = ""; prepared = null })
+        HouseTextButton(label = stringResource(R.string.nonevm_start_manual_send), testTag = "nonevm-start-manual", enabled = !busy, onClick = { lockActive = false; to = ""; amount = ""; prepared = null })
     }
     SendRecipientField(
         value = to, onValueChange = { to = it; prepared = null; broadcastTxid = null; confirmationsLine = null; broadcastConfirmations = null },
         readOnly = recipientLocked,
+        enabled = !busy,
         modifier = Modifier.fillMaxWidth().testTag("nonevm-recipient"),
     )
     Spacer(Modifier.height(Spacing.sm))
     SendAmountField(
         value = amount, onValueChange = { amount = it; prepared = null; broadcastTxid = null; confirmationsLine = null; broadcastConfirmations = null },
-        readOnly = amountLocked, symbol = item.symbol,
+        readOnly = amountLocked,
+        enabled = !busy, symbol = item.symbol,
         balanceText = java.math.BigDecimal(item.balanceRaw).movePointLeft(item.decimals).stripTrailingZeros().toPlainString(),
-        description = stringResource(R.string.nonevm_sui_fee_balance, formatTokenAmount(java.math.BigInteger.valueOf(com.bawa.wallet.nonevm.SuiChains.GAS_BUDGET_MIST), item.decimals, item.symbol), formatTokenAmount(item.balanceRaw, item.decimals, item.symbol)),
+        description = stringResource(R.string.nonevm_balance_only, formatTokenAmount(item.balanceRaw, item.decimals, item.symbol)),
         modifier = Modifier.fillMaxWidth().testTag("nonevm-amount"),
     )
     message?.let {
@@ -2937,18 +3092,22 @@ private fun SuiSendForm(
         footer = {
     if (plan == null) {
         Spacer(Modifier.height(Spacing.md))
-        HousePrimaryButton(label = com.bawa.wallet.ui.MoneyScreensPolicy.sendFormCtaLabel(
-                    recipientBlank = to.isBlank(),
+        run {
+            val ctaReason = com.bawa.wallet.ui.MoneyScreensPolicy.sendFormBlockerReason(                    recipientBlank = to.isBlank(),
                     amountValid = amountBase != null,
-                    readyLabel = stringResource(R.string.send_next),
                     recipientInvalid = com.bawa.wallet.ui.RecipientShapePolicy
                             .nonEvmClearlyInvalid(item.kind, to) ||
                             (to.isNotBlank() && amountBase != null &&
-                            !(com.bawa.wallet.nonevm.SuiAddress.isValid(to.trim()))),
-                ), enabled = !busy && com.bawa.wallet.nonevm.SuiAddress.isValid(to.trim()) && amountBase != null &&
+                            !(com.bawa.wallet.nonevm.SuiAddress.isValid(to.trim()))),)
+            ctaReason?.let { reason ->
+                Text(reason, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("nonevm-send-cta-reason"))
+                Spacer(Modifier.height(Spacing.xs))
+            }
+        }
+        MoneyPrimaryButton(label = stringResource(R.string.send_next), blockerLabel = null, enabled = !busy && com.bawa.wallet.nonevm.SuiAddress.isValid(to.trim()) && amountBase != null &&
                 (amountBase ?: java.math.BigInteger.ZERO).signum() > 0 &&
                 (amountBase ?: item.balanceRaw) < item.balanceRaw, working = busy, onClick = {
-                val amt = amountBase ?: return@HousePrimaryButton
+                val amt = amountBase ?: return@MoneyPrimaryButton
                 busy = true
                 message = null
                 scope.launch {
@@ -2966,7 +3125,7 @@ private fun SuiSendForm(
                 }
             })
     } else {        Spacer(Modifier.height(Spacing.sm))
-        HousePrimaryButton(label = stringResource(R.string.nonevm_confirm_broadcast), enabled = !busy, working = busy, testTag = "nonevm-send-confirm", onClick = {
+        MoneyPrimaryButton(label = stringResource(R.string.nonevm_confirm_broadcast), enabled = !busy, working = busy, testTag = "nonevm-send-confirm", onClick = {
                 busy = true
                 vm.suiBroadcast(item.kind, plan.second, plan.third) { result ->
                     busy = false
@@ -2988,7 +3147,7 @@ private fun SuiSendForm(
                     )
                 }
             })
-        HouseTextButton(label = stringResource(R.string.nonevm_change_amount), onClick = { prepared = null; broadcastTxid = null; confirmationsLine = null; broadcastConfirmations = null })
+        HouseTextButton(label = stringResource(R.string.nonevm_change_amount), enabled = !busy, onClick = { prepared = null; broadcastTxid = null; confirmationsLine = null; broadcastConfirmations = null })
         }
 
     HouseTextButton(label = stringResource(R.string.nonevm_back), onClick = onDone)
@@ -3107,19 +3266,21 @@ private fun AptosSendForm(
             // Wave35: status line explicit ink.
             color = MaterialTheme.colorScheme.onSurface,
         )
-        HouseTextButton(label = stringResource(R.string.nonevm_start_manual_send), testTag = "nonevm-start-manual", onClick = { lockActive = false; to = ""; amount = ""; prepared = null })
+        HouseTextButton(label = stringResource(R.string.nonevm_start_manual_send), testTag = "nonevm-start-manual", enabled = !busy, onClick = { lockActive = false; to = ""; amount = ""; prepared = null })
     }
     SendRecipientField(
         value = to, onValueChange = { to = it; prepared = null; broadcastTxid = null; confirmationsLine = null; broadcastConfirmations = null },
         readOnly = recipientLocked,
+        enabled = !busy,
         modifier = Modifier.fillMaxWidth().testTag("nonevm-recipient"),
     )
     Spacer(Modifier.height(Spacing.sm))
     SendAmountField(
         value = amount, onValueChange = { amount = it; prepared = null; broadcastTxid = null; confirmationsLine = null; broadcastConfirmations = null },
-        readOnly = amountLocked, symbol = item.symbol,
+        readOnly = amountLocked,
+        enabled = !busy, symbol = item.symbol,
         balanceText = java.math.BigDecimal(item.balanceRaw).movePointLeft(item.decimals).stripTrailingZeros().toPlainString(),
-        description = stringResource(R.string.nonevm_aptos_fee_balance, com.bawa.wallet.nonevm.AptosChains.MAX_GAS_AMOUNT, formatTokenAmount(item.balanceRaw, item.decimals, item.symbol)),
+        description = stringResource(R.string.nonevm_balance_only, formatTokenAmount(item.balanceRaw, item.decimals, item.symbol)),
         modifier = Modifier.fillMaxWidth().testTag("nonevm-amount"),
     )
     message?.let {
@@ -3178,18 +3339,22 @@ private fun AptosSendForm(
         footer = {
     if (plan == null) {
         Spacer(Modifier.height(Spacing.md))
-        HousePrimaryButton(label = com.bawa.wallet.ui.MoneyScreensPolicy.sendFormCtaLabel(
-                    recipientBlank = to.isBlank(),
+        run {
+            val ctaReason = com.bawa.wallet.ui.MoneyScreensPolicy.sendFormBlockerReason(                    recipientBlank = to.isBlank(),
                     amountValid = amountBase != null,
-                    readyLabel = stringResource(R.string.send_next),
                     recipientInvalid = com.bawa.wallet.ui.RecipientShapePolicy
                             .nonEvmClearlyInvalid(item.kind, to) ||
                             (to.isNotBlank() && amountBase != null &&
-                            !(com.bawa.wallet.nonevm.AptosAddress.isValid(to.trim()))),
-                ), enabled = !busy && com.bawa.wallet.nonevm.AptosAddress.isValid(to.trim()) && amountBase != null &&
+                            !(com.bawa.wallet.nonevm.AptosAddress.isValid(to.trim()))),)
+            ctaReason?.let { reason ->
+                Text(reason, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("nonevm-send-cta-reason"))
+                Spacer(Modifier.height(Spacing.xs))
+            }
+        }
+        MoneyPrimaryButton(label = stringResource(R.string.send_next), blockerLabel = null, enabled = !busy && com.bawa.wallet.nonevm.AptosAddress.isValid(to.trim()) && amountBase != null &&
                 (amountBase ?: java.math.BigInteger.ZERO).signum() > 0 &&
                 (amountBase ?: item.balanceRaw) < item.balanceRaw, working = busy, onClick = {
-                val amt = amountBase ?: return@HousePrimaryButton
+                val amt = amountBase ?: return@MoneyPrimaryButton
                 busy = true
                 message = null
                 scope.launch {
@@ -3207,7 +3372,7 @@ private fun AptosSendForm(
                 }
             })
     } else {        Spacer(Modifier.height(Spacing.sm))
-        HousePrimaryButton(label = stringResource(R.string.nonevm_confirm_broadcast), enabled = !busy, working = busy, testTag = "nonevm-send-confirm", onClick = {
+        MoneyPrimaryButton(label = stringResource(R.string.nonevm_confirm_broadcast), enabled = !busy, working = busy, testTag = "nonevm-send-confirm", onClick = {
                 busy = true
                 vm.aptosBroadcast(item.kind, plan.second, plan.third) { result ->
                     busy = false
@@ -3229,7 +3394,7 @@ private fun AptosSendForm(
                     )
                 }
             })
-        HouseTextButton(label = stringResource(R.string.nonevm_change_amount), onClick = { prepared = null; broadcastTxid = null; confirmationsLine = null; broadcastConfirmations = null })
+        HouseTextButton(label = stringResource(R.string.nonevm_change_amount), enabled = !busy, onClick = { prepared = null; broadcastTxid = null; confirmationsLine = null; broadcastConfirmations = null })
         }
 
     HouseTextButton(label = stringResource(R.string.nonevm_back), onClick = onDone)
@@ -3282,6 +3447,7 @@ private fun XrpSendForm(
         )
     }
     var destinationTag by remember { mutableStateOf("") }
+    var tagExpanded by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     var prepared by remember { mutableStateOf<Triple<Long, String, String>?>(null) }
@@ -3337,39 +3503,81 @@ private fun XrpSendForm(
             // Wave35: status line explicit ink.
             color = MaterialTheme.colorScheme.onSurface,
         )
-        HouseTextButton(label = stringResource(R.string.nonevm_start_manual_send), testTag = "nonevm-start-manual", onClick = { lockActive = false; to = ""; amount = ""; destinationTag = ""; prepared = null })
+        HouseTextButton(label = stringResource(R.string.nonevm_start_manual_send), testTag = "nonevm-start-manual", enabled = !busy, onClick = { lockActive = false; to = ""; amount = ""; destinationTag = ""; prepared = null })
     }
     SendRecipientField(
         value = to, onValueChange = { to = it; prepared = null; broadcastTxid = null; confirmationsLine = null; broadcastConfirmations = null },
         readOnly = recipientLocked,
+        enabled = !busy,
         modifier = Modifier.fillMaxWidth().testTag("nonevm-recipient"),
     )
     Spacer(Modifier.height(Spacing.sm))
     SendAmountField(
         value = amount, onValueChange = { amount = it; prepared = null; broadcastTxid = null; confirmationsLine = null; broadcastConfirmations = null },
-        readOnly = amountLocked, symbol = item.symbol,
+        readOnly = amountLocked,
+        enabled = !busy, symbol = item.symbol,
         balanceText = java.math.BigDecimal(item.balanceRaw).movePointLeft(item.decimals).stripTrailingZeros().toPlainString(),
-        description = stringResource(R.string.nonevm_xrp_fee_balance, formatTokenAmount(item.balanceRaw, item.decimals, item.symbol)),
+        description = stringResource(R.string.nonevm_balance_only, formatTokenAmount(item.balanceRaw, item.decimals, item.symbol)),
         modifier = Modifier.fillMaxWidth().testTag("nonevm-amount"),
     )
     Spacer(Modifier.height(Spacing.sm))
-    HouseField(
-        value = destinationTag, onValueChange = { destinationTag = it; prepared = null },
-        // ANATOMYFIX VH-523: short label (the long one
-        // clipped at font 2.0) and the loss warning as a
-        // banner below — safety copy in the M3 supporting
-        // slot was dropped from the tree at font 2.0, and
-        // safety copy is what overflow must never eat.
-        label = stringResource(R.string.nonevm_destination_tag),
-        singleLine = true,
-        modifier = Modifier.fillMaxWidth().testTag("nonevm-destination-tag"),
-    )
-    Spacer(Modifier.height(Spacing.sm))
-    HouseBanner(
-        text = stringResource(R.string.nonevm_destination_tag_detail),
-        tone = HouseBannerTone.CAUTION,
-        testTag = "nonevm-destination-tag-warning",
-    )
+    // Fix1224 P3 (row 10): destination tag collapsed to one
+    // quiet row; expanding shows the field + warning
+    // verbatim. Entered tag shows on the row and reaches
+    // review/prepare unchanged.
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth()
+            .heightIn(min = SizeTokens.TouchTarget)
+            .clip(MaterialTheme.shapes.small)
+            .clickable(
+                enabled = !busy,
+                role = androidx.compose.ui.semantics.Role.Button,
+            ) {
+                tagExpanded = !tagExpanded
+            }
+            .semantics(mergeDescendants = true) {}
+            .testTag("nonevm-destination-tag-row")
+            .padding(horizontal = Spacing.sm, vertical = Spacing.xs),
+    ) {
+        Text(
+            if (destinationTag.isBlank()) {
+                stringResource(R.string.nonevm_destination_tag_optional)
+            } else {
+                stringResource(R.string.nonevm_destination_tag) +
+                    " · " + destinationTag.trim()
+            },
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
+        )
+        Icon(
+            if (tagExpanded) {
+                com.bawa.wallet.ui.icons.AppIcons.ChevronUpOutline
+            } else {
+                com.bawa.wallet.ui.icons.AppIcons.ChevronRightOutline
+            },
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.size(SizeTokens.GlyphSmall),
+        )
+    }
+    if (tagExpanded) {
+        Spacer(Modifier.height(Spacing.sm))
+        HouseField(
+            value = destinationTag, onValueChange = { destinationTag = it; prepared = null },
+            label = stringResource(R.string.nonevm_destination_tag),
+            enabled = !busy,
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().testTag("nonevm-destination-tag"),
+        )
+        Spacer(Modifier.height(Spacing.sm))
+        HouseBanner(
+            text = stringResource(R.string.nonevm_destination_tag_detail),
+            tone = HouseBannerTone.CAUTION,
+            testTag = "nonevm-destination-tag-warning",
+        )
+    }
     // BH-512 + BH-002 residual: name the invalid
     // recipient on the form AT ENTRY — a foreign shape
     // (0x…) is diagnosed immediately, not only once an
@@ -3429,6 +3637,7 @@ private fun XrpSendForm(
         HouseInfoRow(stringResource(R.string.send_recipient), to.trim(), valueMono = true)
         HouseInfoRow(stringResource(R.string.nonevm_amount), "${formatTokenAmount(amountBase ?: java.math.BigInteger.ZERO, item.decimals, item.symbol)}", valueMono = true)
         HouseInfoRow(stringResource(R.string.nonevm_network_fee), "${formatTokenAmount(java.math.BigInteger.valueOf(plan.first), item.decimals, item.symbol)}", valueMono = true)
+        Text(stringResource(R.string.nonevm_xrp_reserve), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         HouseInfoRow(
             stringResource(R.string.nonevm_you_send_total_at_most),
             "${formatTokenAmount((amountBase ?: java.math.BigInteger.ZERO) + java.math.BigInteger.valueOf(plan.first), item.decimals, item.symbol)}",
@@ -3443,18 +3652,22 @@ private fun XrpSendForm(
         footer = {
     if (plan == null) {
         Spacer(Modifier.height(Spacing.md))
-        HousePrimaryButton(label = com.bawa.wallet.ui.MoneyScreensPolicy.sendFormCtaLabel(
-                    recipientBlank = to.isBlank(),
+        run {
+            val ctaReason = com.bawa.wallet.ui.MoneyScreensPolicy.sendFormBlockerReason(                    recipientBlank = to.isBlank(),
                     amountValid = amountBase != null,
-                    readyLabel = stringResource(R.string.send_next),
                     recipientInvalid = com.bawa.wallet.ui.RecipientShapePolicy
                             .nonEvmClearlyInvalid(item.kind, to) ||
                             (to.isNotBlank() && amountBase != null &&
-                            !(com.bawa.wallet.nonevm.XrpAddress.isValid(to.trim()))),
-                ), enabled = !busy && tagValid && com.bawa.wallet.nonevm.XrpAddress.isValid(to.trim()) && amountBase != null &&
+                            !(com.bawa.wallet.nonevm.XrpAddress.isValid(to.trim()))),)
+            ctaReason?.let { reason ->
+                Text(reason, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("nonevm-send-cta-reason"))
+                Spacer(Modifier.height(Spacing.xs))
+            }
+        }
+        MoneyPrimaryButton(label = stringResource(R.string.send_next), blockerLabel = null, enabled = !busy && tagValid && com.bawa.wallet.nonevm.XrpAddress.isValid(to.trim()) && amountBase != null &&
                 (amountBase ?: java.math.BigInteger.ZERO).signum() > 0 &&
                 (amountBase ?: item.balanceRaw) < item.balanceRaw, working = busy, onClick = {
-                val amt = amountBase ?: return@HousePrimaryButton
+                val amt = amountBase ?: return@MoneyPrimaryButton
                 busy = true
                 message = null
                 scope.launch {
@@ -3469,7 +3682,7 @@ private fun XrpSendForm(
                 }
             })
     } else {        Spacer(Modifier.height(Spacing.sm))
-        HousePrimaryButton(label = stringResource(R.string.nonevm_confirm_broadcast), enabled = !busy, working = busy, testTag = "nonevm-send-confirm", onClick = {
+        MoneyPrimaryButton(label = stringResource(R.string.nonevm_confirm_broadcast), enabled = !busy, working = busy, testTag = "nonevm-send-confirm", onClick = {
                 busy = true
                 vm.xrpBroadcast(item.kind, plan.second, plan.third) { result ->
                     busy = false
@@ -3488,7 +3701,7 @@ private fun XrpSendForm(
                     )
                 }
             })
-        HouseTextButton(label = stringResource(R.string.nonevm_change_amount), onClick = { prepared = null; broadcastTxid = null; confirmationsLine = null; broadcastConfirmations = null })
+        HouseTextButton(label = stringResource(R.string.nonevm_change_amount), enabled = !busy, onClick = { prepared = null; broadcastTxid = null; confirmationsLine = null; broadcastConfirmations = null })
         }
 
     HouseTextButton(label = stringResource(R.string.nonevm_back), onClick = onDone)
@@ -3588,19 +3801,21 @@ private fun NearSendForm(
             // Wave35: status line explicit ink.
             color = MaterialTheme.colorScheme.onSurface,
         )
-        HouseTextButton(label = stringResource(R.string.nonevm_start_manual_send), testTag = "nonevm-start-manual", onClick = { lockActive = false; to = ""; amount = ""; prepared = null })
+        HouseTextButton(label = stringResource(R.string.nonevm_start_manual_send), testTag = "nonevm-start-manual", enabled = !busy, onClick = { lockActive = false; to = ""; amount = ""; prepared = null })
     }
     SendRecipientField(
         value = to, onValueChange = { to = it; prepared = null; broadcastTxid = null; confirmationsLine = null; broadcastConfirmations = null },
         readOnly = recipientLocked,
+        enabled = !busy,
         modifier = Modifier.fillMaxWidth().testTag("nonevm-recipient"),
     )
     Spacer(Modifier.height(Spacing.sm))
     SendAmountField(
         value = amount, onValueChange = { amount = it; prepared = null; broadcastTxid = null; confirmationsLine = null; broadcastConfirmations = null },
-        readOnly = amountLocked, symbol = item.symbol,
+        readOnly = amountLocked,
+        enabled = !busy, symbol = item.symbol,
         balanceText = java.math.BigDecimal(item.balanceRaw).movePointLeft(item.decimals).stripTrailingZeros().toPlainString(),
-        description = stringResource(R.string.nonevm_near_fee_balance, formatTokenAmount(item.balanceRaw, item.decimals, item.symbol)),
+        description = stringResource(R.string.nonevm_balance_only, formatTokenAmount(item.balanceRaw, item.decimals, item.symbol)),
         modifier = Modifier.fillMaxWidth().testTag("nonevm-amount"),
     )
     message?.let {
@@ -3656,18 +3871,22 @@ private fun NearSendForm(
         footer = {
     if (plan == null) {
         Spacer(Modifier.height(Spacing.md))
-        HousePrimaryButton(label = com.bawa.wallet.ui.MoneyScreensPolicy.sendFormCtaLabel(
-                    recipientBlank = to.isBlank(),
+        run {
+            val ctaReason = com.bawa.wallet.ui.MoneyScreensPolicy.sendFormBlockerReason(                    recipientBlank = to.isBlank(),
                     amountValid = amountBase != null,
-                    readyLabel = stringResource(R.string.send_next),
                     recipientInvalid = com.bawa.wallet.ui.RecipientShapePolicy
                             .nonEvmClearlyInvalid(item.kind, to) ||
                             (to.isNotBlank() && amountBase != null &&
-                            !(com.bawa.wallet.nonevm.NearAddress.isValid(to.trim()))),
-                ), enabled = !busy && com.bawa.wallet.nonevm.NearAddress.isValid(to.trim()) && amountBase != null &&
+                            !(com.bawa.wallet.nonevm.NearAddress.isValid(to.trim()))),)
+            ctaReason?.let { reason ->
+                Text(reason, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("nonevm-send-cta-reason"))
+                Spacer(Modifier.height(Spacing.xs))
+            }
+        }
+        MoneyPrimaryButton(label = stringResource(R.string.send_next), blockerLabel = null, enabled = !busy && com.bawa.wallet.nonevm.NearAddress.isValid(to.trim()) && amountBase != null &&
                 (amountBase ?: java.math.BigInteger.ZERO).signum() > 0 &&
                 (amountBase ?: item.balanceRaw) < item.balanceRaw, working = busy, onClick = {
-                val amt = amountBase ?: return@HousePrimaryButton
+                val amt = amountBase ?: return@MoneyPrimaryButton
                 busy = true
                 message = null
                 scope.launch {
@@ -3682,7 +3901,7 @@ private fun NearSendForm(
                 }
             })
     } else {        Spacer(Modifier.height(Spacing.sm))
-        HousePrimaryButton(label = stringResource(R.string.nonevm_confirm_broadcast), enabled = !busy, working = busy, testTag = "nonevm-send-confirm", onClick = {
+        MoneyPrimaryButton(label = stringResource(R.string.nonevm_confirm_broadcast), enabled = !busy, working = busy, testTag = "nonevm-send-confirm", onClick = {
                 busy = true
                 vm.nearBroadcast(item.kind, plan.second, plan.third) { result ->
                     busy = false
@@ -3701,7 +3920,7 @@ private fun NearSendForm(
                     )
                 }
             })
-        HouseTextButton(label = stringResource(R.string.nonevm_change_amount), onClick = { prepared = null; broadcastTxid = null; confirmationsLine = null; broadcastConfirmations = null })
+        HouseTextButton(label = stringResource(R.string.nonevm_change_amount), enabled = !busy, onClick = { prepared = null; broadcastTxid = null; confirmationsLine = null; broadcastConfirmations = null })
         }
 
     HouseTextButton(label = stringResource(R.string.nonevm_back), onClick = onDone)
@@ -3803,25 +4022,28 @@ private fun StellarSendForm(
             // Wave35: status line explicit ink.
             color = MaterialTheme.colorScheme.onSurface,
         )
-        HouseTextButton(label = stringResource(R.string.nonevm_start_manual_send), testTag = "nonevm-start-manual", onClick = { lockActive = false; to = ""; amount = ""; memo = ""; prepared = null })
+        HouseTextButton(label = stringResource(R.string.nonevm_start_manual_send), testTag = "nonevm-start-manual", enabled = !busy, onClick = { lockActive = false; to = ""; amount = ""; memo = ""; prepared = null })
     }
     SendRecipientField(
         value = to, onValueChange = { to = it; prepared = null; broadcastTxid = null; confirmationsLine = null; broadcastConfirmations = null },
         readOnly = recipientLocked,
+        enabled = !busy,
         modifier = Modifier.fillMaxWidth().testTag("nonevm-recipient"),
     )
     Spacer(Modifier.height(Spacing.sm))
     SendAmountField(
         value = amount, onValueChange = { amount = it; prepared = null; broadcastTxid = null; confirmationsLine = null; broadcastConfirmations = null },
-        readOnly = amountLocked, symbol = item.symbol,
+        readOnly = amountLocked,
+        enabled = !busy, symbol = item.symbol,
         balanceText = java.math.BigDecimal(item.balanceRaw).movePointLeft(item.decimals).stripTrailingZeros().toPlainString(),
-        description = stringResource(R.string.nonevm_xlm_fee_balance, formatTokenAmount(item.balanceRaw, item.decimals, item.symbol)),
+        description = stringResource(R.string.nonevm_balance_only, formatTokenAmount(item.balanceRaw, item.decimals, item.symbol)),
         modifier = Modifier.fillMaxWidth().testTag("nonevm-amount"),
     )
     Spacer(Modifier.height(Spacing.sm))
     HouseField(
         value = memo, onValueChange = { memo = it; prepared = null },
         label = stringResource(R.string.nonevm_memo_optional),
+        enabled = !busy,
         singleLine = true,
         description = stringResource(R.string.nonevm_memo_detail),
         modifier = Modifier.fillMaxWidth().testTag("nonevm-memo"),
@@ -3868,6 +4090,7 @@ private fun StellarSendForm(
         HouseInfoRow(stringResource(R.string.send_recipient), to.trim(), valueMono = true)
         HouseInfoRow(stringResource(R.string.nonevm_amount), "${formatTokenAmount(amountBase ?: java.math.BigInteger.ZERO, item.decimals, item.symbol)}", valueMono = true)
         HouseInfoRow(stringResource(R.string.nonevm_network_fee), "${formatTokenAmount(java.math.BigInteger.valueOf(plan.first), item.decimals, item.symbol)}", valueMono = true)
+        Text(stringResource(R.string.nonevm_xlm_new_account), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         HouseInfoRow(
             stringResource(R.string.nonevm_you_send_total_at_most),
             "${formatTokenAmount((amountBase ?: java.math.BigInteger.ZERO) + java.math.BigInteger.valueOf(plan.first), item.decimals, item.symbol)}",
@@ -3882,18 +4105,22 @@ private fun StellarSendForm(
         footer = {
     if (plan == null) {
         Spacer(Modifier.height(Spacing.md))
-        HousePrimaryButton(label = com.bawa.wallet.ui.MoneyScreensPolicy.sendFormCtaLabel(
-                    recipientBlank = to.isBlank(),
+        run {
+            val ctaReason = com.bawa.wallet.ui.MoneyScreensPolicy.sendFormBlockerReason(                    recipientBlank = to.isBlank(),
                     amountValid = amountBase != null,
-                    readyLabel = stringResource(R.string.send_next),
                     recipientInvalid = com.bawa.wallet.ui.RecipientShapePolicy
                             .nonEvmClearlyInvalid(item.kind, to) ||
                             (to.isNotBlank() && amountBase != null &&
-                            !(com.bawa.wallet.nonevm.StellarAddress.isValid(to.trim()))),
-                ), enabled = !busy && memoValid && com.bawa.wallet.nonevm.StellarAddress.isValid(to.trim()) && amountBase != null &&
+                            !(com.bawa.wallet.nonevm.StellarAddress.isValid(to.trim()))),)
+            ctaReason?.let { reason ->
+                Text(reason, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("nonevm-send-cta-reason"))
+                Spacer(Modifier.height(Spacing.xs))
+            }
+        }
+        MoneyPrimaryButton(label = stringResource(R.string.send_next), blockerLabel = null, enabled = !busy && memoValid && com.bawa.wallet.nonevm.StellarAddress.isValid(to.trim()) && amountBase != null &&
                 (amountBase ?: java.math.BigInteger.ZERO).signum() > 0 &&
                 (amountBase ?: item.balanceRaw) < item.balanceRaw, working = busy, onClick = {
-                val amt = amountBase ?: return@HousePrimaryButton
+                val amt = amountBase ?: return@MoneyPrimaryButton
                 busy = true
                 message = null
                 scope.launch {
@@ -3908,7 +4135,7 @@ private fun StellarSendForm(
                 }
             })
     } else {        Spacer(Modifier.height(Spacing.sm))
-        HousePrimaryButton(label = stringResource(R.string.nonevm_confirm_broadcast), enabled = !busy, working = busy, testTag = "nonevm-send-confirm", onClick = {
+        MoneyPrimaryButton(label = stringResource(R.string.nonevm_confirm_broadcast), enabled = !busy, working = busy, testTag = "nonevm-send-confirm", onClick = {
                 busy = true
                 vm.stellarBroadcast(item.kind, plan.second, plan.third) { result ->
                     busy = false
@@ -3927,7 +4154,7 @@ private fun StellarSendForm(
                     )
                 }
             })
-        HouseTextButton(label = stringResource(R.string.nonevm_change_amount), onClick = { prepared = null; broadcastTxid = null; confirmationsLine = null; broadcastConfirmations = null })
+        HouseTextButton(label = stringResource(R.string.nonevm_change_amount), enabled = !busy, onClick = { prepared = null; broadcastTxid = null; confirmationsLine = null; broadcastConfirmations = null })
         }
 
     HouseTextButton(label = stringResource(R.string.nonevm_back), onClick = onDone)
@@ -4025,19 +4252,21 @@ private fun AlgorandSendForm(
             // Wave35: status line explicit ink.
             color = MaterialTheme.colorScheme.onSurface,
         )
-        HouseTextButton(label = stringResource(R.string.nonevm_start_manual_send), testTag = "nonevm-start-manual", onClick = { lockActive = false; to = ""; amount = ""; prepared = null })
+        HouseTextButton(label = stringResource(R.string.nonevm_start_manual_send), testTag = "nonevm-start-manual", enabled = !busy, onClick = { lockActive = false; to = ""; amount = ""; prepared = null })
     }
     SendRecipientField(
         value = to, onValueChange = { to = it; prepared = null; broadcastTxid = null; confirmationsLine = null; broadcastConfirmations = null },
         readOnly = recipientLocked,
+        enabled = !busy,
         modifier = Modifier.fillMaxWidth().testTag("nonevm-recipient"),
     )
     Spacer(Modifier.height(Spacing.sm))
     SendAmountField(
         value = amount, onValueChange = { amount = it; prepared = null; broadcastTxid = null; confirmationsLine = null; broadcastConfirmations = null },
-        readOnly = amountLocked, symbol = item.symbol,
+        readOnly = amountLocked,
+        enabled = !busy, symbol = item.symbol,
         balanceText = java.math.BigDecimal(item.balanceRaw).movePointLeft(item.decimals).stripTrailingZeros().toPlainString(),
-        description = stringResource(R.string.nonevm_algo_fee_balance, formatTokenAmount(item.balanceRaw, item.decimals, item.symbol)),
+        description = stringResource(R.string.nonevm_balance_only, formatTokenAmount(item.balanceRaw, item.decimals, item.symbol)),
         modifier = Modifier.fillMaxWidth().testTag("nonevm-amount"),
     )
     message?.let {
@@ -4082,6 +4311,7 @@ private fun AlgorandSendForm(
         HouseInfoRow(stringResource(R.string.send_recipient), to.trim(), valueMono = true)
         HouseInfoRow(stringResource(R.string.nonevm_amount), "${formatTokenAmount(amountBase ?: java.math.BigInteger.ZERO, item.decimals, item.symbol)}", valueMono = true)
         HouseInfoRow(stringResource(R.string.nonevm_network_fee), "${formatTokenAmount(java.math.BigInteger.valueOf(plan.first), item.decimals, item.symbol)}", valueMono = true)
+        Text(stringResource(R.string.nonevm_algo_new_account), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         HouseInfoRow(
             stringResource(R.string.nonevm_you_send_total_at_most),
             "${formatTokenAmount((amountBase ?: java.math.BigInteger.ZERO) + java.math.BigInteger.valueOf(plan.first), item.decimals, item.symbol)}",
@@ -4093,18 +4323,22 @@ private fun AlgorandSendForm(
         footer = {
     if (plan == null) {
         Spacer(Modifier.height(Spacing.md))
-        HousePrimaryButton(label = com.bawa.wallet.ui.MoneyScreensPolicy.sendFormCtaLabel(
-                    recipientBlank = to.isBlank(),
+        run {
+            val ctaReason = com.bawa.wallet.ui.MoneyScreensPolicy.sendFormBlockerReason(                    recipientBlank = to.isBlank(),
                     amountValid = amountBase != null,
-                    readyLabel = stringResource(R.string.send_next),
                     recipientInvalid = com.bawa.wallet.ui.RecipientShapePolicy
                             .nonEvmClearlyInvalid(item.kind, to) ||
                             (to.isNotBlank() && amountBase != null &&
-                            !(com.bawa.wallet.nonevm.AlgorandAddress.isValid(to.trim()))),
-                ), enabled = !busy && com.bawa.wallet.nonevm.AlgorandAddress.isValid(to.trim()) && amountBase != null &&
+                            !(com.bawa.wallet.nonevm.AlgorandAddress.isValid(to.trim()))),)
+            ctaReason?.let { reason ->
+                Text(reason, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("nonevm-send-cta-reason"))
+                Spacer(Modifier.height(Spacing.xs))
+            }
+        }
+        MoneyPrimaryButton(label = stringResource(R.string.send_next), blockerLabel = null, enabled = !busy && com.bawa.wallet.nonevm.AlgorandAddress.isValid(to.trim()) && amountBase != null &&
                 (amountBase ?: java.math.BigInteger.ZERO).signum() > 0 &&
                 (amountBase ?: item.balanceRaw) < item.balanceRaw, working = busy, onClick = {
-                val amt = amountBase ?: return@HousePrimaryButton
+                val amt = amountBase ?: return@MoneyPrimaryButton
                 busy = true
                 message = null
                 scope.launch {
@@ -4119,7 +4353,7 @@ private fun AlgorandSendForm(
                 }
             })
     } else {        Spacer(Modifier.height(Spacing.sm))
-        HousePrimaryButton(label = stringResource(R.string.nonevm_confirm_broadcast), enabled = !busy, working = busy, testTag = "nonevm-send-confirm", onClick = {
+        MoneyPrimaryButton(label = stringResource(R.string.nonevm_confirm_broadcast), enabled = !busy, working = busy, testTag = "nonevm-send-confirm", onClick = {
                 busy = true
                 vm.algorandBroadcast(item.kind, plan.second, plan.third) { result ->
                     busy = false
@@ -4138,7 +4372,7 @@ private fun AlgorandSendForm(
                     )
                 }
             })
-        HouseTextButton(label = stringResource(R.string.nonevm_change_amount), onClick = { prepared = null; broadcastTxid = null; confirmationsLine = null; broadcastConfirmations = null })
+        HouseTextButton(label = stringResource(R.string.nonevm_change_amount), enabled = !busy, onClick = { prepared = null; broadcastTxid = null; confirmationsLine = null; broadcastConfirmations = null })
         }
 
     HouseTextButton(label = stringResource(R.string.nonevm_back), onClick = onDone)
@@ -4224,19 +4458,21 @@ private fun PolkadotSendForm(
             // Wave35: status line explicit ink.
             color = MaterialTheme.colorScheme.onSurface,
         )
-        HouseTextButton(label = stringResource(R.string.nonevm_start_manual_send), testTag = "nonevm-start-manual", onClick = { lockActive = false; to = ""; amount = ""; prepared = null })
+        HouseTextButton(label = stringResource(R.string.nonevm_start_manual_send), testTag = "nonevm-start-manual", enabled = !busy, onClick = { lockActive = false; to = ""; amount = ""; prepared = null })
     }
     SendRecipientField(
         value = to, onValueChange = { to = it; prepared = null; broadcastTxid = null },
         readOnly = recipientLocked,
+        enabled = !busy,
         modifier = Modifier.fillMaxWidth().testTag("nonevm-recipient"),
     )
     Spacer(Modifier.height(Spacing.sm))
     SendAmountField(
         value = amount, onValueChange = { amount = it; prepared = null; broadcastTxid = null },
-        readOnly = amountLocked, symbol = item.symbol,
+        readOnly = amountLocked,
+        enabled = !busy, symbol = item.symbol,
         balanceText = java.math.BigDecimal(item.balanceRaw).movePointLeft(item.decimals).stripTrailingZeros().toPlainString(),
-        description = stringResource(R.string.nonevm_dot_fee_balance, formatTokenAmount(item.balanceRaw, item.decimals, item.symbol)),
+        description = stringResource(R.string.nonevm_balance_only, formatTokenAmount(item.balanceRaw, item.decimals, item.symbol)),
         modifier = Modifier.fillMaxWidth().testTag("nonevm-amount"),
     )
     message?.let {
@@ -4270,6 +4506,7 @@ private fun PolkadotSendForm(
         HouseInfoRow(stringResource(R.string.send_recipient), to.trim(), valueMono = true)
         HouseInfoRow(stringResource(R.string.nonevm_amount), "${formatTokenAmount(amountBase ?: java.math.BigInteger.ZERO, item.decimals, item.symbol)}", valueMono = true)
         HouseInfoRow(stringResource(R.string.nonevm_network_fee_estimate), "${formatTokenAmount(java.math.BigInteger.valueOf(plan.first), item.decimals, item.symbol)}", valueMono = true)
+        Text(stringResource(R.string.nonevm_dot_new_account), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         HouseInfoRow(
             stringResource(R.string.nonevm_you_send_total_at_most),
             "${formatTokenAmount((amountBase ?: java.math.BigInteger.ZERO) + java.math.BigInteger.valueOf(plan.first), item.decimals, item.symbol)}",
@@ -4281,18 +4518,22 @@ private fun PolkadotSendForm(
         footer = {
     if (plan == null) {
         Spacer(Modifier.height(Spacing.md))
-        HousePrimaryButton(label = com.bawa.wallet.ui.MoneyScreensPolicy.sendFormCtaLabel(
-                    recipientBlank = to.isBlank(),
+        run {
+            val ctaReason = com.bawa.wallet.ui.MoneyScreensPolicy.sendFormBlockerReason(                    recipientBlank = to.isBlank(),
                     amountValid = amountBase != null,
-                    readyLabel = stringResource(R.string.send_next),
                     recipientInvalid = com.bawa.wallet.ui.RecipientShapePolicy
                             .nonEvmClearlyInvalid(item.kind, to) ||
                             (to.isNotBlank() && amountBase != null &&
-                            !(com.bawa.wallet.nonevm.Ss58Address.isValidPolkadot(to.trim()))),
-                ), enabled = !busy && com.bawa.wallet.nonevm.Ss58Address.isValidPolkadot(to.trim()) && amountBase != null &&
+                            !(com.bawa.wallet.nonevm.Ss58Address.isValidPolkadot(to.trim()))),)
+            ctaReason?.let { reason ->
+                Text(reason, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("nonevm-send-cta-reason"))
+                Spacer(Modifier.height(Spacing.xs))
+            }
+        }
+        MoneyPrimaryButton(label = stringResource(R.string.send_next), blockerLabel = null, enabled = !busy && com.bawa.wallet.nonevm.Ss58Address.isValidPolkadot(to.trim()) && amountBase != null &&
                 (amountBase ?: java.math.BigInteger.ZERO).signum() > 0 &&
                 (amountBase ?: item.balanceRaw) < item.balanceRaw, working = busy, onClick = {
-                val amt = amountBase ?: return@HousePrimaryButton
+                val amt = amountBase ?: return@MoneyPrimaryButton
                 busy = true
                 message = null
                 scope.launch {
@@ -4307,7 +4548,7 @@ private fun PolkadotSendForm(
                 }
             })
     } else {        Spacer(Modifier.height(Spacing.sm))
-        HousePrimaryButton(label = stringResource(R.string.nonevm_confirm_broadcast), enabled = !busy, working = busy, testTag = "nonevm-send-confirm", onClick = {
+        MoneyPrimaryButton(label = stringResource(R.string.nonevm_confirm_broadcast), enabled = !busy, working = busy, testTag = "nonevm-send-confirm", onClick = {
                 busy = true
                 vm.polkadotBroadcast(item.kind, plan.second, plan.third) { result ->
                     busy = false
@@ -4324,7 +4565,7 @@ private fun PolkadotSendForm(
                     )
                 }
             })
-        HouseTextButton(label = stringResource(R.string.nonevm_change_amount), onClick = { prepared = null; broadcastTxid = null })
+        HouseTextButton(label = stringResource(R.string.nonevm_change_amount), enabled = !busy, onClick = { prepared = null; broadcastTxid = null })
         }
 
     HouseTextButton(label = stringResource(R.string.nonevm_back), onClick = onDone)
@@ -4423,19 +4664,21 @@ private fun CardanoSendForm(
             // Wave35: status line explicit ink.
             color = MaterialTheme.colorScheme.onSurface,
         )
-        HouseTextButton(label = stringResource(R.string.nonevm_start_manual_send), testTag = "nonevm-start-manual", onClick = { lockActive = false; to = ""; amount = ""; prepared = null })
+        HouseTextButton(label = stringResource(R.string.nonevm_start_manual_send), testTag = "nonevm-start-manual", enabled = !busy, onClick = { lockActive = false; to = ""; amount = ""; prepared = null })
     }
     SendRecipientField(
         value = to, onValueChange = { to = it; prepared = null; broadcastTxid = null; confirmationsLine = null; broadcastConfirmations = null },
         readOnly = recipientLocked,
+        enabled = !busy,
         modifier = Modifier.fillMaxWidth().testTag("nonevm-recipient"),
     )
     Spacer(Modifier.height(Spacing.sm))
     SendAmountField(
         value = amount, onValueChange = { amount = it; prepared = null; broadcastTxid = null; confirmationsLine = null; broadcastConfirmations = null },
-        readOnly = amountLocked, symbol = item.symbol,
+        readOnly = amountLocked,
+        enabled = !busy, symbol = item.symbol,
         balanceText = java.math.BigDecimal(item.balanceRaw).movePointLeft(item.decimals).stripTrailingZeros().toPlainString(),
-        description = stringResource(R.string.nonevm_ada_fee_balance, formatTokenAmount(item.balanceRaw, item.decimals, item.symbol)),
+        description = stringResource(R.string.nonevm_balance_only, formatTokenAmount(item.balanceRaw, item.decimals, item.symbol)),
         modifier = Modifier.fillMaxWidth().testTag("nonevm-amount"),
     )
     message?.let {
@@ -4480,6 +4723,7 @@ private fun CardanoSendForm(
         HouseInfoRow(stringResource(R.string.send_recipient), to.trim(), valueMono = true)
         HouseInfoRow(stringResource(R.string.nonevm_amount), "${formatTokenAmount(amountBase ?: java.math.BigInteger.ZERO, item.decimals, item.symbol)}", valueMono = true)
         HouseInfoRow(stringResource(R.string.nonevm_network_fee), "${formatTokenAmount(java.math.BigInteger.valueOf(plan.first), item.decimals, item.symbol)}", valueMono = true)
+        Text(stringResource(R.string.nonevm_ada_minimum), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         HouseInfoRow(
             stringResource(R.string.nonevm_you_send_total_at_most),
             "${formatTokenAmount((amountBase ?: java.math.BigInteger.ZERO) + java.math.BigInteger.valueOf(plan.first), item.decimals, item.symbol)}",
@@ -4491,18 +4735,22 @@ private fun CardanoSendForm(
         footer = {
     if (plan == null) {
         Spacer(Modifier.height(Spacing.md))
-        HousePrimaryButton(label = com.bawa.wallet.ui.MoneyScreensPolicy.sendFormCtaLabel(
-                    recipientBlank = to.isBlank(),
+        run {
+            val ctaReason = com.bawa.wallet.ui.MoneyScreensPolicy.sendFormBlockerReason(                    recipientBlank = to.isBlank(),
                     amountValid = amountBase != null,
-                    readyLabel = stringResource(R.string.send_next),
                     recipientInvalid = com.bawa.wallet.ui.RecipientShapePolicy
                             .nonEvmClearlyInvalid(item.kind, to) ||
                             (to.isNotBlank() && amountBase != null &&
-                            !(com.bawa.wallet.nonevm.CardanoAddress.isValid(to.trim()))),
-                ), enabled = !busy && com.bawa.wallet.nonevm.CardanoAddress.isValid(to.trim()) && amountBase != null &&
+                            !(com.bawa.wallet.nonevm.CardanoAddress.isValid(to.trim()))),)
+            ctaReason?.let { reason ->
+                Text(reason, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("nonevm-send-cta-reason"))
+                Spacer(Modifier.height(Spacing.xs))
+            }
+        }
+        MoneyPrimaryButton(label = stringResource(R.string.send_next), blockerLabel = null, enabled = !busy && com.bawa.wallet.nonevm.CardanoAddress.isValid(to.trim()) && amountBase != null &&
                 (amountBase ?: java.math.BigInteger.ZERO).signum() > 0 &&
                 (amountBase ?: item.balanceRaw) < item.balanceRaw, working = busy, onClick = {
-                val amt = amountBase ?: return@HousePrimaryButton
+                val amt = amountBase ?: return@MoneyPrimaryButton
                 busy = true
                 message = null
                 scope.launch {
@@ -4517,7 +4765,7 @@ private fun CardanoSendForm(
                 }
             })
     } else {        Spacer(Modifier.height(Spacing.sm))
-        HousePrimaryButton(label = stringResource(R.string.nonevm_confirm_broadcast), enabled = !busy, working = busy, testTag = "nonevm-send-confirm", onClick = {
+        MoneyPrimaryButton(label = stringResource(R.string.nonevm_confirm_broadcast), enabled = !busy, working = busy, testTag = "nonevm-send-confirm", onClick = {
                 busy = true
                 vm.cardanoBroadcast(item.kind, plan.second, plan.third) { result ->
                     busy = false
@@ -4536,7 +4784,7 @@ private fun CardanoSendForm(
                     )
                 }
             })
-        HouseTextButton(label = stringResource(R.string.nonevm_change_amount), onClick = { prepared = null; broadcastTxid = null; confirmationsLine = null; broadcastConfirmations = null })
+        HouseTextButton(label = stringResource(R.string.nonevm_change_amount), enabled = !busy, onClick = { prepared = null; broadcastTxid = null; confirmationsLine = null; broadcastConfirmations = null })
         }
 
     HouseTextButton(label = stringResource(R.string.nonevm_back), onClick = onDone)

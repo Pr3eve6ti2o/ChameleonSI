@@ -90,7 +90,7 @@ class Wave25CaptureTest {
             Text("+1,234.5678 VERYLONGMEMECOIN",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface)
-            Text("—",
+            Text("Total unavailable — debt may be higher",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface)
         }

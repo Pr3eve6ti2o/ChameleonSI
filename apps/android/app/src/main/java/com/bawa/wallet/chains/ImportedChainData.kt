@@ -1,7 +1,7 @@
 package com.bawa.wallet.chains
 
 /**
- * UPSTREAM-DATA Batch 1 (T1 + T2) — The upstream MIT-licensed
+ * UPSTREAM-DATA Batch 1 (T1 + T2) — Gem Wallet's MIT-licensed
  * core chain data, transcribed as data (no Upstream code).
  *
  * SOURCES (pinned Upstream commit cc33f7cd, read-only on
@@ -21,8 +21,8 @@ package com.bawa.wallet.chains
  *   default explorer; Metadata path styles + the custom
  *   explorers' own paths)
  *
- * LICENCE: the upstream core data is MIT (Copyright (c) 2023
- * Gem Wallet) — see the repo-root THIRD-PARTY-NOTICES and the
+ * LICENCE: Upstream's core/ is MIT (Copyright (c) 2023 Upstream
+ * Wallet) — see upstream-data/LICENCE-GATE.md §2 and the
  * in-app Licences screen (Settings → Advanced → About →
  * Licences). The full MIT text is bundled at
  * app/src/main/assets/licences/GemWallet-MIT.txt.
@@ -34,14 +34,14 @@ package com.bawa.wallet.chains
  *
  * STATUS: reference data for the later R1–R6 batches. No
  * new chain family is enabled by this file — the wallet
- * still ships its 29 built-ins (Chain.BUILT_INS, twelve
+ * still ships its 31 built-ins (Chain.BUILT_INS, twelve
  * before UPSTREAM-DATA Batch 2) plus custom networks. The derivation paths below VALIDATE the
  * WalletCore table KeyEngine already uses: EVM
  * m/44'/60'/0'/0/i, BTC m/84'/0'/0'/0/i and SOL
  * m/44'/501'/index'/0' all agree with Upstream at account 0
  * (pinned by ImportedChainDataTest).
  *
- * NOTABLE UPSTREAM QUIRKS, transcribed faithfully, not fixed:
+ * NOTABLE GEM QUIRKS, transcribed faithfully, not fixed:
  * - Injective is Cosmos-typed but derives on the EVM path
  *   (m/44'/60'/0'/0/0, SLIP-44 60) — Upstream's own choice.
  * - TON's native asset is named "Gram"/"GRAM" (9 decimals)
@@ -58,7 +58,7 @@ package com.bawa.wallet.chains
 object ImportedChainData {
 
     /** Upstream's 15 chain families (chain_type.rs). */
-    enum class UpstreamFamily {
+    enum class ImportedFamily {
         ETHEREUM, BITCOIN, SOLANA, COSMOS, TON, TRON,
         APTOS, SUI, XRP, NEAR, STELLAR, ALGORAND,
         POLKADOT, CARDANO, HYPER_CORE,
@@ -110,8 +110,8 @@ object ImportedChainData {
 
     data class Entry(
         /** Upstream's Chain variant name (chain.rs). */
-        val upstreamName: String,
-        val family: UpstreamFamily,
+        val gemName: String,
+        val family: ImportedFamily,
         /** Upstream's network_id verbatim (EVM decimal, Cosmos
          *  chain-id, Tron hex, Solana genesis hash, …). */
         val networkId: String,
@@ -225,7 +225,7 @@ object ImportedChainData {
      */
     val ALL: List<Entry> = listOf(
         Entry(
-            upstreamName = "Bitcoin", family = UpstreamFamily.BITCOIN,
+            gemName = "Bitcoin", family = ImportedFamily.BITCOIN,
             networkId = "000000000019d6689c085ae165831e934ff763ae46a2a6c172b3f1b60a8ce26f",
             evmChainId = null, slip44 = 0,
             derivationPath = "m/84'/0'/0'/0/0",
@@ -241,7 +241,7 @@ object ImportedChainData {
             isStakeSupported = false, blockTimeMs = 600_000, rank = 100,
         ),
         Entry(
-            upstreamName = "BitcoinCash", family = UpstreamFamily.BITCOIN,
+            gemName = "BitcoinCash", family = ImportedFamily.BITCOIN,
             networkId = "000000000019d6689c085ae165831e934ff763ae46a2a6c172b3f1b60a8ce26f",
             evmChainId = null, slip44 = 145,
             derivationPath = "m/44'/145'/0'/0/0",
@@ -257,7 +257,7 @@ object ImportedChainData {
             isStakeSupported = false, blockTimeMs = 600_000, rank = 40,
         ),
         Entry(
-            upstreamName = "Litecoin", family = UpstreamFamily.BITCOIN,
+            gemName = "Litecoin", family = ImportedFamily.BITCOIN,
             networkId = "12a765e31ffd4059bada1e25190f6e98c99d9714d334efa41a195a7e7e04bfe2",
             evmChainId = null, slip44 = 2,
             derivationPath = "m/84'/2'/0'/0/0",
@@ -273,7 +273,7 @@ object ImportedChainData {
             isStakeSupported = false, blockTimeMs = 150_000, rank = 30,
         ),
         Entry(
-            upstreamName = "Ethereum", family = UpstreamFamily.ETHEREUM,
+            gemName = "Ethereum", family = ImportedFamily.ETHEREUM,
             networkId = "1", evmChainId = 1, slip44 = 60,
             derivationPath = "m/44'/60'/0'/0/0",
             derivationScheme = DerivationScheme.BIP44,
@@ -288,7 +288,7 @@ object ImportedChainData {
             isStakeSupported = true, blockTimeMs = 12_000, rank = 85,
         ),
         Entry(
-            upstreamName = "SmartChain", family = UpstreamFamily.ETHEREUM,
+            gemName = "SmartChain", family = ImportedFamily.ETHEREUM,
             networkId = "56", evmChainId = 56, slip44 = 9006,
             derivationPath = "m/44'/60'/0'/0/0",
             derivationScheme = DerivationScheme.BIP44,
@@ -303,7 +303,7 @@ object ImportedChainData {
             isStakeSupported = true, blockTimeMs = 450, rank = 80,
         ),
         Entry(
-            upstreamName = "Solana", family = UpstreamFamily.SOLANA,
+            gemName = "Solana", family = ImportedFamily.SOLANA,
             networkId = "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d",
             evmChainId = null, slip44 = 501,
             derivationPath = "m/44'/501'/0'/0'",
@@ -319,7 +319,7 @@ object ImportedChainData {
             isStakeSupported = true, blockTimeMs = 500, rank = 80,
         ),
         Entry(
-            upstreamName = "Polygon", family = UpstreamFamily.ETHEREUM,
+            gemName = "Polygon", family = ImportedFamily.ETHEREUM,
             networkId = "137", evmChainId = 137, slip44 = 60,
             derivationPath = "m/44'/60'/0'/0/0",
             derivationScheme = DerivationScheme.BIP44,
@@ -334,7 +334,7 @@ object ImportedChainData {
             isStakeSupported = false, blockTimeMs = 1_500, rank = 30,
         ),
         Entry(
-            upstreamName = "Thorchain", family = UpstreamFamily.COSMOS,
+            gemName = "Thorchain", family = ImportedFamily.COSMOS,
             networkId = "thorchain-1", evmChainId = null, slip44 = 931,
             derivationPath = "m/44'/931'/0'/0/0",
             derivationScheme = DerivationScheme.BIP44,
@@ -349,7 +349,7 @@ object ImportedChainData {
             isStakeSupported = false, blockTimeMs = 6_000, rank = 30,
         ),
         Entry(
-            upstreamName = "Mayachain", family = UpstreamFamily.COSMOS,
+            gemName = "Mayachain", family = ImportedFamily.COSMOS,
             networkId = "mayachain-mainnet-v1", evmChainId = null, slip44 = 931,
             derivationPath = "m/44'/931'/0'/0/0",
             derivationScheme = DerivationScheme.BIP44,
@@ -364,7 +364,7 @@ object ImportedChainData {
             isStakeSupported = false, blockTimeMs = 6_000, rank = 30,
         ),
         Entry(
-            upstreamName = "Cosmos", family = UpstreamFamily.COSMOS,
+            gemName = "Cosmos", family = ImportedFamily.COSMOS,
             networkId = "cosmoshub-4", evmChainId = null, slip44 = 118,
             derivationPath = "m/44'/118'/0'/0/0",
             derivationScheme = DerivationScheme.BIP44,
@@ -379,7 +379,7 @@ object ImportedChainData {
             isStakeSupported = true, blockTimeMs = 6_000, rank = 40,
         ),
         Entry(
-            upstreamName = "Osmosis", family = UpstreamFamily.COSMOS,
+            gemName = "Osmosis", family = ImportedFamily.COSMOS,
             networkId = "osmosis-1", evmChainId = null, slip44 = 118,
             derivationPath = "m/44'/118'/0'/0/0",
             derivationScheme = DerivationScheme.BIP44,
@@ -394,7 +394,7 @@ object ImportedChainData {
             isStakeSupported = true, blockTimeMs = 900, rank = 50,
         ),
         Entry(
-            upstreamName = "Arbitrum", family = UpstreamFamily.ETHEREUM,
+            gemName = "Arbitrum", family = ImportedFamily.ETHEREUM,
             networkId = "42161", evmChainId = 42161, slip44 = 60,
             derivationPath = "m/44'/60'/0'/0/0",
             derivationScheme = DerivationScheme.BIP44,
@@ -409,7 +409,7 @@ object ImportedChainData {
             isStakeSupported = false, blockTimeMs = 250, rank = 30,
         ),
         Entry(
-            upstreamName = "Ton", family = UpstreamFamily.TON,
+            gemName = "Ton", family = ImportedFamily.TON,
             networkId = "-239", evmChainId = null, slip44 = 607,
             derivationPath = "m/44'/607'/0'",
             derivationScheme = DerivationScheme.SLIP10,
@@ -424,7 +424,7 @@ object ImportedChainData {
             isStakeSupported = false, blockTimeMs = 400, rank = 50,
         ),
         Entry(
-            upstreamName = "Tron", family = UpstreamFamily.TRON,
+            gemName = "Tron", family = ImportedFamily.TRON,
             networkId = "0x2b6653dc", evmChainId = null, slip44 = 195,
             derivationPath = "m/44'/195'/0'/0/0",
             derivationScheme = DerivationScheme.BIP44,
@@ -439,7 +439,7 @@ object ImportedChainData {
             isStakeSupported = true, blockTimeMs = 3_000, rank = 70,
         ),
         Entry(
-            upstreamName = "Doge", family = UpstreamFamily.BITCOIN,
+            gemName = "Doge", family = ImportedFamily.BITCOIN,
             networkId = "1a91e3dace36e2be3bf030a65679fe821aa1d6ef92e7c9902eb318182c355691",
             evmChainId = null, slip44 = 3,
             derivationPath = "m/44'/3'/0'/0/0",
@@ -455,7 +455,7 @@ object ImportedChainData {
             isStakeSupported = false, blockTimeMs = 60_000, rank = 30,
         ),
         Entry(
-            upstreamName = "Dash", family = UpstreamFamily.BITCOIN,
+            gemName = "Dash", family = ImportedFamily.BITCOIN,
             networkId = "00000ffd590b1485b3caadc19b22e6379c733355108f107a430458cdf3407ab6",
             evmChainId = null, slip44 = 5,
             derivationPath = "m/44'/5'/0'/0/0",
@@ -471,7 +471,7 @@ object ImportedChainData {
             isStakeSupported = false, blockTimeMs = 150_000, rank = 30,
         ),
         Entry(
-            upstreamName = "Zcash", family = UpstreamFamily.BITCOIN,
+            gemName = "Zcash", family = ImportedFamily.BITCOIN,
             networkId = "00040fe8ec8471911baa1db1266ea15dd06b4a8a5c453883c000b031973dce08",
             evmChainId = null, slip44 = 133,
             derivationPath = "m/44'/133'/0'/0/0",
@@ -487,7 +487,7 @@ object ImportedChainData {
             isStakeSupported = false, blockTimeMs = 25_000, rank = 30,
         ),
         Entry(
-            upstreamName = "Optimism", family = UpstreamFamily.ETHEREUM,
+            gemName = "Optimism", family = ImportedFamily.ETHEREUM,
             networkId = "10", evmChainId = 10, slip44 = 60,
             derivationPath = "m/44'/60'/0'/0/0",
             derivationScheme = DerivationScheme.BIP44,
@@ -502,7 +502,7 @@ object ImportedChainData {
             isStakeSupported = false, blockTimeMs = 2_000, rank = 30,
         ),
         Entry(
-            upstreamName = "Aptos", family = UpstreamFamily.APTOS,
+            gemName = "Aptos", family = ImportedFamily.APTOS,
             networkId = "1", evmChainId = null, slip44 = 637,
             derivationPath = "m/44'/637'/0'/0'/0'",
             derivationScheme = DerivationScheme.SLIP10,
@@ -517,7 +517,7 @@ object ImportedChainData {
             isStakeSupported = true, blockTimeMs = 500, rank = 40,
         ),
         Entry(
-            upstreamName = "Base", family = UpstreamFamily.ETHEREUM,
+            gemName = "Base", family = ImportedFamily.ETHEREUM,
             networkId = "8453", evmChainId = 8453, slip44 = 60,
             derivationPath = "m/44'/60'/0'/0/0",
             derivationScheme = DerivationScheme.BIP44,
@@ -532,7 +532,7 @@ object ImportedChainData {
             isStakeSupported = false, blockTimeMs = 200, rank = 30,
         ),
         Entry(
-            upstreamName = "AvalancheC", family = UpstreamFamily.ETHEREUM,
+            gemName = "AvalancheC", family = ImportedFamily.ETHEREUM,
             networkId = "43114", evmChainId = 43114, slip44 = 9005,
             derivationPath = "m/44'/60'/0'/0/0",
             derivationScheme = DerivationScheme.BIP44,
@@ -547,7 +547,7 @@ object ImportedChainData {
             isStakeSupported = false, blockTimeMs = 900, rank = 30,
         ),
         Entry(
-            upstreamName = "Sui", family = UpstreamFamily.SUI,
+            gemName = "Sui", family = ImportedFamily.SUI,
             networkId = "35834a8a", evmChainId = null, slip44 = 784,
             derivationPath = "m/44'/784'/0'/0'/0'",
             derivationScheme = DerivationScheme.SLIP10,
@@ -562,7 +562,7 @@ object ImportedChainData {
             isStakeSupported = true, blockTimeMs = 250, rank = 40,
         ),
         Entry(
-            upstreamName = "Xrp", family = UpstreamFamily.XRP,
+            gemName = "Xrp", family = ImportedFamily.XRP,
             networkId = "0", evmChainId = null, slip44 = 144,
             derivationPath = "m/44'/144'/0'/0/0",
             derivationScheme = DerivationScheme.BIP44,
@@ -577,7 +577,7 @@ object ImportedChainData {
             isStakeSupported = false, blockTimeMs = 4_000, rank = 40,
         ),
         Entry(
-            upstreamName = "OpBNB", family = UpstreamFamily.ETHEREUM,
+            gemName = "OpBNB", family = ImportedFamily.ETHEREUM,
             networkId = "204", evmChainId = 204, slip44 = 60,
             derivationPath = "m/44'/60'/0'/0/0",
             derivationScheme = DerivationScheme.BIP44,
@@ -592,7 +592,7 @@ object ImportedChainData {
             isStakeSupported = false, blockTimeMs = 250, rank = 30,
         ),
         Entry(
-            upstreamName = "Fantom", family = UpstreamFamily.ETHEREUM,
+            gemName = "Fantom", family = ImportedFamily.ETHEREUM,
             networkId = "250", evmChainId = 250, slip44 = 60,
             derivationPath = "m/44'/60'/0'/0/0",
             derivationScheme = DerivationScheme.BIP44,
@@ -607,7 +607,7 @@ object ImportedChainData {
             isStakeSupported = false, blockTimeMs = 1_000, rank = 30,
         ),
         Entry(
-            upstreamName = "Gnosis", family = UpstreamFamily.ETHEREUM,
+            gemName = "Gnosis", family = ImportedFamily.ETHEREUM,
             networkId = "100", evmChainId = 100, slip44 = 60,
             derivationPath = "m/44'/60'/0'/0/0",
             derivationScheme = DerivationScheme.BIP44,
@@ -622,7 +622,7 @@ object ImportedChainData {
             isStakeSupported = false, blockTimeMs = 5_000, rank = 30,
         ),
         Entry(
-            upstreamName = "Celestia", family = UpstreamFamily.COSMOS,
+            gemName = "Celestia", family = ImportedFamily.COSMOS,
             networkId = "celestia", evmChainId = null, slip44 = 118,
             derivationPath = "m/44'/118'/0'/0/0",
             derivationScheme = DerivationScheme.BIP44,
@@ -637,7 +637,7 @@ object ImportedChainData {
             isStakeSupported = true, blockTimeMs = 2_800, rank = 40,
         ),
         Entry(
-            upstreamName = "Injective", family = UpstreamFamily.COSMOS,
+            gemName = "Injective", family = ImportedFamily.COSMOS,
             networkId = "injective-1", evmChainId = null, slip44 = 60,
             derivationPath = "m/44'/60'/0'/0/0",
             derivationScheme = DerivationScheme.BIP44,
@@ -652,7 +652,7 @@ object ImportedChainData {
             isStakeSupported = true, blockTimeMs = 600, rank = 40,
         ),
         Entry(
-            upstreamName = "Sei", family = UpstreamFamily.COSMOS,
+            gemName = "Sei", family = ImportedFamily.COSMOS,
             networkId = "pacific-1", evmChainId = null, slip44 = 118,
             derivationPath = "m/44'/118'/0'/0/0",
             derivationScheme = DerivationScheme.BIP44,
@@ -667,7 +667,7 @@ object ImportedChainData {
             isStakeSupported = true, blockTimeMs = 400, rank = 30,
         ),
         Entry(
-            upstreamName = "SeiEvm", family = UpstreamFamily.ETHEREUM,
+            gemName = "SeiEvm", family = ImportedFamily.ETHEREUM,
             networkId = "1329", evmChainId = 1329, slip44 = 60,
             derivationPath = "m/44'/60'/0'/0/0",
             derivationScheme = DerivationScheme.BIP44,
@@ -682,7 +682,7 @@ object ImportedChainData {
             isStakeSupported = false, blockTimeMs = 400, rank = 30,
         ),
         Entry(
-            upstreamName = "Manta", family = UpstreamFamily.ETHEREUM,
+            gemName = "Manta", family = ImportedFamily.ETHEREUM,
             networkId = "169", evmChainId = 169, slip44 = 60,
             derivationPath = "m/44'/60'/0'/0/0",
             derivationScheme = DerivationScheme.BIP44,
@@ -697,7 +697,7 @@ object ImportedChainData {
             isStakeSupported = false, blockTimeMs = 10_000, rank = 30,
         ),
         Entry(
-            upstreamName = "Blast", family = UpstreamFamily.ETHEREUM,
+            gemName = "Blast", family = ImportedFamily.ETHEREUM,
             networkId = "81457", evmChainId = 81457, slip44 = 60,
             derivationPath = "m/44'/60'/0'/0/0",
             derivationScheme = DerivationScheme.BIP44,
@@ -713,7 +713,7 @@ object ImportedChainData {
             blockTimeMs = 2_000, rank = 30,
         ),
         Entry(
-            upstreamName = "Noble", family = UpstreamFamily.COSMOS,
+            gemName = "Noble", family = ImportedFamily.COSMOS,
             networkId = "noble-1", evmChainId = null, slip44 = 118,
             derivationPath = "m/44'/118'/0'/0/0",
             derivationScheme = DerivationScheme.BIP44,
@@ -728,7 +728,7 @@ object ImportedChainData {
             isStakeSupported = false, blockTimeMs = 1_000, rank = 20,
         ),
         Entry(
-            upstreamName = "ZkSync", family = UpstreamFamily.ETHEREUM,
+            gemName = "ZkSync", family = ImportedFamily.ETHEREUM,
             networkId = "324", evmChainId = 324, slip44 = 60,
             derivationPath = "m/44'/60'/0'/0/0",
             derivationScheme = DerivationScheme.BIP44,
@@ -743,7 +743,7 @@ object ImportedChainData {
             isStakeSupported = false, blockTimeMs = 5_000, rank = 30,
         ),
         Entry(
-            upstreamName = "Linea", family = UpstreamFamily.ETHEREUM,
+            gemName = "Linea", family = ImportedFamily.ETHEREUM,
             networkId = "59144", evmChainId = 59144, slip44 = 60,
             derivationPath = "m/44'/60'/0'/0/0",
             derivationScheme = DerivationScheme.BIP44,
@@ -758,7 +758,7 @@ object ImportedChainData {
             isStakeSupported = false, blockTimeMs = 9_000, rank = 30,
         ),
         Entry(
-            upstreamName = "Mantle", family = UpstreamFamily.ETHEREUM,
+            gemName = "Mantle", family = ImportedFamily.ETHEREUM,
             networkId = "5000", evmChainId = 5000, slip44 = 60,
             derivationPath = "m/44'/60'/0'/0/0",
             derivationScheme = DerivationScheme.BIP44,
@@ -773,7 +773,7 @@ object ImportedChainData {
             isStakeSupported = false, blockTimeMs = 2_000, rank = 30,
         ),
         Entry(
-            upstreamName = "Celo", family = UpstreamFamily.ETHEREUM,
+            gemName = "Celo", family = ImportedFamily.ETHEREUM,
             networkId = "42220", evmChainId = 42220, slip44 = 60,
             derivationPath = "m/44'/60'/0'/0/0",
             derivationScheme = DerivationScheme.BIP44,
@@ -788,7 +788,7 @@ object ImportedChainData {
             isStakeSupported = false, blockTimeMs = 1_000, rank = 30,
         ),
         Entry(
-            upstreamName = "Near", family = UpstreamFamily.NEAR,
+            gemName = "Near", family = ImportedFamily.NEAR,
             networkId = "mainnet", evmChainId = null, slip44 = 397,
             derivationPath = "m/44'/397'/0'",
             derivationScheme = DerivationScheme.SLIP10,
@@ -803,7 +803,7 @@ object ImportedChainData {
             isStakeSupported = false, blockTimeMs = 600, rank = 30,
         ),
         Entry(
-            upstreamName = "World", family = UpstreamFamily.ETHEREUM,
+            gemName = "World", family = ImportedFamily.ETHEREUM,
             networkId = "480", evmChainId = 480, slip44 = 60,
             derivationPath = "m/44'/60'/0'/0/0",
             derivationScheme = DerivationScheme.BIP44,
@@ -818,7 +818,7 @@ object ImportedChainData {
             isStakeSupported = false, blockTimeMs = 2_000, rank = 30,
         ),
         Entry(
-            upstreamName = "Stellar", family = UpstreamFamily.STELLAR,
+            gemName = "Stellar", family = ImportedFamily.STELLAR,
             networkId = "Public Global Stellar Network ; September 2015",
             evmChainId = null, slip44 = 148,
             derivationPath = "m/44'/148'/0'",
@@ -834,7 +834,7 @@ object ImportedChainData {
             isStakeSupported = false, blockTimeMs = 5_000, rank = 30,
         ),
         Entry(
-            upstreamName = "Sonic", family = UpstreamFamily.ETHEREUM,
+            gemName = "Sonic", family = ImportedFamily.ETHEREUM,
             networkId = "146", evmChainId = 146, slip44 = 60,
             derivationPath = "m/44'/60'/0'/0/0",
             derivationScheme = DerivationScheme.BIP44,
@@ -849,7 +849,7 @@ object ImportedChainData {
             isStakeSupported = false, blockTimeMs = 1_500, rank = 30,
         ),
         Entry(
-            upstreamName = "Algorand", family = UpstreamFamily.ALGORAND,
+            gemName = "Algorand", family = ImportedFamily.ALGORAND,
             networkId = "mainnet-v1.0", evmChainId = null, slip44 = 283,
             derivationPath = "m/44'/283'/0'/0'/0'",
             derivationScheme = DerivationScheme.SLIP10,
@@ -864,7 +864,7 @@ object ImportedChainData {
             isStakeSupported = false, blockTimeMs = 2_800, rank = 30,
         ),
         Entry(
-            upstreamName = "Polkadot", family = UpstreamFamily.POLKADOT,
+            gemName = "Polkadot", family = ImportedFamily.POLKADOT,
             networkId = "Polkadot Asset Hub", evmChainId = null, slip44 = 354,
             derivationPath = "m/44'/354'/0'/0'/0'",
             derivationScheme = DerivationScheme.SLIP10,
@@ -879,7 +879,7 @@ object ImportedChainData {
             isStakeSupported = false, blockTimeMs = 2_000, rank = 40,
         ),
         Entry(
-            upstreamName = "Plasma", family = UpstreamFamily.ETHEREUM,
+            gemName = "Plasma", family = ImportedFamily.ETHEREUM,
             networkId = "9745", evmChainId = 9745, slip44 = 60,
             derivationPath = "m/44'/60'/0'/0/0",
             derivationScheme = DerivationScheme.BIP44,
@@ -894,7 +894,7 @@ object ImportedChainData {
             isStakeSupported = false, blockTimeMs = 1_000, rank = 30,
         ),
         Entry(
-            upstreamName = "Cardano", family = UpstreamFamily.CARDANO,
+            gemName = "Cardano", family = ImportedFamily.CARDANO,
             networkId = "764824073", evmChainId = null, slip44 = 1815,
             derivationPath = "m/1852'/1815'/0'/0/0",
             derivationScheme = DerivationScheme.CARDANO,
@@ -909,7 +909,7 @@ object ImportedChainData {
             isStakeSupported = false, blockTimeMs = 20_000, rank = 30,
         ),
         Entry(
-            upstreamName = "Abstract", family = UpstreamFamily.ETHEREUM,
+            gemName = "Abstract", family = ImportedFamily.ETHEREUM,
             networkId = "2741", evmChainId = 2741, slip44 = 60,
             derivationPath = "m/44'/60'/0'/0/0",
             derivationScheme = DerivationScheme.BIP44,
@@ -924,7 +924,7 @@ object ImportedChainData {
             isStakeSupported = false, blockTimeMs = 1_000, rank = 35,
         ),
         Entry(
-            upstreamName = "Berachain", family = UpstreamFamily.ETHEREUM,
+            gemName = "Berachain", family = ImportedFamily.ETHEREUM,
             networkId = "80094", evmChainId = 80094, slip44 = 60,
             derivationPath = "m/44'/60'/0'/0/0",
             derivationScheme = DerivationScheme.BIP44,
@@ -939,7 +939,7 @@ object ImportedChainData {
             isStakeSupported = false, blockTimeMs = 2_000, rank = 35,
         ),
         Entry(
-            upstreamName = "Ink", family = UpstreamFamily.ETHEREUM,
+            gemName = "Ink", family = ImportedFamily.ETHEREUM,
             networkId = "57073", evmChainId = 57073, slip44 = 60,
             derivationPath = "m/44'/60'/0'/0/0",
             derivationScheme = DerivationScheme.BIP44,
@@ -954,7 +954,7 @@ object ImportedChainData {
             isStakeSupported = false, blockTimeMs = 1_000, rank = 35,
         ),
         Entry(
-            upstreamName = "Unichain", family = UpstreamFamily.ETHEREUM,
+            gemName = "Unichain", family = ImportedFamily.ETHEREUM,
             networkId = "130", evmChainId = 130, slip44 = 60,
             derivationPath = "m/44'/60'/0'/0/0",
             derivationScheme = DerivationScheme.BIP44,
@@ -969,7 +969,7 @@ object ImportedChainData {
             isStakeSupported = false, blockTimeMs = 1_000, rank = 35,
         ),
         Entry(
-            upstreamName = "Hyperliquid", family = UpstreamFamily.ETHEREUM,
+            gemName = "Hyperliquid", family = ImportedFamily.ETHEREUM,
             networkId = "999", evmChainId = 999, slip44 = 60,
             derivationPath = "m/44'/60'/0'/0/0",
             derivationScheme = DerivationScheme.BIP44,
@@ -984,7 +984,7 @@ object ImportedChainData {
             isStakeSupported = false, blockTimeMs = 1_000, rank = 40,
         ),
         Entry(
-            upstreamName = "HyperCore", family = UpstreamFamily.HYPER_CORE,
+            gemName = "HyperCore", family = ImportedFamily.HYPER_CORE,
             networkId = "1337", evmChainId = null, slip44 = 60,
             derivationPath = "m/44'/60'/0'/0/0",
             derivationScheme = DerivationScheme.BIP44,
@@ -999,7 +999,7 @@ object ImportedChainData {
             isStakeSupported = true, blockTimeMs = 2_000, rank = 40,
         ),
         Entry(
-            upstreamName = "Monad", family = UpstreamFamily.ETHEREUM,
+            gemName = "Monad", family = ImportedFamily.ETHEREUM,
             networkId = "143", evmChainId = 143, slip44 = 60,
             derivationPath = "m/44'/60'/0'/0/0",
             derivationScheme = DerivationScheme.BIP44,
@@ -1014,7 +1014,7 @@ object ImportedChainData {
             isStakeSupported = true, blockTimeMs = 300, rank = 40,
         ),
         Entry(
-            upstreamName = "XLayer", family = UpstreamFamily.ETHEREUM,
+            gemName = "XLayer", family = ImportedFamily.ETHEREUM,
             networkId = "196", evmChainId = 196, slip44 = 60,
             derivationPath = "m/44'/60'/0'/0/0",
             derivationScheme = DerivationScheme.BIP44,
@@ -1029,7 +1029,7 @@ object ImportedChainData {
             isStakeSupported = false, blockTimeMs = 1_000, rank = 30,
         ),
         Entry(
-            upstreamName = "Robinhood", family = UpstreamFamily.ETHEREUM,
+            gemName = "Robinhood", family = ImportedFamily.ETHEREUM,
             networkId = "4663", evmChainId = 4663, slip44 = 60,
             derivationPath = "m/44'/60'/0'/0/0",
             derivationScheme = DerivationScheme.BIP44,
@@ -1044,7 +1044,7 @@ object ImportedChainData {
             isStakeSupported = false, blockTimeMs = 100, rank = 30,
         ),
         Entry(
-            upstreamName = "Stable", family = UpstreamFamily.ETHEREUM,
+            gemName = "Stable", family = ImportedFamily.ETHEREUM,
             networkId = "988", evmChainId = 988, slip44 = 60,
             derivationPath = "m/44'/60'/0'/0/0",
             derivationScheme = DerivationScheme.BIP44,
@@ -1059,7 +1059,7 @@ object ImportedChainData {
             isStakeSupported = false, blockTimeMs = 700, rank = 30,
         ),
         Entry(
-            upstreamName = "Tempo", family = UpstreamFamily.ETHEREUM,
+            gemName = "Tempo", family = ImportedFamily.ETHEREUM,
             networkId = "4217", evmChainId = 4217, slip44 = 60,
             derivationPath = "m/44'/60'/0'/0/0",
             derivationScheme = DerivationScheme.BIP44,
@@ -1075,7 +1075,7 @@ object ImportedChainData {
             blockTimeMs = 500, rank = -1,
         ),
         Entry(
-            upstreamName = "Arc", family = UpstreamFamily.ETHEREUM,
+            gemName = "Arc", family = ImportedFamily.ETHEREUM,
             networkId = "5042", evmChainId = 5042, slip44 = 60,
             derivationPath = "m/44'/60'/0'/0/0",
             derivationScheme = DerivationScheme.BIP44,
@@ -1097,6 +1097,6 @@ object ImportedChainData {
         ALL.firstOrNull { it.evmChainId == chainId }
 
     /** The entry for Upstream's Chain variant name, or null. */
-    fun byUpstreamName(name: String): Entry? =
-        ALL.firstOrNull { it.upstreamName == name }
+    fun byImportedName(name: String): Entry? =
+        ALL.firstOrNull { it.gemName == name }
 }

@@ -44,11 +44,12 @@ class Wave43VisualTest {
     @Test fun receiveIdentityUncapped() {
         val a = screen("Receive.kt")
         for (s in listOf("account identity uncapped",
-            "enlarged identity uncapped",
-            "valid amount disclosure uncapped",
-            "derivation path identity uncapped")) {
+            "enlarged identity uncapped")) {
             assertTrue(s, a.contains(s))
         }
+        // fix1224 item 9: amount/derivation folds removed.
+        assertFalse(a.contains("valid amount disclosure uncapped"))
+        assertFalse(a.contains("derivation path identity uncapped"))
     }
     @Test fun stepUpSafetyAndAutoroutesUntouched() {
         val a = screen("StepUpChallenge.kt")

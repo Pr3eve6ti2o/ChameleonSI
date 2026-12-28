@@ -251,7 +251,7 @@ class GlobalSearchPolicyTest {
         }
         assertEquals(
             setOf(
-                "networks", "auto-lock", "privacy", "appearance",
+                "networks", "privacy", "appearance",
                 "change-password", "recovery-phrase", "address-book",
             ),
             sectionKeys.toSet(),

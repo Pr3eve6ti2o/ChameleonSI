@@ -57,7 +57,7 @@ class NftDeepFixTest {
             NftMedia.resolve("ar://abc123"),
         )
         assertEquals(
-            NftMediaState.UNSUPPORTED,
+            NftMediaState.REMOTE,
             NftMediaPolicy.classify("https://example.com/image%2Esvg"),
         )
         assertEquals(

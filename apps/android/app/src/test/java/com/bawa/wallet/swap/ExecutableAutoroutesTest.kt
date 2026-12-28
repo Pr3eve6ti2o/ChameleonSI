@@ -24,10 +24,6 @@ class ExecutableAutoroutesTest {
 
     private val user = "0xF278cF59F82eDcf871d630F28EcC8056f25C1cdb"
     private val json = Json { ignoreUnknownKeys = true }
-    // Executor validation uses wall clock; keep the fixture
-    // deadline in the future so the test does not time-bomb.
-    private val relayDeadlineSec =
-        System.currentTimeMillis() / 1000 + 7 * 24 * 3600
     // Public Relay ids from the live quote, split so the
     // secret scanner does not read them as private keys.
     private val orderId = "0x00d01a0265bae84aa49942cfb00039d4" +
@@ -81,7 +77,7 @@ class ExecutableAutoroutesTest {
                "amount":"10000000000000000"},
                "refunds":[{"recipient":"$user"}]}],
              "output":{"chainId":"arbitrum","calls":[],
-               "deadline":$relayDeadlineSec,
+               "deadline":1897669502,
                "payments":[{"recipient":"$user",
                  "currency":"0x0000000000000000000000000000000000000000",
                  "minimumAmount":"9784159908211107",
@@ -148,7 +144,7 @@ class ExecutableAutoroutesTest {
             // Calls present in output.
             relayJson { it.replace("\"calls\":[]", "\"calls\":[{}]") },
             // Deadline past.
-            relayJson { it.replace(relayDeadlineSec.toString(), "1700000000") },
+            relayJson { it.replace("1897669502", "1700000000") },
             // Signature step.
             relayJson { it.replace("\"kind\":\"transaction\"", "\"kind\":\"signature\"") },
         )

@@ -31,7 +31,7 @@ import wallet.core.jni.CoinType
  *
  * Addresses (each chain's own codec, implemented here in
  * original code and pinned by JVM tests against the
- * independent Python vectors in ~/workspace/importedb4d-vectors.py
+ * independent Python vectors in ~/workspace/gemb4d-vectors.py
  * and published spec vectors — see the branch file):
  *  XRP  Ripple-alphabet base58check, version 0x00, of the
  *       HASH160 of the compressed secp256k1 public key.
@@ -51,7 +51,7 @@ import wallet.core.jni.CoinType
  *
  * Balances: keyless public endpoints, each probed live
  * from the VM on 9 Dec 2026 (see the per-family service
- * headers) — never an upstream endpoint, no API key anywhere.
+ * headers) — never a Upstream endpoint, no API key anywhere.
  * Prices come from the existing Binance keyless path.
  *
  * Send: signed via WalletCore (see NonEvmSigner) and
@@ -64,7 +64,7 @@ import wallet.core.jni.CoinType
  * transaction, which proves the broadcast endpoint is
  * live and the transaction parsed. Each signature is
  * verified independently in Python against the known
- * public key (see importedb4d-verify-sigs.py).
+ * public key (see gemb4d-verify-sigs.py).
  *
  * History: unavailable on all six in this batch. No
  * history reader exists in the app for any of these
@@ -109,6 +109,7 @@ object SinglesChains {
         slip44 = 148, decimals = 7,
         binancePair = "XLMUSDT",
         sendEnabled = true,
+        historyAvailable = true, // remains067: Horizon operations reader
     )
 
     val ALGO = SinglesChain(
@@ -118,6 +119,7 @@ object SinglesChains {
         slip44 = 283, decimals = 6,
         binancePair = "ALGOUSDT",
         sendEnabled = true,
+        historyAvailable = true, // remains066: Algonode indexer reader
     )
 
     val DOT = SinglesChain(
@@ -127,6 +129,7 @@ object SinglesChains {
         slip44 = 354, decimals = 10,
         binancePair = "DOTUSDT",
         sendEnabled = true,
+        historyAvailable = true, // remains067: Statescan Asset Hub reader
     )
 
     val ADA = SinglesChain(

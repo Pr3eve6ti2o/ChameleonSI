@@ -131,10 +131,10 @@ class TonConfirmationReader(
                 NonEvmHttp.getText(
                     "${TonEndpoints.TONAPI}/blockchain/messages/$messageHash/transaction",
                 )
-            } catch (e: IllegalStateException) {
+            } catch (e: com.bawa.wallet.net.HttpStatusException) {
                 // 404 = not included yet; anything else is a
                 // failed read the seqno fallback may cover.
-                if (e.message?.startsWith("HTTP 404") == true) return null
+                if (NonEvmHttp.isHttp404(e)) return null
                 throw e
             }
             return TonConfirmationParses.parseMessageTransaction(

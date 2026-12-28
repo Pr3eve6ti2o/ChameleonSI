@@ -92,12 +92,14 @@ class Makeover3D4Test {
         assertTrue(positions.contains("label = exitButtonLabel(exit)"))
         assertTrue(positions.contains("Text(exitConfirmLabel(exit),")) // SA-01: localised full label
         assertTrue(positions.contains("\"Withdraw all \${asset.symbol} from Aave\""))
-        // Back door one resource wording (connect3h: the
-        // shared HouseBigTitleHeader owns common_back).
+        // Back door one resource wording (audit074: the
+        // shared HouseMoneyHeader owns common_back for
+        // both money screens).
         for (f in listOf("Send.kt", "Swap.kt")) {
             val src = read("ui/screens/$f")
             assertTrue(f, !src.contains("label = \"← Back\""))
-            assertTrue(f, src.contains("HouseBigTitleHeader"))
+            assertTrue(f, src.contains("HouseMoneyHeader"))
+            assertTrue(f, !src.contains("HouseBigTitleHeader"))
         }
         assertTrue(
             read("ui/screens/HouseKit.kt").contains("R.string.common_back"),

@@ -85,6 +85,12 @@ class G3HomeListTest {
             }
         }
         rule.onNodeWithTag("home-sort").performClick()
+        // FIX1224 item 8: no disabled "Sort by" header;
+        // first rows are real choices. (Scroll-to-top on
+        // pick is Portfolio's onSort, live-proven in
+        // Fix1224P1HomeLiveTest.sortNameAndValueLandAtTop;
+        // this harness has no list to land.)
+        rule.onNodeWithText("Sort by").assertDoesNotExist()
         rule.onNodeWithText("Name").performClick()
         assertEquals(HomeSort.NAME, chosen)
         // DU-1: the duplicated in-list search is gone — the
@@ -109,6 +115,8 @@ class G3HomeListTest {
             }
         }
         rule.onNodeWithTag("home-sort").performClick()
+        // FIX1224 item 8: header item gone here too.
+        rule.onNodeWithText("Sort by").assertDoesNotExist()
         rule.onNodeWithText("Name").assertExists()
         // The amount-based options are not offered while hidden.
         rule.onAllNodes(hasText("24h change")).fetchSemanticsNodes().let {

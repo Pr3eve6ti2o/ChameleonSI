@@ -38,10 +38,26 @@ sealed interface QrCentreMark {
 object QrCentreMarks {
 
     fun resolve(symbol: String, chainId: Long, contract: String?): QrCentreMark {
-        BundledTokenIcons.familyFor(chainId, contract)?.let { family ->
-            return QrCentreMark.Resource(familyResource(family))
+        // 0.10.65 H3: mismatched native claim = monogram.
+        if (contract == null &&
+            com.bawa.wallet.ui.screens.NativeIconPolicy
+                .kind(symbol, chainId) ==
+            com.bawa.wallet.ui.screens.NativeIconPolicy.Kind.INITIALS
+        ) {
+            return QrCentreMark.Monogram(symbol)
         }
-        BundledTokenIcons.bundledChainLogoFor(symbol, chainId)?.let { logoChain ->
+        BundledTokenIcons.familyFor(chainId, contract)?.let { family ->
+            // Native-stable family only on token identity;
+            // chain-name identity falls to the chain mark.
+            if (contract != null ||
+                com.bawa.wallet.ui.screens.NativeIconPolicy
+                    .kind(symbol, chainId) ==
+                com.bawa.wallet.ui.screens.NativeIconPolicy.Kind.FAMILY
+            ) {
+                return QrCentreMark.Resource(familyResource(family))
+            }
+        }
+        BundledTokenIcons.bundledChainLogoFor(symbol, chainId, contract)?.let { logoChain ->
             ChainIcons.logoFor(logoChain)?.let {
                 return QrCentreMark.Resource(chainResource(it))
             }

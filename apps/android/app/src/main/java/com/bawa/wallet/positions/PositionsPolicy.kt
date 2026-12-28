@@ -58,7 +58,7 @@ object PositionsPolicy {
      */
     const val UNKNOWN_AMOUNT_LINE = "Amount couldn't be read"
 
-    fun couldntCheckLine(protocolName: String): String = protocolName
+    fun couldntCheckLine(protocolName: String): String = "Couldn't check $protocolName"
 
     /**
      * How Lido's two tokens accrue (VU7: moved here from the
@@ -105,9 +105,14 @@ object PositionsPolicy {
      * partial or couldn't-check state still names itself
      * on the chip, never upgraded by the rename.
      */
-    // Owner 2026-12-27: one label in every state; the sheet
-    // behind it carries the facts.
-    fun coverageChipLabel(chip: CoverageChip): String = "What's included"
+    fun coverageChipLabel(chip: CoverageChip): String = when (chip) {
+        // FIX-ALL BH-S04: the state is named in words, not
+        // carried by amber colour alone (the yellow
+        // "partial" signal removed 21 Dec survived here).
+        CoverageChip.COMPLETE -> "What's included"
+        CoverageChip.PARTIAL -> "What's included · some unpriced"
+        CoverageChip.INCOMPLETE -> "What's included · couldn't check all"
+    }
 
     /** FIX-ALL BH-511/217: the ONE verdict over the list. */
     enum class Verdict { NONE, COULDNT_CHECK, NO_POSITIONS }

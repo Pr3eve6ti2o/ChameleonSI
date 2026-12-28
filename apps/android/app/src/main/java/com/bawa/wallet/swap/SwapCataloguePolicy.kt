@@ -31,14 +31,28 @@ object SwapCataloguePolicy {
      * unflagged -> remaining local -> flagged tail. Guarantees catalogue in
      * first 14 on Ethereum empty/holder fixtures (X5), not buried at row 142. */
     fun merge(local: List<PickerOption>, catalogue: List<PickerOption>): List<PickerOption> {
-        val localKeys = local.map { it.key.chainId to it.key.contract?.lowercase() }.toSet()
+        // Icon backfill: a local row wins the dedupe, but its
+        // iconUrl is often null (registry/native construction)
+        // while the catalogue twin carries the logo — dropping
+        // the twin dropped the icon with it. The winner keeps
+        // its identity/verified/held state; only a missing
+        // icon is filled from the same-key catalogue row.
+        val catalogueIcons = catalogue.mapNotNull { o ->
+            o.iconUrl?.let { o.key.identityKey() to it }
+        }.toMap()
+        val localFilled = local.map { o ->
+            if (o.iconUrl != null) o else catalogueIcons[
+                o.key.identityKey()
+            ]?.let { o.copy(iconUrl = it) } ?: o
+        }
+        val localKeys = localFilled.map { it.key.identityKey() }.toSet()
         val extra = catalogue.filter { o ->
-            (o.key.chainId to o.key.contract?.lowercase()) !in localKeys &&
+            o.key.identityKey() !in localKeys &&
                 !isNativeRestatement(o.key.chainId, o.key.contract)
-        }.distinctBy { it.key.chainId to it.key.contract?.lowercase() }
-        val held = local.filter { (it.heldRaw?.signum() ?: 0) > 0 }
+        }.distinctBy { it.key.identityKey() }
+        val held = localFilled.filter { (it.heldRaw?.signum() ?: 0) > 0 }
             .sortedWith(compareByDescending<PickerOption>{it.usdValue ?: java.math.BigDecimal.ZERO}.thenBy{it.symbol.lowercase()})
-        val restLocal = local.filter { it !in held }
+        val restLocal = localFilled.filter { it !in held }
         val majors = restLocal.filter { it.verified }.take(5)
         val remainingLocal = restLocal.filter { it !in majors }
         // BH-102: wallet-verified (registry/native) first.
@@ -73,7 +87,7 @@ object SwapCataloguePolicy {
             fun tier(o: PickerOption): Int {
                 val s=o.symbol.lowercase(); val n=o.name.lowercase()
                 return when {
-                    o.key.contract?.lowercase()==q -> 0
+                    (if (o.key.chainId < 0) o.key.contract == query.trim() else o.key.contract?.lowercase()==q) -> 0
                     s==q -> 1
                     s.startsWith(q) -> 2
                     n.startsWith(q) -> 3
@@ -94,7 +108,7 @@ object SwapCataloguePolicy {
         fun clashKeys(filtered: List<PickerOption>): Set<String> {
             val counts=filtered.groupingBy{it.key.chainId.toString()+":"+it.symbol.lowercase()}.eachCount()
             return filtered.filter{(counts[it.key.chainId.toString()+":"+it.symbol.lowercase()]?:0)>1}
-                .map{it.key.chainId.toString()+":"+(it.key.contract?.lowercase()?:"native")}.toSet()
+                .map{it.key.identityKey()}.toSet()
         }
     }
     enum class CatalogueState { LOCAL_ONLY, LOADING, LOADED, UNAVAILABLE, NO_SOURCE }
@@ -145,13 +159,24 @@ object SwapCataloguePolicy {
         searchRows: List<PickerOption>,
         query: String = "",
     ): List<PickerOption> {
-        val seen=catalogueHits.map{it.key.chainId to it.key.contract?.lowercase()}.toMutableSet()
-        val all=catalogueHits + searchRows.filter{ seen.add(it.key.chainId to it.key.contract?.lowercase()) }
+        val seen=catalogueHits.map{it.key.identityKey()}.toMutableSet()
+        // Icon backfill, both directions: the dedupe winner
+        // keeps its identity, but a missing icon is filled
+        // from its same-key twin on the other side.
+        val searchIcons=searchRows.mapNotNull{ o ->
+            o.iconUrl?.let{ o.key.identityKey() to it }
+        }.toMap()
+        val hits=catalogueHits.map{ o ->
+            if(o.iconUrl!=null) o else searchIcons[
+                o.key.identityKey()
+            ]?.let{ o.copy(iconUrl=it) } ?: o
+        }
+        val all=hits + searchRows.filter{ seen.add(it.key.identityKey()) }
         val q=query.trim().lowercase(); if(q.isEmpty()) return all
         fun tier(o: PickerOption): Int {
             val s=o.symbol.lowercase(); val n=o.name.lowercase()
             return when {
-                o.key.contract?.lowercase()==q -> 0
+                (if (o.key.chainId < 0) o.key.contract == query.trim() else o.key.contract?.lowercase()==q) -> 0
                 s==q -> 1
                 s.startsWith(q) -> 2
                 n.startsWith(q) -> 3

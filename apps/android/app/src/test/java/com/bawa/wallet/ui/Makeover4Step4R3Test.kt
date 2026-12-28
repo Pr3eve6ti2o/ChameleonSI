@@ -124,8 +124,10 @@ class Makeover4Step4R3Test {
 
     @Test fun baseScrollMarksSeated() {
         val w = read("ui/screens/Widgets.kt")
-        assertTrue(w.contains("ChainLogo.BASE -> 1.6f"))
-        assertTrue(w.contains("ChainLogo.SCROLL -> 1.25f"))
+        // audit075 seat table: BASE 1.6, SCROLL 1.35
+        // (measured alpha; was 1.25 before the seat audit).
+        assertTrue(w.contains("ChainLogo.BASE -> Seat(scale = 1.6f)"))
+        assertTrue(w.contains("ChainLogo.SCROLL -> Seat(scale = 1.35f)"))
     }
 
     @Test fun swapVoidAbsorbedNotPadded() {
@@ -183,7 +185,7 @@ class Makeover4Step4R3Test {
         assertTrue(t.contains("object SegmentColors"))
         assertTrue(t.contains("fun segmentInactiveColor()"))
         val p = read("ui/screens/Portfolio.kt")
-        assertEquals(5, p.split("segmentInactiveColor()").size - 1) // RETEST10H compact segment
+        assertEquals(3, p.split("segmentInactiveColor()").size - 1) // caption removed 25 Dec // RETEST10H compact segment
     }
 
     @Test fun homeSegmentFullWidthToolsBelow() {
@@ -233,7 +235,7 @@ class Makeover4Step4R3Test {
 
     @Test fun loop5CaptionIdentityWelcome() {
         val p = read("ui/screens/Portfolio.kt")
-        assertTrue(p.contains("home-balance-label")) // Makeover V
+        assertFalse(p.contains("home-balance-label")) // 25 Dec caption removed
         val st = read("ui/screens/Settings.kt")
         assertTrue(st.contains("identity one line"))
         val o = read("ui/screens/Onboarding.kt")

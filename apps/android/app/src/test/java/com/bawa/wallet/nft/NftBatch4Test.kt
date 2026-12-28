@@ -71,7 +71,7 @@ class NftBatch4Test {
                 if ("erc721" in url) rsPage(listOf("1", "2")) else rsPage(emptyList())
             },
             getJson = { delay(300); bsPage(listOf("1", "2")) },
-            sleepMs = { },
+            sleepMs = { }, paceRoutescan = { },
         )
         val gallery = service.fetchGallery(Chain.ETHEREUM, owner) {
             painted += it
@@ -110,7 +110,7 @@ class NftBatch4Test {
                     throw e
                 }
             },
-            sleepMs = { },
+            sleepMs = { }, paceRoutescan = { },
         )
         val started = System.currentTimeMillis()
         val gallery = service.fetchGallery(Chain.ETHEREUM, owner)
@@ -126,7 +126,7 @@ class NftBatch4Test {
     fun allLegsFailIsErrorNotEmpty() = runBlocking {
         val service = NftService(
             getJson = { throw IllegalStateException("down") },
-            sleepMs = { },
+            sleepMs = { }, paceRoutescan = { },
         )
         val error = runCatching { service.fetchGallery(Chain.ZKSYNC, owner) }
             .exceptionOrNull()
@@ -244,7 +244,7 @@ class NftBatch4Test {
                 }
                 bsPage(listOf("1"))
             },
-            sleepMs = { },
+            sleepMs = { }, paceRoutescan = { },
         )
         val gallery = service.fetchGallery(Chain.ZKSYNC, owner)
         assertEquals(1, gallery.items.size)
@@ -265,7 +265,7 @@ class NftBatch4Test {
                 calls.incrementAndGet()
                 throw NftHttpException(403, null, "Blockscout HTTP 403")
             },
-            sleepMs = { },
+            sleepMs = { }, paceRoutescan = { },
         )
         runCatching { service.fetchGallery(Chain.ZKSYNC, owner) }
         assertEquals(1, calls.get())
@@ -364,7 +364,7 @@ class NftBatch4Test {
             loadEnrichCache = { cache },
             saveEnrichCache = { cache = it },
             getJson = { throw AssertionError("unused") },
-            sleepMs = { },
+            sleepMs = { }, paceRoutescan = { },
         )
         val gallery = service().fetchGallery(Chain.MANTLE, owner)
         assertEquals("Seal 1", gallery.items[0].name)
@@ -433,7 +433,7 @@ class NftBatch4Test {
             NftMedia.resolve("http://example.com/a.png"),
         )
         val urls = NftMedia.fallbackUrls("ipfs://bafy123/a b.png")
-        assertEquals(3, urls.size)
+        assertEquals(5, urls.size)
         assertTrue(urls[0].startsWith("https://ipfs.io/ipfs/bafy123/"))
         assertTrue(urls[1].startsWith("https://dweb.link/ipfs/bafy123/"))
         assertTrue(urls[2].startsWith("https://gateway.pinata.cloud/ipfs/"))
@@ -441,7 +441,7 @@ class NftBatch4Test {
         val fromGateway = NftMedia.fallbackUrls(
             "https://gateway.pinata.cloud/ipfs/bafy123/a.png",
         )
-        assertEquals(3, fromGateway.size)
+        assertEquals(5, fromGateway.size)
         // Non-IPFS: exactly one attempt, no host guessing.
         assertEquals(
             listOf("https://example.com/a.png"),
@@ -526,7 +526,7 @@ class NftBatch4Test {
         )!!
         // REDO C7: one quiet line open; every name in Details.
         assertEquals(
-            listOf(NftNoticePart.Text(R.string.collectibles_notice_saved_updating_more)), notice)
+            listOf(NftNoticePart.Text(R.string.collectibles_notice_some_couldnt_load)), notice)
         val details = nftCoverageDetails(
             listOf("Ethereum"), listOf("Abstract"), emptyList(), listOf("Base"))
         assertTrue(listOf("Ethereum", "Abstract", "Base").all { n -> details.any { it.contains(n) } })

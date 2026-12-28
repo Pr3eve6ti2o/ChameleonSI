@@ -56,7 +56,7 @@ object GasZipClient {
     val MAX_USD: BigDecimal = BigDecimal("50")
 
     private val json = Json { ignoreUnknownKeys = true }
-    private val http = com.bawa.wallet.net.HouseHttp.client(10, 30)
+    private val http = com.bawa.wallet.net.HouseHttp.client(8, 12)
 
     data class QuoteRequest(
         val depositChainId: Long,

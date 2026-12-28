@@ -38,6 +38,13 @@ data class JettonBalance(
      * policy refuses then, never guesses it.
      */
     val walletAddress: String = "",
+    /**
+     * tonapi `jetton.image` — the Jetton's own logo URL,
+     * https-validated at parse (see [TonJettons]); null
+     * when the payload carried none or an unusable one,
+     * never an invented image.
+     */
+    val imageUrl: String? = null,
 )
 
 object TonJettons {
@@ -88,6 +95,24 @@ object TonJettons {
             masterAddress = jetton["address"]?.jsonPrimitive?.content ?: "",
             walletAddress = entry["wallet_address"]?.jsonObject
                 ?.get("address")?.jsonPrimitive?.content ?: "",
+            imageUrl = safeImageUrl(
+                jetton["image"]?.jsonPrimitive?.content,
+            ),
         )
+    }
+
+    /**
+     * Payload image discipline (the catalogue safeIconUrl
+     * rule): https only, no userinfo, no spaces,
+     * length-capped. The URL is Jetton-asserted metadata;
+     * anything else is dropped to the initials avatar.
+     */
+    fun safeImageUrl(raw: String?): String? {
+        val u = raw?.trim() ?: return null
+        if (u.length > 512 || u.any { it.code < 33 || it == '\\' }) return null
+        if (!com.bawa.wallet.net.PublicHostPolicy
+                .isPublicHttpsUrl(u, allowIpLiteral = true)
+        ) return null
+        return u
     }
 }

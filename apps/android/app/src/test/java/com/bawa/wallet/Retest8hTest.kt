@@ -146,8 +146,8 @@ class Retest8hTest {
     fun browserWebViewUsesWideViewport() {
         val src = mainSrc("ui/screens/InAppBrowser.kt")
         assertTrue(src.contains("settings.useWideViewPort = true"))
-        // BH-103: overview mode off so the layout viewport
-        // cannot diverge (Uniswap modal below fold).
+        // BH-103 + REMAINS054 A/B: overview OFF (ON did
+        // not fix Uniswap's below-fold modal either).
         assertTrue(src.contains("settings.loadWithOverviewMode = false"))
         // RETEST10H SA-06: text zoom follows system font scale.
         assertTrue(src.contains("InAppBrowserPolicy.textZoomFor(fontScale)"))

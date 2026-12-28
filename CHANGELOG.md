@@ -11,6 +11,20 @@ How to read this file: entries are dated but not strictly ordered within [Unrele
 
 ## [Unreleased]
 
+- Android wallet update to 0.10.84 (2026-12-28, branch
+  `feat/android-01084-2026-12-28`, not yet merged): `apps/android`
+  replaced with the supplied 0.10.84 / versionCode 106 codebase,
+  renamed to Bawa wallet (`com.bawa.wallet`); guide
+  (`apps/android/CODEBASE-GUIDE.md` through 0.10.84) and the
+  perfect-android-wallet skill updated, older files they replace
+  removed; supplied APK saved at
+  `apps/android/Bawa-Wallet-0.10.84.apk` (renamed file, pre-rename
+  internal package/label). Counts: 385 main Kotlin, 514 unit-test
+  files (4,195 `@Test`), 402 androidTest files (1,376 `@Test`),
+  50 files in `ui/screens/`. Android gates NOT-RUN in the update
+  lane (no JDK/Android SDK); supplied programme record states gate
+  PASS with unit 4,195.
+
 - Android wallet merge (2026-12-24, main `7e6a99a`, CI run
   51664379240 all green): `apps/android` is the full Bawa Android
   wallet (`com.bawa.wallet`, Bawa wallet, 0.11.0/versionCode 66,

@@ -44,7 +44,7 @@ object StonFiClient {
         "EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM9c"
 
     private val json = Json { ignoreUnknownKeys = true }
-    private val http = com.bawa.wallet.net.HouseHttp.client(10, 30)
+    private val http = com.bawa.wallet.net.HouseHttp.client(8, 12)
 
     data class QuoteRequest(
         val offerAddress: String,
@@ -119,27 +119,57 @@ object StonFiClient {
                 request.slippageTolerance.stripTrailingZeros().toPlainString(),
             )
             .build()
-        val root = withContext(Dispatchers.IO) {
-            val httpRequest = Request.Builder()
-                .url(url)
-                .header(
-                    "User-Agent",
-                    com.bawa.wallet.net.MarketHttp.USER_AGENT,
-                )
-                .post(ByteArray(0).toRequestBody(null))
-                .build()
-            http.newCall(httpRequest).execute().use { response ->
-                val text = com.bawa.wallet.net.HouseHttp.cappedBodyText(
-                    response.body,
-                    com.bawa.wallet.net.HouseHttp.STANDARD_BODY_BYTES,
-                ) ?: throw IllegalStateException("empty STON.fi response")
-                if (!response.isSuccessful) {
-                    throw IllegalStateException("STON.fi HTTP ${response.code}")
+        // REMAINS055: simulate is a read-only quote — bounded
+        // retry on retryable HTTP (429/408/5xx, e.g. live
+        // 503) / IO, honouring Retry-After capped at 2s.
+        // Failure stays typed (HttpStatusException) so callers
+        // and live tests can tell external outage from a
+        // refused quote; never a fabricated quote.
+        var attempt = 0
+        while (true) {
+            try {
+                val root = withContext(Dispatchers.IO) {
+                    val httpRequest = Request.Builder()
+                        .url(url)
+                        .header(
+                            "User-Agent",
+                            com.bawa.wallet.net.MarketHttp.USER_AGENT,
+                        )
+                        .post(ByteArray(0).toRequestBody(null))
+                        .build()
+                    http.newCall(httpRequest).execute().use { response ->
+                        if (!response.isSuccessful) {
+                            throw com.bawa.wallet.net.HttpStatusException(
+                                response.code,
+                                com.bawa.wallet.net.MarketHttp
+                                    .parseRetryAfterMillis(
+                                        response.header("Retry-After"),
+                                        System.currentTimeMillis(),
+                                    ),
+                                "api.ston.fi",
+                            )
+                        }
+                        val text = com.bawa.wallet.net.HouseHttp.cappedBodyText(
+                            response.body,
+                            com.bawa.wallet.net.HouseHttp.STANDARD_BODY_BYTES,
+                        ) ?: throw IllegalStateException("empty STON.fi response")
+                        json.parseToJsonElement(text).jsonObject
+                    }
                 }
-                json.parseToJsonElement(text).jsonObject
+                return parse(root, request)
+            } catch (e: com.bawa.wallet.net.HttpStatusException) {
+                if (!e.isRetryable || attempt >= 2) throw e
+                attempt++
+                kotlinx.coroutines.delay(
+                    (e.retryAfterMillis ?: (400L * attempt))
+                        .coerceIn(200L, 2_000L),
+                )
+            } catch (e: java.io.IOException) {
+                if (attempt >= 2) throw e
+                attempt++
+                kotlinx.coroutines.delay(400L * attempt)
             }
         }
-        return parse(root, request)
     }
 
     fun parse(root: JsonObject, request: QuoteRequest): Quote {
@@ -288,8 +318,8 @@ object StonFiClient {
                     com.bawa.wallet.net.HouseHttp.STANDARD_BODY_BYTES,
                 ) ?: throw IllegalStateException("empty STON.fi status")
                 if (!response.isSuccessful) {
-                    throw IllegalStateException(
-                        "STON.fi status HTTP ${response.code}",
+                    throw com.bawa.wallet.net.HttpStatusException(
+                        response.code, null, "api.ston.fi",
                     )
                 }
                 json.parseToJsonElement(text).jsonObject

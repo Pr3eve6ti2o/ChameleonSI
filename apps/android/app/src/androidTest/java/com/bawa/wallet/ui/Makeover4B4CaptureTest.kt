@@ -169,7 +169,7 @@ class Makeover4B4CaptureTest : Makeover3CaptureBase() {
                 com.bawa.wallet.SettingsPrefs.NAME,
                 android.content.Context.MODE_PRIVATE,
             ).edit().putInt(
-                com.bawa.wallet.vault.AutoLock.PREF_KEY_MINUTES, 30,
+                "autolock_minutes", 30,
             ).commit()
         }
         clickText("Import recovery phrase")

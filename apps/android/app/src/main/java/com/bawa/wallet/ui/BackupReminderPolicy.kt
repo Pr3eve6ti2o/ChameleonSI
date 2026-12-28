@@ -112,6 +112,19 @@ object BackupReminderPolicy {
         else -> LINE
     }
 
+    /**
+     * ADAPTIVE 25 Dec: title-only form for compact-height
+     * Home tiers, where the full [line] + stacked action
+     * row filled the screen and hid every token row
+     * (360x640, F4). The warning and both actions stay on
+     * the surface; the consequence sentence remains the
+     * regular-tier banner and the backup flow itself.
+     */
+    fun compactLine(level: Level): String = when (level) {
+        Level.URGENT -> "Recovery phrase not backed up — funds at risk"
+        else -> "Recovery phrase not backed up"
+    }
+
     // ---------- bookkeeping (prefs, device-local) ----------
 
     /** Stamps a fresh postponement and resets the ladder. */

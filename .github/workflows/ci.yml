@@ -656,7 +656,7 @@ jobs:
         run: node scripts/quality-gates.mjs --skip-android
 
   android:
-    # Focused Android signal: unit tests (3,863 @Test), lint and the
+    # Focused Android signal: unit tests (4,195 @Test), lint and the
     # debug build for the full Bawa Android wallet (apps/android,
     # com.bawa.wallet, SDK 36; merged 2026-12-24).
     runs-on: ubuntu-24.04

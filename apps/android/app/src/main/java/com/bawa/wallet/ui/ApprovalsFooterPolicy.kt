@@ -74,7 +74,7 @@ object ApprovalsFooterPolicy {
         is Footer.PreviousRisk -> "Previous risk: ${footer.spenderDisplay}"
         Footer.NoSpendersTracked -> "No spenders tracked"
         Footer.Checking -> "Approvals: checking…"
-        Footer.Unavailable -> "Approvals: —"
+        Footer.Unavailable -> "Approvals unavailable"
         is Footer.Checked ->
             if (footer.activeCount == 0) {
                 "No active approvals · ${footer.observedCount} spenders checked"

@@ -172,13 +172,10 @@ class I18nSliceTest {
         // 27 strings (1542 keys).
         assertTrue(en.contains("unlock_welcome_back"))
         assertTrue(en.contains("onboarding_word_count"))
-        assertTrue(en.contains("settings_lock_after_inactivity"))
-        assertTrue(en.contains("settings_auto_lock_minutes"))
         assertTrue(en.contains("swap_confirm_swap"))
         assertTrue(en.contains("send_swipe_to_send"))
         assertTrue(en.contains("send_sent_to_address_before"))
         assertTrue(en.contains("positions_unbonding_locked"))
-        assertTrue(en.contains("nonevm_warn_btc"))
         assertTrue(en.contains("nonevm_confirm_broadcast"))
         assertTrue(en.contains("solana_native_staking_note"))
         assertTrue(en.contains("solana_impact_severe_ack"))
@@ -200,7 +197,6 @@ class I18nSliceTest {
         assertTrue(en.contains("discover_about_list_body"))
         assertTrue(en.contains("globalsearch_no_results_for"))
         assertTrue(en.contains("more_password_off_body"))
-        assertTrue(en.contains("receive_network_warning"))
         assertTrue(en.contains("learn_couldnt_update"))
         assertTrue(en.contains("addtoken_names_faked_contract"))
         assertTrue(en.contains("addtoken_unscreened"))
@@ -210,6 +206,7 @@ class I18nSliceTest {
         assertTrue(en.contains("contacts_every_address_valid"))
         assertTrue(en.contains("keypad_decimal_point"))
         assertTrue(en.contains("approvals_unlimited_count"))
+        assertTrue(en.contains("approvals_check_incomplete"))
         assertTrue(en.contains("address_show_qr_copy_options"))
         assertTrue(en.contains("browser_connect_body"))
         assertTrue(en.contains("browser_ssl_error"))
@@ -294,10 +291,10 @@ class I18nSliceTest {
                 .filterNot { it.contains("subtitle = \"\${pool.baseSymbol}") }
                 .filterNot { it.contains("title = \"\${ActivityFeed.verbFor") }
                 .filterNot { it.contains("subtitle = \"\${entry.chain.name}") }
+                // News page semantics: localised label + source data.
+                .filterNot { it.contains("contentDescription = \"\$newsLabel, \${article.source}") }
                 // Keypad digit/dot key labels: figures only.
                 .filterNot { it.contains("label = \".\"") }
-                // Withheld-total dash: figure only, no words.
-                .filterNot { it.contains("Text(\"—\"") }
                 .filterNot { it.contains("label = \"0\"") }
                 // Keypad animation debug labels, not user copy.
                 .filterNot { it.contains("label = \"keypad-") }
@@ -321,7 +318,7 @@ class I18nSliceTest {
         for (copy in listOf(
             "Welcome back",
             "Wrong password — try again. (%1\$d of 5 attempts before a short pause)",
-            "Too many wrong passwords. Wait 30 seconds and try again.",
+            "Locked out — retry in 30s",
             "This password can't be reset".replace("'", "\\'"),
             "Anyone with these words controls the funds. Never share them.",
             "Never screenshot them.",
@@ -341,7 +338,6 @@ class I18nSliceTest {
             "missing word",
             "I\\'ve written them down",
             // Batch 4 Settings safety copy, verbatim.
-            "Lock after inactivity",
             "Wrong password — the phrase stays hidden.",
             "Current password is wrong — password not changed.",
             "Show the words that control this wallet.",
@@ -358,20 +354,20 @@ class I18nSliceTest {
             "Confirm swap",
             "Swipe to confirm swap",
             "I understand this price impact and want to continue.",
-            "this swap is blocked. You can change the ceiling in Settings",
+            "swap blocked. Ceiling: Settings",
             "this swap is BLOCKED. At 50%% or more you would lose over half",
             "There is no override for this.",
             "Approval: %1\$s · exact %2\$s — never unlimited",
             "Defense System: swap verification OFF",
-            "Nothing has been replaced yet — compare and decide.",
+            "Not replaced — compare",
             "Minimum received",
             // Batch 5 Send safety copy, verbatim (format
             // args stand where the figures interpolate).
             "Swipe to send %1\$s",
             "Sending…",
-            "First time sending to this address.",
+            "First send to this address",
             "Recipient history check is off (Defense System).",
-            "This is your own wallet.",
+            "Own account",
             "sent to this address %d time before",
             "sent to this address %d times before",
             ("This address is a token contract (%1\$s). Tokens and funds " +
@@ -408,35 +404,23 @@ class I18nSliceTest {
             "Claim sent for %1\$s — the rewards arrive once the " +
                 "transaction confirms (%2\$s).",
             "Tick to continue",
-            "Unstaked funds stay locked during unbonding. " +
-                "You can't move or sell them until it ends."
-                .replace("'", "\\'"),
+            "Unbonding period: funds locked, non-transferable until completion.",
             "I understand my funds stay locked",
             "Swipe to unstake",
             "The network rejected the transaction. Nothing was sent — try again.",
             "Couldn't prepare this. Try again.".replace("'", "\\'"),
-            "Showing the first %1\$d positions this address holds.",
+            "First %1\$d positions",
             "Pool state couldn't be read".replace("'", "\\'"),
-            // Batch 6 NonEvm safety copy, verbatim (receive
-            // network warnings are fund-loss copy; format
-            // args stand where the figures interpolate).
-            "Send BTC on Bitcoin Mainnet only. This is an on-chain address, not a Lightning invoice.",
-            "Send ZEC on Zcash Mainnet only. This is a transparent address — shielded addresses are not supported.",
-            "Send SEI on Sei (Cosmos) Mainnet only. This is a Cosmos address (sei1…) — not the EVM chain Sei (0x…).",
-            ("Send USDC on Noble Mainnet only. This is Noble's native USDC — " +
-                "not USDC on any other network.").replace("'", "\\'"),
-            "Send XRP on the XRP Ledger Mainnet only.",
-            "Some recipients require a destination tag — add it in the send form when the recipient asks for one.",
-            "Some recipients require a memo — add it in the send form when the recipient asks for one.",
-            "Send %1\$s on Solana Mainnet only. This address receives every Solana token — the token account is created automatically by the sender.",
-            "—",
+            // fix1224 item 9 (24 Dec): Receive network warnings
+            // removed with their strings; no verbatim legs remain.
+            "Balance unavailable — not zero.",
             "Scanned — fields locked.",
             "Confirm and broadcast",
             "Broadcast. Transaction %1\$s",
             "Insufficient %1\$s balance.",
             ("Sending %1\$s isn't available yet. Receiving works.")
                 .replace("'", "\\'"),
-            "Only when the recipient asks for one — exchanges often require it. A wrong or missing tag can lose the payment.",
+            "Destination tag — only if recipient requires (exchanges). Wrong/missing tag can lose payment.",
             "Only when the recipient asks for one — exchanges often require it. At most 28 characters. A wrong or missing memo can lose the payment.",
             "A first transfer to a new address costs 1 TRX extra.",
             "The account keeps its 1 XRP reserve after the send.",
@@ -452,21 +436,19 @@ class I18nSliceTest {
             "Getting SOL back takes 2 kinds of transaction: deactivate " +
                 "now, then withdraw as the cooldown releases the stake " +
                 "over the following epochs.",
-            "You have no SOL to stake yet — receive SOL first, then stake it here.",
-            "You\\'ll need to deactivate and wait before withdrawing.",
+            "No SOL to stake",
+            "Deactivate + cooldown before withdraw",
             "Price impact is about %1\$s%% — this swap is blocked. " +
                 "Swaps that lose half or more of their value are never allowed.",
             "I understand this swap loses about %1\$s%% to price impact.",
-            "Price impact of about %1\$s%% is above your own ceiling of " +
-                "%2\$d%% — this swap is blocked. You can change the ceiling " +
-                "in Settings → Defense System.",
+            "Price impact %1\$s%% exceeds ceiling %2\$d%% — swap blocked. Ceiling: Settings → Defense System.",
             // Batch 7 NonEvmHistory safety copy, verbatim
             // (unverified-Jetton warning; swipe labels).
-            "History",
+            "History is unavailable for this network.",
             "No transactions found for this address.",
             "Jetton balances are read-only here — sending Jettons is not supported yet.",
-            "Unverified Jetton — its name and symbol are whatever it claims.",
-            "Attached TON covers the transfer; the excess is refunded.",
+            "Unverified Jetton — name/symbol self-claimed",
+            "Attached TON covers transfer · excess refunded",
             "Couldn\\'t send. Nothing was sent — try again.",
             "Swipe to send",
             "Swipe to sign",
@@ -475,20 +457,19 @@ class I18nSliceTest {
             // approvals scope/unlimited, exclusions and
             // value-change honesty notes; format args
             // stand where the figures interpolate).
-            "%1\$s will be removed from this wallet. Your funds stay on-chain, and you can add the token again at any time.",
+            "%1\$s removed from wallet view. Funds remain on-chain; re-add at any time.",
             "Approvals are checked only for tokens this wallet tracks, against spenders found in your approval history on each network. An allowance on a token this wallet doesn\\'t track is not seen.",
             "Unlimited",
             "Allowance: %1\$s",
             "Approvals for %1\$s",
             "No active approvals. %d spenders checked from this account\\'s approval history.",
-            "Custom networks are not part of the Activity feed. Holdings with no price source are listed without a value; some holdings have no price yet, so they are not in this total.",
+            "Custom networks are not part of the Activity feed. Holdings with no price source are listed without a value and counted as unpriced in the hero.",
             "it is a value change, not a profit figure.",
             "Fees are a relative band from recent blocks on the sampled network — context only, never a quote for a transfer.",
             "Hidden from portfolio",
             "Share of priced holdings",
             "1 holding without a price isn\\'t included.",
             "%d holdings without a price aren\\'t included.",
-            "Stale · As of %1\$s",
             "No quote · %1\$s",
             // Batch 8 ScamGate safety copy, verbatim (B7-05:
             // the first-send/swap/reveal gate, EN unchanged;
@@ -510,8 +491,8 @@ class I18nSliceTest {
             // Batch 8 Accounts honesty copy, verbatim.
             "Total assets",
             "Watch account not included",
-            "1 holding has no price yet",
-            "%d holdings have no price yet",
+            "Excludes 1 unpriced holding",
+            "Excludes %d unpriced holdings",
             "View only — can\\'t send.",
             // Batch 8 Activity safety copy, verbatim
             // (lookalike banner; hidden-activity states).
@@ -524,7 +505,7 @@ class I18nSliceTest {
             // (separate-transactions semantics, per-leg
             // acks/warnings, sufficiency blocks; format
             // args stand where the figures interpolate).
-            "One separate transaction per recipient.",
+            "1 tx per recipient",
             "This sends one separate transaction per recipient, in order — " +
                 "it is not a single combined transaction. Each leg is signed and " +
                 "confirmed before the next begins. If a leg fails, sending stops " +
@@ -536,7 +517,7 @@ class I18nSliceTest {
                 "Review the comparison before this leg can be prepared.",
             "Timed out waiting for confirmation — check before re-sending.",
             "Not sent — the batch stopped at an earlier leg.",
-            "Fees are re-quoted when sent.",
+            "Fees re-quoted at execution",
             "Recipient %1\$d would take the batch past your %2\$s balance — " +
                 "together the legs cost more than this account holds. " +
                 "Lower an amount or remove a recipient.",
@@ -575,7 +556,7 @@ class I18nSliceTest {
             "Use unverified token",
             // Batch 9 Collectibles safety copy, verbatim
             // (spam explainer, transfer pipeline, preflight).
-            "These look like spam airdrops. They stay hidden until you unhide them.",
+            "Suspected spam airdrops — hidden until unhidden",
             "The transfer goes through the same checked send pipeline as funds: simulated first, signed only if it would succeed. It cannot be undone.",
             "The zero address can't receive a collectible.".replace("'", "\\'"),
             "The transfer would fail on-chain, so it isn't offered.".replace("'", "\\'"),
@@ -584,20 +565,15 @@ class I18nSliceTest {
             "1 hidden as suspected spam — review below",
             "%d hidden as suspected spam — review below",
             // Batch 9 Discover/GlobalSearch honesty copy.
-            "Not connected — tap Connect in the site",
+            "Not connected",
             "Canonical links only. A listing is not a safety verdict — check the address. Every request needs your approval.",
             "Not recognised — check it in Add Token.",
             // Batch 9 More password copy, verbatim.
             "Anyone holding your unlocked phone will be able to open this wallet. Your wallet stays encrypted and your password still protects sensitive actions.",
             "Wrong password — try again.",
-            // Batch 9 Receive safety copy, verbatim
-            // (same-address network warning).
-            "Send %1\$s on %2\$s. This account uses the same address on every supported EVM network — the QR above encodes %2\$s.",
-            "That address could not be derived — showing this account's own address."
-                .replace("'", "\\'"),
+            // fix1224 item 9: Receive warning copy removed.
             // Batch 10 Learn honesty copy, verbatim.
-            "Couldn\\'t update articles — showing guides.",
-            "Opens %1\$s inside this wallet.",
+            "Couldn\\'t load articles.",
             // Batch 10 AddToken safety copy, verbatim
             // (fake-name warning, UNSCREENED verdict,
             // save-failure honesty; format args stand
@@ -606,8 +582,7 @@ class I18nSliceTest {
                 "address proves a token. Check it against the official source.",
             "Names can be faked — even \\\"USDC\\\". Only the contract " +
                 "address proves a token. Check it against the official source.",
-            "No name or symbol was found on-chain for this mint. " +
-                "Only add it if the mint address above is exactly right.",
+            "No on-chain name/symbol — add only if mint is exact.",
             "Safety check passed",
             "The token safety check could not be completed, so this token is " +
                 "UNSCREENED. A check that does not finish is treated as a failed check, not a passed one.",
@@ -616,7 +591,7 @@ class I18nSliceTest {
             // verbatim (race semantics, requote, outcome
             // guidance; swipe labels).
             "Speed up this payment",
-            "Same payment, higher fee. Only the first to confirm takes effect.",
+            "Same tx, higher fee · first confirmed wins",
             "Attempt to cancel this payment",
             "Sends 0 %1\$s to yourself. Works only if it confirms first — until then, either could.",
             "The network rejected the replacement: its fee is below the " +
@@ -643,7 +618,8 @@ class I18nSliceTest {
             // (incomplete-check honesty, revoke outcomes,
             // explainer; format args stand where the
             // symbol/hash interpolate).
-            "No approvals found in checked pairs.",
+            "Check incomplete — some approvals may be missing.",
+            "No approvals found — check incomplete.",
             "Revoke sent for %1\$s — it takes effect once the " +
                 "transaction confirms (%2\$s).",
             "The revoke transaction for %1\$s failed on-chain — " +
@@ -673,9 +649,9 @@ class I18nSliceTest {
             "Use Connect in the site",
             "Those connect links can\\'t open here. Use the " +
                 "site\\'s own Connect button and choose Bawa " +
-                "wallet — every request needs your approval.",
-            "Couldn\\'t load %1\$s. Check your connection and try again.",
-            "Couldn\\'t load %1\$s securely, so it wasn\\'t opened.",
+                "Wallet — every request needs your approval.",
+            "%1\$s unavailable — connection failed, retry.",
+            "%1\$s couldn\\'t be opened securely, so it wasn\\'t opened.",
             "This link isn\\'t a secure web address.",
             "Secure connection",
             // Batch 11 SimulationCard safety copy, verbatim.
@@ -729,13 +705,13 @@ class I18nSliceTest {
             "Could not prepare this transaction.",
             "The network refused this transaction — it would revert.",
             "It may have been sent — check Activity before retrying.",
-            "Too many requests right now. Wait a moment and try again.",
+            "Rate limited — retry shortly",
             "No %1\$s found.",
             "That file couldn\\'t be read. Check the file and password.",
             "Import failed. Check the file and password, then try again.",
-            "Couldn\\'t load %1\$s. Check your connection and try again.",
-            "Couldn\\'t connect. Check your connection and try again.",
-            "No further detail is available for this failure.",
+            "No %1\$s shown. Connection unavailable — retry.",
+            "Connection failed",
+            "No further detail",
             "Price impact couldn\\'t be calculated — this quote has no usable " +
                 "dollar values, so it can\\'t be checked against the " +
                 "price-impact limits. This swap is blocked. Get a new " +
