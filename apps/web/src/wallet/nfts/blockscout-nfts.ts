@@ -17,6 +17,7 @@ import type { ChainId } from '../../engine/boundary';
 import { isRecord } from '../guards';
 import type { FetchTransport } from '../adapters/types';
 import { safeNftImagePair } from './image-url';
+import { enrichCeloNftMetadata } from './celo-metadata';
 import {
   NFT_TEXT_CAPS,
   isSuspectedSpamNft,
@@ -129,12 +130,18 @@ export function parseBlockscoutNftPage(
       metadata.description,
       NFT_TEXT_CAPS.description,
     );
+    const thumbnails = isRecord(row.thumbnails) ? row.thumbnails : {};
     const { imageUrl, imageFallbackUrl } = safeNftImagePair([
       row.thumbnail_url,
+      thumbnails.small,
+      thumbnails.original,
       metadata.thumbnail,
       row.image_url,
       metadata.image,
       metadata.image_url,
+      // Celo rows carry the artwork again as media_url, often
+      // ipfs:// where image_url is an http gateway URL.
+      row.media_url,
     ]);
     const tokenType =
       typeof row.token_type === 'string' ? row.token_type : '';
@@ -309,5 +316,15 @@ export async function fetchBlockscoutNfts(options: {
       }),
     ),
   );
-  return aggregate(perChain);
+  const result = aggregate(perChain);
+  // Celo rows Blockscout gave no image/metadata get the bounded
+  // tokenURI fallback (celo-metadata.ts); fail-soft, capped.
+  return {
+    ...result,
+    items: await enrichCeloNftMetadata(
+      result.items,
+      options.transport,
+      options.signal,
+    ),
+  };
 }

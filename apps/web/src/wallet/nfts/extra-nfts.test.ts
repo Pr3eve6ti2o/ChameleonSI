@@ -79,7 +79,7 @@ describe('Blockscout NFT fetch paging', () => {
             {
               id: '42',
               token_type: 'ERC-721',
-              metadata: { name: 'Fixture' },
+              metadata: { name: 'Fixture', image: 'https://cdn.example/fixture.png' },
               token: { address_hash: CONTRACT, name: 'Fixtures' },
             },
           ],

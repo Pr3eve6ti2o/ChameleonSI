@@ -12,8 +12,10 @@
 //   gateway failure retries the same CID on the fallback gateways.
 // SVG is rendered through <img> only (script-inert in that
 // context), never inline or as a document, always with
-// referrerPolicy="no-referrer" at the render site. No
-// tokenURI/metadata URL is ever fetched by the app.
+// referrerPolicy="no-referrer" at the render site. A
+// tokenURI/metadata URL is fetched only by the bounded Celo
+// fallback (celo-metadata.ts), and only when it is ipfs:// or
+// inline data: JSON — never an arbitrary https host.
 
 /** Known provider-thumbnail and gateway hosts. Not an allowlist:
     any public https artwork host renders (see header). */
@@ -75,6 +77,38 @@ export function nftImageFallbackUrls(url: string | null): string[] {
 }
 const ARWEAVE_GATEWAY = 'https://arweave.net/';
 const MAX_IMAGE_URL_LENGTH = 2048;
+
+// CIDv0 (Qm + 44 base58) or CIDv1 (baf… base32). Content-addressed,
+// so the gateway host that named it does not matter: the same CID
+// on the working primary gateway is the same artwork.
+const IPFS_CID_PATTERN =
+  /^(?:Qm[1-9A-HJ-NP-Za-km-z]{44}|baf[a-z2-7]{20,120})$/;
+
+/**
+ * If `value` is an http(s) IPFS-gateway URL (/ipfs/<CID>/… on any
+ * public host), return the same CID path on the primary gateway.
+ * Live Celo Blockscout rows (2026-12-28) name artwork as
+ * http://ipfs*.node.blockscout.com/ipfs/<CID> — 52 of 61 rows for
+ * the watch address — which the https-only rule dropped to the
+ * placeholder tile. Rewriting the CID, never fetching the http
+ * host, keeps the https-only guarantee. Null for anything else.
+ */
+export function ipfsGatewayRewrite(value: string): string | null {
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
+  if (url.username !== '' || url.password !== '') return null;
+  if (!url.pathname.startsWith('/ipfs/')) return null;
+  const rest = url.pathname.slice('/ipfs/'.length);
+  const cid = rest.split('/')[0] ?? '';
+  if (!IPFS_CID_PATTERN.test(cid)) return null;
+  if (/[\s"'<>\\]/.test(rest)) return null;
+  return IPFS_GATEWAY + rest + url.search;
+}
 
 /** Loopback, private, link-local and intranet hosts never render:
     collection metadata must not aim the wallet at a local service. */
@@ -155,12 +189,16 @@ export function safeNftImageUrl(raw: unknown): string | null {
   } catch {
     return null;
   }
-  if (url.protocol !== 'https:') return null;
   if (url.username !== '' || url.password !== '') return null;
-  if (url.port !== '' && url.port !== '443') return null;
   if (url.hostname === '' || isPrivateArtworkHost(url.hostname)) return null;
-  // Blocked IPFS gateways (see IPFS_GATEWAY note): same CID path on
-  // the working primary gateway instead of a doomed first load.
+  // IPFS-gateway URLs (http or https, any public host): same CID
+  // path on the working primary gateway instead of a doomed first
+  // load — blocked gateways (see IPFS_GATEWAY note) and Celo
+  // Blockscout's http://ipfs*.node.blockscout.com rows alike.
+  const rewritten = ipfsGatewayRewrite(value);
+  if (rewritten !== null) return rewritten;
+  if (url.protocol !== 'https:') return null;
+  if (url.port !== '' && url.port !== '443') return null;
   const host = url.hostname.toLowerCase();
   if (
     (host === 'ipfs.io' || host === 'dweb.link' || host === 'nftstorage.link') &&
