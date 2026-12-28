@@ -1,5 +1,5 @@
 // GENERATED — do not hand-edit. Regenerate with: node scripts/generate-activity-timeline.mjs
-// Source: git history at d5373db28098566bbd88343a49c510b7e4f13a95 (through 2026-12-28). Days are calendar days (author date);
+// Source: git history at c2c88e232d11947b84fe13a81d7de6f85d45d30b (through 2026-12-28). Days are calendar days (author date);
 // merges count as commits but carry no file/line counts (git reports no diff for them).
 export type ActivityTimelineLabel = { label: string; commits: number };
 export type ActivityTimelineDay = {
@@ -12,7 +12,7 @@ export type ActivityTimelineDay = {
 };
 export type ActivityTimeline = { generatedFrom: string; generatedAt: string; days: ActivityTimelineDay[] };
 export const ACTIVITY_TIMELINE: ActivityTimeline = {
-  "generatedFrom": "d5373db28098566bbd88343a49c510b7e4f13a95",
+  "generatedFrom": "c2c88e232d11947b84fe13a81d7de6f85d45d30b",
   "generatedAt": "2026-12-28",
   "days": [
     {
@@ -1120,14 +1120,14 @@ export const ACTIVITY_TIMELINE: ActivityTimeline = {
     },
     {
       "date": "2026-12-28",
-      "commits": 7,
-      "filesChanged": 541,
-      "insertions": 40998,
-      "deletions": 11850,
+      "commits": 8,
+      "filesChanged": 548,
+      "insertions": 41095,
+      "deletions": 11906,
       "labels": [
         {
           "label": "Android app",
-          "commits": 2
+          "commits": 3
         },
         {
           "label": "CI: fix remaining spec citation and…",
