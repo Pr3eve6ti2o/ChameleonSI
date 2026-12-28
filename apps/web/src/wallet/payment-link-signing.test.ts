@@ -98,7 +98,7 @@ describe('signed payment links', () => {
       ['utm_campaign', 'spring'],
       ['fbclid', 'abc123'],
       ['gclid', 'xyz789'],
-    ]) {
+    ] as [string, string][]) {
       const url = new URL(signed);
       url.searchParams.set(k, v);
       expect(check(url.toString()).state, k).toBe('signed');
