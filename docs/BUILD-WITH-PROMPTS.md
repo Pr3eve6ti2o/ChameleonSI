@@ -43,7 +43,7 @@ Run the prompts in order. Each prompt is copy-paste; replace the bracketed input
 - **Input:** the generated project; spec §2, §2.1, §3; the export files `registry/chains.json` and `registry/tokens.json`.
 - **Prompt:** "Wire the pinned engine exactly as spec §3 states (@trustwallet/wallet-core web 4.11.2, exact pin, WASM hash verified, copy-wasm as an explicit build step; the tools tree also pins 4.11.2 and the Android AAR is 4.8.4 — a recorded split, DECISIONS §182, never silently unified). Load chain data from the registry export at `registry/chains.json` + `registry/tokens.json` (95 chains, 190 RPCs, 56 testnets, 23 tokens) — never hand-write chain data. Derivation paths are fixed by spec §2.1; do not invent alternates. A chain supports an operation only if availableFor returns it."
 - **Expected output:** derivation fixtures passing, chain registry loaded, capability answers coming from `availableFor`.
-- **Gate:** derivation tests green; the Cardano passphrase caveat test (spec §2.5) passes; no chain data typed by hand. Passphrase derivation is NFKD-normalised at every site (addresses, payment API key, payment-link signing): a composed-form and a decomposed-form passphrase derive identical addresses and identical seed-derived keys, pinned by test. Keep the migration warning for wallets created before normalisation, and prove the same composed passphrase derives the same addresses on web and Android. Import detects non-BIP-39 schemes (TON native, Electrum, Cardano Icarus/Ledger, Monero) and shows the candidates for the user to choose; it never silently picks one. Solana import offers both derivation paths (the Bawa path and the Phantom-style path), scans both, and shows which one matched.
+- **Gate:** derivation tests green; the Cardano passphrase caveat test (spec §2.5) passes; no chain data typed by hand. Upstream status, checked 2026-12-29: the Trust Wallet Core repository was archived (read-only) on 2026-12-21, after the 4.11.2 release on 2026-12-14, so no further upstream releases or fixes are expected from that repository. The pinned 4.11.2 web/tools packages and the 4.8.4 Android AAR keep working as pinned, with their hashes verified as above. Whether to keep the pinned engine, fork it, or replace it is an OPEN owner decision — record it as OPEN, do not choose silently, and treat the derivation/signing parity vectors as the acceptance gate for any replacement. Passphrase derivation is NFKD-normalised at every site (addresses, payment API key, payment-link signing): a composed-form and a decomposed-form passphrase derive identical addresses and identical seed-derived keys, pinned by test. Keep the migration warning for wallets created before normalisation, and prove the same composed passphrase derives the same addresses on web and Android. Import detects non-BIP-39 schemes (TON native, Electrum, Cardano Icarus/Ledger, Monero) and shows the candidates for the user to choose; it never silently picks one. Solana import offers both derivation paths (the Bawa path and the Phantom-style path), scans both, and shows which one matched.
 
 ### Prompt W3 — Vault and unlock
 
@@ -181,7 +181,7 @@ never the web registry's 95 chains.
 
 1. **On-device creation.** Decided by the 2026-12-24 merge: the app creates/imports/restores on-device with a vault; the planner accepts Android `create`. The starter-era rejection is retired history.
 2. **Mainnet default.** Mainnet is the default (ADR-0003); watch-only is mainnet-only by owner order (2026-11-23). Never thread devnet through watch-only silently.
-3. **Wallet-core versions.** Web/tools pin 4.11.1; the Android AAR is 4.8.4 in `apps/android/app/libs/` (SHA-256 pinned, `TWC-AAR.md`). The split is the recorded owner decision (register M-04 gated); no 4.11.x Android AAR is claimed. Rebuilding the AAR is a scheduling decision for the owner.
+3. **Wallet-core versions.** Web/tools pin 4.11.2; the Android AAR is 4.8.4 in `apps/android/app/libs/` (SHA-256 pinned, `TWC-AAR.md`). The split is the recorded owner decision (register M-04 gated); no 4.11.x Android AAR is claimed. Rebuilding the AAR is a scheduling decision for the owner. The upstream repository was archived (read-only) on 2026-12-21 after 4.11.2 (checked 2026-12-29); keep/fork/replace stays an OPEN owner decision, with parity vectors as the acceptance gate for any replacement.
 4. **Limits.** ZEC receive-only, BTC broadcast unproven, WalletConnect absent, release signing owner-held. Upgrading any limit needs evidence, not a docs edit.
 
 ## Republish procedure (complete)
@@ -250,8 +250,11 @@ The recurring checks run on weekly schedules and stay visible as
 dated observations: registry endpoints and browser CORS
 (`.github/workflows/endpoint-probe.yml`), external documentation
 links (`external-links.yml`), the full-history secret scan
-(`secret-history.yml`) and the pinned security-audit toolchain
-(`security-audit.yml`). A builder shipping from this guide keeps
+(`secret-history.yml`), the pinned security-audit toolchain
+(`security-audit.yml`) and CodeQL analysis of the Android app
+(`codeql.yml` at the repo root — GitHub runs only root workflows,
+so a workflow nested under `apps/android/.github/` never runs in
+this monorepo; that nested copy is for an extracted Android repo). A builder shipping from this guide keeps
 those schedules, or records the dated result of running each check
 by hand before publishing. RPC trust follows the same shape:
 assert the chain id from every provider, take a 2-of-3 quorum for
@@ -277,6 +280,9 @@ beside the bundle, byte-identical to the root notices.
   issue and when the payer navigates back
   (docs/AUDIT-SHOULD-DO-2026-12-26.md).
 - Payment detection on balance-watch paths (SPL, Jetton, TRC-20) is a balance delta, weaker than a confirmed transaction (spec §32.5 item 3). Never describe it as transaction confirmation and never mark it complete: the payer page stays at Detected — verify on-chain, with no Paid state and no return redirect.
+- Four builder checks, verified first-hand 2026-12-29. (1) HKDF `info` and `salt` are bytes, never strings: Web Crypto requires a `BufferSource` and a string `info` throws, so encode first (`new TextEncoder().encode(...)`); the example wallet does this in `apps/web/src/wallet/api-key.ts` (`utf8ToBytes` before `hkdf(...)`). (2) The Android Keystore method is `KeyInfo.isInsideSecureHardware()` — that spelling, verified in code and guide; it is deprecated from API 31 in favour of `getSecurityLevel()`, so use the security level where available and the boolean only below API 31. (3) An `.npmrc` release-age exclusion written after `#` is a comment and is silently ignored: put `min-release-age-exclude[]=<package>` on its own line (npm 11.17+; older npm ignores the key entirely). No `.npmrc` in this repo sets `min-release-age` or an exclusion today — they set only `engine-strict` and `ignore-scripts`. (4) 21,000 gas is the plain native-transfer limit for an externally owned recipient with no calldata — a rule for that one shape, not a general send limit: token and contract calls, contract recipients and L2 data components all differ (a plain Arbitrum transfer already estimates above 21,000). Estimate per transaction (`eth_estimateGas` plus margin) and keep 21,000 only as the labelled fallback for a plain native transfer to an externally owned account, as the web and Android send paths do.
+
+- Hardware-wallet SDKs, checked 2026-12-29: LedgerJS (`@ledgerhq/hw-transport-*`, `@ledgerhq/hw-app-*`) is deprecated since September 2026 and no longer works with the Ethereum app for EIP-712 signing. A Ledger integration built today uses the Device Management Kit (`@ledgerhq/device-management-kit` plus transport/signer kits); its methods return `{ observable, cancel }`, not promises. No Ledger code is wired in the example wallets today.
 
 ## Web wallet completeness checklist
 

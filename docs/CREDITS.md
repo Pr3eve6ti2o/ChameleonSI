@@ -136,7 +136,7 @@ that were evaluated but not chosen.
 | [zksync-sdk/zksync-ethers](https://github.com/zksync-sdk/zksync-ethers) | L2: zkSync tooling | Apache-2.0 / MIT |
 | [fluidkey/fluidkey-stealth-account-kit](https://github.com/fluidkey/fluidkey-stealth-account-kit) | Privacy: stealth receiving | MIT |
 | [ScopeLift/stealth-address-erc-contracts](https://github.com/ScopeLift/stealth-address-erc-contracts) | Privacy: stealth-address contracts | CC0 |
-| [LedgerHQ/ledger-live](https://github.com/LedgerHQ/ledger-live) | Hardware: `@ledgerhq/hw-transport-webhid` | MIT / Apache-2.0 |
+| [LedgerHQ/ledger-live](https://github.com/LedgerHQ/ledger-live) | Hardware reference only, not wired: the LedgerJS packages (`@ledgerhq/hw-transport-*`, `@ledgerhq/hw-app-*`) are deprecated since September 2026 and no longer work with the Ethereum app for EIP-712 signing; a Ledger integration built today uses the Device Management Kit (`@ledgerhq/device-management-kit` with its transport and signer kits), whose methods return `{ observable, cancel }`, not promises (checked 2026-12-29) | MIT / Apache-2.0 |
 | [swapkit/SwapKit](https://github.com/swapkit/SwapKit) | Hardware: Trezor / KeepKey in one package | Apache-2.0 |
 | [KeystoneHQ/keystone-sdk-web](https://github.com/KeystoneHQ/keystone-sdk-web) | Hardware: Keystone web SDK | ISC |
 | [foundry-rs/foundry](https://github.com/foundry-rs/foundry) | Test tooling: contract dev + fork testing | Apache-2.0 |

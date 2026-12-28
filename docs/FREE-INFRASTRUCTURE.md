@@ -433,7 +433,7 @@ The rest are verified options a builder can add.
 | TonAPI | `https://tonapi.io` | Free, $0 | No monthly quota stated | 1 RPS REST | TON | No for keyless; key raises limits |
 | Coinbase Exchange | `https://api.exchange.coinbase.com` | Public, $0 | No quota | 10 req/s per IP, bursts to 15 | Exchange market data | No for public data |
 | Bitstamp | `https://www.bitstamp.net/api/v2` | Public, $0 | 10,000 req / 10 min | 400 req/s default (the 10-min cap binds first) | Exchange market data | No for public data |
-| CoinMarketCap | `https://pro-api.coinmarketcap.com/v1/` | Basic, $0 | 10,000 credits / month | 30 req/min | 2.4M+ tokens, 120+ chains | Yes |
+| CoinMarketCap | `https://pro-api.coinmarketcap.com/v1/` | Basic, $0 | 15,000 credits / month | 50 req/min | 2.4M+ tokens, 120+ chains | Yes |
 | Binance | `https://data-api.binance.vision` | Public, $0 | No quota | Spot 6,000 weight/min per IP; USD-M futures 2,400/min | Exchange market data | No for public data |
 | Mobula | `https://api.mobula.io` | Free, $0 | 10,000 credits / month | 1 RPS | 96 chains | Yes |
 | OKX Onchain OS (Market API) | `https://web3.okx.com` | Free, $0 | 100K Basic + 100K Premium calls / month | Not stated | 100+ chains | Yes |
@@ -534,16 +534,21 @@ The rest are verified options a builder can add.
 ### CoinMarketCap
 
 - **Good for:** rankings, listings, and prices across 2.4M+ tokens on a
- documented free tier — 10,000 credits a month at 30 requests a minute.
-- **What breaks first:** the free Basic plan is personal use only, covers
- 30 endpoints, and includes **no historical data** — historical listing
- and quote endpoints answer HTTP `403` on the free plan. Credits are
- charged per record batch, so one call can burn several credits.
+ documented free tier — 15,000 credits a month at 50 requests a minute
+ (provider pricing page, checked 2026-12-29).
+- **Terms:** the free Basic plan carries commercial-use rights for one
+ product with up to 100,000 users; it does not permit redistributing or
+ reselling the data as a standalone service. Basic includes one year of
+ daily quote history and one month of intraday history, 60+ endpoints
+ and one currency conversion per call. Credits are charged per record
+ batch, so one call can burn several credits. Re-check the terms before
+ building on the free tier — provider terms change.
 - **Failure mode:** HTTP `429` when credits or the per-minute limit run
  out; HTTP `403` on endpoints the free plan does not include.
-- **Next step:** Hobbyist $29/month (110,000 credits, 12 months of
- history).
-- **Source:** <https://pro.coinmarketcap.com/signup>
+- **Next step:** a paid tier raises credits, rate limit, history depth
+ and conversions per call; check current tier names and prices on the
+ pricing page before quoting them.
+- **Source:** <https://coinmarketcap.com/api/pricing/>
 
 ### Binance
 
@@ -752,9 +757,20 @@ The rest are verified options a builder can add.
  <https://docs.etherscan.io/supported-chains>
 - **Failure mode:** HTTP `429` past the rate or daily ceiling; paid-only
  endpoints answer with an error on a free key.
-- **Next step:** Lite $49/month (5/s, all chains); Standard $199/month
- (10/s, 200,000/day); Professional $399/month (30/s, 1M/day).
-- **Source:** <https://etherscan.io/api/pricing>
+- **Terms:** the Free, Lite and Standard plans are licensed for
+ personal and research use only — personal projects, non-commercial
+ research, or prototyping before commercial deployment. Commercial
+ application use (an app offered to third parties, revenue-generating,
+ or run by or for an organisation) starts at the Advanced plan
+ (provider API terms, checked 2026-12-29). Read the terms before
+ wiring a free key into a shipped product, and keep the required
+ attribution where API data is displayed.
+- **Next step:** Lite $49/month (5/s, all chains) and Standard
+ $199/month (10/s, 200,000/day) raise limits but stay personal and
+ research use; Advanced $299/month is the first commercial-use tier,
+ then Professional $399/month (30/s, 1M/day).
+- **Source:** <https://etherscan.io/api/pricing> and
+ <https://etherscan.io/apiterms>
 
 ### Blockscout PRO
 

@@ -185,8 +185,11 @@ unless another date is given. The per-chain routes are in the appendix.
   only. BSC, Base, OP Mainnet, Avalanche C-Chain, Gnosis, HyperEVM,
   Robinhood and Arc are paid-only — a free key returns only contract
   source and ABI there. Paid: Lite $49/month (all chains), Standard
-  $199/month, Professional $399/month. Keyless Linea runs at 1 request
-  per 5 seconds, probed live.
+  $199/month, Professional $399/month. Terms (checked 2026-12-29):
+  Free, Lite and Standard are personal and research use only;
+  commercial application use starts at Advanced $299/month — a free
+  key is for prototyping and personal use, not a shipped product.
+  Keyless Linea runs at 1 request per 5 seconds, probed live.
 - **Blockscout PRO.** A key is required on every tier. Free: 100k
   credits/day at 5 RPS (about 5,000 calls/day at 20 credits per call).
   Builder $49/month, Pro $199/month. Base, Polygon and zkSync are paid
@@ -257,8 +260,11 @@ Shipped sources only; full terms and rate evidence are in
 - **Rejected on terms, not price:** CoinPaprika (free tier is
   personal-use only; showing prices to users needs Enterprise) and
   DexPaprika (terms forbid third-party display). CoinMarketCap's free
-  Basic tier is personal-use only with no historical data; Hobbyist
-  $29/month recorded — surveyed, not wired. CoinLore carries a terms
+  Basic tier (15,000 credits/month, 50 req/min, checked 2026-12-29)
+  carries commercial-use rights for one product with up to 100,000
+  users, with one year of daily and one month of intraday history, and
+  no redistribution or resale of the data as a standalone service —
+  surveyed, not wired. CoinLore carries a terms
   caveat: commercial use may need written consent — check its terms
   before commercial use.
 
