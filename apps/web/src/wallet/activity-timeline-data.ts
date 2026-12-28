@@ -1,5 +1,5 @@
 // GENERATED — do not hand-edit. Regenerate with: node scripts/generate-activity-timeline.mjs
-// Source: git history at e1cc86fbdaf9773107e9e0b87a3b4c642cca17a3 (through 2026-12-28). Days are calendar days (author date);
+// Source: git history at 2594af1de5d5fcb24906c9f73faade1ae1d6490f (through 2026-12-28). Days are calendar days (author date);
 // merges count as commits but carry no file/line counts (git reports no diff for them).
 export type ActivityTimelineLabel = { label: string; commits: number };
 export type ActivityTimelineDay = {
@@ -12,7 +12,7 @@ export type ActivityTimelineDay = {
 };
 export type ActivityTimeline = { generatedFrom: string; generatedAt: string; days: ActivityTimelineDay[] };
 export const ACTIVITY_TIMELINE: ActivityTimeline = {
-  "generatedFrom": "e1cc86fbdaf9773107e9e0b87a3b4c642cca17a3",
+  "generatedFrom": "2594af1de5d5fcb24906c9f73faade1ae1d6490f",
   "generatedAt": "2026-12-28",
   "days": [
     {
@@ -1120,25 +1120,25 @@ export const ACTIVITY_TIMELINE: ActivityTimeline = {
     },
     {
       "date": "2026-12-28",
-      "commits": 13,
+      "commits": 4,
       "filesChanged": 40,
-      "insertions": 6947,
-      "deletions": 365,
+      "insertions": 6634,
+      "deletions": 48,
       "labels": [
         {
-          "label": "Documentation",
-          "commits": 3
-        },
-        {
-          "label": "Add merchant-only auto-sweep settings",
+          "label": "CI: fix remaining spec citation and…",
           "commits": 1
         },
         {
-          "label": "Add open/close arrow to Auto-sweep settings…",
+          "label": "CI: regenerate activity timeline, fix stale…",
           "commits": 1
         },
         {
-          "label": "Auto-sweep settings: all networks at once, no…",
+          "label": "NFT: Celo metadata fallback and http IPFS…",
+          "commits": 1
+        },
+        {
+          "label": "feat(autosweep): optional auto-sweep module,…",
           "commits": 1
         }
       ]
