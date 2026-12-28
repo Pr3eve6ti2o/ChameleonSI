@@ -1417,6 +1417,22 @@ object NonEvmHistoryParses {
 
     // ---------- Sui ----------
 
+    /**
+     * True only for the native coin type 0x2::sui::SUI (the GraphQL
+     * repr expands the package to 0x + 64 hex). A suffix match
+     * accepted any package's …::sui::SUI coin, so a worthless
+     * lookalike counted as native SUI.
+     */
+    internal fun isNativeSuiCoinType(coinType: String): Boolean {
+        val parts = coinType.trim().split("::")
+        if (parts.size != 3 || parts[1] != "sui" || parts[2] != "SUI") return false
+        val pkg = parts[0].lowercase()
+        if (!pkg.startsWith("0x")) return false
+        val hex = pkg.removePrefix("0x")
+        if (hex.isEmpty() || hex.any { it !in '0'..'9' && it !in 'a'..'f' }) return false
+        return hex.trimStart('0') == "2"
+    }
+
     fun parseSuiTransactions(data: JsonObject, address: String): List<NonEvmHistoryItem> {
         val nodes = data["address"]?.jsonObject?.get("transactions")?.jsonObject
             ?.get("nodes")?.jsonArray
@@ -1437,7 +1453,7 @@ object NonEvmHistoryParses {
                     ?.jsonPrimitive?.content?.lowercase()
                 val coinType = change["coinType"]?.jsonObject?.get("repr")
                     ?.jsonPrimitive?.content ?: continue
-                if (owner != own || !coinType.endsWith("::sui::SUI")) continue
+                if (owner != own || !isNativeSuiCoinType(coinType)) continue
                 val amount = change["amount"]?.jsonPrimitive?.content
                     ?.toBigIntegerOrNull() ?: continue
                 net = (net ?: BigInteger.ZERO) + amount

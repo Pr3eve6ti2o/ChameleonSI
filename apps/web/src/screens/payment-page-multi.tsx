@@ -230,6 +230,92 @@ interface EnrichedTx {
   explorerUrl: string;
 }
 
+// The payer's token choice survives a reload: part-paying in one
+// token, reloading, and landing back on the pricing token invited
+// a second payment in the wrong token. Only the option key is
+// stored, scoped to this link's id, for 90 days.
+export const MULTI_PAY_CHOICE_PREFIX = 'bawa-multi-pay-choice:v1:';
+const MULTI_PAY_CHOICE_TTL_MS = 90 * 24 * 60 * 60 * 1000;
+
+type ChoiceStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> &
+  Partial<Pick<Storage, 'key' | 'length'>>;
+
+function defaultChoiceStorage(): ChoiceStorage | null {
+  try {
+    return globalThis.localStorage ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export function readPersistedMultiChoice(
+  linkId: string,
+  nowMs: number = Date.now(),
+  storage: ChoiceStorage | null = defaultChoiceStorage(),
+): string | null {
+  if (storage === null || linkId === '') return null;
+  try {
+    const raw = storage.getItem(MULTI_PAY_CHOICE_PREFIX + linkId);
+    if (raw === null) return null;
+    const parsed: unknown = JSON.parse(raw);
+    if (
+      typeof parsed !== 'object' ||
+      parsed === null ||
+      typeof (parsed as { optionKey?: unknown }).optionKey !== 'string' ||
+      typeof (parsed as { savedAtMs?: unknown }).savedAtMs !== 'number'
+    ) {
+      return null;
+    }
+    const { optionKey, savedAtMs } = parsed as {
+      optionKey: string;
+      savedAtMs: number;
+    };
+    if (
+      optionKey === '' ||
+      optionKey.length > 200 ||
+      !Number.isFinite(savedAtMs) ||
+      savedAtMs > nowMs ||
+      nowMs - savedAtMs > MULTI_PAY_CHOICE_TTL_MS
+    ) {
+      return null;
+    }
+    return optionKey;
+  } catch {
+    return null;
+  }
+}
+
+export function persistMultiChoice(
+  linkId: string,
+  optionKey: string,
+  nowMs: number = Date.now(),
+  storage: ChoiceStorage | null = defaultChoiceStorage(),
+): void {
+  if (storage === null || linkId === '') return;
+  try {
+    // Prune stale choices so one entry per paid link does not
+    // accumulate forever in the payer's browser.
+    if (typeof storage.key === 'function' && typeof storage.length === 'number') {
+      const stale: string[] = [];
+      for (let i = 0; i < storage.length; i += 1) {
+        const key = storage.key(i);
+        if (key === null || !key.startsWith(MULTI_PAY_CHOICE_PREFIX)) continue;
+        const id = key.slice(MULTI_PAY_CHOICE_PREFIX.length);
+        if (id !== linkId && readPersistedMultiChoice(id, nowMs, storage) === null) {
+          stale.push(key);
+        }
+      }
+      for (const key of stale) storage.removeItem(key);
+    }
+    storage.setItem(
+      MULTI_PAY_CHOICE_PREFIX + linkId,
+      JSON.stringify({ optionKey, savedAtMs: nowMs }),
+    );
+  } catch {
+    // Storage full/blocked: the choice simply stays session-only.
+  }
+}
+
 export function MultiPayerPage({
   params,
   sandbox,
@@ -263,7 +349,19 @@ export function MultiPayerPage({
     priceBaseUnits !== null
       ? `${formatNativeAmount(priceBaseUnits, priceDecimals)} ${priceSymbol}`
       : `${params.priceAmount} ${priceSymbol}`;
-  const [selected, setSelected] = useState<PaymentPageMultiResolvedOption | null>(null);
+  const [selected, setSelected] =
+    useState<PaymentPageMultiResolvedOption | null>(() => {
+      if (sandbox !== null) return null;
+      const restoredKey = readPersistedMultiChoice(params.id);
+      if (restoredKey === null) return null;
+      return (
+        options.find(
+          (option) =>
+            paymentOptionKey(option.chain, option.tokenContract) ===
+            restoredKey,
+        ) ?? null
+      );
+    });
   // Batch 4 remake: token groups collapse like the create wizard —
   // an all-tokens page lists 31 networks, and every group expanded
   // buried the QR thousands of pixels down. The pricing chain and
@@ -1395,6 +1493,12 @@ export function MultiPayerPage({
     setLockedAmount(null);
     setQuoteLock(null);
     setSelected(option);
+    if (sandbox === null) {
+      persistMultiChoice(
+        params.id,
+        paymentOptionKey(option.chain, option.tokenContract),
+      );
+    }
     setChooserOpen(false);
     setIncoming([]);
     setVerdicts(new Map());

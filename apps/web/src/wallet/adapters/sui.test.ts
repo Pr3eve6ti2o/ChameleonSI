@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   createSuiAdapter,
+  isNativeSuiCoinType,
   normaliseSuiAddress,
   suiTxToAdapterTx,
 } from './sui';
@@ -39,6 +40,42 @@ describe('normaliseSuiAddress', () => {
     expect(normaliseSuiAddress('0xzz')).toBeNull();
     expect(normaliseSuiAddress('0x')).toBeNull();
     expect(normaliseSuiAddress('0x' + 'a'.repeat(65))).toBeNull();
+  });
+});
+
+describe('isNativeSuiCoinType', () => {
+  it('accepts only the exact native type, short or expanded', () => {
+    expect(isNativeSuiCoinType('0x2::sui::SUI')).toBe(true);
+    expect(isNativeSuiCoinType(SUI_TYPE)).toBe(true);
+    expect(
+      isNativeSuiCoinType(
+        '0x0000000000000000000000000000000000000000000000000000000000000abc::sui::SUI',
+      ),
+    ).toBe(false);
+    expect(isNativeSuiCoinType('0x2::sui::sui')).toBe(false);
+    expect(isNativeSuiCoinType('0x2::coin::SUI')).toBe(false);
+    expect(isNativeSuiCoinType('::sui::SUI')).toBe(false);
+  });
+
+  it('a fake-suffix coin change alone makes no native row', () => {
+    const node = txNode({
+      effects: {
+        timestamp: '2026-12-13T00:00:00.000Z',
+        status: 'SUCCESS',
+        balanceChanges: {
+          nodes: [
+            {
+              amount: '5000000000',
+              owner: { address: OWNER },
+              coinType: {
+                repr: '0x0000000000000000000000000000000000000000000000000000000000000abc::sui::SUI',
+              },
+            },
+          ],
+        },
+      },
+    });
+    expect(suiTxToAdapterTx(node, OWNER)).toBeNull();
   });
 });
 

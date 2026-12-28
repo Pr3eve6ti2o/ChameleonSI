@@ -25,7 +25,11 @@ import {
 } from '../wallet/payment-confirmation';
 import { buildMultiPaymentPageLink, type PaymentPageMultiParams } from '../wallet/payment-pages';
 import { encodeBtcBech32 } from '../wallet/devnet';
-import { formatPaymentRate } from './payment-page-multi';
+import {
+  formatPaymentRate,
+  persistMultiChoice,
+  readPersistedMultiChoice,
+} from './payment-page-multi';
 
 vi.mock('../state/ensure-adapters', () => ({
   ensureAdapters: vi.fn(async () => ({})),
@@ -211,6 +215,9 @@ async function selectToken(labelPart: string): Promise<void> {
 
 beforeEach(() => {
   vi.useFakeTimers();
+  // The persisted token choice is per link id and fixtures reuse
+  // one id; start each test as a first-time payer.
+  localStorage.clear();
   vi.mocked(ensureAdapters).mockResolvedValue({} as never);
   vi.mocked(ensureDevnetAdapters).mockResolvedValue({} as never);
   // B2: the deep scan is unavailable by default, so existing tests
@@ -1193,5 +1200,37 @@ describe('AP02 quote lock (deep-fix)', () => {
       ethUsdPrice = '2500';
       await cleanup();
     }
+  });
+});
+
+describe('multi-token choice persistence', () => {
+  function fakeStorage() {
+    const map = new Map<string, string>();
+    return {
+      map,
+      getItem: (k: string) => map.get(k) ?? null,
+      setItem: (k: string, v: string) => void map.set(k, v),
+      removeItem: (k: string) => void map.delete(k),
+      key: (i: number) => [...map.keys()][i] ?? null,
+      get length() {
+        return map.size;
+      },
+    };
+  }
+
+  it('round-trips the choice for the same link only', () => {
+    const storage = fakeStorage();
+    persistMultiChoice('inv-1', 'sol:native', 1_000, storage);
+    expect(readPersistedMultiChoice('inv-1', 2_000, storage)).toBe('sol:native');
+    expect(readPersistedMultiChoice('inv-2', 2_000, storage)).toBeNull();
+  });
+
+  it('expires stale choices and ignores junk', () => {
+    const storage = fakeStorage();
+    persistMultiChoice('inv-1', 'sol:native', 1_000, storage);
+    const later = 1_000 + 91 * 24 * 60 * 60 * 1000;
+    expect(readPersistedMultiChoice('inv-1', later, storage)).toBeNull();
+    storage.map.set('bawa-multi-pay-choice:v1:inv-9', 'not json');
+    expect(readPersistedMultiChoice('inv-9', 2_000, storage)).toBeNull();
   });
 });

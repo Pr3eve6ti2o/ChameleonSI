@@ -86,12 +86,34 @@ export function paymentKeyId(publicKey: Uint8Array): string {
   return bytesToBase64Url(sha256(publicKey).slice(0, 8));
 }
 
+/**
+ * Tracking parameters mail/social tools append when a link is
+ * shared. They carry no payment meaning and the payer parsers
+ * ignore them, so they sit outside the signed bytes: adding
+ * utm_source to a signed link must not read as tampering. Only
+ * this fixed allowlist is ignored — every other key stays signed.
+ */
+const TRACKING_KEYS = new Set([
+  'fbclid',
+  'gclid',
+  'dclid',
+  'msclkid',
+  'mc_cid',
+  'mc_eid',
+  'igshid',
+  '_ga',
+]);
+
+export function isTrackingParam(key: string): boolean {
+  return key.startsWith('utm_') || TRACKING_KEYS.has(key);
+}
+
 function sortedEntries(
   params: URLSearchParams,
 ): Array<[string, string]> {
   const entries: Array<[string, string]> = [];
   params.forEach((value, key) => {
-    if (key !== 'sig') entries.push([key, value]);
+    if (key !== 'sig' && !isTrackingParam(key)) entries.push([key, value]);
   });
   entries.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
   return entries;

@@ -251,6 +251,19 @@ describe('payer page', () => {
     }
   });
 
+  it('never shows the query support contact on a rejected link', async () => {
+    const { cleanup } = await mount(
+      '/pay?chain=nope&to=x&amount=1&label=x&exp=1&id=1&support=' +
+        encodeURIComponent('https://evil.example/support'),
+    );
+    try {
+      expect(document.body.textContent).toContain('Invalid payment link');
+      expect(document.body.textContent).not.toContain('evil.example');
+    } finally {
+      await cleanup();
+    }
+  });
+
   it('waits for payment on a fresh link: amount, QR, address, countdown, non-custodial line', async () => {
     const { cleanup } = await mount(btcLink());
     try {
