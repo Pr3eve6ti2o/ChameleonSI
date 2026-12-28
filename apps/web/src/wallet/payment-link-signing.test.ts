@@ -89,6 +89,29 @@ describe('signed payment links', () => {
     expect(check(MULTI).state).toBe('unsigned');
   });
 
+  it('tracking parameters added in sharing do not break the signature', () => {
+    const key = derivePaymentSigningSeed(SEED);
+    const signed = signPaymentLink(SINGLE, key);
+    for (const [k, v] of [
+      ['utm_source', 'newsletter'],
+      ['utm_medium', 'email'],
+      ['utm_campaign', 'spring'],
+      ['fbclid', 'abc123'],
+      ['gclid', 'xyz789'],
+    ]) {
+      const url = new URL(signed);
+      url.searchParams.set(k, v);
+      expect(check(url.toString()).state, k).toBe('signed');
+    }
+    const tampered = new URL(signed);
+    tampered.searchParams.set('utm_source', 'newsletter');
+    tampered.searchParams.set('amount', '0.02');
+    expect(check(tampered.toString()).state).toBe('altered');
+    const unknown = new URL(signed);
+    unknown.searchParams.set('ref2', 'x');
+    expect(check(unknown.toString()).state).toBe('altered');
+  });
+
   it('any field tamper reads altered', () => {
     const key = derivePaymentSigningSeed(SEED);
     const signed = signPaymentLink(SINGLE, key);

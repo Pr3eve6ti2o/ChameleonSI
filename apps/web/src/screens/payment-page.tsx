@@ -368,9 +368,10 @@ export function PaymentPageScreen() {
               </bdi>
             </p>
           )}
-          <SupportLine
-            supportContact={(searchParams.get('support') ?? '').trim().slice(0, 200) || undefined}
-          />
+          {/* No support contact here: on a rejected link every
+              parameter is attacker-controlled, so rendering the
+              query's support value would hand the payer the
+              attacker's contact as if it were the merchant's. */}
           {identityBlocked && (
             <p className="text-base leading-6 text-ink">
               If you have checked with the merchant that their key

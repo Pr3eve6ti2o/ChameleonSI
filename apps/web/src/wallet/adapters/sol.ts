@@ -217,6 +217,7 @@ function largestTokenLeg(
 ): {
   direction: 'in' | 'out';
   amountBaseUnits: string;
+  mint: string;
   token: { symbol: string; decimals: number };
   counterparty: string | null;
 } | null {
@@ -295,6 +296,7 @@ function largestTokenLeg(
   return {
     direction: best.delta > 0n ? 'in' : 'out',
     amountBaseUnits: (best.delta < 0n ? -best.delta : best.delta).toString(),
+    mint: best.mint,
     token: {
       symbol: known !== undefined ? known.symbol : shortContract(best.mint),
       decimals: best.decimals,
@@ -421,6 +423,13 @@ function solTx(
       direction: tokenLeg.direction,
       amountBaseUnits: tokenLeg.amountBaseUnits,
       token: tokenLeg.token,
+      // The mint is the contract identity: without it the payer
+      // page stamped the invoice's contract (null for native SOL)
+      // onto this row, so any worthless SPL token could credit a
+      // native SOL invoice at face value.
+      tokenContract: tokenLeg.mint,
+      recipient:
+        tokenLeg.direction === 'in' ? address : tokenLeg.counterparty,
       counterparty: tokenLeg.counterparty,
       timestamp: Number.isFinite(blockTime) ? blockTime * 1000 : null,
       status: failed ? 'failed' : 'confirmed',
@@ -433,6 +442,19 @@ function solTx(
     networkId,
     direction: delta > 0n ? 'in' : delta < 0n ? 'out' : 'self',
     amountBaseUnits: (delta < 0n ? -delta : delta).toString(),
+    // Native SOL names itself explicitly (null), so a token
+    // invoice never credits this row by query scoping either.
+    tokenContract: null,
+    recipient:
+      delta > 0n
+        ? address
+        : counterpartyForNativeDelta(
+            accountKeys,
+            preBalances,
+            postBalances,
+            index,
+            delta,
+          ),
     counterparty: counterpartyForNativeDelta(
       accountKeys,
       preBalances,

@@ -1021,6 +1021,10 @@ describe('solana adapter — history', () => {
       expect(result.data[0]).toMatchObject({
         direction: 'in',
         amountBaseUnits: '5000000',
+        // The mint is named, so this row can never credit a
+        // native SOL invoice (or a different token's invoice).
+        tokenContract: UNKNOWN_MINT,
+        recipient: ADDRESS,
         token: { symbol: '111111\u20261111', decimals: 9 },
       });
     }

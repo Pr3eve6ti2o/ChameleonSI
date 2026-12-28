@@ -46,7 +46,21 @@ import { isRecord } from '../guards';
 
 const NETWORK_ID = 'sui:mainnet';
 const GRAPHQL_URL = 'https://graphql.mainnet.sui.io/graphql';
-const SUI_COIN_TYPE_SUFFIX = '::sui::SUI';
+/**
+ * True only for the native coin type `0x2::sui::SUI` (the GraphQL
+ * repr expands the package to 0x + 64 hex). A suffix match accepted
+ * any package's `…::sui::SUI` coin, so a worthless lookalike coin
+ * counted as native SUI in balance and payment history.
+ */
+export function isNativeSuiCoinType(coinType: string): boolean {
+  const parts = coinType.trim().split('::');
+  if (parts.length !== 3) return false;
+  const [pkgRaw, module, name] = parts as [string, string, string];
+  if (module !== 'sui' || name !== 'SUI') return false;
+  const pkg = pkgRaw.toLowerCase();
+  if (!/^0x[0-9a-f]+$/.test(pkg)) return false;
+  return pkg.slice(2).replace(/^0+/, '') === '2';
+}
 const SUI_DECIMALS = 9;
 const SOURCE = 'sui-graphql';
 const GRAPHQL_TIMEOUT_MS = 10_000;
@@ -150,7 +164,7 @@ export function suiTxToAdapterTx(node: unknown, owner: string): AdapterTx | null
     const coinType = isRecord(change['coinType'])
       ? change['coinType']['repr']
       : null;
-    if (typeof coinType !== 'string' || !coinType.endsWith(SUI_COIN_TYPE_SUFFIX)) {
+    if (typeof coinType !== 'string' || !isNativeSuiCoinType(coinType)) {
       continue;
     }
     const changeOwner = isRecord(change['owner'])
@@ -184,6 +198,8 @@ export function suiTxToAdapterTx(node: unknown, owner: string): AdapterTx | null
     networkId: NETWORK_ID,
     direction,
     amountBaseUnits: (ownChange > 0n ? ownChange : -ownChange).toString(),
+    tokenContract: null,
+    recipient: direction === 'in' ? owner : null,
     counterparty:
       others.length === 1
         ? (others[0] as string)
@@ -225,7 +241,7 @@ function parseBalance(raw: unknown): string | null {
   for (const node of balances['nodes'] as unknown[]) {
     if (!isRecord(node)) continue;
     const coinType = isRecord(node['coinType']) ? node['coinType']['repr'] : null;
-    if (typeof coinType === 'string' && coinType.endsWith(SUI_COIN_TYPE_SUFFIX)) {
+    if (typeof coinType === 'string' && isNativeSuiCoinType(coinType)) {
       const total = node['totalBalance'];
       return typeof total === 'string' && /^\d+$/.test(total) ? total : null;
     }
