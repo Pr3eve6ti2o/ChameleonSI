@@ -191,7 +191,6 @@ export function recoverAddress(hashBytes, { r, s, recovery }) {
   const x = r + BigInt(recovery >> 1) * N;
   if (x >= P) throw new Error('invalid recovery');
   const alpha = mod(x * x * x + 7n);
-  let y = 1n;
   // p % 4 == 3, so sqrt(alpha) = alpha^((p+1)/4).
   let base = alpha;
   let exp = (P + 1n) / 4n;
@@ -201,7 +200,7 @@ export function recoverAddress(hashBytes, { r, s, recovery }) {
     base = mod(base * base);
     exp >>= 1n;
   }
-  y = result;
+  let y = result;
   if (Number(y & 1n) !== (recovery & 1)) y = P - y;
   const rInv = modInv(r, N);
   const z = bytesToBigint(hashBytes);

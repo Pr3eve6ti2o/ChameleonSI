@@ -70,3 +70,16 @@ without a row, so the inventory stays current with the tree.
 | `tools/make_wallet.py` | Generator subprocess output | Verified encrypted recovery artefact + public xpub/address config | Standalone wrapper; public JSON validated before writing config |
 | `tools/package.json` | — | Package manifest | No secrets |
 | `tools/price-feed-demo.mjs` | Public price APIs | Price demo output | Read-only network |
+| `tools/autosweep-relayer/README.md` | — | Relayer setup/operation guide | Names environment variables only; no values |
+| `tools/autosweep-relayer/api/index.mjs` | HTTP requests (serverless entry) | Relayer API responses | Gas-only relayer key from environment; never a seed or collection key |
+| `tools/autosweep-relayer/package.json` | — | Package manifest | No secrets |
+| `tools/autosweep-relayer/src/crypto.mjs` | Hashes, signatures, transaction fields | Keccak-256/secp256k1/RLP signing primitives | Signs with the gas-only relayer key supplied by the caller |
+| `tools/autosweep-relayer/src/relayer.mjs` | Invoice/deposit requests, chain balances, environment config | CREATE2 deposit addresses, scheduled sweeps to the immutable collection wallet | Gas-only relayer key from environment; mainnet refused without explicit unaudited-mainnet acknowledgement |
+| `tools/autosweep-relayer/src/schedule.mjs` | Funded-balance records | Sweep schedule decisions | No secrets |
+| `tools/autosweep-relayer/src/server.mjs` | HTTP requests, environment config, state file | Relayer API responses, persisted schedule state | Gas-only relayer key and API key from environment |
+| `tools/autosweep-relayer/src/tron.mjs` | Tron balances/config from environment | Tron sweep transactions | Gas-only relayer key from environment |
+| `tools/autosweep-relayer/test/relayer.test.mjs` | Fixtures | Test results | Disposable test keys only |
+| `tools/autosweep-relayer/test/schedule.test.mjs` | Fixtures | Test results | No secrets |
+| `tools/autosweep-relayer/test/server.test.mjs` | Fixtures | Test results | Disposable test keys only |
+| `tools/autosweep-relayer/test/tron.test.mjs` | Fixtures | Test results | Disposable test keys only |
+| `tools/autosweep-relayer/vercel.json` | — | Serverless deployment config | No secrets |

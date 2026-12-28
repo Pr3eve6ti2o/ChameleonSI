@@ -620,4 +620,25 @@ describe('secret-scan (F-25/26)', () => {
       '  mnemonic: \'hunter2 hunter2\',\n');
     assert.equal(secretScan(root), false, 'a literal value must still flag');
   });
+
+  test('exact-path APK exclusion: the named binary passes, source and other binaries still fail', () => {
+    // The one exact supplied-APK path is excluded even when tracked
+    // and even when its bytes contain a secret-shaped line.
+    write(root, 'apps/android/Bawa-Wallet-0.10.84.apk',
+      'mnemonic = "hunter2 hunter2 hunter2 hunter2"\n');
+    git(root, ['add', '.']);
+    assert.equal(secretScan(root), true, 'the exact excluded APK path must pass');
+
+    // A planted secret in a source file still fails.
+    write(root, 'apps/android/app/src/main/java/Planted.kt',
+      'mnemonic = "hunter2 hunter2 hunter2 hunter2"\n');
+    assert.equal(secretScan(root), false, 'a planted source secret must still flag');
+    rmSync(join(root, 'apps/android/app/src/main/java/Planted.kt'));
+
+    // A differently-named APK is not covered by the exclusion.
+    write(root, 'apps/android/other.apk',
+      'mnemonic = "hunter2 hunter2 hunter2 hunter2"\n');
+    git(root, ['add', '.']);
+    assert.equal(secretScan(root), false, 'a non-excluded APK must still flag');
+  });
 });
