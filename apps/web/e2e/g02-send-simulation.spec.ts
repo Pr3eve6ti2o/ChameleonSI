@@ -290,7 +290,7 @@ test('E2E-19 G-02: an unavailable simulation still sends', async ({
 
   // The review warns honestly and the send is still allowed.
   await expect(
-    page.getByText(/Unavailable:/),
+    page.getByText(/Could not simulate:/),
   ).toBeVisible({ timeout: 30_000 });
   await expect(
     page.getByText(/You can still send — unchecked\./),

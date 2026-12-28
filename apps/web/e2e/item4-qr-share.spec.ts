@@ -73,21 +73,14 @@ test('E2E-13 shared/downloaded QR is a real PNG encoding the payment URI', async
   expect(sharedCode, 'shared PNG must decode as a QR code').not.toBeNull();
   expect(sharedCode!.data).toBe(expectedUri);
 
-  // Download QR directly: same PNG, same payload. The button is
-  // named "Download card" — the earlier 'Download QR' name never
-  // matched and the click timed out waiting for it.
-  const directDownload = page.waitForEvent('download', { timeout: 30_000 });
-  // Batch 3: Download card lives in the Advanced disclosure.
-  await page.locator('summary', { hasText: 'Advanced' }).click();
-  await page.getByRole('button', { name: 'Download card' }).click();
-  const direct = await directDownload;
-  expect(direct.suggestedFilename()).toMatch(/\.png$/);
-  const directPath = `test-results/lane-b/${direct.suggestedFilename()}`;
-  await direct.saveAs(directPath);
-  const directPixels = decodePng(await readFile(directPath));
-  const directCode = jsQR(directPixels.data, directPixels.width, directPixels.height);
-  expect(directCode, 'downloaded PNG must decode as a QR code').not.toBeNull();
-  expect(directCode!.data).toBe(expectedUri);
+  // Owner visual polish (2026-12-27/28) removed Receive's Advanced
+  // contents entirely, including the Download card button; Share
+  // (with its download fallback above) is the only PNG path now.
+  // Assert the removed UI stays removed instead of clicking it.
+  await expect(page.locator('summary', { hasText: 'Advanced' })).toHaveCount(0);
+  await expect(
+    page.getByRole('button', { name: 'Download card' }),
+  ).toHaveCount(0);
 
   await page.screenshot({ path: 'test-results/lane-b/item4-receive-1919.png' });
   await page.setViewportSize({ width: 390, height: 844 });

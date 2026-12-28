@@ -16,6 +16,7 @@ import { expect, test, type Page } from '@playwright/test';
 import {
   createTestWallet,
   gotoInApp,
+  openAddToken,
   setupMaskedScreenshots,
   showZeroBalances,
   unlockIfLocked,
@@ -52,22 +53,6 @@ async function customTokens(page: Page): Promise<StoredToken[]> {
     }
     return (parsed as { tokens: StoredToken[] }).tokens;
   });
-}
-
-async function openAddToken(page: Page): Promise<void> {
-  for (let attempt = 0; attempt < 5; attempt += 1) {
-    try {
-      await page
-        .getByRole('button', { name: 'Add token' })
-        .first()
-        .click({ timeout: 10_000 });
-      await expect(page.getByRole('dialog')).toBeVisible({ timeout: 5_000 });
-      return;
-    } catch {
-      // The button detached or the dialog did not appear yet; retry.
-    }
-  }
-  throw new Error('Add Token dialog did not open after 5 attempts');
 }
 
 test('E2E-15 CAKE adds by contract on BSC when the first two RPCs are down', async ({
@@ -137,6 +122,10 @@ test('E2E-15 CAKE adds by contract on BSC when the first two RPCs are down', asy
 
   // Close the dialog and see the new row with its real zero balance.
   await page.keyboard.press('Escape');
+  // Add Token opened from Receive (Assets header buttons removed);
+  // the row assertion belongs on Assets.
+  await gotoInApp(page, 'Assets');
+  await unlockIfLocked(page);
   await showZeroBalances(page);
   const cakeRow = page.getByRole('link', { name: /PancakeSwap Token/ }).first();
   await expect(cakeRow).toBeVisible({ timeout: 30_000 });

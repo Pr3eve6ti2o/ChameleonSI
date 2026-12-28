@@ -54,14 +54,15 @@ test('E2E-12 header pill toggles mainnet to devnet and back', async ({ page }) =
   // balance resolves unavailable with reason devnet-no-tokens
   // (token reads are mainnet reads, so test mode never shows real
   // mainnet token balances), and a vault token row renders that as
-  // 'Balance unavailable'. WETH is a default token row; the native
+  // Loading… (owner rule 2026-12-28: no negative balance text on
+  // visual UI; silent retry only). WETH is a default token row; the native
   // rows still settle over the testnet RPCs, so this is the token
   // state, not a dead list.
   await gotoInApp(page, 'Assets');
   await showZeroBalances(page);
   await expect(
     page.getByRole('link', { name: /WETH/ }).first(),
-  ).toContainText('Unavailable', { timeout: 60_000 });
+  ).toContainText('Loading…', { timeout: 60_000 });
   await page.screenshot({ path: 'test-results/lane-b/item2-devnet-1919.png' });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(500);

@@ -54,9 +54,9 @@ test('Security sections, Buy unconfigured, Receive plain QR, NFT display', async
   // Security: grouped sections under real headings.
   await gotoInApp(page, 'Security');
   await expect(
-    page.getByRole('heading', { name: 'Security & backup', level: 1 }),
+    page.getByRole('heading', { name: 'Settings', level: 1 }),
   ).toBeVisible({ timeout: 30_000 });
-  for (const section of ['Password', 'Backup', 'Danger zone']) {
+  for (const section of ['Password', 'Recovery', 'Danger zone']) {
     await expect(
       page.getByRole('heading', { name: section, level: 2 }),
     ).toBeVisible();

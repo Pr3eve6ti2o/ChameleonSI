@@ -91,6 +91,6 @@ test('E2E-03 home shows honest zero balances', async ({ page }) => {
   // by its asset link, not by display name.
   const solRow = page.locator('a[href="/assets/sol"]').first();
   await expect(solRow).toContainText(
-    /\b0 SOL|Could not load balance|Balance unavailable/,
+    /\b0 SOL|Loading…/,
   );
 });
