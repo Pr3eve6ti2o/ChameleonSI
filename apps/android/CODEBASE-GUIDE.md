@@ -241,7 +241,7 @@ stays reference-only. Ledger: `astra/LEDGER.md`.
 29 files deleted (`wc/` package, WalletConnect screen,
 `WcSimulationPolicy`, their tests, scripts/wc-dapp-peer.mjs (deleted)),
 98 files edited, deps (`com.walletconnect` 1.35.2 `android-core` +
-`web3wallet`) dropped from catalog + build. Browser = link-only
+`web3wallet`) dropped from catalogue + build. Browser = link-only
 directory (`discover/`); Scan refuses `wc:`/`WC:` by name; stored
 projectId migrates out (`WalletSecrets.CONSUMED_API_KEYS =
 emptySet()`, `apiKeys` parser kept). No projectId is owed; it is
@@ -1609,7 +1609,7 @@ i18n parity as current spec; parity text is history).
   + AddressBlock/Receive settle explicit
   conditional ink; Learn titles/Send hero/
   Result stepper/Onboarding chip identity/money
-  ink; FieldComposition label color =
+  ink; FieldComposition label colour =
   labelColor; capture-found menu-popup hijack
   -> fixture renders menu items inline); pins
   Wave26VisualTest 5; sync 19/19 hash-verified
