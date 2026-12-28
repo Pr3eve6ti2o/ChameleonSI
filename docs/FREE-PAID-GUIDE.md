@@ -42,7 +42,7 @@ Related documents: [README](../README.md) ·
 4. **Hosting can be $0** on a free static host. Network gas and swap fees are separate; they are not provider fees. No hosting price is recorded in this repository;
    see §6.
 
-## 1. The Paid/Free table (25 rows)
+## 1. The Paid/Free table (26 rows)
 
 Legend: **Free–keyless** = no account, no key. **Free–key** = a free
 account and key are required. **Paid** = money required for that route.
@@ -77,6 +77,7 @@ before paying.
 | 23 | Self-hosted node or indexer | Licence-free routes exist: Esplora (AGPL-3.0), ElectrumX (open source). Blockscout is source-available since 2026-04-22 — paid hosting or bundling needs a commercial licence | No | You pay for servers, archive storage, bandwidth and engineering time. **No figure is recorded — unverified** | §6; `docs/06-tracking/README.md` |
 | 24 | Audits and bug bounty | Not done. Optional and external | — | **External money, unpriced in this repository.** The spec's position stands: need quotes, not estimates, plus owner word and funding | CREATE-THIS-SPEC §33.3 |
 | 25 | Optional features (35) and required-build items (5) | 28 of the 35 optional features are builder time only, with no external cost recorded. The 5 required-build items are builder time only | Two optional features are free-account or licence-gated (WalletConnect, row 20; hardware wallets, per-vendor SDK licences to check). Four need external money, keys or a backend: audits (row 24), Buy setup (row 13), D2 history (row 7) and Solana NFT DAS (row 16). A fifth spec row, streaming, has since shipped keyless (row 10), so that row is stale | Builder-time estimates in the spec are planning figures, not commitments, and nothing optional is a build order | CREATE-THIS-SPEC §33.3 (40 rows = 5 + 35, counted 2026-12-23) |
+| 26 | x402 API/agent payments — Coming soon, guide only | Not shipped and not in the web wallet. Free testnet route: Apache-2.0 SDKs and a free testnet facilitator; on EIP-3009 the payer needs the token, not gas | **Backend required to build:** merchant server plus facilitator with a gas-only key; never the wallet seed | Production is paid: merchant hosting (free tiers are non-commercial/limited), facilitator settlement gas, RPC and any hosted-facilitator fee. Full Free/Paid table in [X402.md](X402.md) | X402.md, checked 2026-12-28 |
 
 Two labels to keep apart: there are **two different "five blocked chains"
 sets**. Rows 6 and 7 name them. Never write just "the five blocked chains"

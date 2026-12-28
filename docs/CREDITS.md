@@ -144,6 +144,10 @@ that were evaluated but not chosen.
 | [crytic/slither](https://github.com/crytic/slither) | Test tooling: static analysis, CI only, not bundled | AGPL-3.0 |
 | [trailofbits/echidna](https://github.com/trailofbits/echidna) | Test tooling: fuzzing, CI only, not bundled | AGPL-3.0 |
 | [Reservoir SDK](https://www.npmjs.com/package/@reservoir0x/reservoir-sdk) | NFTs: display + actions (npm package only; repo not locatable) | MIT |
+| [x402-foundation/x402](https://github.com/x402-foundation/x402) | Coming soon (guide only, docs/X402.md): reference client, merchant middleware and facilitator for API/agent payments; licence and NOTICE preserved if code is copied | Apache-2.0 |
+| [bentatum/OpenFacilitator](https://github.com/bentatum/OpenFacilitator) | Coming soon: self-hosted x402 facilitator option | Apache-2.0 |
+| [0xGasless facilitator](https://docs.0xgasless.com/x402/self-hosting/) | Coming soon: self-hosted x402 facilitator option | MIT |
+| [x402-rs/x402-rs](https://github.com/x402-rs/x402-rs) | Coming soon: local x402 facilitator option; verify licence at the pinned commit before copying | Verify at pin |
 
 The "NOT adopted" rows in this table are decisions, not gaps. The
 1inch fusion and cross-chain SDKs, Blockaid and Tenderly are all
