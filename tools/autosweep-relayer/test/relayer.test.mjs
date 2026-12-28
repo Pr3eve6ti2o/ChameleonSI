@@ -1,0 +1,267 @@
+// End-to-end relayer test against a mock JSON-RPC chain. The mock
+// parses the real signed raw transactions the relayer broadcasts and
+// simulates factory deploy + forwarder sweep balance movements, so
+// signing, calldata, prediction and the sweep loop are all exercised.
+// No network, no real funds, disposable keys only.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  bytesToHex, hexToBytes, keccak256, privateKeyToAddress,
+  recoverAddress, rlpEncode, concatBytes,
+} from '../src/crypto.mjs';
+import { loadConfig, Relayer, invoiceSalt } from '../src/relayer.mjs';
+
+const DEST = '0x1111111111111111111111111111111111111111';
+const FACTORY = '0x2222222222222222222222222222222222222222';
+const TOKEN = '0x4444444444444444444444444444444444444444';
+const RELAYER_KEY = '0x' + '0'.repeat(63) + '1';
+const RELAYER = privateKeyToAddress(RELAYER_KEY);
+const CHAIN = 84532;
+
+function rlpDecode(bytes, offset = 0) {
+  const first = bytes[offset];
+  if (first < 0x80) return [bytes.slice(offset, offset + 1), offset + 1];
+  if (first < 0xb8) {
+    const len = first - 0x80;
+    return [bytes.slice(offset + 1, offset + 1 + len), offset + 1 + len];
+  }
+  if (first < 0xc0) {
+    const lenLen = first - 0xb7;
+    const len = parseInt(bytesToHex(bytes.slice(offset + 1, offset + 1 + lenLen)), 16);
+    return [bytes.slice(offset + 1 + lenLen, offset + 1 + lenLen + len), offset + 1 + lenLen + len];
+  }
+  const isShort = first < 0xf8;
+  const lenLen = isShort ? 0 : first - 0xf7;
+  const len = isShort ? first - 0xc0
+    : parseInt(bytesToHex(bytes.slice(offset + 1, offset + 1 + lenLen)), 16);
+  const start = offset + 1 + lenLen;
+  const items = [];
+  let cursor = start;
+  while (cursor < start + len) {
+    const [item, next] = rlpDecode(bytes, cursor);
+    items.push(item);
+    cursor = next;
+  }
+  return [items, start + len];
+}
+
+function mockChain({ boundDestination = DEST, factoryDeployed = true } = {}) {
+  const native = new Map();
+  const token = new Map();
+  const code = new Set(factoryDeployed ? [FACTORY] : []);
+  const receipts = new Map();
+  let nonce = 0;
+  const predict = (saltHex) =>
+    bytesToHex(keccak256(concatBytes(hexToBytes(FACTORY), hexToBytes(saltHex))).slice(12));
+  const sel = (sig) => bytesToHex(keccak256(new TextEncoder().encode(sig)).slice(0, 4));
+
+  const fetchImpl = async (_url, options) => {
+    const { method, params } = JSON.parse(options.body);
+    let result;
+    if (method === 'eth_call') {
+      const { to, data } = params[0];
+      if (to.toLowerCase() === FACTORY && data.startsWith(sel('predict(bytes32)'))) {
+        result = '0x' + predict('0x' + data.slice(10)).slice(2).padStart(64, '0');
+      } else if (data.startsWith(sel('destination()'))) {
+        result = '0x' + boundDestination.slice(2).padStart(64, '0');
+      } else if (to.toLowerCase() === TOKEN && data.startsWith(sel('balanceOf(address)'))) {
+        const who = '0x' + data.slice(-40);
+        result = '0x' + (token.get(who.toLowerCase()) ?? 0n).toString(16).padStart(64, '0');
+      } else throw new Error(`mock: unexpected eth_call ${to} ${data.slice(0, 10)}`);
+    } else if (method === 'eth_getBalance') {
+      const who = params[0].toLowerCase();
+      const fallback = who === RELAYER.toLowerCase() ? 10n ** 18n : 0n;
+      result = '0x' + (native.get(who) ?? fallback).toString(16);
+    } else if (method === 'eth_blockNumber') {
+      result = '0x1000';
+    } else if (method === 'eth_getCode') {
+      result = code.has(params[0].toLowerCase()) ? '0x6000' : '0x';
+    } else if (method === 'eth_getTransactionCount') {
+      result = '0x' + nonce.toString(16);
+    } else if (method === 'eth_gasPrice') {
+      result = '0x3b9aca00';
+    } else if (method === 'eth_estimateGas') {
+      result = '0x30d40';
+    } else if (method === 'eth_sendRawTransaction') {
+      const raw = hexToBytes(params[0]);
+      assert.equal(raw[0], 0x02, 'EIP-1559 tx');
+      const [fields] = rlpDecode(raw, 1);
+      const [, txNonce, , , , toBytes, , dataBytes, , yParity, rBytes, sBytes] = fields;
+      assert.equal(txNonce.length ? BigInt(bytesToHex(txNonce)) : 0n, BigInt(nonce), 'nonce sequence');
+      nonce += 1;
+      // The signer must be the gas-only relayer key.
+      const asBigint = (b) => (b.length ? BigInt(bytesToHex(b)) : 0n);
+      const signingFields = [
+        asBigint(fields[0]), asBigint(fields[1]), asBigint(fields[2]),
+        asBigint(fields[3]), asBigint(fields[4]), fields[5],
+        asBigint(fields[6]), fields[7], [],
+      ];
+      const signingPayload = concatBytes(new Uint8Array([0x02]), rlpEncode(signingFields));
+      const signer = recoverAddress(keccak256(signingPayload), {
+        r: BigInt(bytesToHex(rBytes)), s: BigInt(bytesToHex(sBytes)),
+        recovery: yParity.length ? yParity[0] : 0,
+      });
+      assert.equal(signer.toLowerCase(), RELAYER.toLowerCase(), 'signed by relayer');
+      const to = toBytes.length ? bytesToHex(toBytes) : null;
+      const data = bytesToHex(dataBytes);
+      const hash = bytesToHex(keccak256(raw));
+      let contractAddress = null;
+      if (to === null) {
+        contractAddress = '0x5555555555555555555555555555555555555555';
+        code.add(contractAddress);
+      } else if (to.toLowerCase() === FACTORY && data.startsWith(sel('deploy(bytes32)'))) {
+        code.add(predict('0x' + data.slice(10)).toLowerCase());
+      } else if (data.startsWith(sel('sweepNative()'))
+        || (data.startsWith(sel('collect(address)'))
+          && data.slice(-40) === '0'.repeat(40))) {
+        const amount = native.get(to.toLowerCase()) ?? 0n;
+        native.set(to.toLowerCase(), 0n);
+        native.set(DEST.toLowerCase(), (native.get(DEST.toLowerCase()) ?? 0n) + amount);
+      } else if (data.startsWith(sel('sweepToken(address)'))
+        || data.startsWith(sel('collect(address)'))) {
+        const amount = token.get(to.toLowerCase()) ?? 0n;
+        token.set(to.toLowerCase(), 0n);
+        token.set(DEST.toLowerCase(), (token.get(DEST.toLowerCase()) ?? 0n) + amount);
+      } else throw new Error(`mock: unexpected tx to ${to} ${data.slice(0, 10)}`);
+      receipts.set(hash, { status: '0x1', contractAddress, transactionHash: hash });
+      result = hash;
+    } else if (method === 'eth_getTransactionReceipt') {
+      result = receipts.get(params[0]) ?? null;
+    } else throw new Error(`mock: unexpected method ${method}`);
+    return { ok: true, status: 200, json: async () => ({ jsonrpc: '2.0', id: 1, result }) };
+  };
+  return { fetchImpl, native, token, code, predict };
+}
+
+const API_KEY = 'test-api-key-0123456789';
+
+function makeRelayer(chain, extraEnv = {}) {
+  const config = loadConfig({
+    AUTOSWEEP_DESTINATION: DEST,
+    AUTOSWEEP_FACTORY: FACTORY,
+    AUTOSWEEP_RELAYER_PRIVATE_KEY: RELAYER_KEY,
+    AUTOSWEEP_API_KEY: API_KEY,
+    ...extraEnv,
+  });
+  return new Relayer(config, { fetchImpl: chain.fetchImpl });
+}
+
+test('crypto known vectors', () => {
+  assert.equal(bytesToHex(keccak256(new Uint8Array(0))),
+    '0xc5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470');
+  assert.equal(RELAYER.toLowerCase(), '0x7e5f4552091a69125d5dfcb7b8c2659029395bdf');
+});
+
+test('config refuses relayer == destination and unacknowledged mainnet', () => {
+  assert.throws(() => loadConfig({
+    AUTOSWEEP_DESTINATION: RELAYER, AUTOSWEEP_FACTORY: FACTORY,
+    AUTOSWEEP_RELAYER_PRIVATE_KEY: RELAYER_KEY,
+  }), /relayer must differ/);
+  assert.throws(() => loadConfig({
+    AUTOSWEEP_DESTINATION: DEST, AUTOSWEEP_FACTORY: FACTORY,
+    AUTOSWEEP_RELAYER_PRIVATE_KEY: RELAYER_KEY, AUTOSWEEP_API_KEY: API_KEY,
+    AUTOSWEEP_RPC_1: 'https://example.invalid',
+  }), /mainnet refused/);
+});
+
+test('config refuses missing/short API key, negative dust threshold, bad RPC URL', () => {
+  const base = {
+    AUTOSWEEP_DESTINATION: DEST, AUTOSWEEP_FACTORY: FACTORY,
+    AUTOSWEEP_RELAYER_PRIVATE_KEY: RELAYER_KEY,
+  };
+  // No key must never mean an unauthenticated gas-spending API.
+  assert.throws(() => loadConfig(base), /AUTOSWEEP_API_KEY is required/);
+  assert.throws(() => loadConfig({ ...base, AUTOSWEEP_API_KEY: 'short' }), /AUTOSWEEP_API_KEY is required/);
+  assert.throws(() => loadConfig({
+    ...base, AUTOSWEEP_API_KEY: API_KEY, AUTOSWEEP_MIN_SWEEP_WEI: '-1',
+  }), /MIN_SWEEP_WEI/);
+  assert.throws(() => loadConfig({
+    ...base, AUTOSWEEP_API_KEY: API_KEY, AUTOSWEEP_RPC_84532: 'not a url',
+  }), /must be an http/);
+});
+
+test('end to end: predict, payment arrives, deploy + sweep native to destination', async () => {
+  const chain = mockChain();
+  const relayer = makeRelayer(chain);
+  const address = await relayer.predictAddress(CHAIN, 'order-1');
+  assert.equal(address.toLowerCase(), chain.predict(invoiceSalt('order-1')).toLowerCase());
+
+  // Nothing arrived yet: sweep is a no-op, sends nothing.
+  let [result] = await relayer.sweepAll([{ externalId: 'order-1', chainId: CHAIN }]);
+  assert.equal(result.action, 'skip');
+
+  // Payer pays the predicted address before the forwarder exists.
+  chain.native.set(address.toLowerCase(), 50000000000000000n);
+  [result] = await relayer.sweepAll([{ externalId: 'order-1', chainId: CHAIN }]);
+  assert.equal(result.action, 'swept', JSON.stringify(result));
+  assert.equal(result.txs.length, 2, 'deploy + sweep');
+  assert.equal(chain.native.get(address.toLowerCase()), 0n);
+  assert.equal(chain.native.get(DEST.toLowerCase()), 50000000000000000n);
+
+  // Idempotent: second run skips, destination unchanged.
+  [result] = await relayer.sweepAll([{ externalId: 'order-1', chainId: CHAIN }]);
+  assert.equal(result.action, 'skip');
+  assert.equal(chain.native.get(DEST.toLowerCase()), 50000000000000000n);
+});
+
+test('end to end: ERC-20 sweep across a second invoice', async () => {
+  const chain = mockChain();
+  const relayer = makeRelayer(chain);
+  const address = await relayer.predictAddress(CHAIN, 'order-2');
+  chain.token.set(address.toLowerCase(), 25000000n);
+  const [result] = await relayer.sweepAll([{ externalId: 'order-2', chainId: CHAIN, token: TOKEN }]);
+  assert.equal(result.action, 'swept', JSON.stringify(result));
+  assert.equal(chain.token.get(DEST.toLowerCase()), 25000000n);
+});
+
+test('factory bound to a different destination, or not deployed, refuses before any sweep', async () => {
+  const wrong = makeRelayer(mockChain({ boundDestination: '0x9999999999999999999999999999999999999999' }));
+  await assert.rejects(() => wrong.predictAddress(CHAIN, 'order-x'), /bound to/);
+  const missing = makeRelayer(mockChain({ factoryDeployed: false }));
+  await assert.rejects(() => missing.predictAddress(CHAIN, 'order-x'), /not deployed/);
+});
+
+test('wei dust threshold applies to native only, never to token base units', async () => {
+  const chain = mockChain();
+  const relayer = makeRelayer(chain, { AUTOSWEEP_MIN_SWEEP_WEI: '1000000000000000000' });
+  const tokenAddress = await relayer.predictAddress(CHAIN, 'order-token');
+  chain.token.set(tokenAddress.toLowerCase(), 25000000n); // 25 units of a 6-decimal token
+  const [tokenResult] = await relayer.sweepAll([{ externalId: 'order-token', chainId: CHAIN, token: TOKEN }]);
+  assert.equal(tokenResult.action, 'swept', JSON.stringify(tokenResult));
+
+  const nativeAddress = await relayer.predictAddress(CHAIN, 'order-dust');
+  chain.native.set(nativeAddress.toLowerCase(), 50000000000000000n); // below 1 ether threshold
+  const [nativeResult] = await relayer.sweepAll([{ externalId: 'order-dust', chainId: CHAIN }]);
+  assert.equal(nativeResult.action, 'skip');
+});
+
+test('concurrent sweeps on one chain do not collide on nonce', async () => {
+  const chain = mockChain();
+  const relayer = makeRelayer(chain);
+  for (const id of ['order-a', 'order-b']) {
+    const address = await relayer.predictAddress(CHAIN, id);
+    chain.native.set(address.toLowerCase(), 10000000000000000n);
+  }
+  const [a, b] = await Promise.all([
+    relayer.sweepAll([{ externalId: 'order-a', chainId: CHAIN }]),
+    relayer.sweepAll([{ externalId: 'order-b', chainId: CHAIN }]),
+  ]);
+  assert.equal(a[0].action, 'swept', JSON.stringify(a));
+  assert.equal(b[0].action, 'swept', JSON.stringify(b));
+  assert.equal(chain.native.get(DEST.toLowerCase()), 20000000000000000n);
+});
+
+test('batch cap reports deferred invoices instead of silently dropping them', async () => {
+  const relayer = makeRelayer(mockChain());
+  const invoices = Array.from({ length: 65 }, (_, i) => ({ externalId: `order-${i}`, chainId: CHAIN }));
+  const results = await relayer.sweepAll(invoices);
+  assert.equal(results.length, 65);
+  assert.equal(results[64].action, 'deferred');
+});
+
+test('invalid token address is an error entry, not a sweep attempt', async () => {
+  const relayer = makeRelayer(mockChain());
+  const [result] = await relayer.sweepAll([{ externalId: 'order-t', chainId: CHAIN, token: '0x123' }]);
+  assert.equal(result.action, 'error');
+  assert.match(result.error, /token must be/);
+});

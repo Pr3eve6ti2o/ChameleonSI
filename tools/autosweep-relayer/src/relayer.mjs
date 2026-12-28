@@ -1,0 +1,542 @@
+// Bawa auto-sweep relayer core.
+//
+// One gas-only key, one immutable collection destination per factory,
+// fresh CREATE2 deposit address per invoice. The relayer can only pay
+// gas and trigger sweeps; it cannot redirect funds (destination is a
+// contract immutable) and it never holds a seed phrase or the
+// collection wallet's key. See docs/AUTO-SWEEP.md.
+//
+// Two operating modes, same core:
+// - Stored mode (VPS / home server): invoices persist in a JSON file,
+//   a poll loop sweeps automatically.
+// - Stateless mode (Vercel free tier): the merchant system holds the
+//   invoice list and POSTs it to /sweep; nothing needs local disk.
+//   There is no cron sweep in this mode — a cron invocation would
+//   have no invoice list — so sweeping is triggered by checkout or
+//   an external scheduler hitting /sweep. Hobby is also
+//   non-commercial use only — a real merchant deployment belongs on
+//   Pro or a VPS.
+import { timingSafeEqual } from 'node:crypto';
+import {
+  bytesToHex, hexToBytes, keccak256, privateKeyToAddress, signTransaction,
+} from './crypto.mjs';
+import { gasLimitForEstimate, isRevertError } from './schedule.mjs';
+
+export const TESTNETS = {
+  11155111: { name: 'Ethereum Sepolia', rpc: 'https://ethereum-sepolia-rpc.publicnode.com' },
+  84532: { name: 'Base Sepolia', rpc: 'https://base-sepolia-rpc.publicnode.com' },
+  421614: { name: 'Arbitrum Sepolia', rpc: 'https://arbitrum-sepolia-rpc.publicnode.com' },
+  11155420: { name: 'Optimism Sepolia', rpc: 'https://optimism-sepolia-rpc.publicnode.com' },
+  80002: { name: 'Polygon Amoy', rpc: 'https://polygon-amoy-bor-rpc.publicnode.com' },
+  97: { name: 'BNB Chain testnet', rpc: 'https://bsc-testnet-rpc.publicnode.com' },
+};
+
+const ADDRESS_RE = /^0x[0-9a-fA-F]{40}$/;
+const ZERO = '0x0000000000000000000000000000000000000000';
+const BURN = '0x000000000000000000000000000000000000dead';
+const selector = (sig) => bytesToHex(keccak256(new TextEncoder().encode(sig)).slice(0, 4));
+const padAddress = (a) => a.slice(2).toLowerCase().padStart(64, '0');
+
+/** Same salt derivation as apps/web/src/wallet/autosweep.ts. */
+export function invoiceSalt(externalId) {
+  return usageSalt('invoice', externalId);
+}
+
+/**
+ * Invoice and deposit addresses use separate salt namespaces, so a
+ * customer id can never collide with an invoice id. Invoice salts
+ * are unchanged from the original derivation.
+ */
+export function usageSalt(usage, externalId) {
+  if (typeof externalId !== 'string' || externalId.trim() === '') {
+    throw new Error('externalId is required');
+  }
+  if (externalId.length > 128) throw new Error('externalId must be at most 128 characters');
+  if (usage !== 'invoice' && usage !== 'deposit') {
+    throw new Error("usage must be 'invoice' or 'deposit'");
+  }
+  const text = usage === 'deposit'
+    ? `bawa-autosweep:deposit:${externalId}`
+    : `bawa-autosweep:${externalId}`;
+  return bytesToHex(keccak256(new TextEncoder().encode(text)));
+}
+
+export function isEvmAddress(value) {
+  return typeof value === 'string' && ADDRESS_RE.test(value)
+    && ![ZERO, BURN].includes(value.toLowerCase());
+}
+
+/** Constant-time API-key check. An unset key never authenticates. */
+export function apiKeyMatches(configured, presented) {
+  if (!configured || typeof presented !== 'string') return false;
+  const a = Buffer.from(configured);
+  const b = Buffer.from(presented);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+export function loadConfig(env = process.env) {
+  const destination = env.AUTOSWEEP_DESTINATION ?? '';
+  const factory = env.AUTOSWEEP_FACTORY ?? '';
+  const privateKey = env.AUTOSWEEP_RELAYER_PRIVATE_KEY ?? '';
+  for (const [field, value] of [['AUTOSWEEP_DESTINATION', destination], ['AUTOSWEEP_FACTORY', factory]]) {
+    if (!ADDRESS_RE.test(value)) throw new Error(`${field} must be an EVM address`);
+    if ([ZERO, BURN].includes(value.toLowerCase())) throw new Error(`${field} must not be zero/burn`);
+  }
+  if (!/^0x[0-9a-fA-F]{64}$/.test(privateKey)) {
+    throw new Error('AUTOSWEEP_RELAYER_PRIVATE_KEY must be a 32-byte hex gas-only key');
+  }
+  const relayer = privateKeyToAddress(privateKey);
+  if (relayer.toLowerCase() === destination.toLowerCase()) {
+    throw new Error('relayer must differ from destination: the gas key must never be the collection wallet');
+  }
+  if (relayer.toLowerCase() === factory.toLowerCase() || destination.toLowerCase() === factory.toLowerCase()) {
+    throw new Error('destination, factory and relayer must all differ');
+  }
+  // The API can spend the relayer's gas (deploy + sweep), so it must
+  // never run unauthenticated: a missing key is a startup error, not
+  // an open endpoint.
+  const apiKey = env.AUTOSWEEP_API_KEY ?? '';
+  if (apiKey.length < 16) {
+    throw new Error('AUTOSWEEP_API_KEY is required (at least 16 characters; use a long random value)');
+  }
+  const minSweepWeiRaw = env.AUTOSWEEP_MIN_SWEEP_WEI ?? '0';
+  if (!/^(0|[1-9][0-9]*)$/.test(minSweepWeiRaw)) {
+    throw new Error('AUTOSWEEP_MIN_SWEEP_WEI must be a non-negative integer (wei)');
+  }
+  const factoryBytecode = env.AUTOSWEEP_FACTORY_BYTECODE ?? '';
+  if (factoryBytecode && (!/^0x[0-9a-fA-F]+$/.test(factoryBytecode) || factoryBytecode.length % 2 !== 0)) {
+    throw new Error('AUTOSWEEP_FACTORY_BYTECODE must be even-length hex');
+  }
+  const checkRpc = (chainId, rpc) => {
+    let url;
+    try { url = new URL(rpc); } catch { throw new Error(`AUTOSWEEP_RPC_${chainId} must be an http(s) URL`); }
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') {
+      throw new Error(`AUTOSWEEP_RPC_${chainId} must be an http(s) URL`);
+    }
+    return rpc;
+  };
+  // All supported networks at once; RPC overrides per chain:
+  // AUTOSWEEP_RPC_84532=https://…  Mainnet chains can be added the same
+  // way only with the unaudited acknowledgement (contracts unaudited).
+  const chains = {};
+  for (const [chainId, info] of Object.entries(TESTNETS)) {
+    chains[chainId] = { ...info, rpc: checkRpc(chainId, env[`AUTOSWEEP_RPC_${chainId}`] ?? info.rpc) };
+  }
+  for (const key of Object.keys(env)) {
+    const match = key.match(/^AUTOSWEEP_RPC_(\d+)$/);
+    if (match && !chains[match[1]]) {
+      if (Number(match[1]) <= 0) throw new Error(`chain id in ${key} must be positive`);
+      if (env.AUTOSWEEP_ACKNOWLEDGE_UNAUDITED_MAINNET !== '1') {
+        throw new Error(`chain ${match[1]} is not a supported testnet; mainnet refused without AUTOSWEEP_ACKNOWLEDGE_UNAUDITED_MAINNET=1 after your own audit`);
+      }
+      chains[match[1]] = { name: `chain ${match[1]}`, rpc: checkRpc(match[1], env[key]) };
+    }
+  }
+  const nonNegativeInt = (name, raw) => {
+    if (!/^(0|[1-9][0-9]*)$/.test(raw)) throw new Error(`${name} must be a non-negative integer`);
+    return BigInt(raw);
+  };
+  // Per-chain auto-collect switch: a disabled chain keeps its
+  // schedules but the relayer spends no gas deploying or sweeping
+  // there; the merchant sweeps manually with the arguments the API
+  // exposes. Re-enabling expedites pending schedules (server).
+  const disabledChains = new Set(
+    (env.AUTOSWEEP_DISABLED_CHAINS ?? '')
+      .split(',').map((s) => s.trim()).filter(Boolean).map((s) => {
+        if (!/^[0-9]+$/.test(s)) throw new Error('AUTOSWEEP_DISABLED_CHAINS must be comma-separated chain ids');
+        return Number(s);
+      }),
+  );
+  const collectDelayMs = Number(env.AUTOSWEEP_COLLECT_DELAY_MS ?? 60 * 60 * 1000);
+  if (!Number.isFinite(collectDelayMs) || collectDelayMs < 0) {
+    throw new Error('AUTOSWEEP_COLLECT_DELAY_MS must be a non-negative number');
+  }
+  const tronCollectDelayMs = Number(env.AUTOSWEEP_TRON_COLLECT_DELAY_MS ?? 360 * 60 * 1000);
+  if (!Number.isFinite(tronCollectDelayMs) || tronCollectDelayMs < 0) {
+    throw new Error('AUTOSWEEP_TRON_COLLECT_DELAY_MS must be a non-negative number');
+  }
+  const confirmations = Number(env.AUTOSWEEP_CONFIRMATIONS ?? 0);
+  if (!Number.isInteger(confirmations) || confirmations < 0) {
+    throw new Error('AUTOSWEEP_CONFIRMATIONS must be a non-negative integer');
+  }
+  return {
+    destination, factory, privateKey, relayer, chains,
+    apiKey,
+    minSweepWei: BigInt(minSweepWeiRaw),
+    minSweepTokenUnits: nonNegativeInt(
+      'AUTOSWEEP_MIN_SWEEP_TOKEN_UNITS', env.AUTOSWEEP_MIN_SWEEP_TOKEN_UNITS ?? '0',
+    ),
+    minWorthMicroUsd: nonNegativeInt(
+      'AUTOSWEEP_MIN_WORTH_MICRO_USD', env.AUTOSWEEP_MIN_WORTH_MICRO_USD ?? '0',
+    ),
+    factoryBytecode,
+    disabledChains,
+    collectDelayMs,
+    tronCollectDelayMs,
+    confirmations,
+    predeployNative: env.AUTOSWEEP_PREDEPLOY_NATIVE === '1',
+  };
+}
+
+export class Rpc {
+  constructor(url, fetchImpl = fetch) {
+    this.url = url;
+    this.fetch = fetchImpl;
+    this.id = 0;
+  }
+  async call(method, params = []) {
+    const response = await this.fetch(this.url, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: ++this.id, method, params }),
+    });
+    if (!response.ok) throw new Error(`RPC HTTP ${response.status} for ${method}`);
+    const body = await response.json();
+    if (body.error) throw new Error(`RPC ${method}: ${body.error.message ?? 'error'}`);
+    return body.result;
+  }
+}
+
+export class Relayer {
+  constructor(config, { fetchImpl = fetch } = {}) {
+    this.config = config;
+    this.rpcs = new Map(
+      Object.entries(config.chains).map(([chainId, info]) => [Number(chainId), new Rpc(info.rpc, fetchImpl)]),
+    );
+    this.verifiedFactories = new Set();
+    this.sendQueues = new Map();
+    this.disabledChains = new Set(config.disabledChains ?? []);
+  }
+
+  isChainEnabled(chainId) {
+    return !this.disabledChains.has(Number(chainId));
+  }
+
+  setChainEnabled(chainId, enabled) {
+    if (enabled) this.disabledChains.delete(Number(chainId));
+    else this.disabledChains.add(Number(chainId));
+    return this.isChainEnabled(chainId);
+  }
+
+  rpc(chainId) {
+    const rpc = this.rpcs.get(Number(chainId));
+    if (!rpc) throw new Error(`unsupported chain ${chainId}; configured: ${[...this.rpcs.keys()].join(', ')}`);
+    return rpc;
+  }
+
+  /**
+   * The configured factory must exist on this chain and be bound to
+   * the configured destination. Without this, a factory deployed for
+   * a different collection wallet (or missing on one of the networks)
+   * would silently sweep somewhere other than AUTOSWEEP_DESTINATION,
+   * or predict garbage addresses from an empty eth_call result.
+   * Note: destination() matching is a consistency check, not proof
+   * the bytecode is BawaForwarderFactory — verify the deployed code
+   * against contracts/autosweep/BawaForwarder.sol before funding.
+   */
+  async verifyFactory(chainId) {
+    const id = Number(chainId);
+    if (this.verifiedFactories.has(id)) return;
+    const rpc = this.rpc(chainId);
+    const code = await rpc.call('eth_getCode', [this.config.factory, 'latest']);
+    if (!code || code === '0x') {
+      throw new Error(`factory ${this.config.factory} is not deployed on chain ${id}; deploy it there first`);
+    }
+    const bound = await this.contractDestination(chainId, this.config.factory);
+    if (bound.toLowerCase() !== this.config.destination.toLowerCase()) {
+      throw new Error(`factory on chain ${id} is bound to ${bound}, not AUTOSWEEP_DESTINATION; refusing to sweep`);
+    }
+    this.verifiedFactories.add(id);
+  }
+
+  async contractDestination(chainId, contract) {
+    const result = await this.rpc(chainId).call('eth_call', [
+      { to: contract, data: selector('destination()') }, 'latest',
+    ]);
+    if (!/^0x[0-9a-fA-F]{64}$/.test(result ?? '')) {
+      throw new Error(`destination() call to ${contract} on chain ${chainId} returned no address`);
+    }
+    return '0x' + result.slice(-40);
+  }
+
+  /** Deposit address for an invoice/deposit, before the forwarder exists. */
+  async predictAddress(chainId, externalId, usage = 'invoice') {
+    await this.verifyFactory(chainId);
+    const data = selector('predict(bytes32)') + usageSalt(usage, externalId).slice(2);
+    const result = await this.rpc(chainId).call('eth_call', [{ to: this.config.factory, data }, 'latest']);
+    if (!/^0x[0-9a-fA-F]{64}$/.test(result ?? '')) {
+      throw new Error(`predict() on chain ${chainId} returned no address; is the factory deployed there?`);
+    }
+    return '0x' + result.slice(-40);
+  }
+
+  async confirmedBlockTag(chainId) {
+    const confirmations = this.config.confirmations ?? 0;
+    if (!confirmations) return 'latest';
+    const head = BigInt(await this.rpc(chainId).call('eth_blockNumber', []));
+    const target = head - BigInt(confirmations);
+    return target < 0n ? '0x0' : `0x${target.toString(16)}`;
+  }
+
+  async balanceOf(chainId, address, token, { confirmed = false } = {}) {
+    const blockTag = confirmed ? await this.confirmedBlockTag(chainId) : 'latest';
+    if (!token) {
+      return BigInt(await this.rpc(chainId).call('eth_getBalance', [address, blockTag]));
+    }
+    const data = selector('balanceOf(address)') + padAddress(address);
+    const result = await this.rpc(chainId).call('eth_call', [{ to: token, data }, blockTag]);
+    if (!/^0x[0-9a-fA-F]+$/.test(result ?? '')) {
+      throw new Error(`balanceOf() for token ${token} on chain ${chainId} returned no value; is it an ERC-20 there?`);
+    }
+    return BigInt(result);
+  }
+
+  async relayerBalance(chainId) {
+    return BigInt(await this.rpc(chainId).call(
+      'eth_getBalance', [this.config.relayer, 'latest'],
+    ));
+  }
+
+  async isDeployed(chainId, address) {
+    const code = await this.rpc(chainId).call('eth_getCode', [address, 'latest']);
+    return Boolean(code && code !== '0x');
+  }
+
+  /**
+   * Deploy the forwarder now (idempotent). Used to pre-deploy EVM
+   * native forwarders before the address is shown, so native
+   * payments are detected from the receive event log; token and
+   * Tron forwarders deploy at sweep time. Returns the address, the
+   * deploy transaction (null if already deployed) and any native
+   * balance paid in before deployment, which the caller schedules
+   * for immediate collection.
+   */
+  async ensureDeployed(chainId, externalId, usage = 'invoice') {
+    if (!this.isChainEnabled(chainId)) {
+      throw new Error(`auto-collect disabled for chain ${chainId}; not deploying`);
+    }
+    const address = await this.predictAddress(chainId, externalId, usage);
+    if (await this.isDeployed(chainId, address)) {
+      return { address, tx: null, initialNativeBalance: (await this.balanceOf(chainId, address, null)).toString() };
+    }
+    const deployData = selector('deploy(bytes32)') + usageSalt(usage, externalId).slice(2);
+    const { hash } = await this.send(chainId, this.config.factory, deployData);
+    return {
+      address,
+      tx: hash,
+      initialNativeBalance: (await this.balanceOf(chainId, address, null)).toString(),
+    };
+  }
+
+  /**
+   * Everything a merchant's own wallet needs to deploy and sweep
+   * manually when auto-collect is disabled on a chain: all public
+   * on-chain data, no derivation left to the caller.
+   */
+  async manualArgs(chainId, externalId, { usage = 'invoice', token = null } = {}) {
+    const address = await this.predictAddress(chainId, externalId, usage);
+    const tokenAddress = token ?? ZERO;
+    return {
+      externalId,
+      usage,
+      chainId: Number(chainId),
+      address,
+      factory: this.config.factory,
+      destination: this.config.destination,
+      salt: usageSalt(usage, externalId),
+      token: tokenAddress,
+      isDeployed: await this.isDeployed(chainId, address),
+      balance: (await this.balanceOf(chainId, address, token)).toString(),
+      deployCalldata: selector('deploy(bytes32)') + usageSalt(usage, externalId).slice(2),
+      collectCalldata: selector('collect(address)') + padAddress(tokenAddress),
+      autoCollectEnabled: this.isChainEnabled(chainId),
+    };
+  }
+
+  /**
+   * Sends on one chain are serialised: two concurrent sweeps would
+   * otherwise read the same pending nonce and one transaction would
+   * replace or collide with the other. (Across separate processes /
+   * serverless instances this cannot help — run one relayer per key.)
+   */
+  send(chainId, to, data, value = 0n) {
+    const id = Number(chainId);
+    const prior = this.sendQueues.get(id) ?? Promise.resolve();
+    const run = prior.then(() => this.sendNow(chainId, to, data, value));
+    this.sendQueues.set(id, run.catch(() => {}));
+    return run;
+  }
+
+  async sendNow(chainId, to, data, value = 0n) {
+    const rpc = this.rpc(chainId);
+    const from = this.config.relayer;
+    const [nonceHex, gasPriceHex] = await Promise.all([
+      rpc.call('eth_getTransactionCount', [from, 'pending']),
+      rpc.call('eth_gasPrice', []),
+    ]);
+    const gasPrice = BigInt(gasPriceHex);
+    const tx = {
+      chainId: Number(chainId),
+      nonce: BigInt(nonceHex),
+      // Headroom over the current gas price; the relayer only ever
+      // pays for deploy/sweep calls, so overpaying slightly beats a
+      // stuck sweep. Unused headroom is refunded by the protocol.
+      maxPriorityFeePerGas: gasPrice / 10n + 1n,
+      maxFeePerGas: gasPrice * 2n + 1n,
+      to, data, value,
+    };
+    // Buffered estimate with floor/ceiling; an estimate failure
+    // falls back to a static limit instead of blocking the sweep.
+    let estimate = null;
+    try {
+      estimate = BigInt(await rpc.call('eth_estimateGas', [{
+        from, to: to ?? undefined, data,
+        value: '0x' + value.toString(16),
+      }]));
+    } catch { /* fallback below */ }
+    tx.gasLimit = gasLimitForEstimate(estimate, to === null ? 'deploy' : 'sweep');
+    const raw = signTransaction(this.config.privateKey, tx);
+    const hash = await rpc.call('eth_sendRawTransaction', [raw]);
+    return { hash, receipt: await this.waitReceipt(chainId, hash) };
+  }
+
+  async waitReceipt(chainId, hash, { tries = 60, delayMs = 2000 } = {}) {
+    for (let i = 0; i < tries; i++) {
+      const receipt = await this.rpc(chainId).call('eth_getTransactionReceipt', [hash]);
+      if (receipt) {
+        if (receipt.status !== '0x1') {
+          const error = new Error(`transaction ${hash} reverted`);
+          error.revert = true;
+          throw error;
+        }
+        return receipt;
+      }
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+    }
+    throw new Error(`transaction ${hash} not mined in time; reconcile before retrying`);
+  }
+
+  /**
+   * Deploy the factory once per chain. Bytecode is operator-supplied
+   * (compile contracts/autosweep/BawaForwarder.sol; see README) so this
+   * service never ships unaudited bytecode it cannot show the source of.
+   * The deployed address is deterministic only if the relayer nonce and
+   * bytecode match across chains — configure AUTOSWEEP_FACTORY to the
+   * result and redeploy per chain as needed.
+   */
+  async deployFactory(chainId) {
+    if (!/^0x[0-9a-fA-F]+$/.test(this.config.factoryBytecode)) {
+      throw new Error('AUTOSWEEP_FACTORY_BYTECODE is required to deploy the factory (see README compile step)');
+    }
+    const data = this.config.factoryBytecode + padAddress(this.config.destination);
+    const { hash, receipt } = await this.send(chainId, null, data);
+    if (!receipt.contractAddress) throw new Error('factory deployment receipt has no contract address');
+    // Operator-supplied bytecode: confirm what landed is bound to the
+    // configured destination before anyone configures it as factory.
+    const bound = await this.contractDestination(chainId, receipt.contractAddress);
+    if (bound.toLowerCase() !== this.config.destination.toLowerCase()) {
+      throw new Error(`deployed factory is bound to ${bound}, not AUTOSWEEP_DESTINATION; do not use it`);
+    }
+    return { hash, factory: receipt.contractAddress };
+  }
+
+  /**
+   * Sweep one invoice if it holds anything. Idempotent: an empty
+   * forwarder sweeps as a no-op on-chain, and a zero balance here
+   * sends nothing at all.
+   */
+  async sweepInvoice({ externalId, chainId, token = null, usage = 'invoice' }) {
+    if (token !== null && !isEvmAddress(token)) {
+      throw new Error(`token must be an ERC-20 address or null, got ${token}`);
+    }
+    const address = await this.predictAddress(chainId, externalId, usage);
+    if (!this.isChainEnabled(chainId)) {
+      // Disabled chain: no deploy, no sweep, no gas. The schedule
+      // is kept; the merchant can sweep manually (manualArgs).
+      return {
+        externalId, chainId: Number(chainId), address,
+        action: 'skip-disabled',
+      };
+    }
+    const balance = await this.balanceOf(chainId, address, token, { confirmed: true });
+    // Dust thresholds are unit-specific: wei for native, token base
+    // units for tokens. Comparing wei with a 6-decimal stablecoin
+    // balance would silently never sweep it.
+    const dust = token
+      ? balance < (this.config.minSweepTokenUnits ?? 0n)
+      : balance < this.config.minSweepWei;
+    if (balance === 0n || dust) {
+      return { externalId, chainId: Number(chainId), address, balance: balance.toString(), action: 'skip' };
+    }
+    if ((await this.relayerBalance(chainId)) === 0n) {
+      return {
+        externalId, chainId: Number(chainId), address,
+        balance: balance.toString(), action: 'skip-no-gas',
+        error: `relayer ${this.config.relayer} has no gas balance on chain ${chainId}`,
+      };
+    }
+    const txs = [];
+    if (!(await this.isDeployed(chainId, address))) {
+      const deployData = selector('deploy(bytes32)') + usageSalt(usage, externalId).slice(2);
+      txs.push((await this.send(chainId, this.config.factory, deployData)).hash);
+    }
+    // Whatever sits at the predicted address must be bound to the
+    // configured destination before gas is spent sweeping it.
+    const bound = await this.contractDestination(chainId, address);
+    if (bound.toLowerCase() !== this.config.destination.toLowerCase()) {
+      throw new Error(`forwarder ${address} on chain ${chainId} is bound to ${bound}, not AUTOSWEEP_DESTINATION; refusing to sweep`);
+    }
+    // Unified collect(address): zero address sweeps native.
+    const sweepData = selector('collect(address)') + padAddress(token ?? ZERO);
+    txs.push((await this.send(chainId, address, sweepData)).hash);
+    const after = await this.balanceOf(chainId, address, token);
+    return {
+      externalId, chainId: Number(chainId), address,
+      balance: balance.toString(), after: after.toString(),
+      action: after === 0n ? 'swept' : 'partial', txs,
+    };
+  }
+
+  /**
+   * Sweep a batch across all configured networks. One failure never
+   * blocks the rest. Batches are capped at 64 per run (gas/time
+   * bound); anything beyond the cap is reported as deferred, never
+   * silently dropped, so callers can rotate or retry the remainder.
+   */
+  async sweepAll(invoices, { deadlineMs = null } = {}) {
+    const results = [];
+    const started = Date.now();
+    for (const [index, invoice] of invoices.entries()) {
+      if (index >= 64) {
+        results.push({
+          externalId: invoice.externalId, chainId: Number(invoice.chainId),
+          action: 'deferred', error: 'batch cap 64 reached; next run',
+        });
+        continue;
+      }
+      // Cooperative time budget, checked between items: at least
+      // one item always runs, the remainder defers to the next run
+      // instead of holding the poll loop hostage on a hung chain.
+      if (index > 0 && deadlineMs !== null && Date.now() - started > deadlineMs) {
+        results.push({
+          externalId: invoice.externalId, chainId: Number(invoice.chainId),
+          action: 'deferred', error: 'time budget reached; next run',
+        });
+        continue;
+      }
+      try {
+        results.push(await this.sweepInvoice(invoice));
+      } catch (error) {
+        results.push({
+          externalId: invoice.externalId, chainId: Number(invoice.chainId),
+          action: 'error',
+          error: String(error.message ?? error),
+          revert: Boolean(error.revert) || isRevertError(error),
+        });
+      }
+    }
+    return results;
+  }
+}
+
+export { hexToBytes };

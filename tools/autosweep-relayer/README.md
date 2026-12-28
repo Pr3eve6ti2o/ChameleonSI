@@ -1,0 +1,179 @@
+# Bawa auto-sweep relayer
+
+Gas-only relayer for the optional auto-sweep module
+([`docs/AUTO-SWEEP.md`](../../docs/AUTO-SWEEP.md)). Zero dependencies —
+Node 22+ built-ins only, including its own Keccak-256 / secp256k1 /
+RLP transaction signing (`src/crypto.mjs`), so the service that holds
+the gas key installs nothing from a registry.
+
+The relayer can only pay gas and trigger sweeps. Collections land in
+the collection wallet fixed immutably in each forwarder contract; a
+compromised relayer can waste its gas balance, nothing else. It never
+holds a seed phrase or the collection wallet's key. **Contracts are
+unaudited: testnet first, audit before mainnet value.** Mainnet chain
+ids are refused unless `AUTOSWEEP_ACKNOWLEDGE_UNAUDITED_MAINNET=1`.
+
+## How it works
+
+1. Per invoice, `POST /invoices` (stored mode) or `POST /api/predict`
+   (stateless mode) returns a fresh CREATE2 deposit address. Show it
+   to the payer; the forwarder need not exist yet. Deposit mode
+   (`"usage":"deposit"`, externalId = customer id) gives one
+   dedicated address per customer; native and token records for the
+   same address schedule separately.
+2. The relayer polls balances on **all configured networks at once**
+   (six EVM testnets by default: Ethereum/Base/Arbitrum/Optimism
+   Sepolia, Polygon Amoy, BNB Chain testnet; Tron Nile when
+   configured). A funded balance schedules one sweep after the
+   aggregation window (EVM 60 minutes, Tron 6 hours by default);
+   later payments in the window sweep together.
+3. When due, it re-reads the balance, drops zero/dust schedules
+   before deploy gas, deploys the forwarder (idempotent) and calls
+   the unified `collect(token)` (`collect(address(0))` for native).
+   Funds land in the collection wallet. Empty sweeps are no-ops, so
+   retries are safe. Transient failures back off 10 minutes; a
+   reverted sweep is terminal-failed until `POST /requeue`.
+   Reconciliation recreates schedules for funded balances with none
+   active, including late top-ups after a sweep.
+
+## Setup
+
+Compile the factory once and note its creation bytecode:
+
+```sh
+# any Solidity 0.8.24+ compiler; example with solc-js
+npx solc --bin contracts/autosweep/BawaForwarder.sol   # BawaForwarderFactory bin
+```
+
+Environment (never commit these; the key is gas-only but still secret):
+
+```sh
+AUTOSWEEP_DESTINATION=0x…          # collection wallet (immutable)
+AUTOSWEEP_FACTORY=0x…              # deployed factory (see below)
+AUTOSWEEP_RELAYER_PRIVATE_KEY=0x…  # gas-only key, small balance
+AUTOSWEEP_API_KEY=…                # required; relayer refuses to start without it (16+ chars, long random)
+AUTOSWEEP_FACTORY_BYTECODE=0x…     # only for deploy-factory
+# optional: AUTOSWEEP_RPC_84532=https://…  (per-chain RPC override)
+# optional: AUTOSWEEP_MIN_SWEEP_WEI=…     (native dust threshold)
+# optional: AUTOSWEEP_MIN_SWEEP_TOKEN_UNITS=…  (token dust, base units)
+# optional: AUTOSWEEP_MIN_WORTH_MICRO_USD=1000000  ($1 floor; records
+#           supply worthMicroUsd, missing price defers the sweep)
+# optional: AUTOSWEEP_COLLECT_DELAY_MS=3600000        (EVM window)
+# optional: AUTOSWEEP_TRON_COLLECT_DELAY_MS=21600000  (Tron window)
+# optional: AUTOSWEEP_CONFIRMATIONS=…   (read balances at head-N)
+# optional: AUTOSWEEP_DISABLED_CHAINS=84532,…  (keep schedules, no gas)
+# optional: AUTOSWEEP_PREDEPLOY_NATIVE=1  (deploy EVM native forwarders
+#           before showing the address; receive-event detection)
+# optional: AUTOSWEEP_POLL_MS=30000, PORT=8787
+```
+
+Tron (opt-in; partial configuration refuses to start). Deploy
+`contracts/autosweep/tron/BawaTronForwarder.sol`'s factory on Nile
+first with your Tron collection wallet as destination, stake TRX
+for energy on the relayer, and note the forwarder init-code hash
+(keccak of creation code + destination argument — prediction is
+off-chain because TVM CREATE2 uses a `0x41` preimage byte):
+
+```sh
+AUTOSWEEP_TRON_NETWORK=nile        # or mainnet (unaudited ack required)
+AUTOSWEEP_TRON_DESTINATION=T…      # Tron collection wallet (immutable)
+AUTOSWEEP_TRON_FACTORY=T…          # deployed Tron factory
+AUTOSWEEP_TRON_FORWARDER_INIT_CODE_HASH=0x…
+AUTOSWEEP_TRON_API_KEY=…           # TronGrid key (recommended)
+# optional: AUTOSWEEP_TRON_RELAYER_PRIVATE_KEY=0x…  (defaults to the
+#           EVM gas key; stake energy on its Tron address)
+# optional: AUTOSWEEP_TRON_FEE_LIMIT_SUN=20000000
+# optional: AUTOSWEEP_TRON_MIN_SWEEP_SUN=…
+```
+
+Tron records use `"chainId":"tron-nile"`. The relayer estimates
+energy before broadcast and defers instead of burning TRX when
+staked energy cannot cover the call.
+
+Deploy the factory per chain (the relayer key needs testnet gas):
+
+```sh
+node src/server.mjs deploy-factory 84532   # prints {"factory":"0x…"}
+```
+
+Set `AUTOSWEEP_FACTORY` to the result. The same factory address on
+every chain is convenient (Settings stores one address for all
+networks) but not required by the relayer; deploy from the same
+relayer nonce with the same bytecode to get it.
+
+## Run on a VPS / home server (stored mode, automatic)
+
+```sh
+npm start
+curl -X POST localhost:8787/invoices -H 'x-api-key: …' \
+  -d '{"externalId":"order-1","chainId":84532}'
+```
+
+Records persist in `autosweep-state.json`; the poll loop observes,
+aggregates and sweeps due records every `AUTOSWEEP_POLL_MS`.
+`POST /sweep` forces a stored run; `POST /sweep` with an
+`invoices` list sweeps immediately (stateless timing is the
+caller's). Operator endpoints (API key required):
+
+```sh
+curl localhost:8787/gas -H 'x-api-key: …'                  # gas balances
+curl localhost:8787/balances/summary -H 'x-api-key: …'     # incl. manual-only total
+curl 'localhost:8787/manual-args?externalId=order-1&chainId=84532' -H 'x-api-key: …'
+curl -X POST localhost:8787/chains -H 'x-api-key: …' \
+  -d '{"chainId":84532,"enabled":false}'   # stop platform gas on a chain
+curl -X POST localhost:8787/requeue -H 'x-api-key: …' \
+  -d '{"externalId":"order-1","chainId":84532}'  # retry a failed sweep
+curl -X POST localhost:8787/manual-refresh -H 'x-api-key: …' \
+  -d '{"externalId":"order-1","chainId":84532,"deployTxHash":"0x…"}'
+```
+
+This is the mode a real merchant wants: no per-request limits,
+state on your own disk.
+
+## Run on Vercel free tier (stateless mode)
+
+Deploy this folder as its own Vercel project (`api/index.mjs` +
+`vercel.json` are included) and set the `AUTOSWEEP_*` variables in
+project settings. The merchant system holds the invoice list:
+
+```sh
+curl -X POST https://your-project.vercel.app/api/predict -H 'x-api-key: …' \
+  -d '{"externalId":"order-1","chainId":84532}'
+curl -X POST https://your-project.vercel.app/api/sweep -H 'x-api-key: …' \
+  -d '{"invoices":[{"externalId":"order-1","chainId":84532}]}'
+```
+
+Free-tier (Hobby) limits that shape this, checked 2026-12-28:
+
+- **Non-commercial use only.** Hobby is for personal projects; a
+  merchant taking real payments needs Pro or a VPS. Free tier is for
+  testnet proof and personal use.
+- **Cron at most once a day** (timing anywhere within the hour) —
+  and no cron entry is included: in stateless mode a cron invocation
+  has no invoice list, so it would sweep nothing. Call `/api/sweep`
+  (with the invoice list) from checkout completion or an external
+  scheduler instead.
+- **No persistent disk / long-running process.** Functions start on
+  request and stop at the duration limit (300 s max on Hobby), so
+  there is no poll loop and no stored invoice list — hence stateless
+  mode. Invoice state lives in the merchant system (or an external
+  database you add).
+- **1M function invocations/month, 4 CPU-hours, 100 GB transfer.**
+  A sweep run is a handful of RPC calls; this is ample for
+  testnet/personal volume.
+- The gas-only key lives in Vercel environment variables. That is
+  the accepted risk of this design: worst case is the gas balance.
+
+## Test
+
+```sh
+npm test   # mock EVM JSON-RPC + TronGrid chains; real signed
+           # transactions, schedule decisions, no network
+```
+
+## Limits
+
+EVM and Tron only. Fee-on-transfer tokens sweep the balance that exists.
+Gas per sweep is real cost — batch and set a dust threshold on
+expensive chains. A stopped relayer delays consolidation; it never
+loses funds, because anyone can trigger a sweep.

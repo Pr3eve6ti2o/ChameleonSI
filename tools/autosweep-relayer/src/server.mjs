@@ -1,0 +1,537 @@
+// HTTP API + poll loop for the auto-sweep relayer (stored mode).
+// Run: node src/server.mjs            (API + automatic polling)
+//      node src/server.mjs deploy-factory 84532
+//
+// Stored mode is the merchant mode: invoice/deposit records persist
+// in a JSON file, confirmed payments aggregate over a window (EVM
+// 60 minutes, Tron 6 hours by default), due sweeps run
+// automatically, balances are reconciled so a missed schedule or a
+// late top-up never strands funds, and a terminally reverted sweep
+// waits for an operator requeue instead of burning gas each poll.
+import { createServer } from 'node:http';
+import { readFileSync, writeFileSync, renameSync, existsSync } from 'node:fs';
+import { apiKeyMatches, isEvmAddress, loadConfig, Relayer } from './relayer.mjs';
+import {
+  addManualRefresh,
+  applySweepResult,
+  ensureRecord,
+  expediteRecords,
+  observeBalance,
+  recordKey,
+  requeueRecord,
+} from './schedule.mjs';
+import { TronRelayer, isTronAddress, loadTronConfig } from './tron.mjs';
+
+const config = loadConfig();
+const relayer = new Relayer(config);
+const tronConfig = loadTronConfig();
+const tronRelayer = tronConfig ? new TronRelayer(tronConfig) : null;
+const statePath = process.env.AUTOSWEEP_STATE ?? './autosweep-state.json';
+const pollMs = Number(process.env.AUTOSWEEP_POLL_MS ?? 30000);
+
+function loadState() {
+  if (!existsSync(statePath)) {
+    return { invoices: [], manualRefreshJobs: [], disabledChains: [] };
+  }
+  const parsed = JSON.parse(readFileSync(statePath, 'utf8'));
+  if (!parsed || !Array.isArray(parsed.invoices)) {
+    throw new Error(`state file ${statePath} is corrupt: expected {"invoices":[...]}`);
+  }
+  parsed.manualRefreshJobs ??= [];
+  parsed.disabledChains ??= [];
+  return parsed;
+}
+function saveState(state) {
+  // Write-then-rename: a crash mid-write must not truncate the only
+  // copy of the invoice list.
+  const tmp = `${statePath}.tmp`;
+  writeFileSync(tmp, JSON.stringify(state, null, 2));
+  renameSync(tmp, statePath);
+}
+
+function isTronChainId(chainId) {
+  return typeof chainId === 'string' && chainId.startsWith('tron-');
+}
+
+function chainEnabled(state, chainId) {
+  if (isTronChainId(chainId)) {
+    return !(state.disabledChains ?? []).includes(chainId);
+  }
+  return relayer.isChainEnabled(chainId)
+    && !(state.disabledChains ?? []).includes(Number(chainId));
+}
+
+async function predictFor(chainId, externalId, usage) {
+  if (isTronChainId(chainId)) {
+    if (!tronRelayer) throw new Error('Tron auto-sweep is not configured');
+    if (chainId !== `tron-${tronConfig.network}`) {
+      throw new Error(`unsupported Tron network ${chainId}; configured: tron-${tronConfig.network}`);
+    }
+    return tronRelayer.predictAddress(externalId, usage);
+  }
+  return relayer.predictAddress(chainId, externalId, usage);
+}
+
+async function balanceFor(record) {
+  if (record.family === 'tron') {
+    return tronRelayer.balanceOf(record.address, record.token);
+  }
+  return relayer.balanceOf(record.chainId, record.address, record.token, { confirmed: true });
+}
+
+async function sweepRecord(record) {
+  if (record.family === 'tron') {
+    return tronRelayer.sweepInvoice({
+      externalId: record.externalId, usage: record.usage, token: record.token,
+    });
+  }
+  return relayer.sweepInvoice({
+    externalId: record.externalId,
+    chainId: record.chainId,
+    usage: record.usage,
+    token: record.token,
+  });
+}
+
+function findRecord(state, { externalId, chainId, usage = 'invoice', token = null }) {
+  const key = recordKey({ externalId, chainId, usage, token });
+  return state.invoices.find((r) => recordKey(r) === key);
+}
+
+async function runStoredSweep(state, nowMs = Date.now()) {
+  const results = [];
+  // Manual-refresh jobs first: chain truth after a merchant's own
+  // deploy/sweep expedites or recreates schedules below.
+  const remainingJobs = [];
+  for (const job of state.manualRefreshJobs) {
+    if (job.dueAtMs > nowMs) {
+      remainingJobs.push(job);
+      continue;
+    }
+    try {
+      const records = state.invoices.filter(
+        (r) => r.address.toLowerCase() === job.address.toLowerCase(),
+      );
+      for (const record of records) {
+        const balance = await balanceFor(record);
+        record.lastBalance = balance.toString();
+        if (balance > 0n && (record.status === 'waiting' || record.status === 'swept')) {
+          record.status = 'scheduled';
+          record.dueAtMs = nowMs;
+          record.reconcileDue = true;
+        }
+      }
+      state.invoices = expediteRecords(state.invoices, nowMs, { address: job.address });
+      results.push({ action: 'manual-refresh', address: job.address });
+    } catch (error) {
+      remainingJobs.push({
+        ...job,
+        dueAtMs: nowMs + 10 * 60 * 1000,
+        attempts: (job.attempts ?? 0) + 1,
+        lastError: String(error.message ?? error),
+      });
+    }
+  }
+  state.manualRefreshJobs = remainingJobs;
+
+  // Reconcile a rotating window of swept invoices: a late top-up
+  // after a sweep gets a due-now schedule instead of stranding.
+  const swept = state.invoices.filter((r) => r.status === 'swept');
+  if (swept.length) {
+    const cursor = (state.reconcileCursor ?? 0) % swept.length;
+    const window = [...swept.slice(cursor), ...swept.slice(0, cursor)].slice(0, 32);
+    state.reconcileCursor = (cursor + window.length) % swept.length;
+    for (const record of window) {
+      try {
+        const balance = await balanceFor(record);
+        record.lastBalance = balance.toString();
+        if (balance > 0n) {
+          record.status = 'scheduled';
+          record.dueAtMs = nowMs;
+          record.reconcileDue = true;
+        }
+      } catch { /* next round retries; balance truth is re-read then */ }
+    }
+  }
+
+  let sweptCount = 0;
+  const started = Date.now();
+  for (let i = 0; i < state.invoices.length; i++) {
+    const record = state.invoices[i];
+    if (record.status === 'swept' || record.status === 'failed') {
+      if (record.status === 'failed') {
+        results.push({
+          externalId: record.externalId, chainId: record.chainId,
+          action: 'blocked-failed', error: record.lastError ?? 'sweep failed; requeue manually',
+        });
+      }
+      continue;
+    }
+    let balance;
+    try {
+      balance = await balanceFor(record);
+    } catch (error) {
+      // Balance refresh failure defers; it never deletes a schedule.
+      const deferred = applySweepResult(record, {
+        action: 'error', error: String(error.message ?? error),
+      }, nowMs);
+      state.invoices[i] = deferred;
+      results.push({
+        externalId: record.externalId, chainId: record.chainId,
+        action: 'defer', error: deferred.lastError,
+      });
+      continue;
+    }
+    record.lastBalance = balance.toString();
+    const observed = observeBalance(record, balance, nowMs, {
+      delayMs: record.family === 'tron' ? config.tronCollectDelayMs : config.collectDelayMs,
+      autoCollectEnabled: chainEnabled(state, record.chainId),
+      minWorthMicroUsd: config.minWorthMicroUsd,
+      worthMicroUsd: record.worthMicroUsd != null ? BigInt(record.worthMicroUsd) : null,
+      priceAvailable: record.worthMicroUsd != null,
+    });
+    state.invoices[i] = observed.record;
+    if (observed.action !== 'due') {
+      results.push({
+        externalId: record.externalId, chainId: record.chainId,
+        address: record.address, balance: balance.toString(),
+        action: observed.action, dueAtMs: observed.record.dueAtMs,
+      });
+      continue;
+    }
+    if (sweptCount >= 64 || (sweptCount > 0 && Date.now() - started > 40_000)) {
+      results.push({
+        externalId: record.externalId, chainId: record.chainId,
+        action: 'deferred', error: 'batch cap or time budget reached; next run',
+      });
+      continue;
+    }
+    sweptCount += 1;
+    let result;
+    try {
+      result = await sweepRecord(observed.record);
+    } catch (error) {
+      result = {
+        externalId: record.externalId, chainId: record.chainId,
+        action: 'error',
+        error: String(error.message ?? error),
+        revert: Boolean(error.revert),
+      };
+    }
+    state.invoices[i] = applySweepResult(observed.record, result, nowMs);
+    results.push(result);
+  }
+  return results;
+}
+
+async function handleInner(method, rawPath, body, headers) {
+  const url = new URL(rawPath, 'http://x');
+  const path = url.pathname;
+  const authed = apiKeyMatches(config.apiKey, headers['x-api-key']);
+  if (method === 'GET' && path === '/health') {
+    return {
+      status: 200,
+      body: {
+        ok: true,
+        relayer: config.relayer,
+        chains: Object.keys(config.chains).map(Number),
+        tron: tronConfig ? `tron-${tronConfig.network}` : null,
+      },
+    };
+  }
+  if (!authed) return { status: 401, body: { error: 'missing or wrong x-api-key' } };
+
+  if (method === 'POST' && path === '/invoices') {
+    const {
+      externalId, chainId, token = null, usage = 'invoice',
+      predeploy = false, worthMicroUsd = null,
+    } = body ?? {};
+    if (typeof externalId !== 'string' || externalId.trim() === '' || externalId.length > 128) {
+      return { status: 400, body: { error: 'externalId must be a string of 1..128 characters' } };
+    }
+    if (usage !== 'invoice' && usage !== 'deposit') {
+      return { status: 400, body: { error: "usage must be 'invoice' or 'deposit'" } };
+    }
+    const tron = isTronChainId(chainId);
+    if (tron && !tronRelayer) {
+      return { status: 400, body: { error: 'Tron auto-sweep is not configured' } };
+    }
+    if (!tron && !config.chains[Number(chainId)]) {
+      return { status: 400, body: { error: `unsupported chain ${chainId}; configured: ${Object.keys(config.chains).join(', ')}` } };
+    }
+    if (token !== null && !(tron ? isTronAddress(token) : isEvmAddress(token))) {
+      return { status: 400, body: { error: tron ? 'token must be a TRC-20 address or null' : 'token must be an ERC-20 address or null' } };
+    }
+    if (worthMicroUsd !== null && !/^(0|[1-9][0-9]*)$/.test(String(worthMicroUsd))) {
+      return { status: 400, body: { error: 'worthMicroUsd must be a non-negative integer string' } };
+    }
+    const state = loadState();
+    const existing = findRecord(state, { externalId, chainId, usage, token });
+    if (existing) {
+      if (worthMicroUsd !== null) {
+        existing.worthMicroUsd = String(worthMicroUsd);
+        saveState(state);
+      }
+      return { status: 200, body: existing };
+    }
+    const address = await predictFor(chainId, externalId, usage);
+    const nowMs = Date.now();
+    const { record, records } = ensureRecord(state.invoices, {
+      externalId,
+      chainId: tron ? chainId : Number(chainId),
+      family: tron ? 'tron' : 'evm',
+      usage,
+      token,
+      address,
+      worthMicroUsd: worthMicroUsd === null ? null : String(worthMicroUsd),
+    }, nowMs);
+    state.invoices = records;
+    // EVM native forwarders pre-deploy before the address is shown
+    // (receive-event detection), when the operator opts in.
+    if (!tron && token === null && (predeploy || config.predeployNative)
+      && chainEnabled(state, chainId)) {
+      const deployed = await relayer.ensureDeployed(chainId, externalId, usage);
+      record.deployed = true;
+      if (BigInt(deployed.initialNativeBalance) > 0n) {
+        record.status = 'scheduled';
+        record.dueAtMs = nowMs;
+        record.reconcileDue = true;
+      }
+    }
+    saveState(state);
+    return { status: 201, body: record };
+  }
+
+  if (method === 'GET' && path === '/invoices') {
+    return { status: 200, body: { invoices: loadState().invoices } };
+  }
+
+  if (method === 'GET' && path === '/balances/summary') {
+    const state = loadState();
+    const funded = state.invoices.filter(
+      (r) => r.lastBalance != null && BigInt(r.lastBalance) > 0n && r.status !== 'swept',
+    );
+    const manual = funded.filter((r) => !chainEnabled(state, r.chainId));
+    const worth = (rows) => rows.reduce(
+      (sum, r) => sum + (r.worthMicroUsd != null ? BigInt(r.worthMicroUsd) : 0n), 0n,
+    ).toString();
+    return {
+      status: 200,
+      body: {
+        count: funded.length,
+        totalWorthMicroUsd: worth(funded),
+        manualCount: manual.length,
+        manualTotalWorthMicroUsd: worth(manual),
+      },
+    };
+  }
+
+  if (method === 'GET' && path === '/gas') {
+    const evm = {};
+    for (const chainId of Object.keys(config.chains)) {
+      try {
+        evm[chainId] = (await relayer.relayerBalance(chainId)).toString();
+      } catch (error) {
+        evm[chainId] = { error: String(error.message ?? error) };
+      }
+    }
+    return {
+      status: 200,
+      body: {
+        relayer: config.relayer,
+        evm,
+        tron: tronRelayer
+          ? {
+            relayer: tronConfig.relayer,
+            balanceSun: (await tronRelayer.relayerBalance()).toString(),
+            availableEnergy: await tronRelayer.availableEnergy(),
+          }
+          : null,
+      },
+    };
+  }
+
+  if (method === 'GET' && path === '/manual-args') {
+    const externalId = url.searchParams.get('externalId') ?? '';
+    const chainIdRaw = url.searchParams.get('chainId') ?? '';
+    const usage = url.searchParams.get('usage') ?? 'invoice';
+    const token = url.searchParams.get('token');
+    if (!externalId || !chainIdRaw) {
+      return { status: 400, body: { error: 'externalId and chainId are required' } };
+    }
+    if (isTronChainId(chainIdRaw)) {
+      if (!tronRelayer) return { status: 400, body: { error: 'Tron auto-sweep is not configured' } };
+      const address = tronRelayer.predictAddress(externalId, usage);
+      return {
+        status: 200,
+        body: {
+          externalId, usage, chainId: chainIdRaw, address,
+          factory: tronConfig.factory,
+          destination: tronConfig.destination,
+          token: token ?? null,
+          isDeployed: await tronRelayer.isDeployed(address),
+          balance: (await tronRelayer.balanceOf(address, token)).toString(),
+          autoCollectEnabled: chainEnabled(loadState(), chainIdRaw),
+        },
+      };
+    }
+    return {
+      status: 200,
+      body: await relayer.manualArgs(Number(chainIdRaw), externalId, { usage, token }),
+    };
+  }
+
+  if (method === 'POST' && path === '/requeue') {
+    const { externalId, chainId, usage = 'invoice', token = null } = body ?? {};
+    const state = loadState();
+    const record = findRecord(state, { externalId, chainId, usage, token });
+    if (!record) return { status: 404, body: { error: 'record not found' } };
+    const requeued = requeueRecord(record, Date.now());
+    if (!requeued) return { status: 409, body: { error: 'only a failed sweep can be requeued' } };
+    state.invoices = state.invoices.map((r) => (r === record ? requeued : r));
+    saveState(state);
+    return { status: 200, body: requeued };
+  }
+
+  if (method === 'POST' && path === '/chains') {
+    const { chainId, enabled } = body ?? {};
+    if (chainId === undefined || typeof enabled !== 'boolean') {
+      return { status: 400, body: { error: 'chainId and enabled (boolean) are required' } };
+    }
+    const state = loadState();
+    const key = isTronChainId(chainId) ? chainId : Number(chainId);
+    state.disabledChains = (state.disabledChains ?? []).filter((c) => c !== key);
+    if (!enabled) state.disabledChains.push(key);
+    if (!isTronChainId(chainId)) relayer.setChainEnabled(chainId, enabled);
+    let expedited = 0;
+    if (enabled) {
+      const before = state.invoices.map((r) => r.dueAtMs);
+      state.invoices = expediteRecords(state.invoices, Date.now(), { chainId: key });
+      expedited = state.invoices.filter((r, i) => r.dueAtMs !== before[i]).length;
+    }
+    saveState(state);
+    return { status: 200, body: { chainId: key, enabled, expedited } };
+  }
+
+  if (method === 'POST' && path === '/manual-refresh') {
+    const {
+      externalId, chainId, usage = 'invoice', token = null,
+      address: suppliedAddress = null, deployTxHash = null,
+    } = body ?? {};
+    if (deployTxHash !== null && !/^(0x)?[0-9a-fA-F]{64}$/.test(deployTxHash)) {
+      return { status: 400, body: { error: 'deployTxHash must be 32 bytes hex' } };
+    }
+    const state = loadState();
+    const record = externalId
+      ? findRecord(state, { externalId, chainId, usage, token })
+      : null;
+    const address = record?.address ?? suppliedAddress;
+    if (!address) return { status: 404, body: { error: 'record not found; supply externalId/chainId or address' } };
+    const { job, created, jobs } = addManualRefresh(
+      state.manualRefreshJobs, { address, deployTxHash }, Date.now(),
+    );
+    state.manualRefreshJobs = jobs;
+    saveState(state);
+    return { status: 202, body: { scheduled: true, created, job } };
+  }
+
+  // Stateless sweep: caller supplies the invoice list (Vercel mode)
+  // and controls timing; or omit it for the stored schedule run.
+  if (method === 'POST' && path === '/sweep') {
+    const supplied = Array.isArray(body?.invoices) ? body.invoices : null;
+    if (supplied) {
+      const results = [];
+      for (const invoice of supplied.slice(0, 64)) {
+        try {
+          results.push(isTronChainId(invoice.chainId)
+            ? await tronRelayer.sweepInvoice(invoice)
+            : await relayer.sweepInvoice(invoice));
+        } catch (error) {
+          results.push({
+            externalId: invoice.externalId, chainId: invoice.chainId,
+            action: 'error',
+            error: String(error.message ?? error),
+            revert: Boolean(error.revert),
+          });
+        }
+      }
+      for (const invoice of supplied.slice(64)) {
+        results.push({
+          externalId: invoice.externalId, chainId: invoice.chainId,
+          action: 'deferred', error: 'batch cap 64 reached; next run',
+        });
+      }
+      return { status: 200, body: { results } };
+    }
+    const state = loadState();
+    // Honour persisted chain disables after a restart.
+    for (const chainId of state.disabledChains ?? []) {
+      if (!isTronChainId(chainId)) relayer.setChainEnabled(chainId, false);
+    }
+    const results = await runStoredSweep(state);
+    saveState(state);
+    return { status: 200, body: { results } };
+  }
+
+  return { status: 404, body: { error: 'not found' } };
+}
+
+// Requests are serialised: the poll loop, a manual /sweep and an
+// invoice creation must never interleave state-file writes or sweep
+// the same invoice twice in parallel.
+let queue = Promise.resolve();
+export function handle(method, path, body, headers) {
+  const run = queue.then(() => handleInner(method, path, body, headers));
+  queue = run.catch(() => {});
+  return run;
+}
+
+if (process.argv[2] === 'deploy-factory') {
+  const chainId = Number(process.argv[3]);
+  if (!chainId) throw new Error('usage: node src/server.mjs deploy-factory <chainId>');
+  const result = await relayer.deployFactory(chainId);
+  console.log(JSON.stringify(result));
+} else if (import.meta.url === `file://${process.argv[1]}`) {
+  const port = Number(process.env.PORT ?? 8787);
+  createServer(async (req, res) => {
+    const chunks = [];
+    let size = 0;
+    for await (const chunk of req) {
+      size += chunk.length;
+      if (size > 1_000_000) {
+        res.writeHead(413, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({ error: 'request body too large' }));
+        return;
+      }
+      chunks.push(chunk);
+    }
+    let body = null;
+    try { body = chunks.length ? JSON.parse(Buffer.concat(chunks).toString()) : null; } catch { /* handled below */ }
+    try {
+      const { status, body: out } = await handle(req.method, req.url, body, req.headers);
+      res.writeHead(status, { 'content-type': 'application/json' });
+      res.end(JSON.stringify(out));
+    } catch (error) {
+      res.writeHead(500, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ error: String(error.message ?? error) }));
+    }
+  }).listen(port, () => console.log(`autosweep relayer on :${port}, chains ${Object.keys(config.chains).join(',')}${tronConfig ? `, tron-${tronConfig.network}` : ''}`));
+
+  // Automatic sweeping: poll stored records, aggregate, sweep due.
+  // A sweep slower than the poll interval must not queue up
+  // redundant runs behind itself.
+  let polling = false;
+  setInterval(async () => {
+    if (polling) return;
+    polling = true;
+    try {
+      const { body } = await handle('POST', '/sweep', null, { 'x-api-key': config.apiKey });
+      const swept = body.results.filter((r) => r.action === 'swept').length;
+      if (swept) console.log(`swept ${swept} invoice(s)`);
+    } catch (error) {
+      console.error('poll failed:', error.message);
+    } finally {
+      polling = false;
+    }
+  }, pollMs);
+}

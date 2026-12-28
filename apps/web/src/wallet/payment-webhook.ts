@@ -19,8 +19,10 @@
 // screen imports it, so the shipped bundle is unaffected until the
 // owner decides to build the server. No HTTP listener, no fetch
 // sender, no timers, no persistence, no credential field here.
-// Auto-sweep is rejected (custodial); collecting stays a local
-// wallet action. payment.completed fires only on the same
+// Sweeping seed-derived addresses from a server is rejected
+// (custodial); the optional forwarder module (docs/AUTO-SWEEP.md)
+// sweeps only to an immutable destination and holds no seed
+// material. payment.completed fires only on the same
 // settlement-eligible state that shows green Paid — never before
 // on-chain confirmation.
 

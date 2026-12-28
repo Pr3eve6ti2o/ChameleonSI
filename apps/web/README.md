@@ -339,6 +339,17 @@ Paths are relative to `apps/web/` unless marked otherwise.
  41091d58). `backup-shares` is a redirect to `mnemonic-backup`, not a
  separate screen.
 - `src/app/` — application shell and routing.
+- `src/wallet/autosweep.ts`, `src/wallet/autosweep-schedule.ts`,
+  `src/wallet/autosweep-patterns.ts` —
+  optional auto-sweep module (EVM and Tron, testnet-first): CREATE2
+  forwarder prediction, aggregation scheduling and reconciliation,
+  sweep planning, idempotent invoices, invoice payment
+  states, retry-until-202 webhooks, reserve-before-call payouts and
+  the per-chain adapter interface. Merchant-only Settings section in
+  `src/screens/autosweep-settings.tsx` (all networks, collapsible);
+  the working gas-only relayer is `tools/autosweep-relayer/` (VPS
+  stored mode, or stateless on Vercel's free tier within its limits).
+  See [`docs/AUTO-SWEEP.md`](../../docs/AUTO-SWEEP.md).
 - [`packages/contracts/`](../../packages/contracts/) (repository root) —
  shared types, imported as `@bawa/contracts` via a `file:` dependency.
 
