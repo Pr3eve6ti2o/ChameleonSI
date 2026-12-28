@@ -1,17 +1,17 @@
 // Item D — ADD TOKEN, ALL TOKENS: any token by contract address, with a
 // live price even when it is NOT listed on CoinGecko.
 // - EVM unlisted (ANTS on BSC): CoinGecko 404s and DexScreener has no
-//   pair, so Unavailable (the pair seen 2026-11-23 is gone; live
+//   pair, so No price (the pair seen 2026-11-23 is gone; live
 //   2026-12-01).
 // - SPL unlisted (DISC on Solana): CoinGecko 404s; DexScreener returns
 //   one thin-liquidity Raydium pair, below the $50,000 W-09 floor, so
-//   Unavailable (live 2026-12-01).
+//   No price (live 2026-12-01; wording updated 2026-12-28).
 // - EVM listed (SHIB on Ethereum): CoinGecko prices it (regression for
 //   the listed contract-add path; WETH is a default since item 18, so
 //   Add Token correctly refuses it as 'Already added' — SHIB is the
 //   listed non-default regression token, CG id 'shiba-inu').
 // - EVM unpriced (aGnoGHO on Gnosis): CoinGecko 404s and DexScreener
-//   does not index Gnosis, so the honest 'Unavailable' state shows.
+//   does not index Gnosis, so the honest 'No price' state shows.
 // - Jetton unlisted (MY on TON): CoinGecko 404s, TonAPI rates it.
 // - Jetton listed (NOT on TON): CoinGecko resolves via the-open-network.
 // Every name, symbol and decimals asserted here comes from a live
@@ -22,6 +22,7 @@ import { expect, test, type Page } from '@playwright/test';
 import {
   createTestWallet,
   gotoInApp,
+  openAddToken,
   setupMaskedScreenshots,
   unlockIfLocked,
 } from './helpers';
@@ -91,25 +92,6 @@ async function findToken(page: Page, contract: string): Promise<StoredToken | un
   return tokens.find((token) => token.contract.toLowerCase() === contract.toLowerCase());
 }
 
-async function openAddToken(page: Page): Promise<void> {
-  // The Assets page re-renders while its 44 rows settle, which can
-  // detach the button between resolve and click; retry the open with
-  // a freshly resolved locator until the dialog is visible.
-  for (let attempt = 0; attempt < 5; attempt += 1) {
-    try {
-      await page
-        .getByRole('button', { name: 'Add token' })
-        .first()
-        .click({ timeout: 10_000 });
-      await expect(page.getByRole('dialog')).toBeVisible({ timeout: 5_000 });
-      return;
-    } catch {
-      // The button detached or the dialog did not appear yet; retry.
-    }
-  }
-  throw new Error('Add Token dialog did not open after 5 attempts');
-}
-
 async function addTokenByContract(
   page: Page,
   contract: string,
@@ -135,7 +117,7 @@ async function addTokenByContract(
   await expect(page.getByText('Token added')).toBeVisible({ timeout: 120_000 });
 }
 
-test('E2E-07 EVM unlisted ANTS on BSC has no DexScreener pair, so Unavailable', async ({
+test('E2E-07 EVM unlisted ANTS on BSC has no DexScreener pair, so No price', async ({
   page,
 }) => {
   test.setTimeout(300_000);
@@ -157,10 +139,10 @@ test('E2E-07 EVM unlisted ANTS on BSC has no DexScreener pair, so Unavailable', 
   // Detail slug is the lowercased contract (see tokenSlug).
   // Live 2026-12-01: DexScreener /tokens/v1/bsc/{contract}
   // returns [] — no pair exists for ANTS right now, so the detail
-  // page honestly shows Unavailable. (Verified 2026-11-23
+  // page honestly shows No price. (Verified 2026-11-23
   // with a live pair; the pair is gone, the app is not broken.)
   await page.goto(`/assets/bsc/${BSC_ANTS.toLowerCase()}`);
-  await expect(page.getByText('Unavailable', { exact: true }).first()).toBeVisible({
+  await expect(page.getByText('No price', { exact: true }).first()).toBeVisible({
     timeout: 120_000,
   });
 
@@ -170,7 +152,7 @@ test('E2E-07 EVM unlisted ANTS on BSC has no DexScreener pair, so Unavailable', 
   await page.screenshot({ path: 'test-results/item-d/item-d-ants-390.png' });
 });
 
-test('E2E-07 SPL unlisted DISC on Solana is thin-liquidity, so Unavailable', async ({
+test('E2E-07 SPL unlisted DISC on Solana is thin-liquidity, so No price', async ({
   page,
 }) => {
   test.setTimeout(300_000);
@@ -192,10 +174,10 @@ test('E2E-07 SPL unlisted DISC on Solana is thin-liquidity, so Unavailable', asy
   // Live 2026-12-01: DexScreener returns one Raydium pair at
   // $0.0002095 with $16,634.99 liquidity — below the app's W-09
   // floor DEX_MIN_LIQUIDITY_USD ($50,000) — so dexPairQualifies
-  // gates it and the detail page honestly shows Unavailable.
+  // gates it and the detail page honestly shows No price.
   // Iteration 54: Solana mints are case-exact; the slug keeps case.
   await page.goto(`/assets/sol/${SOL_DISC}`);
-  await expect(page.getByText('Unavailable', { exact: true }).first()).toBeVisible({
+  await expect(page.getByText('No price', { exact: true }).first()).toBeVisible({
     timeout: 120_000,
   });
 
@@ -240,7 +222,7 @@ test('E2E-07 EVM listed SHIB on Ethereum still prices via CoinGecko', async ({
   await page.screenshot({ path: 'test-results/item-d/item-d-shib-1919.png' });
 });
 
-test('E2E-07 EVM unpriced aGnoGHO on Gnosis shows Unavailable', async ({
+test('E2E-07 EVM unpriced aGnoGHO on Gnosis shows No price', async ({
   page,
 }) => {
   test.setTimeout(300_000);
@@ -260,7 +242,7 @@ test('E2E-07 EVM unpriced aGnoGHO on Gnosis shows Unavailable', async ({
   });
 
   await page.goto(`/assets/gnosis/${GNOSIS_AGNOGHO.toLowerCase()}`);
-  await expect(page.getByText('Unavailable', { exact: true }).first()).toBeVisible({
+  await expect(page.getByText('No price', { exact: true }).first()).toBeVisible({
     timeout: 120_000,
   });
 

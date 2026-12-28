@@ -155,6 +155,29 @@ export async function openRpcEndpoints(page: Page): Promise<void> {
 }
 
 /**
+ * Opens the Add Token dialog through its current entry point.
+ * Owner visual polish (2026-12-27/28) removed the Assets header
+ * Add token / Hide zero / Hide small buttons; the dialog now opens
+ * from Receive's token picker (the summary labelled "Token <symbol>").
+ * Specs must not click a removed Assets button — each such click
+ * burned its full timeout and the suite hit the CI cap. Navigates
+ * to Receive, unlocks if needed, opens the picker, clicks Add token.
+ * Callers that assert on the Assets list afterwards navigate back
+ * to Assets themselves.
+ */
+export async function openAddToken(page: Page): Promise<void> {
+  await gotoInApp(page, 'Receive');
+  await unlockIfLocked(page);
+  const addToken = page.getByRole('button', { name: 'Add token' }).first();
+  if (!(await addToken.isVisible().catch(() => false))) {
+    await page.locator('summary[aria-label^="Token "]').first().click();
+  }
+  await expect(addToken).toBeVisible({ timeout: 15_000 });
+  await addToken.click();
+  await expect(page.getByRole('dialog')).toBeVisible({ timeout: 15_000 });
+}
+
+/**
  * Drives the create flow end to end and returns on the "Your wallet is
  * ready" step. The recovery phrase is read from the page only to answer
  * the confirm step: the words are never printed, logged, or asserted on.
@@ -373,9 +396,11 @@ export interface AssetRowStats {
 /**
  * Counts settled balances through the grouped asset list (§5.8:
  * 44 underlying balances fold into 22 grouped rows — ETH across
- * 7 chains, USDT across 10, and so on). A grouped row names its
- * failed members ("N balances unavailable"); the rest of its
- * members are the zero amount it shows. Zero rows must already be
+ * 7 chains, USDT across 10, and so on). Owner rule (2026-12-28):
+ * no negative balance text on visual UI, so a failed single row
+ * reads Loading… with no amount, and a grouped row no longer
+ * names failed members — group members are counted from the zero
+ * amount it shows. Zero rows must already be
  * shown (showZeroBalances) or they are not in the DOM. List-only:
  * navigating into groups and back can re-lock/reload the vault
  * and turn settled rows unavailable, so counting never navigates.
@@ -391,15 +416,13 @@ export async function assetRowStats(page: Page): Promise<AssetRowStats> {
     const chip = /(\d+) chains/.exec(text);
     const chains = chip ? Number(chip[1]) : 1;
     underlying += chains;
-    const failedNote = /(\d+) balances? unavailable/.exec(text);
     if (chains > 1) {
-      const groupFailed = failedNote ? Number(failedNote[1]) : 0;
-      failed += groupFailed;
-      if (/\b0 \S+/.test(text)) zero += chains - groupFailed;
-    } else if (/Could not load balance|Balance unavailable/.test(text)) {
-      failed += 1;
+      if (/\b0 \S+/.test(text)) zero += chains;
+      else if (/Loading…/.test(text)) failed += chains;
     } else if (/\b0 \S+/.test(text)) {
       zero += 1;
+    } else if (/Loading…/.test(text)) {
+      failed += 1;
     }
   }
   return { rows: count, underlying, zero, failed };

@@ -57,7 +57,7 @@ test('E2E-09 nine new chains settle on the dashboard', async ({ page }) => {
   for (const chain of ['gnosis', 'celo', 'mantle', 'metis', 'fantom']) {
     const row = page.locator(`a[href="/assets/${chain}"]`).first();
     await expect(row).toContainText(
-      /\b0 \S+|Could not load balance|Balance unavailable/,
+      /\b0 \S+|Loading…/,
     );
   }
   const memberChains = await groupedMemberChains(page);

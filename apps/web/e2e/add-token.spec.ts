@@ -1,34 +1,14 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import {
   createTestWallet,
   gotoInApp,
+  openAddToken,
   setupMaskedScreenshots,
   showZeroBalances,
   unlockIfLocked,
 } from './helpers';
 
 setupMaskedScreenshots();
-
-async function openAddToken(page: Page): Promise<void> {
-  // The Assets page re-renders while its 44 rows settle, which can
-  // detach the button between resolve and click; retry the open with
-  // a freshly resolved locator until the dialog is visible (same
-  // helper as the item13 / item-d specs — the single click this file
-  // used before flaked on the re-render).
-  for (let attempt = 0; attempt < 5; attempt += 1) {
-    try {
-      await page
-        .getByRole('button', { name: 'Add token' })
-        .first()
-        .click({ timeout: 10_000 });
-      await expect(page.getByRole('dialog')).toBeVisible({ timeout: 5_000 });
-      return;
-    } catch {
-      // The button detached or the dialog did not appear yet; retry.
-    }
-  }
-  throw new Error('Add Token dialog did not open after 5 attempts');
-}
 
 // Shiba Inu — a real ERC-20 on Ethereum mainnet, NOT one of the
 // wallet's default tokens (WETH was the original token here, but item 18
@@ -64,6 +44,10 @@ test('E2E-06 add token by contract adds SHIB with a real balance', async ({ page
 
   // Close the dialog and see the new row with its real zero balance.
   await page.keyboard.press('Escape');
+  // Add Token opened from Receive (Assets header buttons removed);
+  // the row assertion belongs on Assets.
+  await gotoInApp(page, 'Assets');
+  await unlockIfLocked(page);
   await showZeroBalances(page);
   await expect(page.getByRole('link', { name: /SHIB/ }).first()).toBeVisible();
   await expect(
@@ -128,6 +112,10 @@ test('E2E-06 add chain re-enables a disabled chain', async ({ page }) => {
   await expect(page.getByText('Solana added')).toBeVisible();
 
   await page.keyboard.press('Escape');
+  // Add Token opened from Receive (Assets header buttons removed);
+  // the row assertion belongs on Assets.
+  await gotoInApp(page, 'Assets');
+  await unlockIfLocked(page);
   await showZeroBalances(page);
   // The Solana row is back in the list. It is a link only once its
   // balance resolves — and Solana's publicnode RPCs can fail browser requests

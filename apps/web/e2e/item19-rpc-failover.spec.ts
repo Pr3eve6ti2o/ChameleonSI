@@ -90,14 +90,15 @@ test('E2E-11 Solana fails honestly when both RPCs are down', async ({ page }) =>
 
   await unlockIfLocked(page);
   await showZeroBalances(page);
-  // A failed row shows the display name first ("Solana SOL Could
-  // not load balance ..."), unlike a settled row, which starts
-  // with the symbol — so the failed row is located by name.
+  // A failed row shows the display name first. Owner rule
+  // (2026-12-28): no negative balance text or Retry on visual UI —
+  // a failed row reads Loading… while silent retry continues, and
+  // never a fabricated 0 SOL.
   const solFailed = page
     .locator('main li', { hasText: 'Solana' })
     .first();
   await expect(solFailed).toContainText(
-    /Could not load balance|Balance unavailable|Unavailable/,
+    /Loading…/,
     { timeout: 120_000 },
   );
 

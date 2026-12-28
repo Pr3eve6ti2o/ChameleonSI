@@ -17,6 +17,7 @@ import { expect, test, type Page } from '@playwright/test';
 import {
   createTestWallet,
   gotoInApp,
+  openAddToken,
   setupMaskedScreenshots,
   unlockIfLocked,
 } from './helpers';
@@ -62,25 +63,6 @@ async function customTokens(page: Page): Promise<StoredToken[]> {
     }
     return (parsed as { tokens: StoredToken[] }).tokens;
   });
-}
-
-async function openAddToken(page: Page): Promise<void> {
-  // The Assets page re-renders while its 44 rows settle, which can
-  // detach the button between resolve and click; retry the open with
-  // a freshly resolved locator until the dialog is visible.
-  for (let attempt = 0; attempt < 5; attempt += 1) {
-    try {
-      await page
-        .getByRole('button', { name: 'Add token' })
-        .first()
-        .click({ timeout: 10_000 });
-      await expect(page.getByRole('dialog')).toBeVisible({ timeout: 5_000 });
-      return;
-    } catch {
-      // The button detached or the dialog did not appear yet; retry.
-    }
-  }
-  throw new Error('Add Token dialog did not open after 5 attempts');
 }
 
 test('E2E-08 add SPL token by mint adds RAY with real Metaplex metadata', async ({
