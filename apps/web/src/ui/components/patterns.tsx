@@ -5,6 +5,7 @@ import { Button } from "./button";
 import { Card } from "./card";
 import { CopyButton } from "./copy-button";
 import { supersedePendingSensitiveClear } from "./copy-text";
+import { BawaIcon } from "./icons";
 import { Input } from "./input";
 import { Label } from "./label";
 import { capsLockState } from "./keyboard";
@@ -49,25 +50,61 @@ export function SettingsSection({
   children,
   tone = "default",
   className,
+  collapsible = false,
+  defaultOpen = true,
 }: {
   title: string;
   description?: string;
   children: React.ReactNode;
   tone?: "default" | "danger";
   className?: string;
+  /** Arrow button in the header opens/closes the section body. */
+  collapsible?: boolean;
+  defaultOpen?: boolean;
 }) {
+  const [open, setOpen] = React.useState(defaultOpen);
+  const bodyId = React.useId();
+  const heading = (
+    <span className="text-base font-semibold leading-6 text-ink">{title}</span>
+  );
   return (
     <Card
       borderTone={tone === "danger" ? "destructive" : "border"}
       className={cn("gap-0 p-0 desktop:p-0", className)}
     >
       <div className="space-y-1 px-4 pb-2 pt-4 desktop:px-6 desktop:pt-6">
-        <h2 className="text-base font-semibold leading-6 text-ink">{title}</h2>
+        {collapsible ? (
+          <h2>
+            <button
+              type="button"
+              aria-label={title}
+              aria-expanded={open}
+              aria-controls={bodyId}
+              onClick={() => setOpen((current) => !current)}
+              className="flex min-h-11 w-full items-center justify-between gap-4 text-left"
+            >
+              {heading}
+              <BawaIcon
+                name="chevron-down"
+                className={cn(
+                  "size-5 shrink-0 text-ink transition-transform",
+                  open ? "rotate-180" : "",
+                )}
+              />
+            </button>
+          </h2>
+        ) : (
+          <h2>{heading}</h2>
+        )}
         {description ? (
           <p className="text-sm leading-5 text-muted-foreground">{description}</p>
         ) : null}
       </div>
-      <div className="divide-y divide-border px-4 desktop:px-6">{children}</div>
+      {(!collapsible || open) && (
+        <div id={bodyId} className="divide-y divide-border px-4 desktop:px-6">
+          {children}
+        </div>
+      )}
     </Card>
   );
 }
