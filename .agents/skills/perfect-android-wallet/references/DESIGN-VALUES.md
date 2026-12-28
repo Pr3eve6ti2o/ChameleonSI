@@ -3,7 +3,7 @@
 Exact values live in code, not duplicated here (duplication drifts):
 - Tokens: `app/src/main/java/com/bawa/wallet/ui/theme/Theme.kt`
   (only raw hex; SizeTokens, Spacing, MoneyActionColors).
-- Law: easy to understand + easy to use = convenient; damn good
+- Law: understandable + usable = convenient; damn good
   looking. Ten criteria in SKILL.md section 1.
 - Hard floors: targets >=48dp, body >=16sp, contrast >=4.5:1,
   buttons 1-3 words, headings <=5, title-only rows.

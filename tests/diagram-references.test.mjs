@@ -432,6 +432,16 @@ test("mainnet broadcast exists only via the approved EVM path behind explicit ta
     // approved mainnet broadcast path (owner order 2026-11-29, Send fix),
     // reached only via broadcastSigned behind the explicit Send now tap.
     "apps/web/src/wallet/adapters/evm.ts": true,
+    // Auto-sweep relayer (owner-ordered end-to-end product, merged
+    // 2026-12-28): gas-only key, collection destination fixed by the
+    // factory contract and the user's signature — the relayer cannot
+    // redirect funds. crypto.mjs defines the local signTransaction;
+    // relayer.mjs calls it. Mainnet is refused without the explicit
+    // AUTOSWEEP_ACKNOWLEDGE_UNAUDITED_MAINNET=1 acknowledgement
+    // (pinned below). Review this exception by 2027-03-28 or when the
+    // contracts are audited, whichever comes first.
+    "tools/autosweep-relayer/src/crypto.mjs": true,
+    "tools/autosweep-relayer/src/relayer.mjs": true,
   };
   const broadcastAllowlist = {
     ...submitAllowlist,
@@ -488,6 +498,19 @@ test("mainnet broadcast exists only via the approved EVM path behind explicit ta
     offenders,
     [],
     `broadcast/submission implementation call found in: ${offenders.join(", ")}`,
+  );
+
+  // The auto-sweep relayer exception above stays pinned to its gate:
+  // mainnet refused without the unaudited acknowledgement.
+  const relayerSource = fs.readFileSync(
+    path.join(ROOT, "tools/autosweep-relayer/src/relayer.mjs"),
+    "utf8",
+  );
+  assert.ok(
+    relayerSource.includes(
+      "env.AUTOSWEEP_ACKNOWLEDGE_UNAUDITED_MAINNET !== '1'",
+    ),
+    "autosweep relayer must keep refusing mainnet without the unaudited acknowledgement",
   );
 
   // The disabled design must stay pinned for every NON-EVM adapter. The
