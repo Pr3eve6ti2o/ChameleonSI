@@ -334,6 +334,8 @@ These 2 live files had no row in the table (second deep-audit finding M-21): `do
 | the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: vitest 3 (frozen 2026-11-20). Held .log — state noted only, never corrected (see README.md). |
 | the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: vitest 4 (frozen 2026-11-20). Held .log — state noted only, never corrected (see README.md). |
 | the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: vitest dash 2 (frozen 2026-11-20). Held .log — state noted only, never corrected (see README.md). |
+| `docs/X402.md` | Bawa | 2026-12-28 | x402 coming-soon guide: files, data and costs a builder needs to add x402 later; PROPOSED / DOCUMENTED_NOT_TESTED, not a shipped feature. |
+| `docs/AUTO-SWEEP.md` | Bawa | 2026-12-28 | Auto-sweep optional module: EVM and Tron, testnet-first, contracts unaudited; the default payment flow needs no server and no sweep. |
 
 ### Out of this lane's scope (named so nobody re-invents them)
 

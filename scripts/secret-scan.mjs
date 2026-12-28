@@ -24,6 +24,17 @@ const excludedTrees = [
   'apps/web/dist', 'apps/android/app/build', 'apps/android/.gradle',
 ];
 
+// Exact-path binary exclusions (2026-12-28, Android 0.10.84 merge):
+// the supplied prebuilt APK is a compiled binary (dex/resources), and
+// its compressed byte runs false-match the WIF/mnemonic patterns
+// (34 hits, all inside the APK; none in source). The source tree the
+// APK was built from is scanned in full, and this exclusion names
+// one exact path only — any other .apk, or a renamed copy, is still
+// scanned like any tracked file.
+const exactBinaryExclusions = new Set([
+  'apps/android/Bawa-Wallet-0.10.84.apk',
+]);
+
 // Never scanned: version-control internals are not source files (git
 // never lists them as tracked files either).
 function alwaysExcluded(file) {
@@ -44,6 +55,7 @@ function excluded(file, trackedOrUnknown) {
   // tree or node_modules must still fail the gate. Only untracked files
   // get the dependency/build-tree exclusions.
   return alwaysExcluded(file) ||
+    exactBinaryExclusions.has(file) ||
     (!trackedOrUnknown && (
       file.split('/').some(part => part === 'node_modules') ||
       excludedTrees.some(tree => file === tree || file.startsWith(`${tree}/`)) ||
@@ -1573,6 +1585,22 @@ export const secretAllowlist = [
     file: "apps/web/src/wallet/bip39-validation.test.ts",
     pattern: 2,
     line: "passphrase: '  two  spaces ',",
+  },
+  // Android 0.10.84 merge (2026-12-28): Kotlin parameter type
+  // annotations in WalletViewModel.kt. The values are types
+  // (ByteArray; a fully-qualified SeedMaterial), never literals;
+  // pattern 2 branch B's curated type list covers neither spelling.
+  // Exact trimmed lines only; a literal on any other line in this
+  // file still fails the gate.
+  {
+    file: 'apps/android/app/src/main/java/com/bawa/wallet/ui/WalletViewModel.kt',
+    pattern: 2,
+    line: 'seed: ByteArray,',
+  },
+  {
+    file: 'apps/android/app/src/main/java/com/bawa/wallet/ui/WalletViewModel.kt',
+    pattern: 2,
+    line: 'mnemonic: com.bawa.wallet.engine.SeedMaterial,',
   },
 ];
 
