@@ -1,5 +1,5 @@
 // GENERATED — do not hand-edit. Regenerate with: node scripts/generate-activity-timeline.mjs
-// Source: git history at 2594af1de5d5fcb24906c9f73faade1ae1d6490f (through 2026-12-28). Days are calendar days (author date);
+// Source: git history at d5373db28098566bbd88343a49c510b7e4f13a95 (through 2026-12-28). Days are calendar days (author date);
 // merges count as commits but carry no file/line counts (git reports no diff for them).
 export type ActivityTimelineLabel = { label: string; commits: number };
 export type ActivityTimelineDay = {
@@ -12,7 +12,7 @@ export type ActivityTimelineDay = {
 };
 export type ActivityTimeline = { generatedFrom: string; generatedAt: string; days: ActivityTimelineDay[] };
 export const ACTIVITY_TIMELINE: ActivityTimeline = {
-  "generatedFrom": "2594af1de5d5fcb24906c9f73faade1ae1d6490f",
+  "generatedFrom": "d5373db28098566bbd88343a49c510b7e4f13a95",
   "generatedAt": "2026-12-28",
   "days": [
     {
@@ -1120,11 +1120,15 @@ export const ACTIVITY_TIMELINE: ActivityTimeline = {
     },
     {
       "date": "2026-12-28",
-      "commits": 4,
-      "filesChanged": 40,
-      "insertions": 6634,
-      "deletions": 48,
+      "commits": 7,
+      "filesChanged": 541,
+      "insertions": 40998,
+      "deletions": 11850,
       "labels": [
+        {
+          "label": "Android app",
+          "commits": 2
+        },
         {
           "label": "CI: fix remaining spec citation and…",
           "commits": 1
@@ -1134,11 +1138,7 @@ export const ACTIVITY_TIMELINE: ActivityTimeline = {
           "commits": 1
         },
         {
-          "label": "NFT: Celo metadata fallback and http IPFS…",
-          "commits": 1
-        },
-        {
-          "label": "feat(autosweep): optional auto-sweep module,…",
+          "label": "Documentation",
           "commits": 1
         }
       ]
