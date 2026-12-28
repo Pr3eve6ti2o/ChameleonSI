@@ -103,6 +103,7 @@ Run the prompts in order. Each prompt is copy-paste; replace the bracketed input
 - **Expected output:** create flow end to end and a payer page that converts live.
 - **Gate:** generation completes end to end at 390 / 412 / 1280; the payer page opens with conversions; after regeneration the Security screen shows the new key and the old one is gone.
 - **Optional auto-sweep:** merchants who want EVM and Tron collections consolidated automatically may add the module in [AUTO-SWEEP.md](AUTO-SWEEP.md) — CREATE2 forwarder per invoice, immutable collection destination, gas-only relayer (`tools/autosweep-relayer/`, zero dependencies; VPS stored mode with automatic polling, or stateless on Vercel's free tier — no cron sweep in stateless mode, non-commercial use, no persistent disk), no seed on any server, testnet first, contracts unaudited. The default fresh-address flow above stays unchanged and needs no server.
+- **Coming soon — x402 (guide only):** optional API/agent payments are documented in [X402.md](X402.md) with the usable files/packages and Free/Paid costs. It is not part of the required prompt sequence and has no web-wallet surface; building it needs a merchant server, a facilitator and a gas-only key (free testnet route; production hosting and settlement gas are paid).
 
 ### Prompt W5g — Creation, Security/API, home/nav and NFTs
 
