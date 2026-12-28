@@ -70,6 +70,7 @@ Read in number order when new; each guide links its prerequisites, so starting i
 | [Reference implementation](IMPLEMENTATION.md) | The small reference implementation for creation and watch-only derivation. |
 | [Registry maintenance](registry-maintenance.md) | How to update the chain registry. |
 | [x402 — Coming soon (guide only)](X402.md) | Optional API/agent payment module, guide only; not in the web wallet. Files, costs and safety gates. |
+| [Optional features (guide only)](OPTIONAL-FEATURES.md) | 17 optional features with cost/needs and safety gates; guide only, not in the web wallet. |
 
 ## Wallet reference
 
