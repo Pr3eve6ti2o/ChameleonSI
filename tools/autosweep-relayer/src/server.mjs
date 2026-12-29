@@ -20,7 +20,7 @@ import {
   recordKey,
   requeueRecord,
 } from './schedule.mjs';
-import { TronRelayer, isTronAddress, loadTronConfig } from './tron.mjs';
+import { TronRelayer, isTronAddress, isZeroOrBurnTronAddress, loadTronConfig } from './tron.mjs';
 
 const config = loadConfig();
 const relayer = new Relayer(config);
@@ -55,7 +55,8 @@ function isTronChainId(chainId) {
 
 function chainEnabled(state, chainId) {
   if (isTronChainId(chainId)) {
-    return !(state.disabledChains ?? []).includes(chainId);
+    return !(state.disabledChains ?? []).includes(chainId)
+      && (tronRelayer ? tronRelayer.isEnabled() : true);
   }
   return relayer.isChainEnabled(chainId)
     && !(state.disabledChains ?? []).includes(Number(chainId));
@@ -67,7 +68,7 @@ async function predictFor(chainId, externalId, usage) {
     if (chainId !== `tron-${tronConfig.network}`) {
       throw new Error(`unsupported Tron network ${chainId}; configured: tron-${tronConfig.network}`);
     }
-    return tronRelayer.predictAddress(externalId, usage);
+    return tronRelayer.predictVerified(externalId, usage);
   }
   return relayer.predictAddress(chainId, externalId, usage);
 }
@@ -79,8 +80,12 @@ async function balanceFor(record) {
   return relayer.balanceOf(record.chainId, record.address, record.token, { confirmed: true });
 }
 
-async function sweepRecord(record) {
+async function sweepRecord(record, state = null) {
   if (record.family === 'tron') {
+    if (state && tronRelayer) {
+      tronRelayer.setEnabled(!(state.disabledChains ?? []).includes(record.chainId)
+        && !(tronConfig.disabled));
+    }
     return tronRelayer.sweepInvoice({
       externalId: record.externalId, usage: record.usage, token: record.token,
     });
@@ -209,7 +214,7 @@ async function runStoredSweep(state, nowMs = Date.now()) {
     sweptCount += 1;
     let result;
     try {
-      result = await sweepRecord(observed.record);
+      result = await sweepRecord(observed.record, state);
     } catch (error) {
       result = {
         externalId: record.externalId, chainId: record.chainId,
@@ -259,7 +264,7 @@ async function handleInner(method, rawPath, body, headers) {
     if (!tron && !config.chains[Number(chainId)]) {
       return { status: 400, body: { error: `unsupported chain ${chainId}; configured: ${Object.keys(config.chains).join(', ')}` } };
     }
-    if (token !== null && !(tron ? isTronAddress(token) : isEvmAddress(token))) {
+    if (token !== null && !(tron ? (isTronAddress(token) && !isZeroOrBurnTronAddress(token)) : isEvmAddress(token))) {
       return { status: 400, body: { error: tron ? 'token must be a TRC-20 address or null' : 'token must be an ERC-20 address or null' } };
     }
     if (worthMicroUsd !== null && !/^(0|[1-9][0-9]*)$/.test(String(worthMicroUsd))) {
@@ -361,7 +366,10 @@ async function handleInner(method, rawPath, body, headers) {
     }
     if (isTronChainId(chainIdRaw)) {
       if (!tronRelayer) return { status: 400, body: { error: 'Tron auto-sweep is not configured' } };
-      const address = tronRelayer.predictAddress(externalId, usage);
+      if (token !== null && (!isTronAddress(token) || isZeroOrBurnTronAddress(token))) {
+        return { status: 400, body: { error: 'token must be a TRC-20 address or null' } };
+      }
+      const address = await tronRelayer.predictVerified(externalId, usage);
       return {
         status: 200,
         body: {
@@ -403,6 +411,7 @@ async function handleInner(method, rawPath, body, headers) {
     state.disabledChains = (state.disabledChains ?? []).filter((c) => c !== key);
     if (!enabled) state.disabledChains.push(key);
     if (!isTronChainId(chainId)) relayer.setChainEnabled(chainId, enabled);
+    else if (tronRelayer) tronRelayer.setEnabled(enabled && !tronConfig.disabled);
     let expedited = 0;
     if (enabled) {
       const before = state.invoices.map((r) => r.dueAtMs);
@@ -440,9 +449,23 @@ async function handleInner(method, rawPath, body, headers) {
   if (method === 'POST' && path === '/sweep') {
     const supplied = Array.isArray(body?.invoices) ? body.invoices : null;
     if (supplied) {
+      // Stateless callers must not bypass a disabled chain: apply
+      // persisted disables (and the env-level Tron disable) here
+      // exactly as the stored run does.
+      const state = loadState();
+      for (const chainId of state.disabledChains ?? []) {
+        if (!isTronChainId(chainId)) relayer.setChainEnabled(chainId, false);
+      }
+      if (tronRelayer) {
+        tronRelayer.setEnabled(!(state.disabledChains ?? []).includes(`tron-${tronConfig.network}`)
+          && !tronConfig.disabled);
+      }
       const results = [];
       for (const invoice of supplied.slice(0, 64)) {
         try {
+          if (isTronChainId(invoice.chainId) && !tronRelayer) {
+            throw new Error('Tron auto-sweep is not configured');
+          }
           results.push(isTronChainId(invoice.chainId)
             ? await tronRelayer.sweepInvoice(invoice)
             : await relayer.sweepInvoice(invoice));

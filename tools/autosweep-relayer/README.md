@@ -61,7 +61,14 @@ AUTOSWEEP_FACTORY_BYTECODE=0x…     # only for deploy-factory
 # optional: AUTOSWEEP_COLLECT_DELAY_MS=3600000        (EVM window)
 # optional: AUTOSWEEP_TRON_COLLECT_DELAY_MS=21600000  (Tron window)
 # optional: AUTOSWEEP_CONFIRMATIONS=…   (read balances at head-N)
-# optional: AUTOSWEEP_DISABLED_CHAINS=84532,…  (keep schedules, no gas)
+# optional: AUTOSWEEP_DISABLED_CHAINS=84532,tron-nile  (keep schedules,
+#           no gas/energy; honoured in stored AND stateless mode)
+# optional: AUTOSWEEP_RPC_TIMEOUT_MS=15000  (per RPC/Tron API call;
+#           0 disables; AUTOSWEEP_TRON_API_TIMEOUT_MS overrides Tron)
+# optional: AUTOSWEEP_FACTORY_CODE_HASH=0x…  (keccak256 of deployed
+#           factory runtime code; mismatch refuses before any sweep)
+# optional: AUTOSWEEP_FORWARDER_INIT_CODE_HASH=0x…  (cross-checks
+#           factory predict() against local CREATE2)
 # optional: AUTOSWEEP_PREDEPLOY_NATIVE=1  (deploy EVM native forwarders
 #           before showing the address; receive-event detection)
 # optional: AUTOSWEEP_POLL_MS=30000, PORT=8787
@@ -84,11 +91,27 @@ AUTOSWEEP_TRON_API_KEY=…           # TronGrid key (recommended)
 #           EVM gas key; stake energy on its Tron address)
 # optional: AUTOSWEEP_TRON_FEE_LIMIT_SUN=20000000
 # optional: AUTOSWEEP_TRON_MIN_SWEEP_SUN=…
+# optional: AUTOSWEEP_TRON_DISABLED=1  (no Tron deploy/sweep/energy)
+# optional: AUTOSWEEP_TRON_FORWARDER_CREATION_CODE=0x…  (recomputes
+#           the init-code hash from creation code + destination and
+#           refuses a mismatch; can replace the hash variable)
+# optional: AUTOSWEEP_TRON_REQUIRE_CREATION_CODE=1  (refuse to start
+#           without the creation-code predict proof above)
+# optional: AUTOSWEEP_TRON_FACTORY_CODE_HASH=0x…  (keccak256 of
+#           deployed Tron factory bytecode; mismatch refuses)
 ```
 
 Tron records use `"chainId":"tron-nile"`. The relayer estimates
-energy before broadcast and defers instead of burning TRX when
-staked energy cannot cover the call.
+energy before broadcast and defers (action `defer`, schedule kept
+with backoff) instead of burning TRX when staked energy cannot
+cover the call — including when the estimate or the energy check
+itself is unavailable: unknown energy is never treated as free.
+Zero/burn Tron destinations and factories are refused at startup,
+as on EVM. Prediction handed to a payer first verifies the factory
+is deployed and bound to the configured destination (plus the
+bytecode hash when configured); after a deploy, code must exist at
+the predicted address or the sweep stops with an init-code-hash
+error instead of collecting from the wrong place.
 
 Deploy the factory per chain (the relayer key needs testnet gas):
 
@@ -163,6 +186,17 @@ Free-tier (Hobby) limits that shape this, checked 2026-12-28:
   testnet/personal volume.
 - The gas-only key lives in Vercel environment variables. That is
   the accepted risk of this design: worst case is the gas balance.
+- **Multi-instance nonce race.** Serverless scale-out can run
+  several instances with the same gas key; two instances reading
+  the same pending nonce collide (one transaction replaces or
+  fails). Mitigations in place: sweeps serialise within an
+  instance, and a `nonce too low` send retries with a fresh nonce
+  (deploy/collect are idempotent). That reduces, not eliminates,
+  the race. For a real deployment either pin the project to a
+  single concurrent instance, give each instance its own gas-only
+  key (same factory/destination — only the gas payer differs), or
+  run stored mode on a VPS. Never share one gas key across
+  independently scaling deployments.
 
 ## Test
 

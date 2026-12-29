@@ -21,6 +21,7 @@ import {
   bytesToHex, hexToBytes, keccak256, privateKeyToAddress, signTransaction,
 } from './crypto.mjs';
 import { gasLimitForEstimate, isRevertError } from './schedule.mjs';
+import { parseTimeoutMs, withFetchTimeout } from './fetch-timeout.mjs';
 
 export const TESTNETS = {
   11155111: { name: 'Ethereum Sepolia', rpc: 'https://ethereum-sepolia-rpc.publicnode.com' },
@@ -107,6 +108,15 @@ export function loadConfig(env = process.env) {
   if (factoryBytecode && (!/^0x[0-9a-fA-F]+$/.test(factoryBytecode) || factoryBytecode.length % 2 !== 0)) {
     throw new Error('AUTOSWEEP_FACTORY_BYTECODE must be even-length hex');
   }
+  const factoryCodeHash = env.AUTOSWEEP_FACTORY_CODE_HASH ?? '';
+  if (factoryCodeHash && !/^0x[0-9a-fA-F]{64}$/.test(factoryCodeHash)) {
+    throw new Error('AUTOSWEEP_FACTORY_CODE_HASH must be 32 bytes hex (keccak256 of deployed factory runtime code)');
+  }
+  const forwarderInitCodeHash = env.AUTOSWEEP_FORWARDER_INIT_CODE_HASH ?? '';
+  if (forwarderInitCodeHash && !/^0x[0-9a-fA-F]{64}$/.test(forwarderInitCodeHash)) {
+    throw new Error('AUTOSWEEP_FORWARDER_INIT_CODE_HASH must be 32 bytes hex');
+  }
+  const rpcTimeoutMs = parseTimeoutMs('AUTOSWEEP_RPC_TIMEOUT_MS', env.AUTOSWEEP_RPC_TIMEOUT_MS);
   const checkRpc = (chainId, rpc) => {
     let url;
     try { url = new URL(rpc); } catch { throw new Error(`AUTOSWEEP_RPC_${chainId} must be an http(s) URL`); }
@@ -143,8 +153,9 @@ export function loadConfig(env = process.env) {
   const disabledChains = new Set(
     (env.AUTOSWEEP_DISABLED_CHAINS ?? '')
       .split(',').map((s) => s.trim()).filter(Boolean).map((s) => {
-        if (!/^[0-9]+$/.test(s)) throw new Error('AUTOSWEEP_DISABLED_CHAINS must be comma-separated chain ids');
-        return Number(s);
+        if (/^[0-9]+$/.test(s)) return Number(s);
+        if (/^tron-(nile|mainnet)$/.test(s)) return s;
+        throw new Error('AUTOSWEEP_DISABLED_CHAINS must be comma-separated chain ids (or tron-nile/tron-mainnet)');
       }),
   );
   const collectDelayMs = Number(env.AUTOSWEEP_COLLECT_DELAY_MS ?? 60 * 60 * 1000);
@@ -170,6 +181,9 @@ export function loadConfig(env = process.env) {
       'AUTOSWEEP_MIN_WORTH_MICRO_USD', env.AUTOSWEEP_MIN_WORTH_MICRO_USD ?? '0',
     ),
     factoryBytecode,
+    factoryCodeHash: factoryCodeHash.toLowerCase(),
+    forwarderInitCodeHash: forwarderInitCodeHash.toLowerCase(),
+    rpcTimeoutMs,
     disabledChains,
     collectDelayMs,
     tronCollectDelayMs,
@@ -179,29 +193,58 @@ export function loadConfig(env = process.env) {
 }
 
 export class Rpc {
-  constructor(url, fetchImpl = fetch) {
+  constructor(url, fetchImpl = fetch, timeoutMs = undefined) {
     this.url = url;
     this.fetch = fetchImpl;
+    this.timeoutMs = timeoutMs;
     this.id = 0;
   }
   async call(method, params = []) {
-    const response = await this.fetch(this.url, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ jsonrpc: '2.0', id: ++this.id, method, params }),
+    return withFetchTimeout(this.timeoutMs, `RPC ${method}`, async (signal) => {
+      const response = await this.fetch(this.url, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ jsonrpc: '2.0', id: ++this.id, method, params }),
+        signal,
+      });
+      if (!response.ok) throw new Error(`RPC HTTP ${response.status} for ${method}`);
+      const body = await response.json();
+      if (body.error) throw new Error(`RPC ${method}: ${body.error.message ?? 'error'}`);
+      return body.result;
     });
-    if (!response.ok) throw new Error(`RPC HTTP ${response.status} for ${method}`);
-    const body = await response.json();
-    if (body.error) throw new Error(`RPC ${method}: ${body.error.message ?? 'error'}`);
-    return body.result;
   }
+}
+
+/** Local EIP-1014 prediction, for cross-checking factory predict(). */
+export function predictCreate2Address(factory, salt, initCodeHash) {
+  const payload = new Uint8Array(1 + 20 + 32 + 32);
+  payload[0] = 0xff;
+  payload.set(hexToBytes(factory), 1);
+  payload.set(hexToBytes(salt), 21);
+  payload.set(hexToBytes(initCodeHash), 53);
+  return bytesToHex(keccak256(payload).slice(12));
+}
+
+/**
+ * Serialise async work in this process. Used by the stateless
+ * entry so concurrent invocations landing on one warm instance
+ * cannot interleave sweeps; it cannot coordinate across instances
+ * (see README: one instance per gas key, or one key per instance).
+ */
+export function createSerialQueue() {
+  let queue = Promise.resolve();
+  return (task) => {
+    const run = queue.then(task);
+    queue = run.catch(() => {});
+    return run;
+  };
 }
 
 export class Relayer {
   constructor(config, { fetchImpl = fetch } = {}) {
     this.config = config;
     this.rpcs = new Map(
-      Object.entries(config.chains).map(([chainId, info]) => [Number(chainId), new Rpc(info.rpc, fetchImpl)]),
+      Object.entries(config.chains).map(([chainId, info]) => [Number(chainId), new Rpc(info.rpc, fetchImpl, config.rpcTimeoutMs)]),
     );
     this.verifiedFactories = new Set();
     this.sendQueues = new Map();
@@ -242,11 +285,31 @@ export class Relayer {
     if (!code || code === '0x') {
       throw new Error(`factory ${this.config.factory} is not deployed on chain ${id}; deploy it there first`);
     }
+    await this.verifyCodeHash(chainId, this.config.factory, code);
     const bound = await this.contractDestination(chainId, this.config.factory);
     if (bound.toLowerCase() !== this.config.destination.toLowerCase()) {
       throw new Error(`factory on chain ${id} is bound to ${bound}, not AUTOSWEEP_DESTINATION; refusing to sweep`);
     }
     this.verifiedFactories.add(id);
+  }
+
+  /**
+   * Optional bytecode proof: when AUTOSWEEP_FACTORY_CODE_HASH is
+   * set, the deployed runtime code must hash to it exactly.
+   * destination() alone only proves some contract answers with
+   * the right address; the hash pins which contract it is.
+   */
+  async verifyCodeHash(chainId, contract, knownCode = null) {
+    const expected = this.config.factoryCodeHash;
+    if (!expected) return;
+    const code = knownCode ?? await this.rpc(chainId).call('eth_getCode', [contract, 'latest']);
+    if (!code || code === '0x' || !/^0x([0-9a-fA-F]{2})+$/.test(code)) {
+      throw new Error(`cannot verify factory bytecode at ${contract} on chain ${chainId}: no code returned`);
+    }
+    const actual = bytesToHex(keccak256(hexToBytes(code)));
+    if (actual.toLowerCase() !== expected.toLowerCase()) {
+      throw new Error(`factory bytecode hash mismatch on chain ${chainId}: deployed ${actual}, expected AUTOSWEEP_FACTORY_CODE_HASH; refusing`);
+    }
   }
 
   async contractDestination(chainId, contract) {
@@ -267,7 +330,19 @@ export class Relayer {
     if (!/^0x[0-9a-fA-F]{64}$/.test(result ?? '')) {
       throw new Error(`predict() on chain ${chainId} returned no address; is the factory deployed there?`);
     }
-    return '0x' + result.slice(-40);
+    const predicted = '0x' + result.slice(-40);
+    // Optional predict consistency proof: with the forwarder
+    // init-code hash configured, the factory's answer must equal
+    // the local CREATE2 computation for this salt.
+    if (this.config.forwarderInitCodeHash) {
+      const local = predictCreate2Address(
+        this.config.factory, usageSalt(usage, externalId), this.config.forwarderInitCodeHash,
+      );
+      if (local.toLowerCase() !== predicted.toLowerCase()) {
+        throw new Error(`predict() on chain ${chainId} returned ${predicted}, local CREATE2 gives ${local}; refusing unverified address`);
+      }
+    }
+    return predicted;
   }
 
   async confirmedBlockTag(chainId) {
@@ -368,6 +443,24 @@ export class Relayer {
   }
 
   async sendNow(chainId, to, data, value = 0n) {
+    // Bounded nonce-race retry: if another instance sharing this
+    // gas key (stateless deployments scale out) consumed the nonce
+    // first, re-read the pending nonce and re-sign instead of
+    // failing the sweep. Deploy/collect are idempotent, so a
+    // duplicate trigger wastes gas at most. This mitigates, not
+    // eliminates, multi-instance races — see README.
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await this.sendOnce(chainId, to, data, value);
+      } catch (error) {
+        const nonceRace = /nonce too low|invalid nonce|nonce.*already used/i
+          .test(String(error.message ?? error));
+        if (!nonceRace || attempt >= 2) throw error;
+      }
+    }
+  }
+
+  async sendOnce(chainId, to, data, value = 0n) {
     const rpc = this.rpc(chainId);
     const from = this.config.relayer;
     const [nonceHex, gasPriceHex] = await Promise.all([
@@ -433,6 +526,7 @@ export class Relayer {
     if (!receipt.contractAddress) throw new Error('factory deployment receipt has no contract address');
     // Operator-supplied bytecode: confirm what landed is bound to the
     // configured destination before anyone configures it as factory.
+    await this.verifyCodeHash(chainId, receipt.contractAddress);
     const bound = await this.contractDestination(chainId, receipt.contractAddress);
     if (bound.toLowerCase() !== this.config.destination.toLowerCase()) {
       throw new Error(`deployed factory is bound to ${bound}, not AUTOSWEEP_DESTINATION; do not use it`);

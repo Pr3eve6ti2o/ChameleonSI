@@ -4,7 +4,7 @@
 // No network, no real funds, disposable keys only.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { hexToBytes, recoverAddress } from '../src/crypto.mjs';
+import { bytesToHex, concatBytes, hexToBytes, keccak256, recoverAddress } from '../src/crypto.mjs';
 import {
   TronRelayer,
   hex20ToTronAddress,
@@ -22,7 +22,7 @@ const DEST = hex20ToTronAddress('0x1111111111111111111111111111111111111111');
 const FACTORY = hex20ToTronAddress('0x2222222222222222222222222222222222222222');
 const INIT_HASH = '0x' + 'ab'.repeat(32);
 
-function mockTron() {
+function mockTron({ energyUsed = 50000, energyLimit = 1_000_000 } = {}) {
   const native = new Map();
   const token = new Map();
   const code = new Set([FACTORY]);
@@ -43,7 +43,7 @@ function mockTron() {
         ? { contract_address: body.value, bytecode: '6000' }
         : {};
     } else if (path.endsWith('/wallet/getaccountresource')) {
-      result = { EnergyLimit: 1_000_000, EnergyUsed: 0, freeNetLimit: 600, freeNetUsed: 0 };
+      result = { EnergyLimit: energyLimit, EnergyUsed: 0, freeNetLimit: 600, freeNetUsed: 0 };
     } else if (path.endsWith('/wallet/triggerconstantcontract')) {
       const who = body.owner_address;
       if (body.function_selector === 'balanceOf(address)') {
@@ -62,7 +62,7 @@ function mockTron() {
           constant_result: [tronToHex20(bound).slice(2).padStart(64, '0')],
         };
       } else {
-        result = { result: { result: true }, energy_used: 50000, constant_result: [''] };
+        result = { result: { result: true }, energy_used: energyUsed, constant_result: [''] };
       }
       void who;
     } else if (path.endsWith('/wallet/triggersmartcontract')) {
@@ -120,12 +120,13 @@ function mockTron() {
   return { fetchImpl, native, token, code, calls };
 }
 
-function makeRelayer(chain) {
+function makeRelayer(chain, extraEnv = {}) {
   const config = loadTronConfig({
     AUTOSWEEP_RELAYER_PRIVATE_KEY: KEY,
     AUTOSWEEP_TRON_DESTINATION: DEST,
     AUTOSWEEP_TRON_FACTORY: FACTORY,
     AUTOSWEEP_TRON_FORWARDER_INIT_CODE_HASH: INIT_HASH,
+    ...extraEnv,
   });
   return new TronRelayer(config, { fetchImpl: chain.fetchImpl, confirmDelayMs: 0 });
 }
@@ -176,4 +177,104 @@ test('end to end: TRC-20 deposit collect', async () => {
   });
   assert.equal(result.action, 'swept', JSON.stringify(result));
   assert.equal(chain.token.get(DEST), 25_000_000n);
+});
+
+test('tron config refuses zero/burn destination and factory', () => {
+  const zero = hex20ToTronAddress('0x' + '0'.repeat(40));
+  const burn = hex20ToTronAddress('0x' + '0'.repeat(36) + 'dead');
+  for (const bad of [zero, burn]) {
+    assert.throws(() => loadTronConfig({
+      AUTOSWEEP_RELAYER_PRIVATE_KEY: KEY,
+      AUTOSWEEP_TRON_DESTINATION: bad,
+      AUTOSWEEP_TRON_FACTORY: FACTORY,
+      AUTOSWEEP_TRON_FORWARDER_INIT_CODE_HASH: INIT_HASH,
+    }), /zero\/burn/);
+    assert.throws(() => loadTronConfig({
+      AUTOSWEEP_RELAYER_PRIVATE_KEY: KEY,
+      AUTOSWEEP_TRON_DESTINATION: DEST,
+      AUTOSWEEP_TRON_FACTORY: bad,
+      AUTOSWEEP_TRON_FORWARDER_INIT_CODE_HASH: INIT_HASH,
+    }), /zero\/burn/);
+  }
+});
+
+test('disabled Tron chain sweeps nothing in stateless mode', async () => {
+  for (const extra of [
+    { AUTOSWEEP_TRON_DISABLED: '1' },
+    { AUTOSWEEP_DISABLED_CHAINS: '84532,tron-nile' },
+  ]) {
+    const chain = mockTron();
+    const relayer = makeRelayer(chain, extra);
+    const address = relayer.predictAddress('order-off');
+    chain.native.set(address, 50_000_000n);
+    const result = await relayer.sweepInvoice({ externalId: 'order-off' });
+    assert.equal(result.action, 'skip-disabled');
+    assert.equal(chain.calls.length, 0, 'no API calls, no energy spent');
+    assert.equal(chain.native.get(address), 50_000_000n);
+  }
+});
+
+test('unknown or insufficient energy defers, never broadcasts', async () => {
+  for (const options of [{ energyUsed: 0 }, { energyLimit: 10 }]) {
+    const chain = mockTron(options);
+    const relayer = makeRelayer(chain);
+    const address = relayer.predictAddress('order-energy');
+    chain.native.set(address, 50_000_000n);
+    const result = await relayer.sweepInvoice({ externalId: 'order-energy' });
+    assert.equal(result.action, 'defer', JSON.stringify(result));
+    assert.match(result.code, /^ENERGY_/);
+    assert.ok(!chain.calls.some((c) => c.endsWith('/wallet/broadcasttransaction')));
+    assert.equal(chain.native.get(address), 50_000_000n);
+  }
+});
+
+test('creation code cross-checks the init-code hash', () => {
+  const creationCode = '0x60006000';
+  const derived = bytesToHex(keccak256(concatBytes(
+    hexToBytes(creationCode),
+    hexToBytes('0x' + tronToHex20(DEST).slice(2).padStart(64, '0')),
+  )));
+  const base = {
+    AUTOSWEEP_RELAYER_PRIVATE_KEY: KEY,
+    AUTOSWEEP_TRON_DESTINATION: DEST,
+    AUTOSWEEP_TRON_FACTORY: FACTORY,
+    AUTOSWEEP_TRON_FORWARDER_CREATION_CODE: creationCode,
+  };
+  assert.equal(loadTronConfig(base).initCodeHash, derived, 'derived when hash omitted');
+  assert.equal(loadTronConfig({ ...base, AUTOSWEEP_TRON_FORWARDER_INIT_CODE_HASH: derived }).creationCodeVerified, true);
+  assert.throws(() => loadTronConfig({ ...base, AUTOSWEEP_TRON_FORWARDER_INIT_CODE_HASH: INIT_HASH }), /does not match/);
+  assert.throws(() => loadTronConfig({
+    AUTOSWEEP_RELAYER_PRIVATE_KEY: KEY,
+    AUTOSWEEP_TRON_DESTINATION: DEST,
+    AUTOSWEEP_TRON_FACTORY: FACTORY,
+    AUTOSWEEP_TRON_FORWARDER_INIT_CODE_HASH: INIT_HASH,
+    AUTOSWEEP_TRON_REQUIRE_CREATION_CODE: '1',
+  }), /refusing unverified/);
+});
+
+test('factory code hash proof and verified prediction', async () => {
+  const codeHash = bytesToHex(keccak256(hexToBytes('6000')));
+  const ok = makeRelayer(mockTron(), { AUTOSWEEP_TRON_FACTORY_CODE_HASH: codeHash });
+  assert.equal(await ok.predictVerified('order-1'), ok.predictAddress('order-1'));
+  const bad = makeRelayer(mockTron(), { AUTOSWEEP_TRON_FACTORY_CODE_HASH: '0x' + '00'.repeat(32) });
+  await assert.rejects(() => bad.predictVerified('order-1'), /bytecode hash mismatch/);
+});
+
+test('Tron API fetch timeout bounds a hung endpoint', async () => {
+  const config = loadTronConfig({
+    AUTOSWEEP_RELAYER_PRIVATE_KEY: KEY,
+    AUTOSWEEP_TRON_DESTINATION: DEST,
+    AUTOSWEEP_TRON_FACTORY: FACTORY,
+    AUTOSWEEP_TRON_FORWARDER_INIT_CODE_HASH: INIT_HASH,
+    AUTOSWEEP_TRON_API_TIMEOUT_MS: '20',
+  });
+  const relayer = new TronRelayer(config, { fetchImpl: () => new Promise(() => {}) });
+  await assert.rejects(() => relayer.balanceOf(DEST), /timed out after 20ms/);
+  assert.throws(() => loadTronConfig({
+    AUTOSWEEP_RELAYER_PRIVATE_KEY: KEY,
+    AUTOSWEEP_TRON_DESTINATION: DEST,
+    AUTOSWEEP_TRON_FACTORY: FACTORY,
+    AUTOSWEEP_TRON_FORWARDER_INIT_CODE_HASH: INIT_HASH,
+    AUTOSWEEP_TRON_API_TIMEOUT_MS: 'soon',
+  }), /TIMEOUT_MS/);
 });

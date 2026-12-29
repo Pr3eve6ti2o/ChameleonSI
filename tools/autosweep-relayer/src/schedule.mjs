@@ -136,6 +136,22 @@ export function applySweepResult(record, result, nowMs, options = {}) {
       lastError: result.error,
     };
   }
+  if (result.action === 'defer' || result.action === 'skip-no-gas') {
+    // Transient resource shortage (Tron energy unknown/insufficient,
+    // empty gas wallet): keep the schedule, back off, never mark
+    // waiting (which would drop the sweep) or failed.
+    return {
+      ...updated,
+      status: 'scheduled',
+      dueAtMs: nowMs + backoff,
+      attempts: (record.attempts ?? 0) + 1,
+      txs: [...(record.txs ?? []), ...(result.txs ?? [])],
+      lastError: result.error ?? result.action,
+    };
+  }
+  if (result.action === 'skip-disabled') {
+    return updated;
+  }
   if (result.action === 'skip') {
     return { ...updated, status: 'waiting', dueAtMs: null };
   }
