@@ -29,7 +29,7 @@ If you are unsure whether your idea fits the repository, a new chain, a new prov
 
 ## Branch workflow
 
-Create your change branch from `main`, the working line. Name the branch after the work, for example `fix-audit-3-b`. Target the pull request at `main`; ask in the issue if you are unsure. One short-lived branch per programme, deleted right after the merge.
+Create your change branch from `main`, the working line. Name the branch `type/scope-short-detail`, where type is one of `feat`, `fix`, `docs`, `chore` or `test`, scope names the area, and the detail says what changes — for example `fix/ci-docs-drift`, `docs/readme-polish-2026-12-29` or `feat/payment-unsigned-expiry`. Avoid cryptic programme codes that only the author can decode. Target the pull request at `main`; ask in the issue if you are unsure. One short-lived branch per programme, deleted right after the merge, keeping real branches under four where possible.
 
 The maintained branches are `main` and `gh-pages` (the published live build), plus Dependabot proposal branches and one short-lived branch per active programme.
 

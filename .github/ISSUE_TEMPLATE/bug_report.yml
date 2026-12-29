@@ -1,0 +1,45 @@
+name: Bug report
+description: Report something broken in the guide, web wallet or Android wallet
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Never include a recovery phrase, private key, password or API key.
+        Use a disposable wallet when reproducing wallet problems.
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Where did it happen?
+      options:
+        - Builder guide / docs
+        - Example web wallet
+        - Android wallet
+        - Payment page
+        - Build scripts
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened?
+      description: What you did, step by step, and what you saw.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Device, browser or Android version, and screen width if visual
+      placeholder: "Example: Android phone, Chrome, 412 px wide"
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Screenshot, error text or link
+      description: Attach a screenshot for visual problems. Remove any secrets first.

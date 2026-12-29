@@ -1,12 +1,20 @@
 # Bawa
 
-[![CI build status for main](https://github.com/Pr3eve6ti2o/bawa/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Pr3eve6ti2o/bawa/actions/workflows/ci.yml?query=branch%3Amain) [![MIT licence](https://img.shields.io/github/license/Pr3eve6ti2o/bawa)](LICENSE) [![Live demo](https://img.shields.io/badge/demo-live-brightgreen)](https://pr3eve6ti2o.github.io/bawa/)
+[![CI build status for main](https://github.com/Pr3eve6ti2o/bawa/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Pr3eve6ti2o/bawa/actions/workflows/ci.yml?query=branch%3Amain) [![MIT licence](https://img.shields.io/github/license/Pr3eve6ti2o/bawa)](LICENSE) [![Live wallet](https://img.shields.io/badge/wallet-live-brightgreen)](https://pr3eve6ti2o.github.io/bawa/) [![95 chains](https://img.shields.io/badge/chains-95-blue)](docs/CAPABILITY-MAP.md) [![Web and Android](https://img.shields.io/badge/platforms-web%20%2B%20Android-orange)](#folder-map) [![Builder guide](https://img.shields.io/badge/guide-build%20with%20prompts-purple)](docs/BUILD-WITH-PROMPTS.md)
 
-Bawa is an open-source AI Wallet Builder guide and kit for building a self-custodial, multi-chain HD wallet.
+**Build your own self-custodial, multi-chain HD wallet with an AI agent — in a few prompts.**
 
-It contains a build guide, an example web wallet, an Android wallet and scripts that generate a new project from one plain request.
+Bawa is an open-source AI Wallet Builder guide and kit. It contains a build guide, a functional example web wallet, a full Android wallet and scripts that generate a new project from one plain request.
 
-[Try the example web wallet](https://pr3eve6ti2o.github.io/bawa/). It is the latest published build of this branch. You do not need an account, an API key or funds.
+[![Try the live wallet](https://img.shields.io/badge/%E2%96%B6%20Try%20the%20live%20wallet-2ea44f?style=for-the-badge)](https://pr3eve6ti2o.github.io/bawa/) [![Build with prompts](https://img.shields.io/badge/Build%20with%20prompts-0969da?style=for-the-badge)](docs/BUILD-WITH-PROMPTS.md) [![Read the guide](https://img.shields.io/badge/Read%20the%20guide-6e5494?style=for-the-badge)](docs/index.md)
+
+No account, API key or funds are needed to try the example wallet.
+
+## Start here
+
+1. **Try it** — open the [live example wallet](https://pr3eve6ti2o.github.io/bawa/) and create a disposable wallet.
+2. **Build yours** — give an AI agent [Build with prompts](docs/BUILD-WITH-PROMPTS.md) and your template or brief; it builds the web or Android wallet step by step.
+3. **Check support** — see exactly what works on each chain in the [capability map](docs/CAPABILITY-MAP.md), and which features are free or paid in the [Free and Paid guide](docs/FREE-PAID-GUIDE.md).
 
 ![Home screen of the Bawa example web wallet on desktop](docs/preview/home-desktop.png)
 
