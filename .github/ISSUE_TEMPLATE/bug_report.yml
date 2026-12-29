@@ -8,6 +8,8 @@ body:
       value: |
         Never include a recovery phrase, private key, password or API key.
         Use a disposable wallet when reproducing wallet problems.
+        Security vulnerability? Do not open a public issue — report it
+        privately at https://github.com/Pr3eve6ti2o/bawa/security/advisories/new
   - type: dropdown
     id: surface
     attributes:
@@ -20,6 +22,27 @@ body:
         - Build scripts
     validations:
       required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - Web
+        - Android
+        - Guide / docs only
+        - Not sure
+    validations:
+      required: true
+  - type: input
+    id: chain
+    attributes:
+      label: Chain or network (if wallet-related)
+      placeholder: "Example: Base Sepolia, Tron Nile, Solana"
+  - type: input
+    id: version
+    attributes:
+      label: Commit, app version or live bundle (if known)
+      placeholder: "Example: main a1b2c3d, Android 0.10.88/code110"
   - type: textarea
     id: happened
     attributes:
