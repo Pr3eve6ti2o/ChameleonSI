@@ -135,8 +135,8 @@ Before starting a phase of work, check this table and read the skill it names. A
 | Adding logging, metrics, retries | `observability-and-instrumentation` (questions first, sanitised fields only) |
 | Docs or a decision | `documentation-and-adrs` (ADR for reversible-expensive decisions); `docs-governance` principles (one home per fact) |
 | Simplification | `simplify-codebase` (survey mode first: coverage map, proof record, no deletions without proof) |
-| Planning / splitting work | `planning-and-task-breakdown` (`tasks/plan.md`, `tasks/todo.md`) |
-| Commits, branches, releases | `git-workflow-and-versioning` (worktrees for parallel agents; `tasks/` discipline) |
+| Planning / splitting work | `planning-and-task-breakdown` (`docs/archive/tasks/plan.md`, `docs/archive/tasks/todo.md`) |
+| Commits, branches, releases | `git-workflow-and-versioning` (worktrees for parallel agents; plan/todo discipline) |
 
 ## 8. Definition of Done
 

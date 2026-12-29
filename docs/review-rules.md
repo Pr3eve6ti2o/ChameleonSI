@@ -108,7 +108,7 @@ The phase-to-skill routing table lives in `AGENTS.md` §7 — one home for it, r
 
 ## 6. Plan-mode discipline
 
-- `tasks/plan.md` holds the plan; `tasks/todo.md` holds the ordered task list with acceptance criteria. Plans are never overwritten: an incomplete plan is appended to, or superseded by a new dated plan that references it.
+- `docs/archive/tasks/plan.md` holds the plan; `docs/archive/tasks/todo.md` holds the ordered task list with acceptance criteria. Plans are never overwritten: an incomplete plan is appended to, or superseded by a new dated plan that references it.
 - Task-size cap: one task is one focused piece, small enough to implement and verify in a single session. A task that needs splitting is split before it is started, never mid-way.
 - No-overwrite rule: a plan that is still being executed is not edited in place by another agent. Corrections go in as dated amendments.
 

@@ -152,8 +152,7 @@ Request routing and prompts for the builder live here. Read them with `WALLET_BU
 - `tests/` (41 files) — repo-root Node test suites (`tests/*.test.mjs`).
 - `test/` (14 files) — Python test helpers (`test/differential_test.py`, `test/test_ecdsa_guard.py`).
 - `.github/` (5 files) — CI workflows (`.github/workflows/ci.yml`).
-- `styles/` (3 files) — Vale prose-lint styles (`styles/Bawa/`; see `docs/DOCUMENTATION.md`).
-- `tasks/` (2 files) — working task notes (`tasks/plan.md`, `tasks/todo.md`).
+- `skills/` (1 file) — index to the canonical wallet-builder skills; the skills themselves live in `.agents/skills/` and `docs/`. Vale styles live in `docs/styles/Bawa/`; historical plan/todo records live in `docs/archive/tasks/`.
 - `templates/` (2 files) — upstream template records (two `UPSTREAM.md` files).
 - `patches/` (1 file) — recorded dependency modifications, as replayable patches (see `patches/README.md`).
 
