@@ -129,6 +129,15 @@ describe('usage salts', () => {
     expect(autosweepUsageSalt('deposit', 'customer-1'))
       .toBe(autosweepUsageSalt('deposit', 'customer-1'));
   });
+
+  it('invoice id cannot enter the deposit salt namespace', () => {
+    expect(() => autosweepUsageSalt('invoice', 'deposit:customer-1'))
+      .toThrow(/must not start with 'deposit:'/);
+    expect(() => autosweepSalt('deposit:customer-1'))
+      .toThrow(/must not start with 'deposit:'/);
+    expect(autosweepUsageSalt('deposit', 'deposit:customer-1'))
+      .not.toBe(autosweepUsageSalt('deposit', 'customer-1'));
+  });
 });
 
 // Tron USDT contract address, also used across the wallet adapters.

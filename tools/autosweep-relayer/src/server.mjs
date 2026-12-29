@@ -257,6 +257,10 @@ async function handleInner(method, rawPath, body, headers) {
     if (usage !== 'invoice' && usage !== 'deposit') {
       return { status: 400, body: { error: "usage must be 'invoice' or 'deposit'" } };
     }
+    if (usage === 'invoice' && externalId.startsWith('deposit:')) {
+      // Would hash the same salt string as that deposit customer.
+      return { status: 400, body: { error: "invoice externalId must not start with 'deposit:' (reserved for deposit addresses)" } };
+    }
     const tron = isTronChainId(chainId);
     if (tron && !tronRelayer) {
       return { status: 400, body: { error: 'Tron auto-sweep is not configured' } };
@@ -509,6 +513,70 @@ export function handle(method, path, body, headers) {
   return run;
 }
 
+/**
+ * One HTTP request, fully guarded. The API key is checked before
+ * the body is read (only /health is public), and the whole handler
+ * — body read included — is inside try/catch: an unauthenticated
+ * client that aborts mid-body used to kill the process with an
+ * uncaught 'aborted' (ECONNRESET) error and stop all sweeps.
+ */
+export async function serveRequest(req, res) {
+  const send = (status, out) => {
+    if (res.writableEnded || res.destroyed) return;
+    try {
+      res.writeHead(status, { 'content-type': 'application/json' });
+      res.end(JSON.stringify(out));
+    } catch { /* client already gone */ }
+  };
+  // A reset socket must never surface as an uncaught exception.
+  req.on('error', () => {});
+  res.on('error', () => {});
+  try {
+    const path = new URL(req.url ?? '/', 'http://x').pathname;
+    const isHealth = req.method === 'GET' && path === '/health';
+    if (!isHealth && !apiKeyMatches(config.apiKey, req.headers['x-api-key'])) {
+      req.resume();
+      send(401, { error: 'missing or wrong x-api-key' });
+      return;
+    }
+    let body = null;
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      const chunks = [];
+      let size = 0;
+      for await (const chunk of req) {
+        size += chunk.length;
+        if (size > 1_000_000) {
+          send(413, { error: 'request body too large' });
+          req.destroy();
+          return;
+        }
+        chunks.push(chunk);
+      }
+      try { body = chunks.length ? JSON.parse(Buffer.concat(chunks).toString()) : null; } catch { /* handled below */ }
+    }
+    const { status, body: out } = await handle(req.method, req.url, body, req.headers);
+    send(status, out);
+  } catch (error) {
+    // Aborted/reset requests have nobody left to answer; anything
+    // else is a plain 500. Neither may take the process down.
+    const aborted = error?.code === 'ECONNRESET'
+      || /aborted/i.test(String(error?.message ?? error));
+    if (aborted || req.destroyed || res.destroyed) {
+      res.destroy();
+      return;
+    }
+    send(500, { error: String(error.message ?? error) });
+  }
+}
+
+export function createRelayerServer() {
+  const server = createServer(serveRequest);
+  server.headersTimeout = 15_000;
+  server.requestTimeout = 60_000;
+  server.keepAliveTimeout = 5_000;
+  return server;
+}
+
 if (process.argv[2] === 'deploy-factory') {
   const chainId = Number(process.argv[3]);
   if (!chainId) throw new Error('usage: node src/server.mjs deploy-factory <chainId>');
@@ -516,29 +584,11 @@ if (process.argv[2] === 'deploy-factory') {
   console.log(JSON.stringify(result));
 } else if (import.meta.url === `file://${process.argv[1]}`) {
   const port = Number(process.env.PORT ?? 8787);
-  createServer(async (req, res) => {
-    const chunks = [];
-    let size = 0;
-    for await (const chunk of req) {
-      size += chunk.length;
-      if (size > 1_000_000) {
-        res.writeHead(413, { 'content-type': 'application/json' });
-        res.end(JSON.stringify({ error: 'request body too large' }));
-        return;
-      }
-      chunks.push(chunk);
-    }
-    let body = null;
-    try { body = chunks.length ? JSON.parse(Buffer.concat(chunks).toString()) : null; } catch { /* handled below */ }
-    try {
-      const { status, body: out } = await handle(req.method, req.url, body, req.headers);
-      res.writeHead(status, { 'content-type': 'application/json' });
-      res.end(JSON.stringify(out));
-    } catch (error) {
-      res.writeHead(500, { 'content-type': 'application/json' });
-      res.end(JSON.stringify({ error: String(error.message ?? error) }));
-    }
-  }).listen(port, () => console.log(`autosweep relayer on :${port}, chains ${Object.keys(config.chains).join(',')}${tronConfig ? `, tron-${tronConfig.network}` : ''}`));
+  // Localhost by default, as the README has always advised; set
+  // HOST (or AUTOSWEEP_HOST) explicitly to listen wider, e.g.
+  // behind a reverse proxy on a private network.
+  const host = process.env.HOST ?? process.env.AUTOSWEEP_HOST ?? '127.0.0.1';
+  createRelayerServer().listen(port, host, () => console.log(`autosweep relayer on ${host}:${port}, chains ${Object.keys(config.chains).join(',')}${tronConfig ? `, tron-${tronConfig.network}` : ''}`));
 
   // Automatic sweeping: poll stored records, aggregate, sweep due.
   // A sweep slower than the poll interval must not queue up

@@ -123,9 +123,18 @@ function bytesToHex(bytes: Uint8Array): string {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-/** Deterministic CREATE2 salt for one invoice. Same invoice, same address. */
+/**
+ * Deterministic CREATE2 salt for one invoice. Same invoice, same
+ * address. An invoice id starting with 'deposit:' would hash the
+ * exact string a deposit customer id hashes (see
+ * autosweepUsageSalt), so it is refused; already-issued addresses
+ * are unaffected.
+ */
 export function autosweepSalt(invoiceId: string): string {
   if (!invoiceId) throw new Error('invoiceId is required');
+  if (invoiceId.startsWith('deposit:')) {
+    throw new Error("invoice id must not start with 'deposit:' (reserved for deposit addresses)");
+  }
   return `0x${bytesToHex(keccak_256(new TextEncoder().encode(`bawa-autosweep:${invoiceId}`)))}`;
 }
 
@@ -222,7 +231,8 @@ export function collectCalldata(token: string | null): string {
  * Salt per usage. Invoice salts are exactly `autosweepSalt`, so
  * addresses already shown to payers never move. Deposit addresses
  * (one dedicated address per customer, paid any amount at any time)
- * use a separate namespace, so a customer id can never collide with
+ * use a separate namespace, and invoice ids starting with
+ * 'deposit:' are refused, so a customer id can never collide with
  * an invoice id and reuse its address.
  */
 export function autosweepUsageSalt(usage: 'invoice' | 'deposit', id: string): string {

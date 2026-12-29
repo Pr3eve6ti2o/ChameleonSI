@@ -9,7 +9,7 @@ import {
   bytesToHex, hexToBytes, keccak256, privateKeyToAddress,
   recoverAddress, rlpEncode, concatBytes,
 } from '../src/crypto.mjs';
-import { loadConfig, Relayer, invoiceSalt } from '../src/relayer.mjs';
+import { loadConfig, Relayer, invoiceSalt, usageSalt } from '../src/relayer.mjs';
 
 const DEST = '0x1111111111111111111111111111111111111111';
 const FACTORY = '0x2222222222222222222222222222222222222222';
@@ -45,11 +45,15 @@ function rlpDecode(bytes, offset = 0) {
   return [items, start + len];
 }
 
-function mockChain({ boundDestination = DEST, factoryDeployed = true } = {}) {
+function mockChain({
+  boundDestination = DEST, factoryDeployed = true,
+  estimateError = null, receiptOverride = null,
+} = {}) {
   const native = new Map();
   const token = new Map();
   const code = new Set(factoryDeployed ? [FACTORY] : []);
   const receipts = new Map();
+  const broadcasts = [];
   let nonce = 0;
   const predict = (saltHex) =>
     bytesToHex(keccak256(concatBytes(hexToBytes(FACTORY), hexToBytes(saltHex))).slice(12));
@@ -81,8 +85,10 @@ function mockChain({ boundDestination = DEST, factoryDeployed = true } = {}) {
     } else if (method === 'eth_gasPrice') {
       result = '0x3b9aca00';
     } else if (method === 'eth_estimateGas') {
+      if (estimateError) throw new Error(estimateError);
       result = '0x30d40';
     } else if (method === 'eth_sendRawTransaction') {
+      broadcasts.push(params[0]);
       const raw = hexToBytes(params[0]);
       assert.equal(raw[0], 0x02, 'EIP-1559 tx');
       const [fields] = rlpDecode(raw, 1);
@@ -123,14 +129,16 @@ function mockChain({ boundDestination = DEST, factoryDeployed = true } = {}) {
         token.set(to.toLowerCase(), 0n);
         token.set(DEST.toLowerCase(), (token.get(DEST.toLowerCase()) ?? 0n) + amount);
       } else throw new Error(`mock: unexpected tx to ${to} ${data.slice(0, 10)}`);
-      receipts.set(hash, { status: '0x1', contractAddress, transactionHash: hash });
+      receipts.set(hash, receiptOverride
+        ? { ...receiptOverride, contractAddress, transactionHash: hash }
+        : { status: '0x1', contractAddress, transactionHash: hash });
       result = hash;
     } else if (method === 'eth_getTransactionReceipt') {
       result = receipts.get(params[0]) ?? null;
     } else throw new Error(`mock: unexpected method ${method}`);
     return { ok: true, status: 200, json: async () => ({ jsonrpc: '2.0', id: 1, result }) };
   };
-  return { fetchImpl, native, token, code, predict };
+  return { fetchImpl, native, token, code, predict, broadcasts };
 }
 
 const API_KEY = 'test-api-key-0123456789';
@@ -344,4 +352,58 @@ test('serial queue runs tasks one at a time in order', async () => {
     order.push(i);
   })));
   assert.deepEqual(order, [0, 1, 2]);
+});
+
+test('invoice id cannot enter the deposit salt namespace', () => {
+  // 'deposit:alice' as an invoice would hash the exact string a
+  // deposit customer 'alice' hashes — same salt, same address.
+  assert.throws(() => usageSalt('invoice', 'deposit:alice'), /must not start with 'deposit:'/);
+  assert.throws(() => invoiceSalt('deposit:alice'), /must not start with 'deposit:'/);
+  assert.notEqual(usageSalt('deposit', 'alice'), usageSalt('invoice', 'alice'));
+  // Deposit ids themselves are unrestricted.
+  assert.equal(usageSalt('deposit', 'deposit:alice'), usageSalt('deposit', 'deposit:alice'));
+});
+
+test('failed gas estimate defers without broadcasting', async () => {
+  const chain = mockChain({ estimateError: 'rate limited' });
+  const relayer = makeRelayer(chain);
+  const address = await relayer.predictAddress(CHAIN, 'order-estimate');
+  chain.native.set(address.toLowerCase(), 10000000000000000n);
+  const [result] = await relayer.sweepAll([{ externalId: 'order-estimate', chainId: CHAIN }]);
+  assert.equal(result.action, 'error', JSON.stringify(result));
+  assert.match(result.error, /gas estimation failed.*not broadcasting/);
+  assert.equal(result.revert, false, 'transient estimate failure must retry, not fail terminally');
+  assert.equal(chain.broadcasts.length, 0, 'nothing broadcast on a failed estimate');
+});
+
+test('estimate failure from an on-chain failure stays terminal, still no broadcast', async () => {
+  const chain = mockChain({ estimateError: 'execution reverted: TransferFailed' });
+  const relayer = makeRelayer(chain);
+  const address = await relayer.predictAddress(CHAIN, 'order-estimate-revert');
+  chain.native.set(address.toLowerCase(), 10000000000000000n);
+  const [result] = await relayer.sweepAll([{ externalId: 'order-estimate-revert', chainId: CHAIN }]);
+  assert.equal(result.action, 'error', JSON.stringify(result));
+  assert.equal(result.revert, true);
+  assert.equal(chain.broadcasts.length, 0);
+});
+
+test('out-of-gas receipt is retryable, a plain failure receipt is terminal', async () => {
+  const sel = (sig) => bytesToHex(keccak256(new TextEncoder().encode(sig)).slice(0, 4));
+  const deployData = sel('deploy(bytes32)') + usageSalt('invoice', 'order-oog').slice(2);
+  // Mock estimate is 200k; the forwarder-deploy floor makes the
+  // limit 450k, and the receipt reports all of it used.
+  const oogChain = mockChain({
+    receiptOverride: { status: '0x0', gasUsed: '0x' + (450_000).toString(16) },
+  });
+  await assert.rejects(
+    makeRelayer(oogChain).send(CHAIN, FACTORY, deployData),
+    (error) => error.oog === true && !error.revert && /ran out of gas/.test(error.message),
+  );
+  const failChain = mockChain({
+    receiptOverride: { status: '0x0', gasUsed: '0x5208' },
+  });
+  await assert.rejects(
+    makeRelayer(failChain).send(CHAIN, FACTORY, deployData),
+    (error) => error.revert === true && !error.oog,
+  );
 });

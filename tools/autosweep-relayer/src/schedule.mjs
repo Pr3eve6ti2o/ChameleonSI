@@ -201,16 +201,30 @@ export function addManualRefresh(jobs, { address, deployTxHash = null }, nowMs) 
 }
 
 /**
- * Gas limit from an estimate: 1.2x buffer, a floor so a low
- * estimate cannot starve the call, a ceiling so a wild quote
- * cannot burn the gas wallet, and a static fallback when the
- * estimate itself fails (estimation must never block a sweep).
+ * Gas limit from an estimate: 1.2x buffer, a per-kind floor so a
+ * low estimate cannot starve the call, and a ceiling so a wild
+ * quote cannot burn the gas wallet. Kinds differ by an order of
+ * magnitude: a collect is cheap, deploying a forwarder through
+ * the factory needs ~383k gas, and deploying the factory itself
+ * (which embeds the forwarder creation code) needs far more — a
+ * single 120k/200k fallback under-gassed both deploys. The static
+ * fallback is only a last-resort value for direct callers: the
+ * relayer itself refuses to broadcast when estimation fails (see
+ * Relayer.sendOnce), because a blind under-gassed deploy burns
+ * gas and used to mark the invoice terminally failed.
  */
+const GAS_KINDS = {
+  sweep: { floor: 60_000n, fallback: 200_000n },
+  'forwarder-deploy': { floor: 450_000n, fallback: 600_000n },
+  'factory-deploy': { floor: 800_000n, fallback: 1_500_000n },
+  // Legacy alias: 'deploy' meant the factory deployment (to: null).
+  deploy: { floor: 800_000n, fallback: 1_500_000n },
+};
+
 export function gasLimitForEstimate(estimate, kind = 'sweep') {
-  const fallback = kind === 'deploy' ? 200_000n : 120_000n;
+  const { floor, fallback } = GAS_KINDS[kind] ?? GAS_KINDS.sweep;
   if (estimate == null) return fallback;
   const buffered = (BigInt(estimate) * 12n) / 10n;
-  const floor = 60_000n;
   const ceiling = 3_000_000n;
   if (buffered < floor) return floor;
   if (buffered > ceiling) return ceiling;
