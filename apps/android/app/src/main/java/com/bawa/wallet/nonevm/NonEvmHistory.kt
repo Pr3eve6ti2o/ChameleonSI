@@ -1437,7 +1437,10 @@ object NonEvmHistoryParses {
                     ?.jsonPrimitive?.content?.lowercase()
                 val coinType = change["coinType"]?.jsonObject?.get("repr")
                     ?.jsonPrimitive?.content ?: continue
-                if (owner != own || !coinType.endsWith("::sui::SUI")) continue
+                // Exact native coin type only: a lookalike
+                // package ending in ::sui::SUI is a fake token,
+                // never native SUI in the history net.
+                if (owner != own || coinType != SuiChains.SUI_COIN_TYPE) continue
                 val amount = change["amount"]?.jsonPrimitive?.content
                     ?.toBigIntegerOrNull() ?: continue
                 net = (net ?: BigInteger.ZERO) + amount

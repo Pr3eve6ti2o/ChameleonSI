@@ -248,7 +248,16 @@ class FixAllBatchCTest {
     fun batchAmountRejectsWrongTypeInput() {
         assertEquals("0.001648", batchAmountInput("0.0016480x742d35Cc"))
         assertEquals("1.23", batchAmountInput("1.2.3"))
+        // A comma is a decimal separator, never a truncation
+        // point: 0,5 stays 0.5 and 1,5 stays 1.5.
+        assertEquals("0.5", batchAmountInput("0,5"))
+        assertEquals("1.5", batchAmountInput("1,5"))
+        assertEquals("1.23", batchAmountInput("1,2,3"))
+        assertEquals("1234.56", batchAmountInput("1.234,56"))
+        assertEquals("1234.56", batchAmountInput("1,234.56"))
+        assertEquals("0.5", batchAmountInput("0,50x742d35Cc"))
         assertTrue(batchRecipientLooksLikeAmount("8849.364928"))
+        assertTrue(batchRecipientLooksLikeAmount("1,5"))
         assertFalse(
             batchRecipientLooksLikeAmount(
                 "0x742d35Cc6634C0532925a3b844Bc454e4438f44e",

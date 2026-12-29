@@ -392,11 +392,16 @@ class RecheckFixF2Test {
                             {"amount":"5000000000","owner":{"address":"$addr"},
                              "coinType":{"repr":"0x2::sui::SUI"}},
                             {"amount":"999","owner":{"address":"$addr"},
-                             "coinType":{"repr":"0x2::coin::Coin"}}]}}}]}}}""",
+                             "coinType":{"repr":"0x2::coin::Coin"}},
+                            {"amount":"7000000000","owner":{"address":"$addr"},
+                             "coinType":{"repr":"0xdead::sui::SUI"}},
+                            {"amount":"8000000000","owner":{"address":"$addr"},
+                             "coinType":{"repr":"0x22::sui::SUI"}}]}}}]}}}""",
             ),
             addr,
         )
-        // Only the SUI leg counts.
+        // Only the exact native SUI leg counts: a lookalike
+        // package ending in ::sui::SUI is a fake token.
         assertEquals(BigInteger("5000000000"), items[0].amountRaw)
         assertEquals("Confirmed", items[0].status)
     }
