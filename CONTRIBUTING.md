@@ -80,7 +80,7 @@ The live demo at <https://pr3eve6ti2o.github.io/bawa/> serves the latest publish
 - Base pins: `git rev-parse --short HEAD` on `main` after the merge; CONTRIBUTING.md, AGENTS.md, and ARCHITECTURE.md must name that commit, not the branch tip.
 - Line citations: re-trace the citations in `docs/CREATE-THIS-SPEC.md` `docs/HOW-IT-WORKS.md`, `docs/sample-requests.md`, and `docs/14-…/README.md` against the merged files; prefer function names over line numbers where the file drifts every merge.
 - Index counts: re-measure the project-structure counts in `docs/index.md`, the row dates in `docs/inventory.md` (`git log -1` per file, IST dates), the check-links file count in `docs/DOCUMENTATION.md`, and the validator totals in `docs/registry-maintenance.md` (`node scripts/validate-registry.mjs` prints the current totals).
-- Gates: re-run the docs checks at the merge tip (`python tools/check-links.py`, `node scripts/generate-llms-txt.mjs --check`, `node scripts/check-live-claim.mjs`, markdownlint, Vale) — a green run on the branch tip does not cover what the merge changed.
+- Gates: re-run the docs checks at the merge tip (`python tools/check-links.py`, `python tools/check-doc-paths.py`, `node scripts/check-doc-manifest.mjs`, `node scripts/check-guide-citations.mjs`, `node scripts/generate-llms-txt.mjs --check`, `node scripts/check-live-claim.mjs`, markdownlint, Vale) — a green run on the branch tip does not cover what the merge changed.
 
 Never pin the live build in a present-tense claim: the README live-site claim always says "the latest published build of this branch", with no commit or bundle hash, so there is nothing to go stale. Bundle hashes belong only in dated records, which record what was live, when — never in `README.md`.
 
@@ -93,7 +93,7 @@ Every new dependency is a decision, recorded, not a silent addition. Before addi
 - [ ] **Owner confirmation.** Who owns the dependency going forward (a person, not a team), and who re-reviews it when it changes.
 - [ ] **One real use case.** The single concrete use in this repo that justifies the dependency. "Might need it later" is not a use case. A dependency with no consumer is not added.
 - [ ] **Licence check.** The licence is MIT, Apache-2.0, or ISC — or the dependency is patterns-only (study the idea, write fresh code) because its licence blocks adaptation. Per-file verification for mixed-licence sources (MetaMask, Aptos, Sui); the two-year FSL→MIT conversion checked for safe-transaction-service.
-- [ ] **Lockfile.** The lockfile diff is reviewed, never hand-edited. A version range is never used where an exact pin is the policy (notably `@trustwallet/wallet-core` 4.11.1 — see ADR-0001).
+- [ ] **Lockfile.** The lockfile diff is reviewed, never hand-edited. A version range is never used where an exact pin is the policy (notably `@trustwallet/wallet-core` 4.11.2 — see ADR-0001).
 - [ ] **Pin recorded.** The pin and its reason are recorded where the dependency is used (package.json comment, ADR, or `scripts/check-pinned-dependencies.js`).
 
 A dependency that fails any row is not added. The commonest failure is the missing use case: a library that would be nice to have, with no consumer in the tree. That library waits until a real use exists, because every dependency is supply-chain surface and maintenance burden from the day it lands.
@@ -103,7 +103,7 @@ A dependency that fails any row is not added. The commonest failure is the missi
 - A feature change without its doc update does not merge: update the affected doc in the same change and list it as `docs:affected`.
 - Docs live in `docs/`, mapped by `docs/index.md` (Diátaxis: tutorials, how-to, reference, explanation). The system is `docs/DOCUMENTATION.md`; the style rules are `docs/STYLE-GUIDE.md`; new docs start from `docs/templates/`.
 - A new file under `docs/` must be added to `docs/inventory.md` — CI fails otherwise.
-- Before submitting, run the docs checks locally: `python tools/check-links.py`, `node scripts/check-live-claim.mjs`, markdownlint and Vale (see `docs/DOCUMENTATION.md`).
+- Before submitting, run the docs checks locally: `python tools/check-links.py`, `python tools/check-doc-paths.py`, `node scripts/check-doc-manifest.mjs`, `node scripts/check-guide-citations.mjs`, `node scripts/generate-llms-txt.mjs --check`, `node scripts/check-live-claim.mjs`, markdownlint and Vale (see `docs/DOCUMENTATION.md`).
 
 The `docs:affected` rule exists because a code change that outruns its docs leaves the guide describing a repository that no longer exists. The reviewer checks whether the prose changed, and says so either way — a source-prefix match is a mandatory review prompt, not proof the prose needs a diff. See `docs/inventory.md` for the conventions, including the drift check that fails CI when a doc is older than its code.
 

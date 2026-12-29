@@ -73,11 +73,14 @@ New docs start from `docs/templates/` — one per quadrant. Each template carrie
 | Check | Command | What it enforces |
 | --- | --- | --- |
 | Internal links | `python tools/check-links.py` | Every internal link resolves (`docs/README-FULL.md` excluded); run the command for the current file count. |
+| Doc paths | `python tools/check-doc-paths.py` | Current instruction docs carry no machine-absolute paths beyond the allowlist and no backticked repo paths that do not exist. |
+| ADR/toolchain claims | `node scripts/check-doc-manifest.mjs` | ADR and toolchain version claims match `apps/web/package.json`. |
+| Guide citations | `node scripts/check-guide-citations.mjs` | `file:line` citations in `docs/CREATE-THIS-SPEC.md` resolve and are in range; drifted/absent counts warn (guide §33.7). |
 | Live-claim pins | `node scripts/check-live-claim.mjs` | No present-tense live-build claim carries a stale build hash. |
 | Drift | `docs-checks` drift step | `WALLET_BUILDER.md` capability section is not older than `chains.ts`; every `docs/*.md` is named in `docs/inventory.md`. |
 | Markdown style | `npx markdownlint-cli2 "**/*.md"` (config `.markdownlint.jsonc`) — in CI, scoped to the live docs list in the `docs-checks` job (see below) | Headings, lists, code fences, bare URLs. Long lines are allowed (house style); table-pipe spacing, list numbering, bold-as-heading and blank `>` lines are deliberate relaxations — see the config. `CLAUDE.md` is out of scope (one-line include pointer, not a document). MD038 quirk: a bare `$` earlier in a paragraph can false-flag a clean line — fence the amount in backticks. The rest of the tree is grandfathered (3,420 pre-existing issues at 2026-11-29, mostly table/list style in the big guides) and is not linted in CI; a lane that substantially rewrites a grandfathered file adds it to the scope list in `ci.yml`. |
 | Prose style | `vale` (config `.vale.ini`, style `docs/styles/Bawa/`, pinned v3.12.0) | en-GB spellings (except the proper nouns `gray-pinee`, Help Center, TON Center), banned filler, no unresolved markers. Rules are `error` level, so Vale fails the job on a violation. `docs/archive/` is excluded (frozen). |
-| llms.txt freshness | `node scripts/generate-llms-txt.mjs` + `git diff --exit-code` | The generated `apps/web/public/llms.txt` + `llms-full.txt` match the generator output. |
+| llms.txt freshness | `node scripts/generate-llms-txt.mjs --check` | The generated `apps/web/public/llms.txt` + `llms-full.txt` match the generator output; regenerate with `node scripts/generate-llms-txt.mjs`, never hand-edit. |
 | Agent-entry files | `docs-checks` named-files step | `AGENTS.md`, `CLAUDE.md`, `apps/web/AGENTS.md`, `apps/android/AGENTS.md`, `registry/AGENTS.md` all exist. |
 
 Run Vale and markdownlint locally before pushing: `vale docs/ README.md AGENTS.md CONTRIBUTING.md` and `npx markdownlint-cli2 "**/*.md"`. Both must be clean — a red docs job is a red build.
