@@ -138,7 +138,7 @@ Run the prompts in order. Each prompt is copy-paste; replace the bracketed input
 
 The Android wallet already exists in this repo: `apps/android` is the
 full Bawa Android wallet merged 2026-12-24 (`com.bawa.wallet`, Bawa
-wallet, 0.10.84/versionCode 106, native Kotlin/Compose, self-custodial
+wallet, 0.10.88/versionCode 110, native Kotlin/Compose, self-custodial
 create/import/restore, vault, send, swap, history, prices, NFTs,
 approvals, watch-only; no backend, no embedded API keys; public endpoints only, with two named exceptions: OpenSea reads use a per-device minted instant key (minted on the device, not embedded), and one Alchemy public endpoint (World Chain) is used keylessly). A fresh agent
 does not scaffold it from a starter: read the canonical skill
@@ -147,7 +147,7 @@ does not scaffold it from a starter: read the canonical skill
 `apps/android/CODEBASE-GUIDE.md` (full map), and build the tree that
 is here. Android counts are its own — 29 EVM built-ins plus custom
 networks, the non-EVM set in `apps/android/README.md`, 377 main
-Kotlin, 4,195 unit `@Test`, 1,376 androidTest `@Test`, 50 files in `ui/screens/` —
+Kotlin, 4,217 unit `@Test`, 1,376 androidTest `@Test`, 50 files in `ui/screens/` —
 never the web registry's 95 chains.
 
 ### Prompt A1 — Read the canonical skill and state
@@ -174,7 +174,7 @@ never the web registry's 95 chains.
 ### Prompt A4 — Verify
 
 - **Input:** `apps/android/scripts/verify.sh`; CI android job.
-- **Prompt:** "Run the full gate: cd apps/android && bash scripts/verify.sh (frozen four, secret scan with self-test, unit 4,195 @Test, lint, assemble, cert attestation). State the unit tally before the run and hit it exactly. Verify the Light/Dark/Night themes and that certificate pins are enforced for mainnet.base.org and arb1.arbitrum.io. Name androidTest (1,358 @Test, needs device/emulator) and funded mainnet proof as NOT-RUN until they run."
+- **Prompt:** "Run the full gate: cd apps/android && bash scripts/verify.sh (frozen four, secret scan with self-test, unit 4,217 @Test, lint, assemble, cert attestation). State the unit tally before the run and hit it exactly. Verify the Light/Dark/Night themes and that certificate pins are enforced for mainnet.base.org and arb1.arbitrum.io. Name androidTest (1,358 @Test, needs device/emulator) and funded mainnet proof as NOT-RUN until they run."
 - **Expected output:** gate output with counts, plus the NOT-RUN list.
 - **Gate:** no delivery without the gate; a unit pass is not device or funded proof.
 

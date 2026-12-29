@@ -1,6 +1,6 @@
 # Bawa wallet (Android) — architecture
 
-Current as of 0.10.84 / versionCode 106 (2026-12-28 update of the
+Current as of 0.10.88 / versionCode 110 (2026-12-28 update of the
 Bawa Android wallet at `apps/android`, package `com.bawa.wallet`,
 replacing the 0.11.0 / versionCode 66 tree merged 2026-12-24). Earlier versions of
 this file described 0.10.1; `CODEBASE-GUIDE.md` is the full map and the
@@ -64,7 +64,7 @@ release signing is owner-held and unsigned in-tree by design.
 
 ZEC receive-only. BTC broadcast unproven. Keyless endpoints can
 rate-limit or vanish; failures surface per-row, never as false zeros.
-No funded mainnet proof is claimed for the merge; unit (4,195),
+No funded mainnet proof is claimed for the merge; unit (4,217),
 lint and assemble gates plus androidTest (1,376, device/emulator) are
 the evidence ladder. Android counts are this app's own — the web
 wallet's 95-chain registry is a different app.

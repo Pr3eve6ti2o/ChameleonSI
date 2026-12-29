@@ -119,7 +119,7 @@
       "name": "Custom Jetpack Compose UI (Bawa specification)",
       "status": "IMPLEMENTED_AND_VERIFIED",
       "source": "apps/android (in-repo)",
-      "revision": "0.10.84/versionCode 106 (2026-12-24 merge)",
+      "revision": "0.10.88/versionCode 110 (2026-12-24 merge)",
       "licence": "MIT (repo-root LICENSE; third-party notices in THIRD-PARTY-NOTICES)",
       "reviewed_at": "2026-12-24",
       "chains": [

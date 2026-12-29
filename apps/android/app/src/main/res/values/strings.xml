@@ -30,7 +30,7 @@
 <resources>
     <!-- RES-12 (Job 5 Wave 4D): single source for the app label;
          value is byte-identical to the literals it replaced. -->
-    <string name="app_name">Bawa wallet</string>
+    <string name="app_name">Bawa Wallet</string>
     <!-- DEEP-FIX (DL-194): the widget provider labels and the
          watchlist layout title, externalised value-identically. -->
     <string name="shortcut_send_short">Send</string>
@@ -519,6 +519,7 @@
     <string name="swap_you_pay_amount">Pay %1$s</string>
     <string name="swap_you_pay_amount_unit">Pay %1$s %2$s</string>
     <string name="swap_select_source_asset">Select source asset</string>
+    <string name="swap_select_chain">Select chain</string>
     <string name="swap_not_enough_symbol">Not enough %1$s</string>
     <string name="swap_switch_tokens">Switch tokens</string>
     <string name="swap_you_receive">You receive</string>
@@ -1134,7 +1135,7 @@
     <string name="scam_gate_before_first_send">Before your first send</string>
     <string name="scam_gate_before_first_swap">Before your first swap</string>
     <string name="scam_gate_before_first_reveal">Before your first reveal</string>
-    <string name="scam_gate_bullet_never_advice">Bawa wallet will never give financial advice, contact you about investments, or ask for your recovery phrase.</string>
+    <string name="scam_gate_bullet_never_advice">Bawa Wallet will never give financial advice, contact you about investments, or ask for your recovery phrase.</string>
     <string name="scam_gate_bullet_irreversible">Cryptocurrency transactions are irreversible. A sent transaction cannot be cancelled, refunded, or reversed by anyone.</string>
     <string name="scam_gate_bullet_do_not_send">Do not send money to people or organizations you do not know. If someone is pressuring you to send quickly, stop — that is how scams work.</string>
     <string name="scam_gate_ack_terms">I understand and agree to the terms</string>
@@ -1572,7 +1573,7 @@
     <string name="address_close">Close</string>
     <string name="address_clip_label">address</string>
     <string name="browser_connect_title">Use Connect in the site</string>
-    <string name="browser_connect_body">Those connect links can\'t open here. Use the site\'s own Connect button and choose Bawa wallet — every request needs your approval.</string>
+    <string name="browser_connect_body">Those connect links can\'t open here. Use the site\'s own Connect button and choose Bawa Wallet — every request needs your approval.</string>
     <string name="browser_load_error">%1$s unavailable — connection failed, retry.</string>
     <string name="browser_http_error">%1$s isn\'t available right now.</string>
     <string name="browser_ssl_error">%1$s couldn\'t be opened securely, so it wasn\'t opened.</string>
@@ -1631,7 +1632,7 @@
     <string name="stepup_use_fingerprint">Use fingerprint</string>
     <string name="stepup_fingerprint_incomplete">Fingerprint check didn\'t complete.</string>
     <string name="stepup_cancel">Cancel</string>
-    <string name="widgets_wallet_logo">Bawa wallet wallet logo</string>
+    <string name="widgets_wallet_logo">Bawa Wallet wallet logo</string>
     <string name="allowlist_first_payment">First payment to this address</string>
     <string name="allowlist_unchecked">Your contacts and past payments couldn\'t be read, so this address couldn\'t be checked against them.</string>
     <string name="allowlist_first_on_chain">This address is not in your contacts, isn\'t one of your accounts, and you haven\'t confirmed a payment to it on %1$s before.</string>

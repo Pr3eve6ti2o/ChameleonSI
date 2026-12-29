@@ -1,25 +1,4 @@
-# Bawa wallet — Codebase Guide
-
-> **2026-12-28 update (canonical):** this codebase is the Bawa
-> Android wallet at `apps/android` in the Bawa repo — package
-> `com.bawa.wallet`, app name Bawa wallet, 0.10.84 / versionCode 106.
-> It replaces the 0.11.0 / versionCode 66 tree merged 2026-12-24;
-> the supplied 0.10.84 codebase, this guide (through 0.10.84) and
-> the perfect-android-wallet skill supersede the older files.
-> Counts: 385 main Kotlin, 514 unit-test files (4,195 `@Test`), 402 androidTest files (1,376 `@Test`), 50 files in `ui/screens/`, 29 EVM built-ins + custom networks and the non-EVM set in
-> `apps/android/README.md` (Android counts are its own; never quote
-> the web wallet's 95 chains for Android). Paths below that name
-> the old standalone tree map to `apps/android/`; machine names
-> and external-model routes in the historical text are superseded
-> (hands-on Muse only for Bawa). Current state, stack and gates:
-> `README.md` + `ARCHITECTURE.md` in this folder. Canonical skill:
-> `.agents/skills/perfect-android-wallet/SKILL.md` (repo root).
-> Historical version tallies below are programme history, not the
-> current claim. Historical folders named below (`continuation/`,
-> programme ledgers) are not in this repo. The release APK saved
-> at `apps/android/Bawa-Wallet-0.10.84.apk` is the supplied binary
-> renamed; its internal package/label are the pre-rename build's —
-> a Bawa-labelled APK comes from rebuilding this renamed source.
+# Bawa Wallet — Codebase Guide
 
 Final state 20 Dec 2026: **0.10.37 / versionCode 59**,
 mega 18h programme delivered post-floor (06:27 IST);
@@ -40,7 +19,7 @@ only). Current proof as of 17 Dec: APK
 hash-verified local = the build machine (manifest 1,214 files,
 `continuation/batch10-manifest.sha256`); unit forced XML tally
 **2,982/2,982** (expected stated in `continuation/LEDGER.md`
-before the run, hit exactly); `scripts/verify.sh` GATE PASSED
+before the run, hit exactly); `apps/android/scripts/verify.sh` GATE PASSED
 (frozen four byte-identical, secret scan, SA-01 gate, lint);
 install upgrade 0.10.15/code37 → 0.10.16/code38 Success, pid
 alive, logcat FATAL 0; Maestro all-nav + More→NFTs→Back→More
@@ -217,7 +196,7 @@ No git repo — ledgers are the checkpoint trail. Every programme:
 plan before code, ledger updated item-by-item with timestamps,
 before/after captures, one consolidated report, APK archived by
 hash. Branch records in `branches/` indexed by `POINTERS.md`.
-Frozen four hash-pinned in `scripts/verify.sh` stage 0 — touching
+Frozen four hash-pinned in `apps/android/scripts/verify.sh` stage 0 — touching
 one is a STOP. Backup: complete hash-verified workspace snapshot on
 the VM after every major programme; local tree is source of truth.
 
@@ -241,7 +220,7 @@ stays reference-only. Ledger: `astra/LEDGER.md`.
 29 files deleted (`wc/` package, WalletConnect screen,
 `WcSimulationPolicy`, their tests, scripts/wc-dapp-peer.mjs (deleted)),
 98 files edited, deps (`com.walletconnect` 1.35.2 `android-core` +
-`web3wallet`) dropped from catalogue + build. Browser = link-only
+`web3wallet`) dropped from catalog + build. Browser = link-only
 directory (`discover/`); Scan refuses `wc:`/`WC:` by name; stored
 projectId migrates out (`WalletSecrets.CONSUMED_API_KEYS =
 emptySet()`, `apiKeys` parser kept). No projectId is owed; it is
@@ -687,7 +666,7 @@ i18n parity as current spec; parity text is history).
   not app defect); clean rerun PASSED part7 pm-clear
   fresh, 1 test 9/9 legs (ledger 17:34 IST; integration2
   17:32 rerun collided with wave9 tour2, nothing signed).
-  OpenSea review leg PASS wave11 to Bawa wallet
+  OpenSea review leg PASS wave11 to Bawa Wallet
   Installed wallet list; native-sheet reject OWED,
   no buy (round 6 below).
 - **Integration2 proof (round 5):** full unit
@@ -726,7 +705,7 @@ i18n parity as current spec; parity text is history).
   Success, captures Wave9 6+Wave10 12+Wave11 8=26/26
   judged (`connect3h/wave11/shots{,2}/`); tour remainder
   PASS Send-fee/Swap-live-quote x3/More/About/Manage/
-  pump-chart. OpenSea review PASS to Bawa wallet
+  pump-chart. OpenSea review PASS to Bawa Wallet
   Installed (EIP-6963 live); native-sheet reject OWED
   (WebView row zero a11y bounds, FLAG_SECURE black
   screencap, scans closed modal; DappConnect 9/9 proves
@@ -1609,7 +1588,7 @@ i18n parity as current spec; parity text is history).
   + AddressBlock/Receive settle explicit
   conditional ink; Learn titles/Send hero/
   Result stepper/Onboarding chip identity/money
-  ink; FieldComposition label colour =
+  ink; FieldComposition label color =
   labelColor; capture-found menu-popup hijack
   -> fixture renders menu items inline); pins
   Wave26VisualTest 5; sync 19/19 hash-verified
@@ -2923,7 +2902,7 @@ alignment synthesis, people index. Files: `AGENTS.md`, `SPEC.md`,
 ledgers (deep-level, upstream-data, recheck, bugfix-ui, study,
 makeover2–6 heads), `makeover5/REPORT.md`, `makeover6/LEDGER.md`,
 `app/libs/PROVENANCE.md` + `ICON-PROVENANCE.md`,
-`gradle/libs.versions.toml`, `scripts/verify.sh`,
+`gradle/libs.versions.toml`, `apps/android/scripts/verify.sh`,
 `version.properties`, and a full walk of `app/src` package layout.
 Superseded decisions recorded in the skill: mascot-face logo →
 drawn owl (then cream-keyline/safe-zone/monochrome fix, flat-bottom
@@ -3037,7 +3016,7 @@ only. Send fee in review, Next+reason CTA. Swap panel
 header extracted (`SwapPanelHeader`, register gate).
 News tier-1 only, progressive publish, Source pill, no
 count/hint. Settled hold hero + Accounts combined.
-`Fix1224PixelTest` (15) pixel fixture, `scripts/verify.sh`
+`Fix1224PixelTest` (15) pixel fixture, `apps/android/scripts/verify.sh`
 SA-01 list 55 files.
 
 ## 0.10.45 cross-verify fix batch
@@ -3258,3 +3237,6 @@ Swap picker: disabled Selected opposite-side canonical + scroll reset on query. 
 
 ## 0.10.79-0.10.84 (28 Dec 2026)
 0.10.79: Swap picker network-chips row removed; Swap smart routing automatic, numeric pad removed, slippage beside MAX. 0.10.80: USD button and 'Slippage Auto' text removed (25%/50%/75%/MAX/0.5% one row); perfect-android-wallet skill upgrade (templates/references/scripts/lessons, fresh-agent test). 0.10.81: Buy/green circle removed, chain click bounded to selector pill, random quote display. 0.10.82: minimum received/warning removed, one button Get quote -> Swipe to swap, auto re-quote, route visual, Activity/NFT empty icons. 0.10.83: route visual original, fees hidden until Details click, Activity Retry cause fixed. 0.10.84/code106: route horizontal original style, Fees & route/Relay removed (Details only), Ethereum alignment both panels. Gate PASS unit 4195/0 monkey clean.
+
+## 0.10.85-0.10.88 (29 Dec 2026)
+0.10.85: token pages unified all hosts, Ethereum pill closer, News offline cause fixed. 0.10.86: BeInCrypto feed handling. 0.10.87: News short ~60s one-page read (BeInCrypto/NewsBTC shortened, Decrypt/CryptoSlate preserved), Swap chain pill chains-only + token picker chain tokens only, renamed Bawa Wallet everywhere current. 0.10.88/code110: BeInCrypto one-page cap, gate PASS unit 4217/0 monkey clean, Bawa-Wallet-0.10.88.apk. Repo organised: README/docs index, 76 APK releases matched, skill copies identical, skill deep-checked can create fully functional wallet.

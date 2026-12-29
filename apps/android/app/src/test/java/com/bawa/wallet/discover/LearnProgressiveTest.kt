@@ -56,8 +56,14 @@ class LearnProgressiveTest {
         assertTrue(svc.state.value.refreshing)
         val result = withTimeout(5_000) { round.await() }
         assertTrue(result.isSuccess)
+        // bic086: past-deadline is not failed — the hung
+        // source may still land and publish late; it is
+        // only recorded as timed out at round end.
         assertEquals(
-            setOf("Cointelegraph"), svc.state.value.failedSources,
+            emptySet<String>(), svc.state.value.failedSources,
+        )
+        assertEquals(
+            setOf("Cointelegraph"), svc.lastTimedOutSources,
         )
         assertTrue(svc.state.value.articles.isNotEmpty())
     }
@@ -79,9 +85,11 @@ class LearnProgressiveTest {
         assertTrue(result.isSuccess)
         // Round ends at the deadline, not the 30s hang.
         assertTrue("elapsed=${elapsed}ms", elapsed < 3_000)
-        assertEquals("1 source unavailable", svc.lastError)
-        assertEquals(svc.lastError, svc.state.value.error)
-        assertEquals(setOf("The Block"), svc.state.value.failedSources)
+        // bic086: no error is counted at the deadline —
+        // the source is timed out, not failed, and may
+        // still publish late (News086Test).
+        assertEquals(null, svc.lastError)
+        assertEquals(emptySet<String>(), svc.state.value.failedSources)
         assertEquals(setOf("The Block"), svc.lastTimedOutSources)
         assertTrue(
             svc.cachedArticles.none { it.source == "The Block" }

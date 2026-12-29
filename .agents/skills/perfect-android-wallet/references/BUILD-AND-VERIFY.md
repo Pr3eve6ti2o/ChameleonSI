@@ -5,7 +5,7 @@
 - Version: `version.properties` only (versionCode monotonic,
   versionName semver). Bump every shipped build.
 - Gate: `bash scripts/verify.sh` on VM (frozen four, secret scan,
-  unit, lint, assemble, cert pin 6a480132, zipalign). No delivery
+  unit, lint, assemble, cert pin 94e4f7ab, zipalign). No delivery
   without gate PASS + counts quoted.
 - Install: universal APK on emulator-5556 (CE3 1080x2400/420dpi),
   disposable user for tours, screenshot toggle disposable-only,

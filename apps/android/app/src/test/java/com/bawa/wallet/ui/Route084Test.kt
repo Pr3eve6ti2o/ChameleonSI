@@ -49,7 +49,11 @@ class Route084Test {
         val swap = read("ui/screens/Swap.kt")
         val header = swap.substringAfter("fun SwapPanelHeader(")
             .substringBefore("fun SwapFlipDisc")
-        assertTrue(
+        // token085: measured wider-label slot — pill closer
+        // to From/To, both chain starts still aligned.
+        assertTrue(header.contains("rememberTextMeasurer()"))
+        assertTrue(header.contains("Modifier.width(labelWidth)"))
+        assertFalse(
             header.contains(
                 "SizeTokens.TouchTarget + Spacing.sm",
             ),

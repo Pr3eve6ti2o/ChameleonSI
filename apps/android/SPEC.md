@@ -2,7 +2,7 @@
 
 Supersedes SPEC v1 (EVM-only, targetSdk 35), which described the first
 build and is kept only as programme history in git. Current:
-0.10.84 / versionCode 106, package `com.bawa.wallet`, app name
+0.10.88 / versionCode 110, package `com.bawa.wallet`, app name
 Bawa wallet, updated in the Bawa repo 2026-12-28 (replacing the
 0.11.0 / versionCode 66 tree merged 2026-12-24).
 
@@ -39,7 +39,7 @@ cleartext off.
 
 ## Gates
 
-Unit 4,195 `@Test`, androidTest 1,376 `@Test` (device/emulator),
+Unit 4,217 `@Test`, androidTest 1,376 `@Test` (device/emulator),
 lint with baseline + abortOnError, assembleDebug (arm64 + universal),
 full gate `scripts/verify.sh` (frozen-four hashes, forbidden-endpoint
 grep, registry digest pin, secret scan, unit, lint, assemble,

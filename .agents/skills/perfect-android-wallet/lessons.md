@@ -30,7 +30,12 @@ skillupgrade080 (templates/references/scripts/lessons
 structure; mock/demo txt framing ignored by owner);
 swapfrom081 (Swap Buy removed from header, bounded chain
 ripple); skillcrossverify081 (skill check coverage, current
-state in same batch as version bump).
+state in same batch as version bump); swapquote082 (one-button
+Get quote to Swipe to swap, minimum/warning display removed,
+Activity/NFT empty icons); route083 (Activity Retry all-network
+cause fix, CACAO reader); route084 (horizontal route original
+style, Details only, Ethereum aligned); skillcheck085 (fresh-agent
+simulation, can/cannot, stale references aligned).
 
 Standing classes to check: a fix can be shown visibly; scope
 can stay within the asked item; phone basics can be checked

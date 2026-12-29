@@ -624,7 +624,7 @@ describe('secret-scan (F-25/26)', () => {
   test('exact-path APK exclusion: the named binary passes, source and other binaries still fail', () => {
     // The one exact supplied-APK path is excluded even when tracked
     // and even when its bytes contain a secret-shaped line.
-    write(root, 'apps/android/Bawa-Wallet-0.10.84.apk',
+    write(root, 'apps/android/Bawa-Wallet-0.10.88.apk',
       'mnemonic = "hunter2 hunter2 hunter2 hunter2"\n');
     git(root, ['add', '.']);
     assert.equal(secretScan(root), true, 'the exact excluded APK path must pass');

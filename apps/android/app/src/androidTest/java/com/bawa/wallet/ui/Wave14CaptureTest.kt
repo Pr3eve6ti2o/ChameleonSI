@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.bawa.wallet.discover.LiveArticle
 import com.bawa.wallet.ui.screens.AboutScreen
+import com.bawa.wallet.ui.screens.BundledArticleRow
 import com.bawa.wallet.ui.screens.HouseGroupCard
 import com.bawa.wallet.ui.screens.HouseRow
 import com.bawa.wallet.ui.screens.HouseSelectorRow
@@ -179,6 +180,13 @@ class Wave14CaptureTest {
                         category = "Markets",
                     ),
                     showDivider = true,
+                    onClick = {},
+                )
+                BundledArticleRow(
+                    title = "Keeping your recovery phrase safe",
+                    meta = "Security · 4 min read",
+                    testTag = "wave14-guide",
+                    showDivider = false,
                     onClick = {},
                 )
             }

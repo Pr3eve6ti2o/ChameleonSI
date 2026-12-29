@@ -37,7 +37,7 @@ object CsvExportShare {
         val sendIntent = Intent(Intent.ACTION_SEND).apply {
             type = "text/csv"
             putExtra(Intent.EXTRA_STREAM, uri)
-            putExtra(Intent.EXTRA_SUBJECT, "Bawa wallet transaction history")
+            putExtra(Intent.EXTRA_SUBJECT, "Bawa Wallet transaction history")
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         val chooser = Intent.createChooser(sendIntent, "Export CSV").apply {

@@ -14,7 +14,7 @@ def read(rel):
     return p.read_text(errors="ignore") if p.exists() else ""
 required = {
     "SKILL.md": ["name: perfect-android-wallet", "swaprow080",
-                 "nochips079", "swapfrom081", "smart routing",
+                 "nochips079", "swapfrom081", "route084", "skillcheck085", "Details only", "smart routing",
                  "bounded", "News", "Learn", "frozen four"],
     "templates/TEMPLATES.md": ["T1", "T2", "T3", "T4", "T5", "T6",
                                "SwapPanelHeader", "SmartRouting",
@@ -25,7 +25,7 @@ required = {
                                        "Test checklist", "check_skill.py"],
     "references/DESIGN-VALUES.md": ["Theme.kt", "MoneyPanelHeaderHeight"],
     "lessons.md": ["nochips079", "swaprow080", "swapfrom081",
-                   "skillcrossverify081"],
+                   "skillcrossverify081", "route084", "skillcheck085"],
     "scripts/check_skill.py": ["skillcrossverify081"],
 }
 for rel, markers in required.items():

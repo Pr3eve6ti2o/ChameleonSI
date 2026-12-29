@@ -66,7 +66,7 @@ class Wave18CaptureTest {
                 WatchBadge()
             }
             Spacer(Modifier.height(Spacing.lg))
-            Text("Bawa wallet Main Account Number One",
+            Text("Bawa Wallet Main Account Number One",
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface, maxLines = Int.MAX_VALUE)
             Text("0xF278cF59…f25C1cdb",

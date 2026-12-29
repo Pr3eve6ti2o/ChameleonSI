@@ -477,7 +477,7 @@ class I18nSliceTest {
             "Before your first send",
             "Before your first swap",
             "Before your first reveal",
-            "Bawa wallet will never give financial advice, contact you about investments, or ask for your recovery phrase.",
+            "Bawa Wallet will never give financial advice, contact you about investments, or ask for your recovery phrase.",
             "Cryptocurrency transactions are irreversible. A sent transaction cannot be cancelled, refunded, or reversed by anyone.",
             "Do not send money to people or organizations you do not know. If someone is pressuring you to send quickly, stop — that is how scams work.",
             "I understand and agree to the terms",
@@ -649,7 +649,7 @@ class I18nSliceTest {
             "Use Connect in the site",
             "Those connect links can\\'t open here. Use the " +
                 "site\\'s own Connect button and choose Bawa " +
-                "wallet — every request needs your approval.",
+                "Wallet — every request needs your approval.",
             "%1\$s unavailable — connection failed, retry.",
             "%1\$s couldn\\'t be opened securely, so it wasn\\'t opened.",
             "This link isn\\'t a secure web address.",

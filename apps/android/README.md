@@ -2,15 +2,15 @@
 
 Native Android wallet for Bawa: Kotlin + Jetpack Compose, self-custodial,
 no backend, no embedded API keys; public endpoints only, with two named exceptions: OpenSea reads use a per-device minted instant key (minted on the device, not embedded), and one Alchemy public endpoint (World Chain) is used keylessly, no analytics. Package
-`com.bawa.wallet`, app name **Bawa wallet**, version 0.10.84 (code 106).
+`com.bawa.wallet`, app name **Bawa wallet**, version 0.10.88 (code 110).
 
 This app replaced the earlier watch-only Android starter on 2026-12-24
-(owner programme) and was updated to the supplied 0.10.84 codebase
-on 2026-12-28, replacing the 0.11.0 (code 66) tree; the guide
-(`CODEBASE-GUIDE.md`, through 0.10.84) and the
+(owner programme) and was updated to the supplied 0.10.88 codebase
+on 2026-12-29, replacing the 0.11.0 (code 66) tree; the guide
+(`CODEBASE-GUIDE.md`, through 0.10.88) and the
 perfect-android-wallet skill were updated with it and the older
 files they replace were removed. The supplied release APK is saved
-at `Bawa-Wallet-0.10.84.apk` in this folder (renamed file; its
+at `Bawa-Wallet-0.10.88.apk` in this folder (renamed file; its
 internal package/label are the pre-rename build's — a Bawa-labelled
 APK comes from rebuilding this renamed source). It is a full custody wallet: create/import on device,
 vault, send, swap, history, prices, NFTs, approvals, watch-only, and
@@ -48,9 +48,9 @@ strings). Spotless/ktlint is configured only and is not in the gate.
 
 ## Layout
 
-Single module `:app`, root project `bawa-android`. 1,484 files
-(including the saved 0.10.84 APK): 385 main Kotlin, 514 unit-test
-Kotlin (4,195 `@Test`), 402 androidTest Kotlin (1,376 `@Test`),
+Single module `:app`, root project `bawa-android`. 1,490 files
+(including the saved 0.10.88 APK): 385 main Kotlin, 520 unit-test
+Kotlin (4,217 `@Test`), 402 androidTest Kotlin (1,376 `@Test`),
 50 files in `ui/screens/`. Packages under
 `app/src/main/java/com/bawa/wallet/`: `ui` (screens, HouseKit/Theme),
 `send`, `swap`, `history`, `market`, `prices`, `positions`, `approvals`,

@@ -57,9 +57,19 @@ class LearnDiskCacheTest {
             // silently shortened the article on restart).
             val readBack = cache.read()
             assertTrue(readBack != null)
+            // news087: BeInCrypto/NewsBTC cached bodies
+            // shorten to the one-page read on read;
+            // every other source keeps its full body.
             assertTrue(
-                readBack!!.bySource.values.flatten()
-                    .all { it.body.length == 9_600 }
+                readBack!!.bySource.entries.all { (name, rows) ->
+                    rows.all {
+                        if (name in listOf("BeInCrypto", "NewsBTC")) {
+                            it.body.length <= 400
+                        } else {
+                            it.body.length == 9_600
+                        }
+                    }
+                }
             )
 
             var fetcherCalls = 0

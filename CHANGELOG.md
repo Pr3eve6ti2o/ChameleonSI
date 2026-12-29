@@ -11,6 +11,17 @@ How to read this file: entries are dated but not strictly ordered within [Unrele
 
 ## [Unreleased]
 
+- Android wallet update to 0.10.88 (2026-12-29, branch
+  `chore/android-0.10.88`): `apps/android` replaced with the
+  supplied 0.10.88 / versionCode 110 codebase, renamed to Bawa
+  wallet (`com.bawa.wallet`); guide
+  (`apps/android/CODEBASE-GUIDE.md` through 0.10.88) and the
+  perfect-android-wallet skill updated, older files they replace
+  removed (0.10.84 APK replaced by
+  `apps/android/Bawa-Wallet-0.10.88.apk`). Counts: 385 main
+  Kotlin, 520 unit-test files (4,217 `@Test`), 402 androidTest
+  files (1,376 `@Test`), 50 files in `ui/screens/`.
+
 - Android wallet update to 0.10.84 (2026-12-28, branch
   `feat/android-01084-2026-12-28`, not yet merged): `apps/android`
   replaced with the supplied 0.10.84 / versionCode 106 codebase,

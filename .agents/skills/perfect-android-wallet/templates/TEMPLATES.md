@@ -47,7 +47,7 @@ removed from the header, only the chain selector pill can take
 the tap (bounded chain ripple), label and balance plain text.
 Smart routing invariant (0.10.79): routing automatic, best
 net-of-gas route installed, one compact route line, full
-hops/fees in Fees & route; picker fixed to the chosen chain,
+estimate fee/route/rate/impact/slippage in Details only; picker fixed to the chosen chain,
 network-chips row removed.
 
 ### Template variants — different wallets from a few prompts
@@ -82,8 +82,7 @@ frozen four; WalletConnect absent, in-app browser EIP-1193 connect (mega section
 unified Receive all chains; multichain grouping highest-first; one
 coin list no zero-collapse; nav icons same shape selected/unselected;
 animated QR logo composited exact-centre by us; live Learn+search;
-error-UX law (no raw errors); title-only rows; no additional
-features/extras at all; System/Light/Dark/Night themes; accessibility floors
+error-UX law (no raw errors); title-only rows; Mini features named toggles only (Send to many/News/Positions/NFTs + screenshot default OFF); System/Light/Dark/Night themes; accessibility floors
 (48dp, 16sp body, 4.5:1). Wallet icon (drawn wallet, mint/cream) is
 the shipped mark — a variant may re-skin it only as original art,
 never back to the owl, never a reference app's mascot.
