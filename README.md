@@ -203,7 +203,7 @@ Key names are in [apps/web/.env.example](apps/web/.env.example). Any `VITE_*` va
 | `captcha/` | Separate captcha toolkit |
 | `.agents/`, `.github/` | Agent skills (including the Android wallet skill) and CI workflows |
 | `contracts/` | Auto-sweep forwarder contract sources (EVM and Tron) |
-| `styles/`, `tasks/` | Vale writing-style rules and working plan/todo records |
+| `skills/` | Index to the wallet-builder skills and templates |
 
 ## Documentation
 

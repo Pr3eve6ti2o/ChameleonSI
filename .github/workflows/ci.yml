@@ -283,7 +283,7 @@ jobs:
 
       - name: Lint prose (Vale, pinned v3.12.0)
         # Pinned Vale binary (bughunt fix-phase Lane D (docs), 2026-11-29).
-        # Config: .vale.ini, style: styles/Bawa/. Excludes node_modules,
+        # Config: .vale.ini, style: docs/styles/Bawa/. Excludes node_modules,
         # build output, generated output and .git.
         run: |
           set -eu

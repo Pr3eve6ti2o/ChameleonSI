@@ -54,7 +54,7 @@ wiring edits (see "Boundary notes"). No other files.
   records the exact expected interface in the refresh module header.
   Local gates are verified with a temporary contract-faithful stub that
   is NOT committed; merged-tree verification is the coordinator's gate.
-  See `tasks/todo.md` and the final lane report.
+  See `docs/archive/tasks/todo.md` and the final lane report.
 - The wallet-context split creates one new file,
   apps/web/src/state/wallet-refresh.ts, as the split target for item
   28. No other lane owns `apps/web/src/state/`. (Note 2026-12-02,

@@ -222,8 +222,7 @@ bawa/
   captcha/             Captcha/provider research corpus
   packages/            Shared packages (contracts, bigint-buffer)
   patches/             Recorded dependency patches
-  styles/              Vale writing-style rules
-  tasks/               Plan and todo records
+  skills/              Index to the wallet-builder skills
   .agents/             Agent skills, including the Android wallet skill
   .github/             CI workflows
   contracts/           Auto-sweep forwarder contract sources (EVM and Tron)
