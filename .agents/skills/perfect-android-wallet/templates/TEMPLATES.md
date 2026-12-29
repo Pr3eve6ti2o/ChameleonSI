@@ -6,7 +6,7 @@ foundation, plus HouseKit component parameters. Layout lives in
 tokens/components; values live in data/state. No hardcoded names or
 amounts in components.
 
-## Template rules (adapted from owner txt, mock/demo ignored)
+## Template rules
 - Every component/template field: name, type, required/optional,
   default, limits, example — see field tables below.
 - Missing required field = compile/test failure with a clear error.
@@ -196,3 +196,74 @@ the same commit, never left red.
 
 
 ---
+
+### Any supplied template — intake to working wallet (2026-12-29)
+
+The skill creates the wallet from **any template the owner supplies**:
+Figma/design file, screenshots or idea images, HTML/CSS, a Compose or
+other code kit, a zip, a token/theme export, or a written style brief.
+T1-T6 are starting points when nothing is supplied; a supplied
+template becomes a new variant (T7, T8, ...) through this intake,
+never a rewrite and never a second wallet implementation.
+
+**1. Inventory before editing.** List every supplied file/screen/
+component/token with source and licence. Record what is present,
+what is missing (states, themes, flows), and what contradicts the
+invariants above. Licence unclear = pattern reference only (anatomy,
+spacing, hierarchy); no copied art, brand, copy or code until rights
+are recorded in `THIRD-PARTY-LICENSES.md`.
+
+**2. Map, do not transplant.** Fill one mapping table before code:
+supplied element -> Bawa token (`Theme.kt` semantic role) or HouseKit
+component -> screen/flow -> data field (name, type, required/optional,
+default, limits, example). Values live in data/state; layout lives in
+tokens/components; no hardcoded names, amounts or addresses. A
+supplied element with no Bawa equivalent is either a new HouseKit
+option whose default keeps old output identical, or it is dropped
+and recorded — never silently faked. A Bawa flow the template lacks
+keeps the shipped anatomy in the new tokens.
+
+**3. Invariants win.** Custody, chains, signing, prices, error policy,
+accessibility floors and every invariant above stay fixed whatever
+the template shows. Template extras that imply unbuilt features
+(sidebars, fake sections, decorative actions) are not built; the
+nearest honest surface is used and the substitution recorded.
+
+**4. Build order.** Baseline captures -> tokens (all themes) ->
+HouseKit components -> screens in main-task order, one at a time ->
+flows end to end. Smallest change, test after each, revert to the
+last working state if a step breaks.
+
+**5. Proof matrix.** Every template passes the same gate as T1-T6:
+verify.sh, captures Light/Dark/Night at phone width, font/density
+matrix, long names and huge amounts, empty/offline/provider-down
+states, no blank gaps or raw placeholders, missing required field =
+clear compile/test failure. Fresh-agent test: an agent with only this
+skill plus the supplied template must reach the same mapping table
+without guessing; every guess is a skill gap — fix the skill, retest.
+
+**Done:** mapping table complete, invariants intact, proof matrix
+green, licence recorded, variant added to the picker table above with
+its starter prompt, backup of the previous skill state named.
+
+**Intake clarifications (fresh-agent test, 2026-12-29):**
+- Described but not in hand = inventory incomplete: extract exact
+  values only from the supplied source; never invent a palette. Ask
+  for the source, or map structure only and mark values OPEN.
+- Light-only template: Light map from source; Dark derived by
+  inverting semantic roles onto the T1 dark ground keeping the
+  supplied accent hue; Night true black. Contrast proof decides.
+  Default theme stays System unless the variant states otherwise.
+- Supplied card radius replaces card only; chip/control/panel/sheet
+  keep shipped grammar unless the source defines them.
+- Nav destinations are invariant (Home/Send/Swap/Browser/More);
+  a template restyles the nav, it does not re-pick destinations.
+  Large width: centred column at ContentMaxWidth, no sidebar/panes.
+- Attribution record goes in `THIRD-PARTY-LICENSES.md` and in-app
+  Licences; exact wording from the licence text, never paraphrased.
+- Spacing: shipped code scale wins; variant spacing is a density
+  multiplier on it, not a second scale.
+- Balance header fields: `balanceText`/`metaText` formatted strings,
+  required, one line each; money stays integer base units in state.
+- Owner supplying a template is material to map, not direction to
+  break invariants; breaking one needs explicit owner words.

@@ -15,7 +15,10 @@
 > merge. Build: JDK 17 + SDK 36, `cd apps/android && ./gradlew
 > :app:testDebugUnitTest :app:lintDebug :app:assembleDebug` or
 > `bash scripts/verify.sh`. Canonical skill:
-> `.agents/skills/perfect-android-wallet/SKILL.md`. Map:
+> `.agents/skills/perfect-android-wallet/SKILL.md`. Any supplied template
+> (Figma, images, HTML, code kit, zip, brief) is mapped through
+> the intake in `.agents/skills/perfect-android-wallet/templates/TEMPLATES.md`
+> ("Any supplied template") — presentation only, invariants fixed. Map:
 > `apps/android/CODEBASE-GUIDE.md`; state: `apps/android/README.md`.
 
 A new agent building the Bawa wallet will get the visible behaviour wrong in ways that pass every automated check. The wallet only counts as right when the owner can see it working on their phone at 390, 412 and 1280 pixels. This skill records the owner's exact rules for display, sorting, prices, loading, navigation, colours, copy, behaviour, testing, merging and publishing, with the reason for each rule, so a new agent builds what the owner already approved instead of re-deciding it.
