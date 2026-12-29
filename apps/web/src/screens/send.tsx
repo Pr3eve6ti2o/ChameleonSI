@@ -1913,15 +1913,45 @@ export function SendScreen() {
     // effective recipient — the resolved address when the user typed
     // an ENS name. P2-A, M2: the simulation re-previews with the
     // picked tier, so it checks the same fee the review showed.
+    // BTC: the re-check plans at the REVIEWED sat/vB rate carried
+    // in the preview, not at whatever the tier (or the fastest
+    // quote) says now — the reviewed fee is the fee that signs.
+    const reviewedBtcRate =
+      'feeRateSatPerVB' in previewOk ? previewOk.feeRateSatPerVB : undefined;
     const simulationOptions =
       feeTierSelection !== undefined
         ? { devnet: devnetEnabled, feeTier: feeTierSelection }
-        : { devnet: devnetEnabled };
+        : reviewedBtcRate !== undefined
+          ? { devnet: devnetEnabled, feeRateSatPerVB: reviewedBtcRate }
+          : { devnet: devnetEnabled };
     const simulation = token !== null
       ? await simulateTokenSend(chain, token, from, effectiveRecipient, amount, simulationOptions)
       : await simulateSend(chain, from, effectiveRecipient, amount, simulationOptions);
     if (!simulation.ok) {
       setSignState({ status: 'error', reason: simulation.reason });
+      setApprovalStage('review');
+      setStep('review');
+      txToastRef.current?.failed();
+      txToastRef.current = null;
+      return;
+    }
+    // BTC: even at the reviewed rate, a changed UTXO set can plan a
+    // materially higher fee than the one reviewed. That needs a
+    // fresh review, never a silent sign at the higher figure.
+    if (
+      chain === 'btc' &&
+      token === null &&
+      /^[0-9]+$/.test(previewOk.feeBaseUnits) &&
+      BigInt(previewOk.feeBaseUnits) > 0n &&
+      /^[0-9]+$/.test(simulation.feeBaseUnits) &&
+      BigInt(simulation.feeBaseUnits) >
+        (BigInt(previewOk.feeBaseUnits) * 125n) / 100n + 546n
+    ) {
+      setSignState({
+        status: 'error',
+        reason:
+          'The Bitcoin fee rose since review, so the send was not signed. Review the new fee and try again.',
+      });
       setApprovalStage('review');
       setStep('review');
       txToastRef.current?.failed();
@@ -2221,15 +2251,32 @@ export function SendScreen() {
           if (inputs.data.kind !== 'utxo') {
             throw new Error("We couldn't prepare your Bitcoin transaction. Please retry.");
           }
-          const fee = await adapter.estimateFee();
-          if (fee.status !== 'ok') throw new Error(fee.reason);
+          // Sign at the reviewed rate the re-check planned with.
+          // Re-fetching estimateFee here signed at the fastest
+          // rate, whatever the review showed.
+          const reviewedRate =
+            ('feeRateSatPerVB' in simulation
+              ? simulation.feeRateSatPerVB
+              : undefined) ??
+            ('feeRateSatPerVB' in previewOk
+              ? previewOk.feeRateSatPerVB
+              : undefined);
+          if (
+            reviewedRate === undefined ||
+            !/^[0-9]+$/.test(reviewedRate) ||
+            BigInt(reviewedRate) === 0n
+          ) {
+            throw new Error(
+              'The reviewed Bitcoin fee rate is no longer available. Go back and review it again.',
+            );
+          }
           const result = await signBtcOffline(
             mnemonic,
             getSessionPassphrase(),
             effectiveRecipient,
             previewOk.amountBaseUnits,
             inputs.data.utxos,
-            fee.data.feeBaseUnits,
+            reviewedRate,
             from,
             // W-03: sign from the chosen receive address (default 0).
           {

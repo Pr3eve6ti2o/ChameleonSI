@@ -32,10 +32,9 @@ export const loadImportWallet = () =>
   import('./import-wallet').then((m) => ({
     default: m.ImportWalletScreen,
   }));
-// S3-A (P1 item 8): one Backup screen — the Recovery phrase tab and
-// the Backup shares tab live in screens/backup.tsx. The old
-// /backup-shares route redirects to /mnemonic-backup?tab=shares, so the
-// Security link and any saved link still land on the right tab.
+// One Recovery phrase screen in screens/backup.tsx. The old
+// /backup-shares route redirects to /mnemonic-backup, so any
+// saved link still lands on the recovery phrase.
 export const loadBackup = () =>
   import('./backup').then((m) => ({
     default: m.BackupScreen,

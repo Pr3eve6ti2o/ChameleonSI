@@ -142,8 +142,16 @@ function adapterTxToIncoming(
     // face value. Only when the adapter cannot name the contract
     // does the query scoping stand in.
     chain: tx.chain ?? chain,
+    // A row that moved a token but cannot name its contract must
+    // never inherit the invoice's contract (or native null): the
+    // empty contract matches no invoice, so it is never credited
+    // at face value in the wrong units.
     tokenContract:
-      tx.tokenContract !== undefined ? tx.tokenContract : (tokenContract ?? null),
+      tx.tokenContract !== undefined
+        ? tx.tokenContract
+        : tx.token !== undefined
+          ? ''
+          : (tokenContract ?? null),
     recipient: tx.recipient ?? null,
     amountBaseUnits: tx.amountBaseUnits,
     status: tx.status,
@@ -372,7 +380,7 @@ export function PaymentPageScreen() {
               parameter is attacker-controlled, so rendering the
               query's support value would hand the payer the
               attacker's contact as if it were the merchant's. */}
-          {identityBlocked && (
+          {identityPin.state === 'identity-change' && (
             <p className="text-base leading-6 text-ink">
               If you have checked with the merchant that their key
               changed, you can forget the saved key for this

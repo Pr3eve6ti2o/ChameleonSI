@@ -46,6 +46,11 @@ import {
   type BuyProviderId,
   type BuyProviderInfo,
 } from '../wallet/buy-providers';
+import {
+  isReservedPaymentAddress,
+  readPaymentPageRecords,
+} from '../wallet/payment-pages';
+import type { ChainId } from '../wallet/chains';
 import { Button } from '../ui/components/button';
 import { Card } from '../ui/components/card';
 import { EmptyState, PageHeader, StatusChip } from '../ui/components/patterns';
@@ -201,7 +206,41 @@ export function BuyScreen() {
     devnetEnabled,
     receiveAddresses: receiveAddressesRaw,
   } = useWallet();
-  const receiveAddresses = receiveAddressesRaw ?? {};
+  const receiveAddressesRawMap = receiveAddressesRaw ?? {};
+  // A purchase must never be delivered to an address a saved
+  // payment link is waiting on — it could read as that invoice
+  // being paid. Reserved candidates are dropped from every
+  // source, so the destination builders fall back to a
+  // non-invoice address (or none), code-side only.
+  const paymentRecords = readPaymentPageRecords();
+  const receiveAddresses: Partial<typeof receiveAddressesRawMap> = {};
+  for (const [chain, address] of Object.entries(receiveAddressesRawMap)) {
+    receiveAddresses[chain as ChainId] = isReservedPaymentAddress(
+      chain as ChainId,
+      address,
+      paymentRecords,
+    )
+      ? null
+      : address;
+  }
+  const buyVaultAddresses: Partial<typeof vaultAddresses> = {};
+  for (const [chain, list] of Object.entries(vaultAddresses ?? {})) {
+    buyVaultAddresses[chain as ChainId] = (list ?? []).filter(
+      (address) =>
+        !isReservedPaymentAddress(chain as ChainId, address, paymentRecords),
+    );
+  }
+  const buyWatchAddresses: Partial<typeof addresses> = {};
+  for (const [chain, list] of Object.entries(addresses ?? {})) {
+    buyWatchAddresses[chain as ChainId] = (list ?? []).filter(
+      (entry) =>
+        !isReservedPaymentAddress(
+          chain as ChainId,
+          entry.address,
+          paymentRecords,
+        ),
+    );
+  }
   const [buyStatus, setBuyStatus] = useState<BuyStatus>('idle');
   const [buyProvider, setBuyProvider] = useState<BuyProviderId | null>(null);
   const [selectedBuyProvider, setSelectedBuyProvider] =
@@ -210,25 +249,25 @@ export function BuyScreen() {
 
   const buyDestinations = onrampDestinations({
     receiveAddresses,
-    vaultAddresses,
-    watchAddresses: addresses,
+    vaultAddresses: buyVaultAddresses,
+    watchAddresses: buyWatchAddresses,
   });
   const buyDestination: OnrampDestination | null =
     preferredBuyDestination(buyDestinations, selectedChain) ?? null;
   const rampDestinations = buyDestinationsFor(RAMP_ASSET_BY_CHAIN, {
     receiveAddresses,
-    vaultAddresses,
-    watchAddresses: addresses,
+    vaultAddresses: buyVaultAddresses,
+    watchAddresses: buyWatchAddresses,
   });
   const moonpayDestinations = buyDestinationsFor(MOONPAY_CURRENCY_BY_CHAIN, {
     receiveAddresses,
-    vaultAddresses,
-    watchAddresses: addresses,
+    vaultAddresses: buyVaultAddresses,
+    watchAddresses: buyWatchAddresses,
   });
   const banxaDestinationList = banxaDestinations({
     receiveAddresses,
-    vaultAddresses,
-    watchAddresses: addresses,
+    vaultAddresses: buyVaultAddresses,
+    watchAddresses: buyWatchAddresses,
   });
   const hasAnyBuyDestination =
     buyDestinations.length > 0 ||

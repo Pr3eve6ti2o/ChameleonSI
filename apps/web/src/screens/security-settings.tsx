@@ -357,7 +357,7 @@ export function SecuritySettingsScreen() {
             title={vaultHasPassword ? "Change password" : "Set a password"}
             description={
               vaultHasPassword
-                ? "Old password stops working; backup shares cancelled."
+                ? "Old password stops working."
                 : "Anyone with this device can open the wallet."
             }
             status={
@@ -426,7 +426,7 @@ export function SecuritySettingsScreen() {
           {vaultHasPassword && (
             <DisclosureRow
               title="Remove password"
-              description="Wallet unprotected; backup shares cancelled."
+              description="Wallet unprotected."
               open={removeOpen}
               onToggle={() => setRemoveOpen((open) => !open)}
               controlsId="remove-password-panel"

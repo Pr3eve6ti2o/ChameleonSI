@@ -28,7 +28,9 @@ import { encodeBtcBech32 } from '../wallet/devnet';
 import {
   formatPaymentRate,
   persistMultiChoice,
+  persistMultiPaidQuote,
   readPersistedMultiChoice,
+  readPersistedMultiPaidQuote,
 } from './payment-page-multi';
 
 vi.mock('../state/ensure-adapters', () => ({
@@ -1223,6 +1225,35 @@ describe('multi-token choice persistence', () => {
     persistMultiChoice('inv-1', 'sol:native', 1_000, storage);
     expect(readPersistedMultiChoice('inv-1', 2_000, storage)).toBe('sol:native');
     expect(readPersistedMultiChoice('inv-2', 2_000, storage)).toBeNull();
+  });
+
+  it('round-trips the paid quote for the same link and option only', () => {
+    const storage = fakeStorage();
+    persistMultiPaidQuote('inv-1', 'eth:native', '10000000000000000', 1_000, storage);
+    expect(readPersistedMultiChoice('inv-1', 2_000, storage)).toBe('eth:native');
+    expect(
+      readPersistedMultiPaidQuote('inv-1', 'eth:native', 2_000, storage),
+    ).toBe('10000000000000000');
+    expect(
+      readPersistedMultiPaidQuote('inv-1', 'sol:native', 2_000, storage),
+    ).toBeNull();
+    expect(
+      readPersistedMultiPaidQuote('inv-2', 'eth:native', 2_000, storage),
+    ).toBeNull();
+  });
+
+  it('a fresh choice clears the paid quote, and junk quotes never persist', () => {
+    const storage = fakeStorage();
+    persistMultiPaidQuote('inv-1', 'eth:native', '1000', 1_000, storage);
+    persistMultiChoice('inv-1', 'eth:native', 2_000, storage);
+    expect(
+      readPersistedMultiPaidQuote('inv-1', 'eth:native', 3_000, storage),
+    ).toBeNull();
+    persistMultiPaidQuote('inv-1', 'eth:native', '0', 4_000, storage);
+    persistMultiPaidQuote('inv-1', 'eth:native', '1.5', 4_000, storage);
+    expect(
+      readPersistedMultiPaidQuote('inv-1', 'eth:native', 5_000, storage),
+    ).toBeNull();
   });
 
   it('expires stale choices and ignores junk', () => {

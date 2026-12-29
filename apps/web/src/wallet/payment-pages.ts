@@ -408,9 +408,10 @@ export const PAYMENT_IAT_SKEW_MS = 2 * 60_000;
  * most 30 minutes from its iat, then expires; signed links are
  * unchanged (their exp, or no expiry, stands). A missing or
  * invalid iat fails safe: the link cannot prove it is inside the
- * window, so it expires at open. A future iat is clamped to the
- * open time, so it can never stretch the window past 30 minutes
- * from first sight. The result feeds the existing expiresAtMs
+ * window, so it expires at open. An iat further in the future
+ * than ordinary clock skew fails safe the same way — clamping it
+ * to each open time would let every reload restart the window.
+ * The result feeds the existing expiresAtMs
  * machinery, so a payment that already landed still reconciles
  * (post-expiry) instead of reading unpaid.
  */
@@ -423,10 +424,11 @@ export function effectivePaymentLinkExpiresAtMs(args: {
   openedAtMs: number;
 }): number | null {
   if (args.signed) return args.expiresAtMs;
-  const capMs = isKnownCreatedAtMs(args.createdAtMs)
-    ? Math.min(args.createdAtMs, args.openedAtMs) +
-      UNSIGNED_PAYMENT_LINK_MAX_AGE_MS
-    : args.openedAtMs;
+  const capMs =
+    isKnownCreatedAtMs(args.createdAtMs) &&
+    args.createdAtMs <= args.openedAtMs + PAYMENT_IAT_SKEW_MS
+      ? args.createdAtMs + UNSIGNED_PAYMENT_LINK_MAX_AGE_MS
+      : args.openedAtMs;
   return args.expiresAtMs === null
     ? capMs
     : Math.min(args.expiresAtMs, capMs);
@@ -2020,6 +2022,84 @@ export function markPaymentHashConsumed(
 
 export function readPaymentPageRecords(): PaymentPageRecord[] {
   return readAllRecords();
+}
+
+/**
+ * An address a saved payment link is waiting on is reserved for
+ * that invoice: unrelated funds landing there can read as the
+ * invoice being paid. Receive and Buy must never present such an
+ * address as the place to send ordinary funds — they fall back to
+ * a non-invoice address instead. The summary fields cover the
+ * pricing option; a multi-token record's stored link carries the
+ * other options' addresses (the shared EVM group address counts
+ * on every EVM chain). Records this device no longer holds (the
+ * list caps at PAYMENT_PAGE_RECORDS_CAP) cannot be known here.
+ */
+export function isReservedPaymentAddress(
+  chain: ChainId,
+  address: string | null | undefined,
+  records: readonly PaymentPageRecord[] = readAllRecords(),
+): boolean {
+  if (address === null || address === undefined || address === '') {
+    return false;
+  }
+  for (const record of records) {
+    if (
+      record.chain === chain &&
+      sameAddress(chain, record.address, address)
+    ) {
+      return true;
+    }
+    if (record.link === undefined) continue;
+    let search: string;
+    try {
+      search = new URL(record.link).search;
+    } catch {
+      continue;
+    }
+    const parsed = parsePaymentPageLinkKind(search);
+    if (!parsed.ok) continue;
+    if (parsed.kind === 'legacy') {
+      if (
+        parsed.params.chain === chain &&
+        sameAddress(chain, parsed.params.address, address)
+      ) {
+        return true;
+      }
+      continue;
+    }
+    const groupAddress =
+      parsed.params.addresses[chain] ??
+      (CHAINS[chain].evmChainId !== null
+        ? parsed.params.addresses['evm']
+        : undefined);
+    if (
+      groupAddress !== undefined &&
+      sameAddress(chain, groupAddress, address)
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/** First candidate that is present and not reserved for an invoice. */
+export function firstNonReservedAddress(
+  chain: ChainId,
+  candidates: readonly (string | null | undefined)[],
+  records: readonly PaymentPageRecord[] = readAllRecords(),
+): string | undefined {
+  for (const candidate of candidates) {
+    if (
+      candidate !== null &&
+      candidate !== undefined &&
+      candidate !== '' &&
+      !isReservedPaymentAddress(chain, candidate, records)
+    ) {
+      return candidate;
+    }
+  }
+  return undefined;
 }
 
 /** Remove one stored payment link record by id. */

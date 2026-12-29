@@ -470,6 +470,36 @@ describe('buy screen', () => {
       await mounted.cleanup();
     }
   });
+  it('never delivers a purchase to an address reserved by a saved payment link', async () => {
+    vi.stubEnv('VITE_COINBASE_ONRAMP_APP_ID', 'test-app-id');
+    const invoiceAddress = '0x742d35Cc6634C0532925a3b844Bc454e4438f44e';
+    localStorage.setItem(
+      'bawa-payment-pages:v1',
+      JSON.stringify([
+        {
+          id: 'reserved-buy-1',
+          chain: 'eth',
+          address: invoiceAddress,
+          amount: '25',
+          label: 'Reserved test',
+          expiresAtMs: null,
+          createdAtMs: Date.now(),
+          keyLast4: null,
+        },
+      ]),
+    );
+    setWallet({ receiveAddresses: { eth: invoiceAddress } });
+    const mounted = await mountScreen();
+    try {
+      await selectBuyProvider(mounted.div, 'coinbase');
+      expect(mounted.div.textContent).toContain('Deliver to');
+      expect(mounted.div.textContent).toContain(VAULT_ETH);
+      expect(mounted.div.textContent).not.toContain(invoiceAddress);
+    } finally {
+      vi.unstubAllEnvs();
+      await mounted.cleanup();
+    }
+  });
   it('asks for unlock on the Buy panel when the vault is locked', async () => {
     vi.stubEnv('VITE_COINBASE_ONRAMP_APP_ID', 'test-app-id');
     setWallet({ vaultState: 'locked' });

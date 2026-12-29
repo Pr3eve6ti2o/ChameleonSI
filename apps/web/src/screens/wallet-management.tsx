@@ -208,8 +208,8 @@ export function WalletManagementScreen() {
   // matching the Activity pattern ("Locked. Unlock to see activity.").
   const isLocked = vaultStateRaw === 'locked';
   // S3-A (P1 item 8, F28): the backup-completion state — set when the
-  // phrase is revealed on the Backup screen or a set of backup shares
-  // is created. Read on mount; navigating back here re-reads it.
+  // phrase is revealed on the Recovery phrase screen. Read on
+  // mount; navigating back here re-reads it.
   const [backedUp] = useState(() => readBackupDone());
   // Blockers+reverify Batch 2 (2026-12-13): imported private
   // keys were invisible here — after import, Wallets said "No

@@ -36,13 +36,9 @@
  * it on first run (called from the wallet context's boot effect). The entry
  * is never read by any code path.
  *
- * Backup shares: the open vault's key stays EXTRACTABLE in memory only
- * (deriveKey, extractable: true) so exportUnlockedKeyBytes() can split it
- * for Shamir shares. Extractability grants no new power: page JavaScript
- * can already read the mnemonic while the vault is unlocked, and the key
- * is never written to storage. A password change — including setting a
- * first password or removing one — derives a new key and cancels every
- * existing share set; create fresh shares afterwards.
+ * Backup shares were removed (owner order): nothing exports the vault
+ * key, so the derived key is NON-extractable and never written to
+ * storage. Recovery is the recovery phrase alone.
  *
  * Follows OneKey's secret-envelope layering as a pattern only. The envelope
  * in localStorage holds only version, KDF parameters, salt, IV, ciphertext,
@@ -110,7 +106,6 @@ export {
   decryptWithUnlockedKey,
   encryptWithKey,
   encryptWithUnlockedKey,
-  exportUnlockedKeyBytes,
 } from './vault-crypto';
 import { invalidatePartialSigners } from './core';
 import { clearSolanaDerivationSelection } from './solana-derivation';
@@ -279,12 +274,9 @@ async function deriveKey(
     },
     passwordKey,
     { name: VAULT_CIPHER, length: VAULT_KEY_BITS },
-    // Extractable IN MEMORY ONLY, so the open vault's key can be exported
-    // for backup shares (exportUnlockedKeyBytes). The key is never written
-    // to storage — the removed auto-unlock mechanism was the only writer,
-    // and it is gone. Page JavaScript can already read the mnemonic while
-    // the vault is unlocked, so extractability grants no new power.
-    true,
+    // Non-extractable: backup shares were removed, so nothing may
+    // export the vault key. The key is never written to storage.
+    false,
     ['encrypt', 'decrypt'],
   );
 }
@@ -507,77 +499,10 @@ async function decryptEnvelopeText(
   return { text: new TextDecoder().decode(plaintext), key };
 }
 
-/**
- * Trial-decrypts an envelope with an already-imported key. Returns the
- * plaintext. Throws VAULT_WRONG_PASSWORD when the key does not match —
- * a wrong key and tampered ciphertext are indistinguishable by design.
- * Used by backup-share verification: the reconstructed key is proven
- * against the real envelope, because Shamir's combine() does not verify
- * reconstruction integrity itself.
- */
-async function decryptEnvelopeWithKey(
-  envelope: VaultEnvelope,
-  key: CryptoKey,
-): Promise<string> {
-  let iv: Uint8Array;
-  let ciphertext: Uint8Array;
-  try {
-    iv = fromBase64(envelope.ivB64);
-    ciphertext = fromBase64(envelope.ciphertextB64);
-  } catch {
-    throw createWalletError(WalletErrorCodes.VAULT_CORRUPTED);
-  }
-  let plaintext: ArrayBuffer;
-  try {
-    plaintext = await globalThis.crypto.subtle.decrypt(
-      envelope.version === VAULT_VERSION
-        ? {
-            name: VAULT_CIPHER,
-            iv: iv as BufferSource,
-            additionalData: envelopeAad(envelope) as BufferSource,
-          }
-        : { name: VAULT_CIPHER, iv: iv as BufferSource },
-      key,
-      ciphertext as BufferSource,
-    );
-  } catch {
-    throw createWalletError(WalletErrorCodes.VAULT_WRONG_PASSWORD);
-  }
-  return new TextDecoder().decode(plaintext);
-}
-
-// The vault-key crypto helpers (exportUnlockedKeyBytes,
-// encryptWithUnlockedKey, decryptWithUnlockedKey, encryptWithKey,
-// decryptWithKey) live in ./vault-crypto.ts (M-07 leaf) and are
-// re-exported from the import block above.
-
-/**
- * Trial-decrypts the stored vault envelope with candidate key bytes —
- * the integrity check Shamir reconstruction needs. Returns true only
- * when the bytes are the vault's key; false for wrong bytes, a corrupt
- * envelope, or no vault. Never throws for a bad key.
- */
-export async function verifyReconstructedKey(
-  keyBytes: Uint8Array,
-): Promise<boolean> {
-  try {
-    const envelope = readEnvelope();
-    if (envelope === null) {
-      return false;
-    }
-    const key = await globalThis.crypto.subtle.importKey(
-      'raw',
-      keyBytes as BufferSource,
-      { name: VAULT_CIPHER, length: VAULT_KEY_BITS },
-      false,
-      ['decrypt'],
-    );
-    await decryptEnvelopeWithKey(envelope, key);
-    return true;
-  } catch {
-    return false;
-  }
-}
+// The vault-key crypto helpers (encryptWithUnlockedKey,
+// decryptWithUnlockedKey, encryptWithKey, decryptWithKey) live in
+// ./vault-crypto.ts (M-07 leaf) and are re-exported above. There is
+// deliberately no key-export helper: backup shares were removed.
 
 /**
  * Creates a vault. Throws if a vault already exists or the mnemonic is empty.

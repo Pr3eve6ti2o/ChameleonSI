@@ -9,6 +9,12 @@ import { createRoot, type Root } from 'react-dom/client';
 import { act } from 'react-dom/test-utils';
 import { MemoryRouter } from 'react-router';
 import { PaymentPageScreen, explorerAddressUrl } from './payment-page';
+import {
+  checkPaymentLinkSignature,
+  derivePaymentSigningSeed,
+  rememberPaymentIdentityPin,
+  signPaymentLink,
+} from '../wallet/payment-link-signing';
 import { ensureAdapters } from '../state/ensure-adapters';
 import {
   getPaymentHistory,
@@ -1657,6 +1663,55 @@ describe('unsigned link expiry (owner 2026-12-27)', () => {
       expect(document.body.textContent).toContain('Link expired');
     } finally {
       await cleanup();
+    }
+  });
+});
+
+describe('forget saved merchant key visibility', () => {
+  it('hidden on a stripped-signature (downgrade) page, shown on identity change', async () => {
+    localStorage.removeItem('bawa-payment-identity-pins:v1');
+    const seed = new Uint8Array(64).map((_, i) => (i * 7 + 3) % 256);
+    const otherSeed = new Uint8Array(64).map((_, i) => (i * 11 + 5) % 256);
+    const now = Math.floor(Date.now() / 1000);
+    const unsigned =
+      `https://example.invalid/pay?chain=btc&to=${BTC_GENESIS}` +
+      `&amount=0.01&label=Test+payment&name=Test+Merchant&iat=${now}&id=inv-forget`;
+    const signed = signPaymentLink(
+      unsigned,
+      derivePaymentSigningSeed(seed),
+    );
+    rememberPaymentIdentityPin(
+      new URL(signed).searchParams,
+      checkPaymentLinkSignature(new URL(signed).searchParams),
+    );
+    // Stripped signature: blocked as a downgrade, and no Forget
+    // button an attacker could talk the payer into tapping.
+    const stripped = await mount(new URL(unsigned).pathname + new URL(unsigned).search);
+    try {
+      expect(document.body.textContent).toContain('Invalid payment link');
+      expect(document.body.textContent).not.toContain(
+        'Forget saved merchant key',
+      );
+    } finally {
+      await stripped.cleanup();
+    }
+    // A different signing key: identity change, where forgetting
+    // the saved key is the legitimate way out.
+    const impostor = signPaymentLink(
+      unsigned,
+      derivePaymentSigningSeed(otherSeed),
+    );
+    const changed = await mount(
+      new URL(impostor).pathname + new URL(impostor).search,
+    );
+    try {
+      expect(document.body.textContent).toContain('Invalid payment link');
+      expect(document.body.textContent).toContain(
+        'Forget saved merchant key',
+      );
+    } finally {
+      await changed.cleanup();
+      localStorage.removeItem('bawa-payment-identity-pins:v1');
     }
   });
 });
