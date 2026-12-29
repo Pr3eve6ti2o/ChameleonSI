@@ -66,7 +66,7 @@ class RedoCaptureTest {
   rule.onNodeWithTag("swap-picker-count").assertIsDisplayed(); save("redo-picker.png") }
  @Test fun captureNews(){
   rule.setContent{ BawaWalletTheme{ Surface(Modifier.size(411.dp,914.dp)){
-   LearnScreen(focusSearch=false,onBack={},onOpenArticle={_,_->},onOpenBundled={}) } } }
+   LearnScreen(focusSearch=false,onBack={},onOpenArticle={_,_->}) } } }
   rule.waitForIdle(); Thread.sleep(4000); rule.waitForIdle()
   save("redo-news.png") }
  @Test fun captureBuy(){

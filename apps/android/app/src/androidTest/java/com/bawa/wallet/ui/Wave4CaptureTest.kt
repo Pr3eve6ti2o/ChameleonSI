@@ -25,7 +25,6 @@ import androidx.compose.ui.unit.dp
 import com.bawa.wallet.chains.Chain
 import com.bawa.wallet.discover.LiveArticle
 import com.bawa.wallet.ui.screens.AboutScreen
-import com.bawa.wallet.ui.screens.BundledArticleRow
 import com.bawa.wallet.ui.screens.HouseGroupCard
 import com.bawa.wallet.ui.screens.HouseSectionLabel
 import com.bawa.wallet.ui.screens.LiveArticleRow
@@ -97,13 +96,6 @@ class Wave4CaptureTest {
                         category = "News",
                     ),
                     showDivider = true,
-                    onClick = {},
-                )
-                BundledArticleRow(
-                    title = "Keep your recovery phrase safe",
-                    meta = "Security · 3 min",
-                    testTag = "wave4-guide",
-                    showDivider = false,
                     onClick = {},
                 )
             }
