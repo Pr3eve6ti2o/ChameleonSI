@@ -28,6 +28,12 @@ pinned to full commit SHAs.
 - `node scripts/generate-sbom.mjs --out sbom.cdx.json` emits
   a CycloneDX bill of materials from the committed lockfiles:
   every package name, version and licence a build contains.
+  The generator fails if a component has no recorded licence,
+  so a package whose licence never reaches the lockfile (the
+  old `licenses` array form, or a licence file with no manifest
+  field) is recorded from its licence text in the generator's
+  override table instead of silently shipping unlicensed in
+  the bill of materials.
 - Release provenance for a published build: record the commit
   hash, the lockfile hashes and the SBOM together, and publish
   the SHA-256 of the built bundle beside the release so a

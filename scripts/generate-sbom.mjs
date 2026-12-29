@@ -16,7 +16,15 @@ const LOCKFILES = [
 
 // B56: viem's top-level LICENSE is a pointer file, so some
 // registries display NOASSERTION; its src/LICENSE is MIT.
-const LICENCE_OVERRIDES = { viem: 'MIT' };
+// eyes declares the old `licenses: ["MIT"]` array form and
+// text-encoding-utf-8 ships an Unlicense LICENSE.md; neither
+// reaches the lockfile `license` field, so both are recorded
+// here from their licence texts (verified 2026-12-30).
+const LICENCE_OVERRIDES = {
+  viem: 'MIT',
+  eyes: 'MIT',
+  'text-encoding-utf-8': 'Unlicense',
+};
 
 const components = new Map();
 for (const lockfile of LOCKFILES) {
@@ -62,6 +70,18 @@ for (const lockfile of LOCKFILES) {
       });
     }
   }
+}
+
+const unlicensed = [...components.values()].filter(
+  (component) => !component.licenses,
+);
+if (unlicensed.length > 0) {
+  console.error(
+    'generate-sbom: no recorded licence for ' +
+      unlicensed.map((c) => `${c.name}@${c.version}`).join(', ') +
+      ' — read the package licence text and add a LICENCE_OVERRIDES entry',
+  );
+  process.exit(1);
 }
 
 const sbom = {

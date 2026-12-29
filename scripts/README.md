@@ -1,6 +1,6 @@
 # `scripts/`
 
-Build, test and validation entry points for the repo: the wallet builder pipeline, the registry validator, the doc/AI-entry generators, and the gates CI runs. 25 tracked files: 18 build/gate/generator scripts, 5 test files, and 2 files under `generate-templates/`.
+Build, test and validation entry points for the repo: the wallet builder pipeline, the registry validator, the doc/AI-entry generators, and the gates CI runs. 43 tracked files: this README, 31 build/gate/generator scripts, 8 test files, 2 files under `generate-templates/`, and `secret-history-baseline.json`.
 
 Builder pipeline:
 
@@ -10,17 +10,26 @@ Builder pipeline:
 
 Gates and checks (see `docs/DOCUMENTATION.md` and `CONTRIBUTING.md` for the conventions):
 
-- `validate-registry.mjs` — registry JSON against schemas + cross-checks; prints `OK: 10 files, 149 entries validated`.
+- `validate-registry.mjs` — registry JSON against schemas + cross-checks; prints `OK: 10 files, 158 entries validated`.
 - `quality-gates.mjs` — the web quality gates.
 - `check-wallet-cycles.mjs` — import-graph cycles + layer rules for `apps/web/src`.
-- `secret-scan.mjs` — no secrets in the staged diff.
-- `check-live-claim.mjs` — no present-tense live-build claim carries a stale build hash.
+- `secret-scan.mjs` — no secrets in the staged diff; `secret-scan-history.mjs` — the same over history, against `secret-history-baseline.json`.
+- `check-live-claim.mjs` — no present-tense live-build claim carries a stale build hash, and the README keeps its unpinned live claim.
+- `check-guide-citations.mjs` — `file:line` citations in the spec resolve and are in range; drifted/absent counts warn.
+- `check-doc-manifest.mjs` — ADR/toolchain claims match `apps/web/package.json`.
+- `check-capability-claims.mjs` — capability counts re-derived from the registry; the barred claim stays absent.
+- `check-external-links.mjs` — external documentation links (weekly workflow; internal links are `tools/check-links.py`).
+- `probe-endpoints.mjs` — scheduled registry RPC liveness + CORS probe; EVM endpoints must answer `eth_chainId` for their registry chain.
 - `check-live-prices.mjs`, `check-lockfiles.mjs`, `check-pinned-dependencies.js` — price-feed, lockfile and pinned-dependency checks.
+- `check-notices.mjs`, `check-captcha-licences.mjs` — third-party notices shipped; vendored captcha licence texts present and recorded.
+- `check-android-allowlist.mjs`, `check-version-skew.mjs`, `check-wallet-core-disposal.mjs` — Android manifest allowlist, qualified pin set, Wallet Core disposal.
+- `publish-gate.mjs` — the fail-closed publish gate.
 - `verify-token-bitget.mjs` — Bitget token verification.
 
 Generators:
 
 - `generate-llms-txt.mjs` — generates `apps/web/public/llms.txt` + `llms-full.txt`; `--check` is the freshness gate (never hand-edit the generated files).
+- `generate-sbom.mjs` — CycloneDX bill of materials from the committed lockfiles; fails if a component has no recorded licence.
 - `generate-templates/` — template generation.
 
-Tests in this directory: `build-wallet.test.mjs`, `plan-build.test.mjs`, `validate-registry.test.mjs`, `verify-token-bitget.test.mjs`, `crypto-architecture.test.js`. scripts/setup.mjs and scripts/run-test-suites.mjs no longer exist (removed 2026-12-02 as dead code).
+Tests in this directory: `build-wallet.test.mjs`, `plan-build.test.mjs`, `validate-registry.test.mjs`, `verify-token-bitget.test.mjs`, `probe-endpoints.test.mjs`, `publish-gate.test.mjs`, `check-wallet-core-disposal.test.mjs`, `crypto-architecture.test.js`. scripts/setup.mjs and scripts/run-test-suites.mjs no longer exist (removed 2026-12-02 as dead code).
