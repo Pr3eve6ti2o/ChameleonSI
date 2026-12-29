@@ -147,27 +147,61 @@ object AmountEntryPolicy {
     }
 
     /**
-     * nochips079: system-keyboard entry (Swap numeric pad
-     * removed). Sanitises raw field text to the keypad
-     * grammar — digits, one dot, [MAX_CHARS] cap, no
-     * leading-zero pile-up, grouping commas stripped — and
-     * makes the displayed mode authoritative. Editing a
-     * derived estimate edits that figure in its own
-     * denomination (text-field behaviour), never a stale
-     * buffer from the other mode.
+     * The one decimal-separator grammar for typed amounts:
+     * a comma is a decimal separator, exactly like a dot
+     * ("0,5" is 0.5, "1,5" is 1.5 — never 5 or 15 from a
+     * stripped comma). The first separator is the decimal
+     * point and later separators are dropped ("1,2,3" and
+     * "1.2.3" both read 1.23), with one exception for a
+     * pasted grouped figure carrying BOTH separators in
+     * valid grouping shape: the last separator is then the
+     * decimal point and the other groups thousands
+     * ("1,234.56" and "1.234,56" both read 1234.56). The
+     * result is digits with at most one dot; every other
+     * character is dropped. Callers that must truncate at
+     * wrong-type input instead (Batch Send) cut the raw
+     * text first, then pass the kept prefix here.
      */
-    fun setText(state: AmountEntryState, raw: String): AmountEntryState {
-        val cleaned = buildString {
-            var dot = false
-            for (c in raw) {
-                when {
-                    c in '0'..'9' -> append(c)
-                    c == '.' && !dot -> { dot = true; append(c) }
-                    c == ',' -> Unit // grouping from display text
-                    else -> Unit
-                }
+    fun normalizeDecimalSeparators(raw: String): String {
+        val text = raw.filter { it in '0'..'9' || it == '.' || it == ',' }
+        val lastDot = text.lastIndexOf('.')
+        val lastComma = text.lastIndexOf(',')
+        if (lastDot >= 0 && lastComma >= 0) {
+            val decimalAt = maxOf(lastDot, lastComma)
+            val grouping = if (text[decimalAt] == '.') ',' else '.'
+            val groups = text.substring(0, decimalAt).split(grouping)
+            val grouped = groups.size > 1 &&
+                groups[0].length in 1..3 &&
+                groups.all { group -> group.all { it in '0'..'9' } } &&
+                groups.drop(1).all { it.length == 3 }
+            if (grouped) {
+                val intPart = groups.joinToString("")
+                val fracPart = text.substring(decimalAt + 1)
+                    .filter { it in '0'..'9' }
+                return "$intPart.$fracPart"
             }
         }
+        val firstSep = text.indexOfFirst { it == '.' || it == ',' }
+        if (firstSep < 0) return text
+        val intPart = text.substring(0, firstSep)
+        val fracPart = text.substring(firstSep + 1)
+            .filter { it in '0'..'9' }
+        return "$intPart.$fracPart"
+    }
+
+    /**
+     * nochips079: system-keyboard entry (Swap numeric pad
+     * removed). Sanitises raw field text to the keypad
+     * grammar — digits, one decimal separator (dot or
+     * comma, see [normalizeDecimalSeparators]), [MAX_CHARS]
+     * cap, no leading-zero pile-up — and makes the
+     * displayed mode authoritative. Editing a derived
+     * estimate edits that figure in its own denomination
+     * (text-field behaviour), never a stale buffer from
+     * the other mode.
+     */
+    fun setText(state: AmountEntryState, raw: String): AmountEntryState {
+        val cleaned = normalizeDecimalSeparators(raw)
         var text = cleaned.take(MAX_CHARS)
         if (text.startsWith(".")) text = "0$text"
         // "007" -> "7", "0.5" stays, "0" stays.

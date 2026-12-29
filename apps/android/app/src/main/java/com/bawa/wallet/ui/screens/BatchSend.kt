@@ -94,19 +94,18 @@ import com.bawa.wallet.ui.theme.asFigures
 
 private data class BatchLegDraft(val recipient: String = "", val amountText: String = "")
 
-/** BH-703: amount field grammar — digits and one dot only,
- *  capped like the keypad. Hex/text can never append. */
+/** BH-703: amount field grammar — digits and one decimal
+ *  separator only, capped like the keypad. Hex/text can
+ *  never append. A comma is a decimal separator, exactly
+ *  like a dot ("0,5" stays 0.5, "1,5" stays 1.5 — the
+ *  AmountEntryPolicy grammar Swap uses), never a
+ *  truncation point that would shrink the amount. */
 fun batchAmountInput(raw: String): String {
     // Truncate at the first wrong-type character: filtering
     // would merge an address tail's digits into the amount.
-    val filtered = raw.takeWhile { it.isDigit() || it == '.' }
-    val firstDot = filtered.indexOf('.')
-    val cleaned = if (firstDot < 0) {
-        filtered
-    } else {
-        filtered.substring(0, firstDot + 1) +
-            filtered.substring(firstDot + 1).replace(".", "")
-    }
+    val filtered = raw.takeWhile { it.isDigit() || it == '.' || it == ',' }
+    val cleaned = com.bawa.wallet.ui.AmountEntryPolicy
+        .normalizeDecimalSeparators(filtered)
     // A pasted tail's trailing zero is not typed precision
     // (only when wrong-type input was truncated; live typing
     // of 1.20 must keep its zero).
@@ -122,7 +121,7 @@ fun batchAmountInput(raw: String): String {
  *  input, never a recipient. */
 fun batchRecipientLooksLikeAmount(raw: String): Boolean {
     val t = raw.trim()
-    return t.isNotEmpty() && t.all { it.isDigit() || it == '.' }
+    return t.isNotEmpty() && t.all { it.isDigit() || it == '.' || it == ',' }
 }
 
 private data class PreparedLeg(

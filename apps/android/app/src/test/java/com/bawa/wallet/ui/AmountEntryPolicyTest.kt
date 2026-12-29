@@ -269,4 +269,32 @@ class AmountEntryPolicyTest {
         assertEquals("", s.tokenText)
         assertEquals(AmountMode.TOKEN, s.authoritative)
     }
+
+    @Test
+    fun setTextCommaIsADecimalSeparator() {
+        // Swap field: a comma decimal must keep its value —
+        // stripping it turned 0,5 into 5 and 1,5 into 15.
+        var s = AmountEntryPolicy.setText(AmountEntryState(), "0,5")
+        assertEquals("0.5", s.tokenText)
+        assertEquals(
+            BigInteger("500000000000000000"),
+            AmountEntryPolicy.submissionRaw(s, 18, null, rate),
+        )
+        s = AmountEntryPolicy.setText(s, "1,5")
+        assertEquals("1.5", s.tokenText)
+        assertEquals(
+            BigInteger("1500000000000000000"),
+            AmountEntryPolicy.submissionRaw(s, 18, null, rate),
+        )
+        s = AmountEntryPolicy.setText(s, ",5")
+        assertEquals("0.5", s.tokenText)
+        s = AmountEntryPolicy.setText(s, "1,2,3")
+        assertEquals("1.23", s.tokenText)
+        // A pasted grouped figure keeps its grouping in
+        // either convention; the last separator is decimal.
+        s = AmountEntryPolicy.setText(s, "1.234,56")
+        assertEquals("1234.56", s.tokenText)
+        s = AmountEntryPolicy.setText(s, "1,234.56")
+        assertEquals("1234.56", s.tokenText)
+    }
 }
