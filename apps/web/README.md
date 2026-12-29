@@ -341,7 +341,7 @@ Paths are relative to `apps/web/` unless marked otherwise.
 - `src/app/` — application shell and routing.
 - `src/wallet/autosweep.ts`, `src/wallet/autosweep-schedule.ts`,
   `src/wallet/autosweep-patterns.ts` —
-  optional auto-sweep module (EVM and Tron, testnet-first): CREATE2
+  optional auto-sweep module (EVM and Tron only, testnet-first): CREATE2
   forwarder prediction, aggregation scheduling and reconciliation,
   sweep planning, idempotent invoices, invoice payment
   states, retry-until-202 webhooks, reserve-before-call payouts and
