@@ -19,15 +19,17 @@ describe('isBoundSwapCalldata', () => {
     const reviewedMin = '166163059';
     const freshMin = '170000000';
     const data = `0x736eac0b${word(RECIPIENT)}${word(BigInt(FROM_AMOUNT))}${word(BigInt(freshMin))}`;
-    // The old expectation (reviewed word inside fresh calldata)
-    // refused every price improvement.
+    // BR-23: the binding word must be at or above the reviewed
+    // minimum (capped at the quote / twice the minimum), so a
+    // fresh price improvement binds against the reviewed floor
+    // too — it is not refused for carrying a better minimum.
     expect(
       isBoundSwapCalldata(data, {
         fromAmountBaseUnits: FROM_AMOUNT,
         toAmountMinBaseUnits: reviewedMin,
         recipient: RECIPIENT,
       }),
-    ).toBe(false);
+    ).toBe(true);
     // The screen now passes the fresh minimum; the reviewed
     // minimum remains a floor checked before signing.
     expect(

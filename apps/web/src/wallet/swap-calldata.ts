@@ -241,8 +241,14 @@ export function isBoundSwapCalldata(
         ? quotedReceived
         : floor * 2n;
     const knownFields = KNOWN_METHOD_FIELDS[body.slice(0, 8)];
+    // Fixed-field decode only when the payload is long enough to
+    // carry both fields at their ABI positions; a shorter payload
+    // with the same selector cannot be that call shape, so it
+    // falls back to the presence check below.
     const known =
-      knownFields !== undefined && head.length > knownFields.minReceivedWord
+      knownFields !== undefined &&
+      head.length >
+        Math.max(knownFields.recipientWord, knownFields.minReceivedWord)
         ? knownFields
         : undefined;
     if (known !== undefined) {
@@ -276,7 +282,9 @@ export function isBoundSwapCalldata(
     // the reviewed amount and the reviewed recipient.
     const knownFields = KNOWN_METHOD_FIELDS[body.slice(0, 8)];
     const known =
-      knownFields !== undefined && head.length > knownFields.recipientWord
+      knownFields !== undefined &&
+      head.length >
+        Math.max(knownFields.recipientWord, knownFields.minReceivedWord)
         ? knownFields
         : undefined;
     if (known !== undefined) {
