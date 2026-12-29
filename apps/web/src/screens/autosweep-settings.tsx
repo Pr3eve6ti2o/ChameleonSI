@@ -13,12 +13,18 @@ import {
 // never on the payer page: the payer sees Pay only. Addresses only —
 // no seed, vault key or main-wallet private key is accepted here; the
 // collection destination is fixed in each forwarder contract and the
-// relayer holds gas only. See docs/AUTO-SWEEP.md.
+// relayer holds gas only. Record-only: saving here stores the
+// configuration on this device and nothing else — it does not contact
+// a relayer, deploy anything or sweep. The relayer server must be
+// configured with the same addresses separately before anything
+// sweeps. See docs/AUTO-SWEEP.md.
 const STORAGE_KEY = "bawa-autosweep-config";
 
-// One configuration covers every supported network at once — the same
-// collection/gas addresses work on each EVM network, and the factory is
-// deployed at the same address per network. No per-network selection.
+// One configuration covers every supported testnet at once — six EVM
+// testnets, plus Tron Nile when its optional fields are filled. The
+// same collection/gas addresses work on each EVM testnet, and the
+// factory is deployed at the same address per network. No
+// per-network selection, and no mainnet: contracts are unaudited.
 export const AUTOSWEEP_ALL_NETWORKS = AUTOSWEEP_TESTNET_CHAIN_IDS;
 
 interface StoredConfig {
@@ -32,8 +38,9 @@ interface StoredConfig {
   tronDestination: string;
   tronFactory: string;
   tronRelayer: string;
-  /** Merchant's relayer service URL (recorded for reference; the
-      relayer polls and sweeps automatically server-side). */
+  /** Merchant's relayer service URL, recorded for reference only:
+      this wallet never calls it, and saving it configures nothing
+      on the server. */
   relayerUrl: string;
 }
 
@@ -89,6 +96,29 @@ function isValidRelayerUrl(value: string): boolean {
   }
 }
 
+// Plain http to a non-local host would send the relayer API key
+// unencrypted to anyone on the path. Localhost/private-network http
+// stays allowed, so this warns rather than blocks.
+function isPlainHttpRemote(value: string): boolean {
+  try {
+    const url = new URL(value.trim());
+    if (url.protocol !== "http:") return false;
+    const host = url.hostname;
+    if (["localhost", "127.0.0.1", "[::1]"].includes(host)) return false;
+    if (host.endsWith(".local")) return false;
+    const octets = host.split(".").map(Number);
+    if (octets.length === 4 && octets.every((n) => Number.isInteger(n))) {
+      const [a, b] = octets as [number, number, number, number];
+      if (a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168)) {
+        return false;
+      }
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function AutosweepSettingsSection() {
   const [config, setConfig] = useState<StoredConfig>(EMPTY);
   const [saved, setSaved] = useState(false);
@@ -126,8 +156,10 @@ export function AutosweepSettingsSection() {
     })
     : { ok: true as const };
   const urlValid = isValidRelayerUrl(config.relayerUrl);
-  // "Automatic" only for the configuration actually stored: unsaved
-  // edits must not read as live.
+  const plainHttpRemote = isPlainHttpRemote(config.relayerUrl);
+  // Recorded only for the configuration actually stored: unsaved
+  // edits must not read as saved, and saved must not read as live —
+  // the relayer server is configured separately.
   const ready = config.enabled && validation.ok && tronValidation.ok && urlValid && !dirty;
   // Saving the off state is always allowed, even with incomplete
   // addresses — otherwise turning the switch off could never persist.
@@ -162,13 +194,13 @@ export function AutosweepSettingsSection() {
         <div className="space-y-4 py-2">
           <div className="flex min-h-11 items-center justify-between gap-4">
             <span className="text-base font-medium leading-6 text-ink">
-              Collect payments automatically
+              Record auto-sweep settings
             </span>
             <button
               type="button"
               role="switch"
               aria-checked={config.enabled}
-              aria-label="Collect payments automatically"
+              aria-label="Record auto-sweep settings"
               onClick={() => update({ enabled: !config.enabled })}
               className={`relative h-8 w-14 shrink-0 rounded-full transition-colors ${
                 config.enabled ? "bg-sun" : "bg-paper"
@@ -185,12 +217,12 @@ export function AutosweepSettingsSection() {
 
           {config.enabled && (
             <div className="max-w-xl space-y-4">
-              <div className="flex min-h-11 items-center justify-between gap-4">
+              <div className="flex min-h-11 flex-wrap items-center justify-between gap-4">
                 <span className="text-base font-medium leading-6 text-ink">
                   Networks
                 </span>
                 <span className="rounded-full bg-sun px-3 py-1 text-sm font-medium leading-5 text-ink">
-                  All networks
+                  6 EVM testnets + Tron Nile (optional)
                 </span>
               </div>
               <div className="space-y-2">
@@ -280,7 +312,9 @@ export function AutosweepSettingsSection() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="autosweep-relayer-url">Relayer URL</Label>
+                <Label htmlFor="autosweep-relayer-url">
+                  Relayer URL (record only)
+                </Label>
                 <Input
                   id="autosweep-relayer-url"
                   type="url"
@@ -305,6 +339,12 @@ export function AutosweepSettingsSection() {
                   Relayer URL must be an http(s) URL.
                 </StatusLine>
               )}
+              {urlValid && plainHttpRemote && (
+                <StatusLine tone="warning">
+                  Plain http would send the relayer API key unencrypted.
+                  Use https, or keep the relayer on a private network.
+                </StatusLine>
+              )}
             </div>
           )}
 
@@ -318,7 +358,7 @@ export function AutosweepSettingsSection() {
           <div className="flex min-h-11 flex-wrap items-center justify-between gap-4">
             <span className="text-sm leading-5 text-muted-foreground">
               {ready
-                ? "Automatic."
+                ? "Saved on this device. Configure the relayer server separately to sweep."
                 : dirty
                   ? "Not saved."
                   : config.enabled

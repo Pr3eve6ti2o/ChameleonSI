@@ -64,7 +64,29 @@ export function usageSalt(usage, externalId) {
 
 export function isEvmAddress(value) {
   return typeof value === 'string' && ADDRESS_RE.test(value)
-    && ![ZERO, BURN].includes(value.toLowerCase());
+    && ![ZERO, BURN].includes(value.toLowerCase())
+    && hasValidEip55Checksum(value);
+}
+
+/**
+ * EIP-55 checksum check, mirroring apps/web/src/wallet/autosweep.ts.
+ * Mixed-case addresses encode a checksum in their casing and a bad
+ * one is refused; all-lower/all-upper encode none and pass as-is.
+ */
+export function hasValidEip55Checksum(value) {
+  if (typeof value !== 'string' || !ADDRESS_RE.test(value)) return false;
+  const hex = value.slice(2);
+  if (hex === hex.toLowerCase() || hex === hex.toUpperCase()) return true;
+  const lower = hex.toLowerCase();
+  const hash = bytesToHex(keccak256(new TextEncoder().encode(lower))).slice(2);
+  for (let i = 0; i < 40; i++) {
+    const ch = lower[i];
+    if (ch >= 'a' && ch <= 'f') {
+      const expected = parseInt(hash[i], 16) >= 8 ? ch.toUpperCase() : ch;
+      if (hex[i] !== expected) return false;
+    }
+  }
+  return true;
 }
 
 /** Constant-time API-key check. An unset key never authenticates. */
@@ -82,6 +104,9 @@ export function loadConfig(env = process.env) {
   for (const [field, value] of [['AUTOSWEEP_DESTINATION', destination], ['AUTOSWEEP_FACTORY', factory]]) {
     if (!ADDRESS_RE.test(value)) throw new Error(`${field} must be an EVM address`);
     if ([ZERO, BURN].includes(value.toLowerCase())) throw new Error(`${field} must not be zero/burn`);
+    if (!hasValidEip55Checksum(value)) {
+      throw new Error(`${field} has an invalid EIP-55 checksum; re-copy the address`);
+    }
   }
   if (!/^0x[0-9a-fA-F]{64}$/.test(privateKey)) {
     throw new Error('AUTOSWEEP_RELAYER_PRIVATE_KEY must be a 32-byte hex gas-only key');

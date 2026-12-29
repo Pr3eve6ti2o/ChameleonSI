@@ -162,6 +162,12 @@ test('config refuses relayer == destination and unacknowledged mainnet', () => {
     AUTOSWEEP_RELAYER_PRIVATE_KEY: RELAYER_KEY, AUTOSWEEP_API_KEY: API_KEY,
     AUTOSWEEP_RPC_1: 'https://example.invalid',
   }), /mainnet refused/);
+  // Mixed-case address with one letter's case flipped: bad EIP-55.
+  assert.throws(() => loadConfig({
+    AUTOSWEEP_DESTINATION: '0xd8da6BF26964aF9D7eEd9e03E53415D37aA96045',
+    AUTOSWEEP_FACTORY: FACTORY,
+    AUTOSWEEP_RELAYER_PRIVATE_KEY: RELAYER_KEY, AUTOSWEEP_API_KEY: API_KEY,
+  }), /EIP-55 checksum/);
 });
 
 test('config refuses missing/short API key, negative dust threshold, bad RPC URL', () => {

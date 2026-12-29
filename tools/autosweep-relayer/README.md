@@ -13,6 +13,13 @@ holds a seed phrase or the collection wallet's key. **Contracts are
 unaudited: testnet first, audit before mainnet value.** Mainnet chain
 ids are refused unless `AUTOSWEEP_ACKNOWLEDGE_UNAUDITED_MAINNET=1`.
 
+The wallet's **Settings → Auto-sweep** section is record-only: saving
+addresses there stores them on that device and configures nothing
+here. This service sweeps only when it is deployed and configured
+separately with the same addresses in its environment (below), its
+gas wallet is funded, and it is actually running. Scope is testnets:
+six EVM testnets by default, plus Tron Nile when configured.
+
 ## How it works
 
 1. Per invoice, `POST /invoices` (stored mode) or `POST /api/predict`
@@ -73,6 +80,10 @@ AUTOSWEEP_FACTORY_BYTECODE=0x…     # only for deploy-factory
 #           before showing the address; receive-event detection)
 # optional: AUTOSWEEP_POLL_MS=30000, PORT=8787
 ```
+
+Mixed-case EVM addresses are EIP-55 checksum-checked at startup and
+a bad checksum refuses to start (all-lowercase/all-uppercase encode
+no checksum and pass as-is).
 
 Tron (opt-in; partial configuration refuses to start). Deploy
 `contracts/autosweep/tron/BawaTronForwarder.sol`'s factory on Nile
@@ -153,6 +164,13 @@ curl -X POST localhost:8787/manual-refresh -H 'x-api-key: …' \
 This is the mode a real merchant wants: no per-request limits,
 state on your own disk.
 
+**Plain-http warning:** this server speaks plain http and the API key
+travels in the `x-api-key` header. Bind it to localhost or a private
+network, or put it behind an https reverse proxy. Never expose it
+over plain http on the public internet — anyone on the path could
+read the key and spend the gas balance. The wallet's Settings warns
+the same way when a remote `http://` relayer URL is recorded.
+
 ## Run on Vercel free tier (stateless mode)
 
 Deploy this folder as its own Vercel project (`api/index.mjs` +
@@ -183,7 +201,18 @@ Free-tier (Hobby) limits that shape this, checked 2026-12-28:
   database you add).
 - **1M function invocations/month, 4 CPU-hours, 100 GB transfer.**
   A sweep run is a handful of RPC calls; this is ample for
-  testnet/personal volume.
+  testnet/personal volume, but it is a hard monthly ceiling: plan
+  sweep-call volume under it, because an exhausted quota means no
+  sweeps until it resets or the plan changes (delayed consolidation,
+  never lost funds).
+- **Request/response bodies capped at 4.5 MB** (larger gets `413
+  FUNCTION_PAYLOAD_TOO_LARGE`). The invoice list in one `/api/sweep`
+  POST must fit that as well as the relayer's own 64-invoice batch
+  cap — chunk longer lists across calls, each of which counts
+  against the invocation quota above.
+- **Runtime logs kept about 1 hour on Hobby.** They are not an audit
+  trail: record every `/api/sweep` result in the merchant system,
+  because a failure noticed later will have no log left.
 - The gas-only key lives in Vercel environment variables. That is
   the accepted risk of this design: worst case is the gas balance.
 - **Multi-instance nonce race.** Serverless scale-out can run

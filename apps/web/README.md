@@ -346,9 +346,11 @@ Paths are relative to `apps/web/` unless marked otherwise.
   sweep planning, idempotent invoices, invoice payment
   states, retry-until-202 webhooks, reserve-before-call payouts and
   the per-chain adapter interface. Merchant-only Settings section in
-  `src/screens/autosweep-settings.tsx` (all networks, collapsible);
-  the working gas-only relayer is `tools/autosweep-relayer/` (VPS
-  stored mode, or stateless on Vercel's free tier within its limits).
+  `src/screens/autosweep-settings.tsx` (record-only — saved settings
+  do not themselves sweep; six EVM testnets plus optional Tron Nile,
+  collapsible); the working gas-only relayer is
+  `tools/autosweep-relayer/` (configured separately; VPS stored mode,
+  or stateless on Vercel's free tier within its limits).
   See [`docs/AUTO-SWEEP.md`](../../docs/AUTO-SWEEP.md).
 - [`packages/contracts/`](../../packages/contracts/) (repository root) —
  shared types, imported as `@bawa/contracts` via a `file:` dependency.
