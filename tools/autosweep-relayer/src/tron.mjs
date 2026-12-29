@@ -104,12 +104,22 @@ export function privateKeyToTronAddress(privateKey) {
   return hex20ToTronAddress(privateKeyToAddress(privateKey));
 }
 
-/** Same salt derivation as apps/web/src/wallet/autosweep.ts. */
+/**
+ * Same salt derivation as apps/web/src/wallet/autosweep.ts. An
+ * invoice id starting with 'deposit:' would hash the exact string
+ * a deposit customer id hashes, so it is refused.
+ */
 export function usageSalt(usage, externalId) {
   if (typeof externalId !== 'string' || externalId.trim() === '') {
     throw new Error('externalId is required');
   }
   if (externalId.length > 128) throw new Error('externalId must be at most 128 characters');
+  if (usage !== 'invoice' && usage !== 'deposit') {
+    throw new Error("usage must be 'invoice' or 'deposit'");
+  }
+  if (usage === 'invoice' && externalId.startsWith('deposit:')) {
+    throw new Error("invoice externalId must not start with 'deposit:' (reserved for deposit addresses)");
+  }
   const text = usage === 'deposit'
     ? `bawa-autosweep:deposit:${externalId}`
     : `bawa-autosweep:${externalId}`;

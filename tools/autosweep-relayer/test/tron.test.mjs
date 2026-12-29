@@ -136,6 +136,7 @@ test('tron address codec and prediction', () => {
   assert.equal(tronToHex20(USDT), '0xa614f803b6fd780986a42c78ec9c7f77e6ded13c');
   assert.equal(hex20ToTronAddress(tronToHex20(USDT)), USDT);
   assert.notEqual(usageSalt('deposit', 'cust-1'), usageSalt('invoice', 'cust-1'));
+  assert.throws(() => usageSalt('invoice', 'deposit:cust-1'), /must not start with 'deposit:'/);
   const predicted = predictTronAddress(FACTORY, usageSalt('invoice', 'order-1'), INIT_HASH);
   assert.equal(isTronAddress(predicted), true);
 });

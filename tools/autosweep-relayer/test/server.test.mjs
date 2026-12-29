@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { connect } from 'node:net';
 
 process.env.AUTOSWEEP_DESTINATION = '0x1111111111111111111111111111111111111111';
 process.env.AUTOSWEEP_FACTORY = '0x2222222222222222222222222222222222222222';
@@ -12,7 +13,7 @@ process.env.AUTOSWEEP_RELAYER_PRIVATE_KEY = '0x' + '0'.repeat(63) + '1';
 process.env.AUTOSWEEP_API_KEY = 'test-api-key-0123456789';
 process.env.AUTOSWEEP_STATE = join(mkdtempSync(join(tmpdir(), 'autosweep-')), 'state.json');
 
-const { handle } = await import('../src/server.mjs');
+const { handle, createRelayerServer } = await import('../src/server.mjs');
 const auth = { 'x-api-key': process.env.AUTOSWEEP_API_KEY };
 
 test('health is public, everything else requires the API key', async () => {
@@ -51,7 +52,50 @@ test('invoice creation validates externalId, chain and token before any RPC', as
     { externalId: 'order-1', chainId: 1 },
     { externalId: 'order-1', chainId: 84532, token: '0x123' },
     { externalId: 'order-1', chainId: 84532, token: '0x0000000000000000000000000000000000000000' },
+    // Invoice id in the deposit salt namespace would collide with
+    // that deposit customer's address.
+    { externalId: 'deposit:alice', chainId: 84532 },
+    { externalId: 'deposit:alice', chainId: 84532, usage: 'invoice' },
   ]) {
     assert.equal((await handle('POST', '/invoices', body, auth)).status, 400, JSON.stringify(body));
+  }
+});
+
+test('aborted and unauthenticated requests do not crash the server', async () => {
+  const server = createRelayerServer();
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const { port } = server.address();
+  const abortMidBody = (headers) => new Promise((resolve) => {
+    const socket = connect(port, '127.0.0.1', () => {
+      socket.write(
+        'POST /invoices HTTP/1.1\r\nHost: x\r\nContent-Type: application/json\r\n'
+        + `Content-Length: 100\r\n${headers}\r\n{"externalId":"ord`,
+      );
+      // Close mid-body, as the original crash report did.
+      setTimeout(() => { socket.destroy(); resolve(); }, 20);
+    });
+    socket.on('error', () => {});
+  });
+  try {
+    await abortMidBody(''); // no API key
+    await abortMidBody(`x-api-key: ${process.env.AUTOSWEEP_API_KEY}\r\n`);
+    // Give the server a moment to (not) die, then prove it serves.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    const health = await fetch(`http://127.0.0.1:${port}/health`);
+    assert.equal(health.status, 200);
+    const noKey = await fetch(`http://127.0.0.1:${port}/invoices`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ externalId: 'order-1', chainId: 84532 }),
+    });
+    assert.equal(noKey.status, 401);
+    const badId = await fetch(`http://127.0.0.1:${port}/invoices`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', ...auth },
+      body: JSON.stringify({ externalId: 'deposit:alice', chainId: 84532 }),
+    });
+    assert.equal(badId.status, 400);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
   }
 });

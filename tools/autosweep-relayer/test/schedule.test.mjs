@@ -102,8 +102,16 @@ test('gas limit buffers the estimate with floor, ceiling and fallback', () => {
   assert.equal(gasLimitForEstimate(100_000n), 120_000n);
   assert.equal(gasLimitForEstimate(10_000n), 60_000n);
   assert.equal(gasLimitForEstimate(10_000_000n), 3_000_000n);
-  assert.equal(gasLimitForEstimate(null), 120_000n);
-  assert.equal(gasLimitForEstimate(null, 'deploy'), 200_000n);
+  assert.equal(gasLimitForEstimate(null), 200_000n);
+  // Deploys need far more than a collect: a forwarder deploy is
+  // ~383k gas, the factory deploy more again. The old 120k/200k
+  // fallbacks under-gassed both.
+  assert.equal(gasLimitForEstimate(null, 'forwarder-deploy'), 600_000n);
+  assert.equal(gasLimitForEstimate(null, 'factory-deploy'), 1_500_000n);
+  assert.equal(gasLimitForEstimate(null, 'deploy'), 1_500_000n);
+  assert.equal(gasLimitForEstimate(100_000n, 'forwarder-deploy'), 450_000n);
+  assert.equal(gasLimitForEstimate(382_686n, 'forwarder-deploy'), 459_223n);
+  assert.equal(gasLimitForEstimate(100_000n, 'factory-deploy'), 800_000n);
 });
 
 test('energy defer and skip-no-gas back off, skip-disabled keeps schedule', () => {

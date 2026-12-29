@@ -46,7 +46,11 @@ export function invoiceSalt(externalId) {
 /**
  * Invoice and deposit addresses use separate salt namespaces, so a
  * customer id can never collide with an invoice id. Invoice salts
- * are unchanged from the original derivation.
+ * are unchanged from the original derivation. The namespaces only
+ * stay separate if invoice ids cannot enter the deposit one: an
+ * invoice id of 'deposit:alice' would hash the exact string a
+ * deposit customer 'alice' hashes, so such invoice ids are
+ * refused (already-issued addresses are unaffected).
  */
 export function usageSalt(usage, externalId) {
   if (typeof externalId !== 'string' || externalId.trim() === '') {
@@ -55,6 +59,9 @@ export function usageSalt(usage, externalId) {
   if (externalId.length > 128) throw new Error('externalId must be at most 128 characters');
   if (usage !== 'invoice' && usage !== 'deposit') {
     throw new Error("usage must be 'invoice' or 'deposit'");
+  }
+  if (usage === 'invoice' && externalId.startsWith('deposit:')) {
+    throw new Error("invoice externalId must not start with 'deposit:' (reserved for deposit addresses)");
   }
   const text = usage === 'deposit'
     ? `bawa-autosweep:deposit:${externalId}`
@@ -503,26 +510,54 @@ export class Relayer {
       maxFeePerGas: gasPrice * 2n + 1n,
       to, data, value,
     };
-    // Buffered estimate with floor/ceiling; an estimate failure
-    // falls back to a static limit instead of blocking the sweep.
-    let estimate = null;
+    // Buffered estimate with a per-kind floor/ceiling. A failed
+    // estimate must never become a blind broadcast: the old static
+    // fallback (120k) under-gassed a forwarder deploy (~383k), so a
+    // transient RPC error burnt gas and marked the invoice
+    // terminally failed. Defer instead — a non-revert error backs
+    // off and retries in stored mode; an estimate that fails
+    // because the call itself would fail on-chain stays terminal,
+    // just without burning gas to prove it.
+    const kind = to === null
+      ? 'factory-deploy'
+      : (typeof data === 'string' && data.startsWith(selector('deploy(bytes32)'))
+        ? 'forwarder-deploy'
+        : 'sweep');
+    let estimate;
     try {
       estimate = BigInt(await rpc.call('eth_estimateGas', [{
         from, to: to ?? undefined, data,
         value: '0x' + value.toString(16),
       }]));
-    } catch { /* fallback below */ }
-    tx.gasLimit = gasLimitForEstimate(estimate, to === null ? 'deploy' : 'sweep');
+    } catch (cause) {
+      const error = new Error(
+        `gas estimation failed for ${kind}; not broadcasting: ${cause.message ?? cause}`,
+      );
+      if (isRevertError(cause)) error.revert = true;
+      throw error;
+    }
+    tx.gasLimit = gasLimitForEstimate(estimate, kind);
     const raw = signTransaction(this.config.privateKey, tx);
     const hash = await rpc.call('eth_sendRawTransaction', [raw]);
-    return { hash, receipt: await this.waitReceipt(chainId, hash) };
+    return { hash, receipt: await this.waitReceipt(chainId, hash, { gasLimit: tx.gasLimit }) };
   }
 
-  async waitReceipt(chainId, hash, { tries = 60, delayMs = 2000 } = {}) {
+  async waitReceipt(chainId, hash, { tries = 60, delayMs = 2000, gasLimit = null } = {}) {
     for (let i = 0; i < tries; i++) {
       const receipt = await this.rpc(chainId).call('eth_getTransactionReceipt', [hash]);
       if (receipt) {
         if (receipt.status !== '0x1') {
+          // Out-of-gas is not a terminal failure: the call may
+          // succeed with a proper limit, so it must back off and
+          // retry, never mark the invoice failed for good.
+          const gasUsed = receipt.gasUsed != null ? BigInt(receipt.gasUsed) : null;
+          if (gasLimit != null && gasUsed != null && gasUsed >= BigInt(gasLimit)) {
+            const error = new Error(
+              `transaction ${hash} ran out of gas (used ${gasUsed} of ${gasLimit}); will retry`,
+            );
+            error.oog = true;
+            throw error;
+          }
           const error = new Error(`transaction ${hash} reverted`);
           error.revert = true;
           throw error;

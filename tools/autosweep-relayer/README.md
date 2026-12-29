@@ -79,6 +79,9 @@ AUTOSWEEP_FACTORY_BYTECODE=0x…     # only for deploy-factory
 # optional: AUTOSWEEP_PREDEPLOY_NATIVE=1  (deploy EVM native forwarders
 #           before showing the address; receive-event detection)
 # optional: AUTOSWEEP_POLL_MS=30000, PORT=8787
+# optional: HOST=127.0.0.1  (bind address; localhost by default —
+#           set explicitly, e.g. HOST=0.0.0.0, only behind a
+#           private network or https reverse proxy)
 ```
 
 Mixed-case EVM addresses are EIP-55 checksum-checked at startup and
@@ -165,8 +168,9 @@ This is the mode a real merchant wants: no per-request limits,
 state on your own disk.
 
 **Plain-http warning:** this server speaks plain http and the API key
-travels in the `x-api-key` header. Bind it to localhost or a private
-network, or put it behind an https reverse proxy. Never expose it
+travels in the `x-api-key` header. It binds to localhost
+(`127.0.0.1`) by default; set `HOST` only for a private network or
+behind an https reverse proxy. Never expose it
 over plain http on the public internet — anyone on the path could
 read the key and spend the gas balance. The wallet's Settings warns
 the same way when a remote `http://` relayer URL is recorded.
