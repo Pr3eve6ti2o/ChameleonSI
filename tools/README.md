@@ -74,6 +74,7 @@ without a row, so the inventory stays current with the tree.
 | `tools/autosweep-relayer/api/index.mjs` | HTTP requests (serverless entry) | Relayer API responses | Gas-only relayer key from environment; never a seed or collection key |
 | `tools/autosweep-relayer/package.json` | — | Package manifest | No secrets |
 | `tools/autosweep-relayer/src/crypto.mjs` | Hashes, signatures, transaction fields | Keccak-256/secp256k1/RLP signing primitives | Signs with the gas-only relayer key supplied by the caller |
+| `tools/autosweep-relayer/src/fetch-timeout.mjs` | RPC/TronGrid fetch operations, timeout config | Bounded fetch with one deadline for connect, headers and body parse | No secrets |
 | `tools/autosweep-relayer/src/relayer.mjs` | Invoice/deposit requests, chain balances, environment config | CREATE2 deposit addresses, scheduled sweeps to the immutable collection wallet | Gas-only relayer key from environment; mainnet refused without explicit unaudited-mainnet acknowledgement |
 | `tools/autosweep-relayer/src/schedule.mjs` | Funded-balance records | Sweep schedule decisions | No secrets |
 | `tools/autosweep-relayer/src/server.mjs` | HTTP requests, environment config, state file | Relayer API responses, persisted schedule state | Gas-only relayer key and API key from environment |
