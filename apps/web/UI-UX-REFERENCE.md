@@ -377,7 +377,6 @@ hardcoded hex values.
  → chain choice → account label → xpub.
 4. Current-step primary action (full-width Button h-10) and applicable
  edit control.
-5. **Backup checklist** link; tap opens `/mnemonic-backup`.
 
 All stages remain within this screen.
 

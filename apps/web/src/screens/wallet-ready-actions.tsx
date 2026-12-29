@@ -7,8 +7,8 @@ import { readPendingSendLinkSearch } from '../wallet/payment-links';
  * flows (marketing-fix Lane 2): when this wallet came from a shared
  * payment link, offer to go straight to the Send screen with that
  * payment filled in instead of leaving the user on the dashboard with
- * the link lost, plus the backup-checklist link. The stored query is
- * re-validated by the Send screen on arrival.
+ * the link lost. The stored query is re-validated by the Send screen
+ * on arrival.
  */
 export function WalletReadyActions() {
   return (
@@ -23,9 +23,6 @@ export function WalletReadyActions() {
           </Button>
         );
       })()}
-      <Button asChild size="wrap">
-        <Link to="/mnemonic-backup">Backup checklist</Link>
-      </Button>
     </>
   );
 }
