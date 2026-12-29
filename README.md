@@ -8,7 +8,7 @@ Bawa is an open-source AI Wallet Builder guide and kit. It contains a build guid
 
 [![Try example wallet](https://img.shields.io/badge/%E2%96%B6%20Try%20example%20wallet-2ea44f?style=for-the-badge)](https://pr3eve6ti2o.github.io/bawa/) [![Build with prompts](https://img.shields.io/badge/Build%20with%20prompts-0969da?style=for-the-badge)](docs/BUILD-WITH-PROMPTS.md) [![Read the guide](https://img.shields.io/badge/Read%20the%20guide-6e5494?style=for-the-badge)](docs/index.md)
 
-No account, API key or funds are needed to try the example wallet.
+No account, API key or funds are needed to try the example wallet. The live site is the latest published build of this branch.
 
 > **This is a builder guide with functional example wallets.** Use the guide to build your own wallet; the web and Android wallets in this repo are working examples of what it builds.
 
