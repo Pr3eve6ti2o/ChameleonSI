@@ -187,6 +187,7 @@ import {
   signEvmCalldataOffline,
   verifyEvmCallSignedTx,
   ERC20_GAS_LIMIT,
+  recipientChecksumError,
 } from '../wallet/send';
 import {
   createTransactionIntent,
@@ -511,6 +512,8 @@ function recipientShapeError(chain: ChainId, address: string): string | null {
   // provider may still quote it — the swapped funds would be lost
   // for good. Send refuses these; Swap refuses them the same way.
   if (isZeroOrBurnAddress(chain, value)) return BURN_ADDRESS_REASON;
+  const checksumError = recipientChecksumError(chain, value);
+  if (checksumError !== null) return checksumError;
   if (chain === 'sol') {
     if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(value)) {
       return 'Invalid Solana address.';
@@ -1579,6 +1582,7 @@ export function SwapScreen() {
         .filter((entry) => entry.chain === toChain)
         .map((entry) => ({ address: entry.address, label: entry.label })),
       (history?.[toChain]?.txs ?? [])
+        .filter((tx) => tx.direction === 'out')
         .map((tx) => tx.counterparty)
         .filter((address): address is string => address !== null),
       lookalikeFamily(toChain),

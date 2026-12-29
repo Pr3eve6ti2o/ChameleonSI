@@ -485,6 +485,7 @@ export function SendScreen() {
         vaultAddresses[chain] ?? [],
         bookForChain.map((entry) => ({ address: entry.address, label: entry.label })),
         (history?.[chain]?.txs ?? [])
+          .filter((tx) => tx.direction === 'out')
           .map((tx) => tx.counterparty)
           .filter((address): address is string => address !== null),
         family,
@@ -918,42 +919,6 @@ export function SendScreen() {
     };
     // fromLiveNonce (not a value) re-runs the fetch on Retry.
   }, [signingIndex, from, chain, selectedToken, devnetEnabled, fromLiveNonce]);
-  // Deep Audit 3 (B-N3): a token with no entry yet is NOT a failed
-  // balance. Before the first token pass settles there is no row for
-  // it at all (the pass is what creates rows) — that reads as
-  // "Loading balance…". Once a pass has settled, the pass produced a
-  // row for every token it attempted, so a still-missing entry is a
-  // zero balance ("0 <SYMBOL>"), not a failure. "Balance unavailable"
-  // stays for a row that genuinely failed (unavailable/error).
-  const balanceText =
-    selectedToken !== null
-      ? tokenBalance === undefined
-        ? tokenBalancesSettled
-          ? formatNativeWithSymbol(
-              '0',
-              selectedToken.decimals,
-              selectedToken.symbol,
-            )
-          : 'Loading balance…'
-        : tokenBalance.status === 'unavailable' || tokenBalance.status === 'error'
-          ? 'Loading balance…'
-          : tokenBalance.status === 'loading'
-            ? 'Loading balance…'
-            : formatNativeWithSymbol(
-                tokenBalance.value ?? '0',
-                selectedToken.decimals,
-                selectedToken.symbol,
-              )
-      : balance.status === 'available' || balance.status === 'zero'
-        ? formatNativeWithSymbol(
-            balance.value ?? '0',
-            CHAIN_DECIMALS[chain],
-            config.symbol,
-          )
-        : balance.status === 'loading'
-          ? 'Loading balance…'
-          : 'Loading balance…';
-
   // P0-6: the balance the amount step decides on. A failed balance
   // used to sit there as "Balance unavailable" with no way back —
   // Max dead, Review blind. The failed state below (next to the
@@ -1122,13 +1087,24 @@ export function SendScreen() {
   // Per-row balance for the token picker: the balance is the decision
   // input at pick time, so each row shows its own (the old rows showed
   // no balance at all). Deep Audit 3 (B-N3): same no-entry rule as
-  // balanceText above — a token with no row yet is loading before the
+  // A token with no row yet is loading before the
   // first token pass settles and a zero balance after it, never a
   // failure. That is what kept every zero-balance ERC-20 row reading
   // "Balance unavailable" while the native row correctly showed
   // "0 ETH".
   function rowBalanceText(token: TokenRecord | null): string {
-    if (token === null) return balanceText;
+    if (token === null) {
+      // X-3: the native row shows the native balance even when a
+      // token is currently selected — reusing the selected
+      // token's balance text read "0 USDC" on the ETH row.
+      return balance.status === 'available' || balance.status === 'zero'
+        ? formatNativeWithSymbol(
+            balance.value ?? '0',
+            CHAIN_DECIMALS[chain],
+            config.symbol,
+          )
+        : 'Loading balance…';
+    }
     const entry = (tokenBalances ?? {})[tokenKey(token.chain, token.contract)];
     if (entry === undefined) {
       return tokenBalancesSettled

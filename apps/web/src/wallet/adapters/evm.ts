@@ -638,6 +638,13 @@ const pinClearCallbacks = new Map<ChainId, Set<() => void>>();
  */
 const verifiedChainEndpoints = new Map<string, number>();
 
+// A-T9c: endpoints whose chain identity was verified live in
+// this page session for a broadcast. The persisted 24 h record
+// may seed reads, but the first broadcast to an endpoint in a
+// session re-checks eth_chainId live before submitting — a
+// redeployed endpoint is caught before money moves, not after.
+const broadcastVerifiedChainEndpoints = new Set<string>();
+
 function verifiedEndpointKey(networkId: string, url: string): string {
   return networkId + '|' + url;
 }
@@ -1248,7 +1255,7 @@ export function createEvmAdapter(
   const runOnClient = async <T>(
     entry: EndpointClient,
     operation: (client: PublicClient) => Promise<T>,
-    opts: { pin?: boolean } = {},
+    opts: { pin?: boolean; requireFreshChainId?: boolean } = {},
   ): Promise<{ value: T; source: string; url?: string }> => {
     const { url } = entry;
     try {
@@ -1261,7 +1268,7 @@ export function createEvmAdapter(
   const runOnClientInner = async <T>(
     entry: EndpointClient,
     operation: (client: PublicClient) => Promise<T>,
-    opts: { pin?: boolean } = {},
+    opts: { pin?: boolean; requireFreshChainId?: boolean } = {},
   ): Promise<{ value: T; source: string; url?: string }> => {
     const { client, source, url } = entry;
     // Phase 7: skip eth_chainId when this endpoint's chain
@@ -1272,7 +1279,17 @@ export function createEvmAdapter(
       url === undefined
         ? undefined
         : verifiedEndpointKey(networkId, url);
-    if (cacheKey === undefined || verifiedChainEndpoints.get(cacheKey) !== evmChainId) {
+    // A-T9c: a broadcast re-verifies live once per session per
+    // endpoint, whatever the read caches hold.
+    const freshCheckDue =
+      opts.requireFreshChainId === true &&
+      (cacheKey === undefined ||
+        !broadcastVerifiedChainEndpoints.has(cacheKey));
+    if (
+      freshCheckDue ||
+      cacheKey === undefined ||
+      verifiedChainEndpoints.get(cacheKey) !== evmChainId
+    ) {
       // A-F13: the persisted record is the second check. A
       // verification within the TTL seeds the page-lifetime
       // cache and skips the eth_chainId round-trip, so a repeat
@@ -1286,13 +1303,14 @@ export function createEvmAdapter(
         persisted !== undefined
         && persisted.chainId === evmChainId
         && Date.now() - persisted.verifiedAtMs <= VERIFIED_CHAIN_ENDPOINT_TTL_MS;
-      if (persistedFresh && cacheKey !== undefined) {
+      if (!freshCheckDue && persistedFresh && cacheKey !== undefined) {
         verifiedChainEndpoints.set(cacheKey, evmChainId);
       } else {
         const chainId = await client.getChainId();
         if (chainId !== evmChainId) {
           if (cacheKey !== undefined) {
             verifiedChainEndpoints.delete(cacheKey);
+            broadcastVerifiedChainEndpoints.delete(cacheKey);
             deleteVerifiedChainEndpoint(cacheKey);
           }
           throw new Error(
@@ -1304,6 +1322,9 @@ export function createEvmAdapter(
         if (cacheKey !== undefined) {
           verifiedChainEndpoints.set(cacheKey, chainId);
           writeVerifiedChainEndpoint(cacheKey, chainId);
+          if (opts.requireFreshChainId === true) {
+            broadcastVerifiedChainEndpoints.add(cacheKey);
+          }
         }
       }
     }
@@ -1336,6 +1357,7 @@ export function createEvmAdapter(
       // later endpoint's clear refusal (that would offer a blind
       // retry and could pay twice — claim T5).
       preserveUnknownOutcome?: boolean;
+      requireFreshChainId?: boolean;
     } = {},
   ): Promise<{ value: T; source: string }> => {
     const timeoutMs = opts.timeoutMs ?? EVM_READ_TIMEOUT_MS;
@@ -1352,7 +1374,9 @@ export function createEvmAdapter(
     let firstUnknownError: unknown = null;
     for (const entry of clients) {
       try {
-        return await runOnClient(entry, operation);
+        return await runOnClient(entry, operation, {
+          requireFreshChainId: opts.requireFreshChainId,
+        });
       } catch (error: unknown) {
         lastError = error;
         if (
@@ -2175,7 +2199,7 @@ export function createEvmAdapter(
           client.sendRawTransaction({
             serializedTransaction: signedTx as `0x${string}`,
           }),
-        { preserveUnknownOutcome: true },
+        { preserveUnknownOutcome: true, requireFreshChainId: true },
       );
       return {
         txHash,

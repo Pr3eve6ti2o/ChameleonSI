@@ -7,7 +7,6 @@ describe('normaliseAmountPaste (iter69)', () => {
     expect(normaliseAmountPaste('25 USD')).toBe('25');
     expect(normaliseAmountPaste('usd 25.50')).toBe('25.50');
     expect(normaliseAmountPaste('\u20B91,000')).toBe('1,000');
-    expect(normaliseAmountPaste('2.5%')).toBe('2.5');
   });
 
   it('ungroups space thousands and reads a decimal comma', () => {
@@ -19,6 +18,14 @@ describe('normaliseAmountPaste (iter69)', () => {
   it('folds local-script digits in a paste (iter76)', () => {
     expect(normaliseAmountPaste('\u0660\u066b\u0665')).toBe('0.5');
     expect(normaliseAmountPaste('\uff12\uff15')).toBe('25');
+  });
+
+  it('does not fuse separate numbers or read a percent as coins (BR-21)', () => {
+    expect(normaliseAmountPaste('12 34')).toBeNull();
+    expect(normaliseAmountPaste('5\n10')).toBeNull();
+    expect(normaliseAmountPaste('50%')).toBeNull();
+    expect(normaliseAmountPaste('2.5%')).toBeNull();
+    expect(normaliseAmountPaste('1 000 000')).toBe('1000000');
   });
 
   it('leaves plain amounts and non-amounts to the browser', () => {

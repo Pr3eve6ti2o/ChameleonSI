@@ -132,6 +132,23 @@ describe('validateRecipient (Sol p1, assembled hands-on)', () => {
     }
   });
 
+  it('refuses a broken EIP-55 checksum at validation (BR-26)', async () => {
+    // One letter's case flipped from the published vector above.
+    const result = await validateRecipient(
+      'eth',
+      '0x27eF5cDBe01777D62438AfFeb695e33fC2335979',
+    );
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.reason).toContain('checksum');
+    // All-lowercase carries no checksum and stays accepted.
+    expect(
+      await validateRecipient(
+        'eth',
+        '0x27ef5cdbe01777d62438affeb695e33fc2335979',
+      ),
+    ).toEqual({ ok: true });
+  });
+
   it('rejects empty input', async () => {
     expect(await validateRecipient('eth', '   ')).toEqual({
       ok: false,

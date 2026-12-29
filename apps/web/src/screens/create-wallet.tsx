@@ -19,7 +19,6 @@ import { WalletReadyActions } from './wallet-ready-actions';
 import { useWakeLock } from './use-wake-lock';
 import { useHideOnLeave } from '../ui/components/use-hide-on-leave';
 import { useBeforeUnloadGuard } from './use-beforeunload-guard';
-import { CopyButton } from '../ui/components/copy-button';
 import { RecoveryPhraseGrid } from '../ui/components/recovery-phrase-grid';
 import {
   Card,
@@ -462,15 +461,6 @@ export function CreateWalletScreen() {
                   <p className="bawa-print-only text-base">
                     Phrase hidden in print — write it by hand.
                   </p>
-                  <div className="space-y-2">
-                    <CopyButton
-                      value={mnemonic}
-                      label="Copy all 24 words"
-                      copyLabel="Copy"
-                      flat
-                      sensitive
-                    />
-                  </div>
                 </>
               ) : (
                 <p className="rounded-flat-lg border border-border bg-paper px-4 py-8 text-center text-sm leading-5 text-muted-foreground">

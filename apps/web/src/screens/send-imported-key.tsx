@@ -129,6 +129,7 @@ export function SendImportedKeyScreen() {
         .filter((entry) => entry.chain === effectiveChain)
         .map((entry) => ({ address: entry.address, label: entry.label })),
       (history?.[effectiveChain]?.txs ?? [])
+        .filter((tx) => tx.direction === 'out')
         .map((tx) => tx.counterparty)
         .filter((address): address is string => address !== null),
       lookalikeFamily(effectiveChain),

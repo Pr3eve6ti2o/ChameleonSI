@@ -2377,6 +2377,52 @@ describe('evm adapter — Phase 7 verified-endpoint chain-id cache', () => {
       }
     },
   );
+
+  it(
+    're-checks chain identity live before the first broadcast of a session (A-T9c)',
+    { timeout: 30000 },
+    async () => {
+      let servedChain = '0x38';
+      const rpc = await startLocalRpc((body) => {
+        if (body.method === 'eth_chainId') return servedChain;
+        if (body.method === 'eth_getBalance') return '0x1bc16d674ec80000';
+        if (body.method === 'eth_sendRawTransaction') {
+          return '0x' + 'ab'.repeat(32);
+        }
+        throw new Error('unexpected method ' + body.method);
+      });
+      try {
+        clearPinnedEndpoint('bsc');
+        const adapter = createEvmAdapter(BSC, { rpcUrls: [rpc.url] });
+        expect((await adapter.getBalance(ADDRESS)).status).toBe('ok');
+        // Endpoint redeployed behind the same URL: reads may
+        // trust the cache, a broadcast must not submit.
+        servedChain = '0x1';
+        await expect(adapter.broadcast('0x02f801')).rejects.toThrow(
+          'expected chain 56',
+        );
+        expect(
+          rpc.requests.map((r) => r.method),
+        ).not.toContain('eth_sendRawTransaction');
+        // Back on the right chain, the broadcast verifies once
+        // and submits; a second broadcast in the session does
+        // not re-verify.
+        servedChain = '0x38';
+        await adapter.broadcast('0x02f801');
+        await adapter.broadcast('0x02f801');
+        expect(rpc.requests.map((r) => r.method)).toEqual([
+          'eth_chainId',
+          'eth_getBalance',
+          'eth_chainId',
+          'eth_chainId',
+          'eth_sendRawTransaction',
+          'eth_sendRawTransaction',
+        ]);
+      } finally {
+        await rpc.close();
+      }
+    },
+  );
 });
 
 // Deep Verification Phase 1, Lane 1A (2026-12-01): Blockscout v2 as the

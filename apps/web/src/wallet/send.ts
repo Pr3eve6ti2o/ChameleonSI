@@ -24,7 +24,7 @@ import {
   type SolInstruction,
 } from './solana-tx';
 import { normalizeMnemonic, normalizePassphrase } from './passphrase';
-import { bytesToHex, keccak256, parseTransaction, recoverAddress, serializeTransaction, sha256 } from 'viem';
+import { bytesToHex, isAddress, keccak256, parseTransaction, recoverAddress, serializeTransaction, sha256 } from 'viem';
 import { loadCore } from '../engine/boundary';
 import type { ChainId } from '../engine/boundary';
 import { decodeBase58, encodeBase58 } from '../engine/address-codecs';
@@ -292,6 +292,27 @@ const CHAIN_NAMES: Record<ChainId, string> = {
  * workchain-zero address: the third Base64 character (A-D) proves the
  * workchain byte is zero.
  */
+/**
+ * EIP-55 checksum gate (BR-26): a mixed-case 0x address whose
+ * checksum does not verify is a mistyped address, not a network
+ * problem. Wallet Core accepts it and the failure only surfaced
+ * later as a confusing network error. All-lowercase and
+ * all-uppercase forms carry no checksum and stay accepted.
+ * Returns the refusal reason, or null when the address is fine
+ * (or not a 0x EVM address at all — other checks own that).
+ */
+export function recipientChecksumError(
+  chain: ChainId,
+  address: string,
+): string | null {
+  const value = address.trim();
+  if (!isEvmTxChain(chain)) return null;
+  if (!/^0x[0-9a-fA-F]{40}$/.test(value)) return null;
+  return isAddress(value)
+    ? null
+    : 'This address checksum does not match. Check the address and try again.';
+}
+
 export async function validateRecipient(
   chain: ChainId,
   address: string,
@@ -361,6 +382,11 @@ export async function validateRecipient(
   // prefill paths too, since they all validate through here.
   if (isZeroOrBurnAddress(chain, recipient)) {
     return { ok: false, reason: BURN_ADDRESS_REASON };
+  }
+
+  const checksumError = recipientChecksumError(chain, recipient);
+  if (checksumError !== null) {
+    return { ok: false, reason: checksumError };
   }
 
   try {

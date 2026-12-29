@@ -251,6 +251,14 @@ export function useNfts(
   const run = useCallback(
     async (force: boolean): Promise<void> => {
       if (!enabled) return;
+      // BR-27: a new run supersedes the old one from the start.
+      // The fresh-cache return below used to leave the previous
+      // wallet's refresh indicator on forever, because the abort
+      // sat after it and the old run's finally skipped clearing
+      // the flag once aborted.
+      abortRef.current?.abort();
+      abortRef.current = null;
+      setRefreshing(false);
       const currentKey = nftCacheKeyFor(addressesRef.current);
       const cached = readNftCache(browserStorage(), currentKey);
       if (!force && cached !== null) {
@@ -268,7 +276,6 @@ export function useNfts(
           });
         }
       }
-      abortRef.current?.abort();
       const controller = new AbortController();
       abortRef.current = controller;
       setRefreshing(true);
@@ -308,6 +315,22 @@ export function useNfts(
         }
         writeNftCache(browserStorage(), currentKey, result);
         setEntry({ key: currentKey, state: decideNftPanelState(result) });
+      } catch {
+        // BR-27: a thrown lookup is an error state, never an
+        // uncaught rejection with the spinner left on. A stale
+        // real cache still beats the error, as above.
+        if (controller.signal.aborted) return;
+        if (cached !== null && cached.result.items.length > 0) {
+          setEntry({
+            key: currentKey,
+            state: { kind: 'real', result: cached.result, stale: true },
+          });
+          return;
+        }
+        setEntry({
+          key: currentKey,
+          state: { kind: 'none', reason: 'error', result: null },
+        });
       } finally {
         if (!controller.signal.aborted) setRefreshing(false);
       }
@@ -318,6 +341,7 @@ export function useNfts(
   useEffect(() => {
     if (!enabled) {
       abortRef.current?.abort();
+      setRefreshing(false);
       return;
     }
     void run(false);

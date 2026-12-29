@@ -54,6 +54,7 @@ import {
   PAYMENT_POLL_BUDGET_MS,
   paymentPollIntervalMs,
   paymentSetTxs,
+  paymentStatusAnnouncement,
   paymentStatusLabel,
   paymentStatusText,
   paymentBreakdownText,
@@ -2193,6 +2194,21 @@ describe('P0 payment-page fixes (iter1)', () => {
     expect(paymentStatusLabel('overpaid')).toBe('Overpaid');
     expect(paymentStatusLabel('expired')).toBe('Expired');
     expect(paymentStatusText('partial')).toBe(paymentStatusLabel('partial'));
+  });
+
+  it('screen-reader announcement separates facts and names overpaid/late (BR-19)', () => {
+    expect(paymentStatusAnnouncement('completed', { autoRedirect: true })).toBe(
+      'Paid. Do not send more. Returning to the merchant in 30 seconds. Choose Stay on this page to cancel.',
+    );
+    expect(paymentStatusAnnouncement('overpaid')).toBe('Overpaid. Do not send more.');
+    expect(paymentStatusAnnouncement('completed', { paidLate: true })).toBe(
+      'Paid (after expiry). Do not send more.',
+    );
+    expect(paymentStatusAnnouncement('overpaid', { paidLateObserved: true })).toBe(
+      'Overpaid (seen after expiry). Do not send more.',
+    );
+    expect(paymentStatusAnnouncement('expired')).toBe('Link expired.');
+    expect(paymentStatusAnnouncement('pending')).toBe('Waiting.');
   });
 
   it('exact breakdown: displayed Paid + Remaining = Total (screenshot case)', () => {
