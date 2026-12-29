@@ -74,7 +74,7 @@ guide states what each step costs.
 - [§12. Coinbase Onramp Buy — IMPLEMENTED (Lane D)](#12-coinbase-onramp-buy--implemented-lane-d)
 - [§12.1 Buy provider picker — seven on-ramps (providers programme, 2026-11-26)](#121-buy-provider-picker--seven-on-ramps-providers-programme-2026-11-26)
 - [§12A. Swaps — provider-aware quotes (providers programme, 2026-11-26)](#12a-swaps--provider-aware-quotes-providers-programme-2026-11-26)
-- [§13. Shamir backup shares — IMPLEMENTED (Lane E)](#13-shamir-backup-shares--implemented-lane-e)
+- [§13. Recovery phrase backup — IMPLEMENTED](#13-recovery-phrase-backup--implemented)
 - [§14. ERC-7730 clear signing — IMPLEMENTED (Lane F)](#14-erc-7730-clear-signing--implemented-lane-f)
 - [§15. UI contract](#15-ui-contract)
 - [§15.1 Wallet management — /wallets (fix programme, 2026-11-28)](#151-wallet-management--wallets-fix-programme-2026-11-28)
@@ -180,7 +180,7 @@ failure mode and what it costs. Nothing else is called out.
 | Payable chain | One of the 33 payable chains (23 sign and broadcast, 4 sign-only, 6 with no signing) with a verified payment/history path, which is what payment pages (§32) and the payer watch require. Payable is a subset of supported (§2.7, §32.2). |
 | History indexer | The service that answers "what transactions touched this address" — an explorer API, a Blockscout v2 API, or a keyed provider API (§2.7). |
 | Clear signing (ERC-7730) | Showing a contract call as human-readable rows (Send, To, Amount) before the user approves it, from a curated metadata snapshot (§14). |
-| Shamir shares | Splits of the vault's encryption key into N-of-M shares, so any N of the M shares rebuild the key (§13). Shares split the key, never the words. |
+| Recovery phrase backup | The 24 words are the backup (§13): reveal them on the Recovery phrase screen, keep them offline, import them on a new device to restore the same wallet. |
 | Payment page | A merchant-created, self-contained link (`/pay?...`) that asks a payer for a fixed amount on a fixed chain to a fresh address (§32.2). |
 | Payer page | The public `/pay` page a payer opens: amount, QR, address, countdown, live status (§32.3). |
 | Per-phrase API key | One key per seed phrase (`bwk_…`), derived by HKDF-SHA256 from the seed (§32.1). It identifies the phrase for a future server API; it is not in any payment link. |
@@ -234,7 +234,7 @@ cycle was a checker false positive, fixed in the checker (see §17).
 | B | Cardano, Starknet, Kaspa from OKX js-wallet-sdk | §2.5 | IMPLEMENTED (derive-only) |
 | C | WalletConnect 2.21.0, lazy-loaded | §11 | REMOVED (providers programme, 2026-11-26) |
 | D | Coinbase Onramp Buy, lazy-loaded | §12 | IMPLEMENTED |
-| E | Shamir backup shares | §13 | IMPLEMENTED |
+| E | Recovery phrase backup | §13 | IMPLEMENTED |
 | F | ERC-7730 clear signing | §14 | IMPLEMENTED |
 | H | Mining pass (wallet-repos, agent-repos, skills) | §18 | IMPLEMENTED |
 
@@ -327,8 +327,7 @@ owner order at `f5a5f19` (2026-11-26); see §0.2 for why.
  4,650,000 → 6,000,000 (`f5a5f19`, 2026-11-26, owner order; UX-major
  programme). Most
  of the growth is on-demand lazy code the gate counts anyway:
- jsQR 129,986 B, Shamir library 4,785 B
- (route chunk 10,085 B) — none of it on the cold-load path (home cold
+ jsQR 129,986 B — none of it on the cold-load path (home cold
  load fetches 564,002 B, no WalletConnect; measured 2026-11-26, Lane C).
  The WalletConnect lazy chunk (348,194 B) was removed with the feature
  in the providers programme (2026-11-26, §11). The P0 verification (2026-11-27, token-gaps `33f1ff1`) re-measured the total on the current tree: 4,473,583 bytes total JS, passing by **1,526,417 bytes (25.4% margin)**; largest chunk 2,906,489 bytes (under the 3,050,000 cap). Re-measured at `7f24ef1` (2026-11-28, Lanes A+B merged, Lane D audit gates): 4,509,097 bytes total JS, passing by 1,490,903 bytes; largest chunk 2,906,616 bytes. Re-measured at `bcf180e` (2026-11-29, fix-all programme merge, coordinator gates): 4,536,948 bytes total JS, passing by 1,463,052 bytes; largest chunk 2,906,616 bytes (re-measured at `bcf180e`, unchanged). Re-measured at `0b787f8` (2026-11-29, polish programme merge, bughunt fix-phase Lane D): 4,565,386 bytes total JS, passing by 1,434,614 bytes; largest chunk 2,906,616 bytes (re-measured at `0b787f8`, unchanged). Re-measured at `75429bb9` (2026-11-29, bug-hunt fix-phase tip, bughunt fix-phase Lane D (docs)): 4,578,155 bytes total JS, passing by 1,421,845 bytes; largest chunk 2,906,616 bytes (re-measured at `75429bb9`, unchanged). Re-measured at `2675504a` (2026-11-30, swap/refuel/token programme merge, internal VM): 4,687,695 bytes total JS, passing by 1,312,305 bytes. Re-measured at `23ed9952` (2026-12-01, Phase 11 merged tip, the build VM): 4,752,338 bytes total JS, passing by 1,247,662 bytes (entry `index-BS8f8g4v.js`). Re-measured at `d436dfe3` (2026-12-04, fix-remainders merge, CI): 4,928,590 bytes total JS, passing by 1,071,410 bytes; largest chunk 2,906,626 bytes (entry `index-CIFdVPkO.js`). Re-measured at `a3a9a246` (2026-12-04, follow-ups merge, the build VM, first-hand, docs-refresh-2): 4,997,569 bytes total JS, passing by 1,002,431 bytes; largest chunk 2,906,626 bytes (entry `index-C9wBy08H.js`, 410,877 B — the live site served this build, gh-pages `e6c59778`). Re-measured at `1ba17bac` (2026-12-04, Starknet payer-page poll 3s to 10s, live republish, the build VM, first-hand, docs-refresh-2): 5,008,658 bytes total JS, passing by 991,342 bytes; largest chunk 2,906,626 bytes (entry `index-3mGo74Ci.js`, 410,860 B — the live site serves this build, gh-pages `a66b816d`). Re-measured at `cafe6cf0` (2026-12-04, BSC + Base payment-chain allowlist merge, live republish, the build VM, first-hand, docs-refresh-2): 5,008,587 bytes total JS, passing by 991,413 bytes; largest chunk 2,906,626 bytes (entry `index-CUfsEb2B.js`, 410,860 B — the live site served this build, gh-pages `d83dc134`). Re-measured at `1f8bcb64` (2026-12-05, registry regeneration + G-02 pre-send simulation, live republish, the build VM, first-hand, docs-refresh-3): 5,022,560 bytes total JS, passing by 977,440 bytes; largest chunk 2,906,626 bytes (entry `index-CePS6jUg.js`, 410,860 B — the live site serves this build, gh-pages `b3956e10`; merge-tip build 5,021,850, entry `index-Ch5RetSg.js`). Re-measured at `e3b89f10` (2026-12-06, Deep Audit 2, live republish, the build VM, first-hand): 5,049,194 bytes total JS, passing by 950,806 bytes; largest chunk 2,906,626 bytes (entry `index-C4hFKQHl.js`, gh-pages `3c60b1af`). Re-measured at `5937f5d4` (2026-12-07, Receive-fit, live republish, the build VM, first-hand): 5,073,206 bytes total JS, passing by 926,794 bytes (entry `index-BXoaQnSf.js` — the live site serves this build). Whether the gate should exclude lazy
@@ -882,7 +881,7 @@ pin is exact and the hash is verified on every upgrade.
 - How auto-lock works, why it applies to password vaults only, and what OFF does and does not mean.
 - The key-storage invariant: no derived key is ever written to storage — and the history of the auto-unlock key that was removed by owner order.
 - The optional BIP-39 passphrase, how it differs from the vault password, and the Cardano exception.
-- How to change, set, or remove a password, and why any password change cancels all Shamir share sets (§13).
+- How to change, set, or remove a password, and why the recovery phrase keeps restoring the same wallet across a password change (§13).
 
 **Correction to older guide text:** `WALLET_BUILDER.md` and `AGENTS.md`
 previously said "Current implementation at 5e7eb1d: no lock exists; the
@@ -913,7 +912,7 @@ implemented (owner order 2026-11-20). Implement and describe it as follows.
  `openVaultIfPasswordless()` (`vault.ts:704`), which works solely for a
  vault with no password set. Never silently change these boundaries.
 - **RISK - auto-unlock key in localStorage: REMOVED, not hardened (owner decision, 2026-11-28 ~22:25 IST, reversing the KEEP decision of 2026-11-28 ~14:05 IST recorded in `DECISIONS.md` §45/§46):** while auto-lock was OFF (the default), the raw derived key was stored under `bawa-vault-key` in `localStorage` as a base64 string, and `autoUnlock()` (`apps/web/src/wallet/vault.ts:624` at `d9732a6`) imported it extractable. That is the pattern OWASP warns against: `localStorage` is readable by any JavaScript on the page, and "a single Cross Site Scripting can be used to steal all the data in these objects" (OWASP HTML5 Security Cheat Sheet). One XSS, one compromised dependency, or one malicious extension read the key and decrypted the vault. The owner ordered the mechanism REMOVED instead of fixed in place: `autoUnlock()`, the stored-key helpers and `VAULT_KEY_STORAGE_KEY` are deleted, and `removeLegacyStoredKey()` (`vault.ts:374`) deletes any `bawa-vault-key` entry a pre-change install left behind on boot — it only ever deletes, never reads. The residual risk is the passwordless vault (see the FIX bullet): its envelope key derives from the empty password, so the seed is effectively unprotected and the UI says so plainly.
-- **FIX - password-only unlock, password optional (owner order 2026-11-28 ~22:25 IST; build `a606beb`):** the vault unlocks by password ONLY, and the password itself is OPTIONAL. With a password: the envelope is AES-GCM-256 under PBKDF2(password, salt, 600k); the vault boots locked and `unlock()` with the password is the only way in; the derived key lives in memory only while the vault is open. Without a password: the envelope keeps the same format, but the key is derived from the EMPTY password (PBKDF2('', salt, 600k)) — anyone with access to this origin can re-derive that key from the stored salt, so the seed is effectively unprotected: no lock, no password prompt, the vault opens at boot. No device key or obfuscation is invented to pretend otherwise; the UI says plainly that anyone with the device can open the wallet (create/import, /security, /lock, phrase reveal). Password vaults keep the duration/never-lock auto-lock choice; passwordless vaults: auto-lock is inert, nothing to lock. /security offers set/change/remove-password; changing or removing the password re-encrypts under a new key and cancels all Shamir backup-share sets (§13). The open vault's key stays extractable IN MEMORY only, never persisted, so Shamir share creation is unchanged. Phrase reveal with no password is an explicit confirm stage with no password field, and the UI says anyone with the device can see the words. The non-extractable CryptoKey in IndexedDB rework previously specified here (the Mauvely "Trust this device" model) is SUPERSEDED by this owner order — it was never implemented and must not be implemented.
+- **FIX - password-only unlock, password optional (owner order 2026-11-28 ~22:25 IST; build `a606beb`):** the vault unlocks by password ONLY, and the password itself is OPTIONAL. With a password: the envelope is AES-GCM-256 under PBKDF2(password, salt, 600k); the vault boots locked and `unlock()` with the password is the only way in; the derived key lives in memory only while the vault is open. Without a password: the envelope keeps the same format, but the key is derived from the EMPTY password (PBKDF2('', salt, 600k)) — anyone with access to this origin can re-derive that key from the stored salt, so the seed is effectively unprotected: no lock, no password prompt, the vault opens at boot. No device key or obfuscation is invented to pretend otherwise; the UI says plainly that anyone with the device can open the wallet (create/import, /security, /lock, phrase reveal). Password vaults keep the duration/never-lock auto-lock choice; passwordless vaults: auto-lock is inert, nothing to lock. /security offers set/change/remove-password; changing or removing the password re-encrypts under a new key; the recovery phrase is unchanged and keeps restoring the same wallet (§13). The open vault's key stays extractable IN MEMORY only, never persisted. Phrase reveal with no password is an explicit confirm stage with no password field, and the UI says anyone with the device can see the words. The non-extractable CryptoKey in IndexedDB rework previously specified here (the Mauvely "Trust this device" model) is SUPERSEDED by this owner order — it was never implemented and must not be implemented.
 - **Optional BIP-39 passphrase (25th word) — both apps, documented not removed (audit W-07, 2026-11-30; Android shape recorded with the A005 normalisation work).** The web create and import screens offer an optional BIP-39 passphrase ("BIP-39 passphrase (optional)"); the lock screen asks for it again when one is in use. The Android import screen offers the same extra word (create stays empty-passphrase). It is a real BIP-39 passphrase, not a recovery aid: it changes the seed, so the same 24 words with a different passphrase, or none, derive different addresses on every chain (Cardano excepted: Cardano addresses do not change with the passphrase; Kaspa and Starknet DO change). Storage differs by platform, derivation does not: on web it is never stored, not in the envelope, not anywhere, it lives only in the unlocked session (`vault.ts` `unlockedPassphrase`, `getSessionPassphrase()`), so a reload locks a passphrase wallet until the passphrase is typed again; on Android it lives inside the encrypted vault payload beside the phrase, so unlock restores it with the wallet. Both apps NFKD-normalise the passphrase before derivation (and, on Android, before storage), as BIP-39 requires, so composed and decomposed spellings of the same passphrase open the same wallet on either app; WalletCore itself takes the passphrase byte-exact, so the normalisation is the app's job at every derivation site. A wallet stored on Android before that normalisation can hold a composed-form passphrase: the app detects the stored form at unlock, warns, keeps deriving the stored bytes so known addresses do not move, and rewrites it to NFKD only with the user's explicit consent. A wrong passphrase silently derives another valid wallet (verify by address comparison, never by whether the restore "worked"). It is distinct from the vault password, which only encrypts the stored envelope. The reference derivation policy stays the EMPTY passphrase (§2.1, `docs/RECOVERY.md`, the CLI tools and the fixture gate): restoring the same 24 words there gives a DIFFERENT wallet from a passphrase wallet. A forgotten passphrase loses the funds as surely as a lost phrase. The UI says so on the create/import screens, the lock screen and the backup screen (which states the 24 words alone are not the whole backup when a passphrase is in use). Do not remove the feature — it is owner-gated behaviour; do not rename it back to "Recovery passphrase".
 
 **Contrast — vault password vs BIP-39 passphrase.** The vault
@@ -941,10 +940,9 @@ a different wallet.
  provenance. /security also offers set-password (for a passwordless
  vault) and remove-password; both re-encrypt under a new key the same
  way. **A password change — including setting a first password or
- removing one — cancels all Shamir backup-share sets** (§13): the
- shares split the old vault key, and the new password (or the empty
- password) derives a new key — create fresh shares after changing
- the password.
+ removing one — re-encrypts under a new vault key** (§13): the
+ new password (or the empty password) derives the new key, and the
+ recovery phrase keeps restoring the same wallet.
 - Seed storage on the CLI side: `secrets/` **0700**, `seed.enc.json`
  **0600**, `.env` **0600**; AAD `nova-shop-seed-v1`.
 - **Adapter boundary:** chain adapters NEVER receive mnemonics, seeds,
@@ -962,7 +960,7 @@ that protect the vault, in this order: **password** (add, change, or
 remove the vault password — the change form is §4 above: current
 password verified first by trial decrypt, new password at least 8
 characters, re-encryption under a new key; changing, setting, or
-removing a password cancels all Shamir share sets, §13); **API key**
+removing a password re-encrypts under a new key, §13); **API key**
 (below); **auto-lock** (`screens/auto-lock-setting.tsx` — toggle plus
 duration: Immediately / 1 minute / 5 minutes / 15 minutes / 1 hour /
 1 day; password vaults only, OFF by default); **devnet setting**
@@ -2271,7 +2269,7 @@ same constraint decides the swaps providers (§12A).
 - The execution flow (quote → approval → Review → sign → broadcast → confirmation) and its honest limits.
 
 Numbered §12A, not §13, so the sections after it keep their numbers:
-it sits between Buy (§12) and Shamir (§13) because it belongs with
+it sits between Buy (§12) and Recovery phrase backup (§13) because it belongs with
 the money-in/money-out features, and renumbering §13–§18 for it would
 break every cross-reference in this spec.
 
@@ -2422,128 +2420,48 @@ one provider covers it, the rest are listed as uncovered with the
 reason). Label coverage per pair honestly in the UI, and never hardcode
 the list here — it moves when a provider's live list moves.
 
-*Next: §13 is Shamir backup shares — the vault key split N-of-M, and why a password change cancels every share set.*
+*Next: §13 is the recovery phrase backup — the words are the backup, and how the reveal is gated.*
 
-## §13. Shamir backup shares — IMPLEMENTED (Lane E)
+## §13. Recovery phrase backup — IMPLEMENTED
 
-- What is split (the vault's AES-GCM key, never the words) and what N-of-M means in practice.
-- How shares are encoded (`bawa-share-v1:` + QR), how restore is proven (trial-decrypt, never silent accept), and what does not exist yet (no restore-from-shares UI — check-only by design).
-- Why any password change cancels all share sets, and the backup-completion flag.
+- The recovery phrase is the backup: one screen, password-gated reveal, restore by importing the same words on a new device.
+- The backup-completion flag, and what a password change does and does not affect.
 
-**Status: IMPLEMENTED.** The vault's raw 256-bit AES-GCM key — never
-the recovery phrase — is split into N-of-M shares (2-of-3 / 2-of-5 /
-3-of-5) via `shamir-secret-sharing` 0.0.4 (Privy org, Apache-2.0),
-lazy-loaded. Implementation: `apps/web/src/wallet/backup-shares.ts`
+**Status: IMPLEMENTED.** The Backup screen is the Recovery phrase
+screen (`/mnemonic-backup`, `apps/web/src/screens/backup.tsx`,
+lazy-loaded from `apps/web/src/app/app.tsx` via `loadBackup`, linked
+from Security). The `/backup-shares` route redirects to
+`/mnemonic-backup`. Revealing the phrase asks for the vault password
+again (a plain confirm step on a passwordless vault) and marks the
+wallet as backed up. Hiding the phrase stays one tap, the safe
+direction, and leaving the tab hides a revealed phrase at once.
+When a BIP-39 passphrase is in use the screen states that the 24
+words alone are not the whole backup (§4) — the backup is words +
+passphrase. The screen also shows **recovery profiles**.
 
-- `apps/web/src/screens/backup.tsx` (Shares tab), lazy-loaded from
-`apps/web/src/app/app.tsx` (`loadBackup`); the Shares tab lives
-under `/mnemonic-backup?tab=shares` (`/backup-shares` redirects there);
-the screen is linked from Security. Shares are
-`bawa-share-v1:` base64 + QR. Restore is proven by trial-decrypting
-the real vault envelope after combining (`combine` does NOT verify
-reconstruction integrity, so a bad reconstruction errors clearly
-instead of being silently accepted). No restore-from-shares UI exists yet — check-only by design. A
-password change cancels all share sets (§4): the shares split the
-vault key, and `changePassword` derives a new key under the new
-password — create fresh shares after changing the password.
-Backup warnings are said once (batch 13): the no-password fact
-lives in the idle and confirm states only, share rows are uniform
-bordered rows at the 14 px floor, and creating a new share set
-while shares are on screen asks first — the shown set would be
-replaced and never show again. Hiding shares or the phrase stays
-one tap, the safe direction.
-(Correction 2026-11-28, password-only vault `a606beb`: setting a first
-password or removing one also cancels all share sets — any re-encryption
-under a new key does, because the shares split the vault key. Removing
-auto-unlock itself does NOT invalidate existing shares: an old set still
-verifies against the unchanged envelope until the password changes.)
+**Password changes.** Changing, setting, or removing the vault
+password re-encrypts the vault under a new key (§4). The recovery
+phrase itself does not change: the same words restore the same
+wallet before and after a password change, because the password
+protects the stored copy on this device while the words are the
+wallet.
 
-The survey's verified facts, which Lane E implemented from:
+**Backup-completion flag (P1 item 8, S3-A).** One flag,
+`bawa-backup-done` in `localStorage`
+(`apps/web/src/wallet/backup-state.ts` — stores the flag only, never
+a mnemonic, password or key). It is set when the user reveals the
+phrase on the Recovery phrase screen (`RecoveryPhrasePanel`
+`onBackedUp` calls `markBackedUp()`, which calls
+`writeBackupDone()`), and at wallet creation. The Wallets screen
+reads it: a backed-up wallet shows a "Backed up" badge, otherwise a
+"Back up your recovery phrase" nudge linking to
+`/mnemonic-backup`. Deleting the vault clears the flag, so a fresh
+vault never inherits a previous wallet's "Backed up".
 
-- **Library:** `shamir-secret-sharing` (Privy org), Apache-2.0
- (verified three ways: API, LICENSE file, npm), zero-dependency
- TypeScript, GF(2^8), `Uint8Array`, Node + browser, `split` /
- `combine`. Source: `~/workspace/wallet-repos/
- shamir-secret-sharing/`.
-- **What to split:** the vault's AES-GCM key (or raw seed entropy) into
- N-of-M shares (for example 2-of-3). **Do NOT split raw mnemonic words**
- — they are not uniformly random. **Encrypt first, split the key.**
-- **`combine` does NOT verify reconstruction integrity.** Bawa must
- trial-decrypt the vault after combining and error clearly on bad
- shares. Never silently accept a bad reconstruction.
-- **Shares are raw bytes, not words.** This is NOT SLIP-39 (shares are
- raw bytes, incompatible with SLIP-39 word-shares). Bawa must add
- user-facing encoding (base64 and/or QR) for the shares.
-- **Measured cost in Bawa's build:** the Backup screen chunk is
- 17,019 B (`dist/assets/backup-*.js`, measured on the `2205f15`
- publish build, 2026-11-28) — the whole Backup screen (both tabs,
- Shamir library included, `bawa-share-v1:` present in the chunk) ships
- as this one lazy chunk. The 10,085 B `backup-shares-*.js` figure was
- the 2026-11-26 measurement, before the Shares tab moved into the
- single Backup screen — do not quote it as the current chunk. The
- Shamir library alone was 4,785 B and the main-bundle delta +923 B
- at the 2026-11-26 measurement; neither has been re-measured at this
- tip. The library is loaded by dynamic import on the backup
- screen only.
-- **Vault change (flagged for review):** `autoUnlock()` now imports the
- stored key extractable so an auto-unlocked vault can create shares.
- The lane's claim is that this adds no new privilege (page JS can
- already read the mnemonic while the vault is unlocked) — that claim
- needs a second look at review time. The extractable-key rationale is
- recorded in `apps/web/src/wallet/vault.ts:463-465` so it is not
- missed.
- (Correction 2026-11-28, password-only vault `a606beb`: the review flag
- is closed by the removal itself — `autoUnlock()` and the stored key are
- gone, so there is no stored key to import extractable. The open vault's
- key stays extractable IN MEMORY only, never persisted, so share
- creation is unchanged; the extractable-key rationale now lives in the
- `apps/web/src/wallet/vault.ts` module doc comment, `vault.ts:39-45`,
- and the `:463-465` citation above no longer applies.)
-- **Custody boundary:** Privy's model is the opposite of Bawa's
- self-custody — Privy embedded wallets route key material through
- Privy's infrastructure (TEE/HSM) with a Privy App ID/secret. Adopting
- any Privy SDK would be a redesign, not an integration. Only the
- standalone Shamir library is in scope; no Privy service, App ID, or
- dashboard account is used.
-- Re-checked against Lane E's committed code by the coordinator's
- re-check pass (2026-11-26): the share creation, the `bawa-share-v1:`
- encoding, the trial-decrypt restore check and the lazy chunk are
- all in the merged tree.
-
-- **Backup-completion flag (P1 item 8, S3-A).** One flag,
- `bawa-backup-done` in `localStorage`
- (`apps/web/src/wallet/backup-state.ts` — stores the flag only, never
- a mnemonic, password or key). It is set only when the user takes a
- backup step on the Backup screen: revealing the phrase
- (`RecoveryPhrasePanel` `onBackedUp`) or creating a set of shares
- (`BackupSharesPanel` `onBackedUp`) calls `markBackedUp()`
- (`apps/web/src/screens/backup.tsx:879-880`), which calls
- `writeBackupDone()`. The Wallets screen reads it
- (`apps/web/src/screens/wallet-management.tsx:191`): a backed-up
- wallet shows a "Backed up" badge, otherwise a "Back up your recovery
- phrase" nudge linking to `/mnemonic-backup`. Deleting the vault
- clears the flag (`vault.ts:866`), so a fresh vault never inherits a
- previous wallet's "Backed up". **Follow-up (S3-a, CLOSED 2026-11-28, `734cfef`):** Create now calls `writeBackupDone()` at the end (`create-wallet.tsx:232`), so a fresh wallet shows the 'Backed up' badge on Wallets (3 new assertions on success + both failure paths).
-
-**The Backup screen — two tabs under one route.** The mechanics above
-live on one screen (`/mnemonic-backup`, `screens/backup.tsx`) with
-two tabs: **Recovery phrase** and **Backup shares**. Revealing the
-phrase or creating shares is password-gated and marks the wallet as
-backed up (the flag above — the flag only, never a mnemonic, password
-or key). The old `/backup-shares` route redirects to `?tab=shares`.
-The screen also shows **recovery profiles** and links the shares flow;
-when a BIP-39 passphrase is in use it states that the 24 words alone
-are not the whole backup (§4). There is no restore-from-shares UI —
-check-only by design (see above): shares are verified by
-trial-decrypt, never by a restore screen.
-
-**Warning — the two ways to lose a backup.** A password change
-cancels every share set (the shares split the old key), and a
-forgotten BIP-39 passphrase (§4) makes the 24 words alone useless.
-Both are silent: nothing warns at the moment of the change except
-the UI copy that says to create fresh shares. After any password
-change, create fresh shares; when a passphrase is in use, the backup
-is words + passphrase, never words alone.
+**The one way to lose a backup.** A forgotten BIP-39 passphrase
+(§4) makes the 24 words alone restore a different wallet. When a
+passphrase is in use, the backup is words + passphrase, never words
+alone.
 
 *Next: §14 is ERC-7730 clear signing — human-readable rows on the Send review screen, from a curated snapshot.*
 
@@ -2981,7 +2899,7 @@ were re-measured from that tree (see the rows below). **Per-row re-trace (2026-1
 | §12 Coinbase Onramp | `apps/web/src/wallet/onramp.ts` (URL builder, no SDK); `buy.tsx` `/buy` route (old `?buy=1` redirects); `package.json` has NO `cbpay-js` | Not in the guide before | Implemented (Lane D; live purchase NOT verified — needs onboarding/keys) |
 | §12.1 Buy provider picker | `apps/web/src/wallet/buy-providers.ts` (`buyProviders()`, rank order, key copy, readiness); `buy.tsx:472` (`buyProviders()`), `:77` (`BuyProviderDetail` render) renders the table (citation corrected 2026-12-07 at `be1b3419`: was `:1163`, now a bundle-budget comment) | Not in the guide before | Implemented (providers programme, 2026-11-26; TON confirmed live for Ramp/MoonPay/Banxa, Mercuryo TON unconfirmed; no live purchase verified). "Works today" wording qualified by docs-currency Lane 2, 2026-11-27: no provider key is configured, every provider shows "not set up yet" |
 | §12A Swaps providers | `apps/web/src/wallet/swap-providers.ts` (`providersForPair`, `selectBestRoute`; Velora fourth provider, ties Relay → STON.fi → Velora → LI.FI); `relay-quotes.ts` (58 chains live, XRP covered, LTC/DOGE not); `gaszip-refuel.ts` (deposit tx built + executed via `signEvmCallOffline` + `broadcastSigned`); `stonfi-quotes.ts` (SDK pin 0.8.13, installed; live RFQ client + TON order signing wired, signed BoC only); `stonfi-signing.ts` (TON broadcast); `swap-quotes.ts` (LI.FI raw REST, no SDK; `transactionRequest` now read); `velora-quotes.ts` (SDK 11.0.2, no key); `swap-execution.ts` (approve → Review → sign → broadcast → confirmed) | Not in the guide before | Implemented, quotes + execution (providers programme, 2026-11-26; STON.fi Lanes B/C, 2026-11-27; Relay proxy not configured; swap execution + refuel execution + Add Token preview landed 2026-11-30, DECISIONS §74, guide §27 — see §27.15 for the honest limits) |
-| §13 Shamir | `apps/web/src/wallet/backup-shares.ts`; `apps/web/src/screens/backup.tsx` (Shares tab under `/mnemonic-backup?tab=shares`; `/backup-shares` redirects there, `app.tsx:734` (citation corrected 2026-12-07 at `be1b3419`: was `:606`, now a nav `aria-label`)); `package.json` `shamir-secret-sharing` 0.0.4; `vault.ts:40` (extractable-key note; in-memory note `vault.ts:15-17`) | Not in the guide before | Implemented (Lane E; restore-from-shares UI not built — check-only; screen/route citation corrected by docs-currency Lane B, 2026-11-28 — no separate `backup-shares.tsx` screen or lazy `/backup-shares` route exists at this tip, §13 body already had it right. Correction 2026-11-28 (password-only vault `a606beb`): `autoUnlock()` removed; the open key stays extractable in memory only, never persisted, so share creation is unchanged; the `vault.ts:431-433` extractable-key line citation in the code column no longer applied (that line is now a wrong-password catch block) — corrected 2026-11-29 (docs-currency Lane A) to `vault.ts:40` (header note) with the in-memory note at `vault.ts:15-17`; see the §13 correction) |
+| §13 Recovery phrase backup | `apps/web/src/screens/backup.tsx` (Recovery phrase screen under `/mnemonic-backup`; `/backup-shares` redirects there); `apps/web/src/wallet/backup-state.ts` (backed-up flag only) | Recovery phrase is the backup; password-gated reveal; same words restore the same wallet across password changes | Implemented |
 | §14 ERC-7730 | `apps/web/src/wallet/clear-signing.ts`; `clear-signing-snapshot.json` (1,548 B); `apps/web/src/wallet/caip.ts`; `send-review.tsx` | Not in the guide before | Implemented (Lane F) |
 | §14 sonar (Lane H) | guide §14 (`sonar`, okxlabs, MIT, Rust CLI; `sonar simulate` commands) and the §18 mining record (citation corrected 2026-12-07 at `be1b3419`: `sonar/LICENSE` is not in this tree and has no repo history; the upstream licence file lives outside it) | Mentioned only as "dev tool" | Added (concrete use; build NOT verified — no cargo on loud-stone) |
 | §18 Lane H mining | Wallet-repos survey + agent-repos dirs (sandbox, read-only) + FEC skills (MIT) | Not in the guide before | Added |
@@ -3055,7 +2973,7 @@ not the current budget.**
 | OKX sonar, Solana tx simulation | MIT | Wallet (dev tooling): simulate a Solana send construction locally before signing; never shipped | None — no cargo on loud-stone, build not run | §14 (commands + `sonar send` never on mainnet) |
 | Front-End-Checklist `touch-targets` | MIT | Wallet: touch-target floor for the web app | Audit only, no code change: class audit finds no interactive element below 24 px (default 40, sm 32, xs 28 — xs unused, icon-sm 32); WCAG 2.2 AA 24 px floor passes. The 44 px AAA gap is the known, owner-saved-layout state — restyling it is an owner decision, not a lane fix | This section |
 | Front-End-Checklist `performance-budget` | MIT | Guide + wallet: budgets enforced in CI | Verified, no code change: the bundle-size gate IS the budget (CI `ci.yml:194`, total + largest chunk). Lighthouse CI and production RUM are not wired — flagged, not added | This section |
-| Front-End-Checklist `code-splitting` | MIT | Wallet: heavy Part A modules behind dynamic import | Verified in the built `dist/`: WalletConnect and Shamir ship as separate lazy chunks, not in the main chunk (see the lane's bundle measurement) | This section |
+| Front-End-Checklist `code-splitting` | MIT | Wallet: heavy Part A modules behind dynamic import | Verified in the built `dist/`: heavy modules ship as separate lazy chunks, not in the main chunk (see the lane's bundle measurement) | This section |
 | Front-End-Checklist `leaked-secrets` | MIT | Wallet: secret hygiene | Ran `node scripts/secret-scan.mjs` on the worktree: exit 0, no findings. The new script carries no secrets or keys | This section |
 | Front-End-Checklist `token-storage-security` | MIT | Wallet: vault-key storage | Verified in code, no change: the skill's httpOnly-cookie prescription does not apply — Bawa has no server and no session tokens. The mitigation is the auto-lock key-storage invariant (§4): the derived key is stored under `bawa-vault-key` only while auto-lock is OFF, never while it is ON. Correction 2026-11-28 (password-only vault `a606beb`): that invariant is SUPERSEDED — no derived key is ever stored (`bawa-vault-key` removed; any legacy entry is deleted on boot, never read). The mitigation is now password-only unlock with the key in memory only while the vault is open; a passwordless vault is unprotected by design and the UI says so | This section |
 | `planning-with-files` (three-file method) + `ponytail` (lazy senior dev) | MIT, MIT | Guide: agent-workflow method for the AI Wallet Builder | None in the app | Recorded here as the standing method this lane followed: user-owned plan/design files agents never edit, findings + progress in files, smallest complete change, fix in place, one small test for non-trivial logic. Bawa already works this way (lane files, PROGRAMME.md); these two sources name the discipline, they do not change it |
@@ -3203,7 +3121,7 @@ location, `splitAddressLines` twins, template A stacked band (§8);
 routing (§9); (7) TRON PublicNode fallback (§9); (8) failed rows
 stay visible + /assets 24h (§9); (9) Activity wallet switcher,
 counted progress, /track auto-retry (§9); (10) password change
-cancels Shamir share sets (§13); (11) /wallets rename + per-account
+re-encrypts under a new key (§13); (11) /wallets rename + per-account
 delete (§15.1); (12) mobile overflow fix patterns (§15.2); (13) the
 §17 trace rows for all of the above.
 
