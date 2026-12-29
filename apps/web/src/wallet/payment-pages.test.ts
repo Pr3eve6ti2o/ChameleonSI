@@ -53,6 +53,7 @@ import {
   PAYMENT_FIRST_CHECK_DEADLINE_MS,
   PAYMENT_POLL_BUDGET_MS,
   paymentPollIntervalMs,
+  shouldAutoPollCheck,
   paymentSetTxs,
   paymentStatusAnnouncement,
   paymentStatusLabel,
@@ -1678,6 +1679,19 @@ describe('paymentPollIntervalMs (Starknet 10 s poll)', () => {
     expect(paymentPollIntervalMs('eth')).toBe(3_000);
     expect(paymentPollIntervalMs('base')).toBe(3_000);
     expect(paymentPollIntervalMs('bsc')).toBe(3_000);
+  });
+});
+
+describe('shouldAutoPollCheck (BR-10 slow polling past budget)', () => {
+  const base = { budgetStartMs: 0, budgetMs: 60_000 };
+  it('checks freely inside the budget', () => {
+    expect(shouldAutoPollCheck({ ...base, nowMs: 59_999, lastCheckMs: 59_000 })).toBe(true);
+  });
+  it('past the budget checks only every 20 s, never stops', () => {
+    expect(shouldAutoPollCheck({ ...base, nowMs: 61_000, lastCheckMs: 60_000 })).toBe(false);
+    expect(shouldAutoPollCheck({ ...base, nowMs: 80_000, lastCheckMs: 60_000 })).toBe(true);
+    expect(shouldAutoPollCheck({ ...base, nowMs: 600_000, lastCheckMs: 580_000 })).toBe(true);
+    expect(shouldAutoPollCheck({ ...base, nowMs: 61_000, lastCheckMs: null })).toBe(true);
   });
 });
 

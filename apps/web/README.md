@@ -542,6 +542,19 @@ Sources: a research note kept outside this repository, not included here
 
 ## Evidence
 
+Findings lane E (2026-12-30, branch from main `9a3c0850`, not merged): eight web fixes —
+Bitcoin QRs with optional `lightning=`/`pj=` parameters parse (N-WB3); payer pages slow to
+20 s checks past the poll budget instead of stopping (BR-10); unconfirmed DOGE/LTC no
+longer reads as confirmed balance/history (BR-18); swap confirm binds fresh calldata to
+the fresh minimum with the reviewed minimum as floor (N-WB1); an EVM fee that rose
+materially since review blocks signing (BR-25); Theta's ~4,000 gwei live gas price fits a
+bounded per-chain ceiling (A-T7, probed live 2026-12-30); Ronin/ZetaChain put the
+non-thirdweb endpoint first with thirdweb as failover (A-CL7, both probed live); imported-key
+sends run the same revert simulation gate as Send (A-T8). Gates on Node v22.23.4:
+targeted suites pass; full Vitest 6,175 passed + 26 skipped with 28 timeout failures in
+11 untouched heavy files (3 of those files re-run alone: 130/130 pass); `tsc --noEmit`
+and `eslint` clean; build passes, JS 5,578,009 / 6,000,000 bytes; preview routes 200.
+
 The boundary tests derive the published fixture addresses exactly for BTC, ETH and TRX at
 indices 0 and 1. They also reject private extended keys and keys with bad checksums, wrong
 versions or invalid secp256k1 points. Run `npm test` to see them pass.

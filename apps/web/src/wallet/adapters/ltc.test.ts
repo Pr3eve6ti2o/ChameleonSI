@@ -228,7 +228,7 @@ describe('litecoin adapter — RPC failover (UI/UX fixes, item 19)', () => {
       request: vi.fn(async (url: string) => {
         if (url.startsWith(BLOCKCYPHER)) {
           if (url.endsWith('/balance')) {
-            return { final_balance: flags.blockcypherBalance ?? 0 };
+            return { balance: flags.blockcypherBalance ?? 0, unconfirmed_balance: 0, final_balance: flags.blockcypherBalance ?? 0 };
           }
           return { name: 'LTC.main' };
         }

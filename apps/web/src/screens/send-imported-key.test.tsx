@@ -31,6 +31,15 @@ const broadcastSigned = vi.fn(async () => ({
   explorerUrl: 'https://example.invalid/tx/0xabc',
 }));
 
+const runSendSimulation = vi.fn(async () => ({
+  status: 'ok' as const,
+  chain: 'eth' as const,
+}));
+
+vi.mock('../wallet/run-send-simulation', () => ({
+  runSendSimulation: (...args: unknown[]) => runSendSimulation(...(args as [])),
+}));
+
 vi.mock('../state/wallet-context', () => ({
   useWallet: () => ({ devnetEnabled: false }),
   ensureAdapters: async () => {},
@@ -126,6 +135,8 @@ beforeEach(() => {
   testGlobal.IS_REACT_ACT_ENVIRONMENT = true;
   window.localStorage.clear();
   broadcastSigned.mockClear();
+  runSendSimulation.mockClear();
+  runSendSimulation.mockResolvedValue({ status: 'ok' as const, chain: 'eth' as const });
 });
 
 afterEach(async () => {
@@ -205,6 +216,29 @@ describe('SendImportedKeyScreen', () => {
     expect(buttonByText(container, 'Review send').disabled).toBe(true);
     await click(buttonByText(container, 'I checked'));
     expect(buttonByText(container, 'Review send').disabled).toBe(false);
+  });
+
+  it('A-T8: a reverting send is blocked before signing, nothing broadcast', async () => {
+    runSendSimulation.mockResolvedValue({
+      status: 'revert',
+      chain: 'eth',
+      reason: 'ERC20: transfer amount exceeds balance',
+    } as never);
+    await seedKey();
+    const container = await mount();
+    const recipient = container.querySelector('#pk-recipient') as HTMLInputElement;
+    const amount = container.querySelector('#pk-amount') as HTMLInputElement;
+    await act(async () => {
+      setValue(recipient, RECIPIENT);
+      setValue(amount, '0.001');
+    });
+    await click(buttonByText(container, 'Review send'));
+    const password = container.querySelector('#pk-password') as HTMLInputElement;
+    await act(async () => setValue(password, PASSWORD));
+    await click(buttonByText(container, 'Sign and send'));
+    await waitForText(container, 'This send would revert');
+    expect(broadcastSigned).not.toHaveBeenCalled();
+    expect(container.textContent).toContain('Nothing was signed');
   });
 
   it('wrong password refuses at review and broadcasts nothing', async () => {

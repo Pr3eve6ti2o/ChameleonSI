@@ -1554,15 +1554,16 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     coinTypeName: 'ronin',
     ...evmChainFacts(2020),
     pathFor: expandedPathFor(EVM_PATH),
-    rpcEndpoints: ['https://2020.rpc.thirdweb.com', 'https://api.roninchain.com/rpc'],
+    rpcEndpoints: ['https://api.roninchain.com/rpc', 'https://2020.rpc.thirdweb.com'],
     evmChainId: 2020,
     historyExplorerBase: 'https://explorer.roninchain.com',
     capabilities: capabilitiesForExpandedBalanceChain(
       'ronin',
       'Verified by apps/web/src/wallet/adapters/evm.test.ts (generic EVM adapter) + '
-        + 'live mainnet cross-check 2026-12-26: primary https://2020.rpc.thirdweb.com returns '
-        + 'chain id 2020 and balance with browser CORS; second endpoint '
-        + 'https://api.roninchain.com/rpc. The former dRPC backup refuses balance '
+        + 'live mainnet cross-check 2026-12-30 (A-CL7): primary https://api.roninchain.com/rpc '
+        + 'returns chain id 2020 and balance with browser CORS; thirdweb '
+        + 'https://2020.rpc.thirdweb.com is the failover (its public endpoints 429). '
+        + 'The former dRPC backup refuses balance '
         + 'calls on the free plan and was removed.',
       true,
       HISTORY_EVIDENCE_2026_12_01_V2,
@@ -1877,7 +1878,7 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     coinTypeName: 'zetaEVM',
     ...evmChainFacts(7000),
     pathFor: expandedPathFor(EVM_PATH),
-    rpcEndpoints: ['https://7000.rpc.thirdweb.com', 'https://zeta-chain.drpc.org'],
+    rpcEndpoints: ['https://zeta-chain.drpc.org', 'https://7000.rpc.thirdweb.com'],
     evmChainId: 7000,
     historyExplorerBase: 'https://zetascan.com',
     capabilities: capabilitiesForExpandedBalanceChain(

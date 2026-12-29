@@ -161,14 +161,45 @@ export type FeeTierBase = {
 export const MAX_FEE_PER_GAS_WEI = 1_000_000_000_000n;
 export const MAX_UTXO_SAT_PER_VBYTE = 2_000n;
 
+/**
+ * A-T7: Theta's live gas price is ~4,000 gwei (probed
+ * 2026-12-30: eth_gasPrice 0x3a352944000), so the generic
+ * 1,000 gwei ceiling refused every Theta send. Theta gets a
+ * bounded higher ceiling; every other chain keeps 1,000 gwei.
+ */
+export const THETA_MAX_FEE_PER_GAS_WEI = 10_000_000_000_000n;
+
+export function maxFeePerGasCeilingWei(chain: string): bigint {
+  return chain === 'theta' ? THETA_MAX_FEE_PER_GAS_WEI : MAX_FEE_PER_GAS_WEI;
+}
+
+/**
+ * BR-25: a fresh fee materially above the reviewed fee (over
+ * 125% plus a small absolute slack) needs a fresh review, never
+ * a silent sign at the higher figure. Malformed or zero
+ * reviewed figures never trigger it (other guards own those).
+ */
+export function feeRoseMaterially(
+  reviewedFeeBaseUnits: string,
+  freshFeeBaseUnits: string,
+  slackBaseUnits: bigint = 0n,
+): boolean {
+  if (!/^[0-9]+$/.test(reviewedFeeBaseUnits)) return false;
+  if (!/^[0-9]+$/.test(freshFeeBaseUnits)) return false;
+  const reviewed = BigInt(reviewedFeeBaseUnits);
+  if (reviewed <= 0n) return false;
+  return BigInt(freshFeeBaseUnits) > (reviewed * 125n) / 100n + slackBaseUnits;
+}
+
 export function deriveFeeTiers(
   base: FeeTierBase,
   gasLimit: bigint,
+  ceilingWei: bigint = MAX_FEE_PER_GAS_WEI,
 ): FeeTier[] {
   const maxFee = BigInt(base.maxFeePerGasWei);
-  if (maxFee > MAX_FEE_PER_GAS_WEI) {
+  if (maxFee > ceilingWei) {
     throw new Error(
-      'Fee-tier base fee is above the 1000 Gwei ceiling: the network reported an implausible gas price.',
+      'Fee-tier base fee is above the gas-price ceiling: the network reported an implausible gas price.',
     );
   }
   // A zero max fee is never a tier: a 0 Gwei fee would never confirm,
@@ -202,7 +233,7 @@ export function deriveFeeTiers(
     const amplified =
       (maxFee * def.maxFeeNumerator) / def.maxFeeDenominator;
     const tierMaxFee =
-      amplified > MAX_FEE_PER_GAS_WEI ? MAX_FEE_PER_GAS_WEI : amplified;
+      amplified > ceilingWei ? ceilingWei : amplified;
     // A priority fee above the tier max fee can never be
     // paid as quoted; clamp it to the max fee.
     const rawPriority = priority / def.priorityDivisor;

@@ -2,6 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   deriveFeeTiers,
+  feeRoseMaterially,
+  maxFeePerGasCeilingWei,
   deriveUtxoFeeTiers,
   formatGwei,
   maxSendReserveWei,
@@ -370,6 +372,37 @@ describe('A037 fee ceilings', () => {
     }
     expect(tiers[0]?.maxFeePerGasWei).toBe('900000000000');
     expect(tiers[2]?.maxFeePerGasWei).toBe('1000000000000');
+  });
+
+  it('A-T7: Theta ceiling admits its live ~4000 gwei gas price; other chains keep 1000', () => {
+    const thetaBase = {
+      maxFeePerGasWei: '4000000000000',
+      maxPriorityFeePerGasWei: '1000000000',
+    };
+    expect(() => deriveFeeTiers(thetaBase, 21000n)).toThrow();
+    const tiers = deriveFeeTiers(thetaBase, 21000n, maxFeePerGasCeilingWei('theta'));
+    expect(tiers[0]?.maxFeePerGasWei).toBe('4000000000000');
+    for (const tier of tiers) {
+      expect(BigInt(tier.maxFeePerGasWei)).toBeLessThanOrEqual(10_000_000_000_000n);
+    }
+    expect(maxFeePerGasCeilingWei('eth')).toBe(1_000_000_000_000n);
+    // Still bounded: an implausible Theta price is refused.
+    expect(() =>
+      deriveFeeTiers(
+        { maxFeePerGasWei: '20000000000000', maxPriorityFeePerGasWei: '1' },
+        21000n,
+        maxFeePerGasCeilingWei('theta'),
+      ),
+    ).toThrow();
+  });
+
+  it('BR-25: feeRoseMaterially bounds the fresh fee at 125% of reviewed', () => {
+    expect(feeRoseMaterially('1000', '1250')).toBe(false);
+    expect(feeRoseMaterially('1000', '1251')).toBe(true);
+    expect(feeRoseMaterially('1000', '900')).toBe(false);
+    expect(feeRoseMaterially('0', '999999')).toBe(false);
+    expect(feeRoseMaterially('x', '999999')).toBe(false);
+    expect(feeRoseMaterially('1000', 'x')).toBe(false);
   });
 
   it('refuses UTXO rates above 2000 sat/vB', () => {

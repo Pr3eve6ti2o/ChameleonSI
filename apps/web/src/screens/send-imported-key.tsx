@@ -61,6 +61,7 @@ import {
   type SigningIntent,
 } from '../wallet/signing-intent';
 import { DEFAULT_TOKENS, type TokenRecord } from '../wallet/tokens';
+import { runSendSimulation } from '../wallet/run-send-simulation';
 import { readAddressBook } from '../wallet/address-book';
 import {
   buildKnownAddresses,
@@ -348,6 +349,23 @@ export function SendImportedKeyScreen() {
               previewOk.amountBaseUnits,
               nonce,
             );
+      // A-T8: same pre-send simulation gate as the phrase-wallet
+      // Send — a send that would revert is blocked before signing.
+      // An unavailable simulation never blocks (mirrors Send).
+      const simulation = await runSendSimulation({
+        chain: effectiveChain,
+        from: sealed.address,
+        to: recipient,
+        amountBaseUnits: previewOk.amountBaseUnits,
+        token: selectedToken,
+        gasLimitBaseUnits: previewOk.gasLimitBaseUnits,
+        devnet: devnetEnabled,
+      });
+      if (simulation !== null && simulation.status === 'revert') {
+        throw new Error(
+          `This send would revert: ${simulation.reason} Nothing was signed.`,
+        );
+      }
       const gasPrice =
         previewOk.maxFeePerGasWei ??
         (() => {

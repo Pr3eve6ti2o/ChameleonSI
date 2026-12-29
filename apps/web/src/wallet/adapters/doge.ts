@@ -134,7 +134,12 @@ function sochainTxs(raw: unknown): AdapterTx[] | null {
       amountBaseUnits: koinu,
       counterparty: null,
       timestamp: time * 1000,
-      status: 'confirmed',
+      // BR-18: an entry with no positive block height is still in
+      // the mempool — it must read pending, never confirmed/Paid.
+      status:
+        typeof entry['block'] === 'number' && entry['block'] > 0
+          ? 'confirmed'
+          : 'pending',
       explorerUrl: `https://dogechain.info/tx/${encodeURIComponent(hash)}`,
     });
   }

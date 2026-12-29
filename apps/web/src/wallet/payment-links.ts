@@ -703,7 +703,19 @@ export function parsePaymentUri(
     if (!isValidPaymentAddress(chain, address)) {
       return fail('Invalid address in the payment link.');
     }
-    const params = strictPaymentParams(queryString ?? '', new Set(['amount', 'label', 'message']));
+    // N-WB3: standard Bitcoin QRs carry optional BIP-21 parameters
+    // this wallet does not act on (lightning= invoice, pj= payjoin
+    // endpoint). BIP-21 says unknown optional parameters are ignored;
+    // only req- parameters must be understood. Allow the two known
+    // optional keys for bitcoin and ignore their values — the on-chain
+    // address and amount are still validated exactly as before. Other
+    // schemes keep the strict set.
+    const params = strictPaymentParams(
+      queryString ?? '',
+      scheme === 'bitcoin'
+        ? new Set(['amount', 'label', 'message', 'lightning', 'pj'])
+        : new Set(['amount', 'label', 'message']),
+    );
     if (params === null) return fail('Unsupported parameter in the payment link.');
     const amount = params.get('amount') ?? undefined;
     if (amount !== undefined && !validAmount(amount, decimals)) {

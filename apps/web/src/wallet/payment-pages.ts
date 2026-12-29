@@ -393,6 +393,28 @@ export const PAYMENT_POLL_BUDGET_MS = 60_000;
  * budget: no money is in flight yet.
  */
 export const PAYMENT_POLL_EXTENDED_BUDGET_MS = 15 * 60_000;
+/**
+ * BR-10: past the budget the page used to stop auto-checking for
+ * good, so a desktop payer who paid after 60 s sat on a stale
+ * Waiting page. Past the budget it now keeps checking at this
+ * slower cadence until a terminal state; "Check again" still
+ * forces an immediate check and restarts the fast budget.
+ */
+export const PAYMENT_POLL_SLOW_INTERVAL_MS = 20_000;
+
+/** BR-10: whether an auto-poll tick should run a check now. */
+export function shouldAutoPollCheck(args: {
+  nowMs: number;
+  budgetStartMs: number;
+  budgetMs: number;
+  lastCheckMs: number | null;
+}): boolean {
+  if (args.nowMs - args.budgetStartMs < args.budgetMs) return true;
+  return (
+    args.lastCheckMs === null ||
+    args.nowMs - args.lastCheckMs >= PAYMENT_POLL_SLOW_INTERVAL_MS
+  );
+}
 
 /**
  * A001: how far before a link's creation time a transfer may be
