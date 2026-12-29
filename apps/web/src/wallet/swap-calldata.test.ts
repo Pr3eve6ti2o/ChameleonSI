@@ -15,6 +15,31 @@ const TO_MIN = '166163059';
 const GOOD = `0x736eac0b${word(RECIPIENT)}${word(BigInt(FROM_AMOUNT))}`;
 
 describe('isBoundSwapCalldata', () => {
+  it('N-WB1: fresh calldata carrying a higher minimum binds to the fresh minimum, not the reviewed one', () => {
+    const reviewedMin = '166163059';
+    const freshMin = '170000000';
+    const data = `0x736eac0b${word(RECIPIENT)}${word(BigInt(FROM_AMOUNT))}${word(BigInt(freshMin))}`;
+    // The old expectation (reviewed word inside fresh calldata)
+    // refused every price improvement.
+    expect(
+      isBoundSwapCalldata(data, {
+        fromAmountBaseUnits: FROM_AMOUNT,
+        toAmountMinBaseUnits: reviewedMin,
+        recipient: RECIPIENT,
+      }),
+    ).toBe(false);
+    // The screen now passes the fresh minimum; the reviewed
+    // minimum remains a floor checked before signing.
+    expect(
+      isBoundSwapCalldata(data, {
+        fromAmountBaseUnits: FROM_AMOUNT,
+        toAmountMinBaseUnits: freshMin,
+        recipient: RECIPIENT,
+      }),
+    ).toBe(true);
+    expect(BigInt(freshMin) >= BigInt(reviewedMin)).toBe(true);
+  });
+
   it('accepts a selector plus argument words bound to amount and recipient', () => {
     expect(
       isBoundSwapCalldata(`${GOOD}${word(BigInt(TO_MIN))}`, {

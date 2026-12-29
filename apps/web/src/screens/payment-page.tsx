@@ -80,6 +80,7 @@ import {
   paymentDecimals,
   paymentExpectedBaseUnits,
   paymentPollIntervalMs,
+  shouldAutoPollCheck,
   paymentSetTxs,
   paymentSymbol,
   paymentTxHashKey,
@@ -453,6 +454,7 @@ function PayerPage({
   const [watchError, setWatchError] = useState<string | null>(null);
   const [lastCheckedMs, setLastCheckedMs] = useState<number | null>(null);
   const [autoPolling, setAutoPolling] = useState(true);
+  const [slowPolling, setSlowPolling] = useState(false);
   const [enriched, setEnriched] = useState<EnrichedTx | null>(null);
   // Deep Audit 2 (D-F17): the pay-to address wrapped mid-string and
   // left a 2-char orphan line — short form until tapped, full on tap
@@ -850,15 +852,21 @@ function PayerPage({
           ? PAYMENT_POLL_EXTENDED_BUDGET_MS
           : PAYMENT_POLL_BUDGET_MS;
       if (checkingRef.current) return;
-      if (Date.now() - budgetStartRef.current >= budget) {
-        // One final check before pausing: the budget is wall-clock,
-        // so it often expires while the payer is in their wallet
-        // app — returning must refresh once, not just pause.
+      // BR-10: past the budget, keep checking every 20 s instead
+      // of stopping for good — a payer who pays late still sees
+      // the page update without tapping Check again.
+      const nowMs = Date.now();
+      if (nowMs - budgetStartRef.current >= budget) setSlowPolling(true);
+      if (
+        shouldAutoPollCheck({
+          nowMs,
+          budgetStartMs: budgetStartRef.current,
+          budgetMs: budget,
+          lastCheckMs: lastCheckedRef.current,
+        })
+      ) {
         void checkNowRef.current();
-        setAutoPolling(false);
-        return;
       }
-      void checkNowRef.current();
     }, paymentPollIntervalMs(params.chain));
     return () => clearInterval(id);
     // paramsKey restarts the budget when the link changes.
@@ -970,9 +978,8 @@ function PayerPage({
   // D4: a demotion out of terminal (a verdict demotion, or a late
   // partial payment after expiry) re-arms polling — the old effect
   // only ever stopped it, so polling died on the first detecting
-  // check and never resumed. The 60 s budget path sets autoPolling
-  // false without touching terminalStopRef, so "paused after 60 s"
-  // stays paused until a manual "Check again".
+  // check and never resumed. The 60 s budget path (BR-10) slows
+  // polling to every 20 s without touching terminalStopRef.
   const isTerminal =
     status.status === 'completed' || status.status === 'expired' || status.status === 'overpaid';
   useEffect(() => {
@@ -1098,6 +1105,7 @@ function PayerPage({
     // not dropped while checking — the guard lives here.
     if (checking) return;
     budgetStartRef.current = Date.now();
+    setSlowPolling(false);
     setAutoPolling(true);
     // B2: a manual check re-runs the deep scan, so a payment that
     // landed after the first scan is found on the wider window too.
@@ -1241,7 +1249,7 @@ function PayerPage({
       ? breakdown.remainingText
       : groupExactAmountText(formatHumanPaymentAmount(params, expectedBaseUnits));
   const checkAgainFooter =
-    payable && firstCheckSettled && (watchError !== null || !autoPolling);
+    payable && firstCheckSettled && (watchError !== null || !autoPolling || slowPolling);
 
   return (
     <div className={`pay-page min-h-dvh text-ink ${status.status === 'expired' ? 'pay-expired' : ''}`}>
@@ -1654,9 +1662,9 @@ function PayerPage({
               </div>
             </div>
           )}
-          {payable && !autoPolling && firstCheckSettled && watchError === null && (
+          {payable && slowPolling && autoPolling && firstCheckSettled && watchError === null && (
             <p className="pay-pause-note text-center text-xs leading-[17px] text-muted-foreground">
-              Auto-checking paused — use Check again to refresh.
+              Auto-checking slowed — now checking every 20 seconds. Use Check again to refresh now.
             </p>
           )}
           {payable && (

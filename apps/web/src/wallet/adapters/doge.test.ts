@@ -58,8 +58,8 @@ const okHandlers = {
     address: ADDRESS,
     total_received: 2000000000,
     total_sent: 1000000000,
-    balance: 999000000,
-    unconfirmed_balance: 0,
+    balance: 900000000,
+    unconfirmed_balance: 100000000,
     final_balance: 1000000000,
     n_tx: 3,
   },
@@ -85,7 +85,7 @@ describe('dogecoin adapter — balance', () => {
     }
   });
 
-  it('falls back to BlockCypher final_balance when SoChain fails', async () => {
+  it('BR-18: falls back to BlockCypher confirmed balance (not final_balance) when SoChain fails', async () => {
     const adapter = createDogeAdapter({
       transport: dogeTransport({
         ...okHandlers,
@@ -95,7 +95,7 @@ describe('dogecoin adapter — balance', () => {
     const result = await adapter.getBalance(ADDRESS);
     expect(result.status).toBe('ok');
     if (result.status === 'ok') {
-      expect(result.data.valueBaseUnits).toBe('1000000000');
+      expect(result.data.valueBaseUnits).toBe('900000000');
       expect(result.data.source).toBe('blockcypher');
     }
   });
@@ -110,7 +110,7 @@ describe('dogecoin adapter — balance', () => {
     const result = await adapter.getBalance(ADDRESS);
     expect(result.status).toBe('ok');
     if (result.status === 'ok') {
-      expect(result.data.valueBaseUnits).toBe('1000000000');
+      expect(result.data.valueBaseUnits).toBe('900000000');
       expect(result.data.source).toBe('blockcypher');
     }
   });
@@ -130,7 +130,7 @@ describe('dogecoin adapter — balance', () => {
     const result = await adapter.getBalance(ADDRESS);
     expect(result.status).toBe('ok');
     if (result.status === 'ok') {
-      expect(result.data.valueBaseUnits).toBe('1000000000');
+      expect(result.data.valueBaseUnits).toBe('900000000');
       expect(result.data.source).toBe('blockcypher');
     }
   });
@@ -362,6 +362,34 @@ describe('dogecoin adapter — history', () => {
         direction: 'in',
         amountBaseUnits: '1000779125175',
       });
+    }
+  });
+
+  it('BR-18: a mempool entry (no block) reads pending, never confirmed', async () => {
+    const pendingIn = {
+      status: 'success',
+      data: {
+        transactions: [
+          {
+            hash: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+            balance_change: '1.00000000',
+            time: 1795399999,
+            block: null,
+          },
+        ],
+      },
+    };
+    const adapter = createDogeAdapter({
+      transport: dogeTransport({
+        ...okHandlers,
+        sochainTxsIn: pendingIn,
+        sochainTxsOut: { status: 'success', data: { transactions: [] } },
+      }),
+    });
+    const result = await adapter.getHistory(ADDRESS);
+    expect(result.status).toBe('ok');
+    if (result.status === 'ok') {
+      expect(result.data[0]).toMatchObject({ direction: 'in', status: 'pending' });
     }
   });
 

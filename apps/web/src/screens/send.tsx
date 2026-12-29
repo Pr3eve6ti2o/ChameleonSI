@@ -61,6 +61,8 @@ import { describeFeeEstimate, buildFeeBreakdown } from '../wallet/fee-display';
 import { isEnsName, resolveEnsName } from '../wallet/ens';
 import {
   deriveFeeTiers,
+  feeRoseMaterially,
+  maxFeePerGasCeilingWei,
   deriveUtxoFeeTiers,
   formatGwei,
   maxSendReserveWei,
@@ -690,6 +692,7 @@ export function SendScreen() {
         : deriveFeeTiers(
             feeTierBase,
             selectedToken !== null ? ERC20_GAS_LIMIT : 21000n,
+            maxFeePerGasCeilingWei(chain),
           ),
     [feeTierBase, chain, selectedToken],
   );
@@ -1927,6 +1930,25 @@ export function SendScreen() {
         status: 'error',
         reason:
           'The Bitcoin fee rose since review, so the send was not signed. Review the new fee and try again.',
+      });
+      setApprovalStage('review');
+      setStep('review');
+      txToastRef.current?.failed();
+      txToastRef.current = null;
+      return;
+    }
+
+    // BR-25: the EVM re-preview at signing can carry a materially
+    // higher fee than the one reviewed (gas price moved). That
+    // needs a fresh review, never a silent sign — same rule as BTC.
+    if (
+      isEvmTxChain(chain) &&
+      feeRoseMaterially(previewOk.feeBaseUnits, simulation.feeBaseUnits)
+    ) {
+      setSignState({
+        status: 'error',
+        reason:
+          'The network fee rose since review, so the send was not signed. Review the new fee and try again.',
       });
       setApprovalStage('review');
       setStep('review');

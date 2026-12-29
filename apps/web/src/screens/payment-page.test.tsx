@@ -453,20 +453,25 @@ describe('payer page', () => {
     }
   });
 
-  it('pauses auto-check after the 60 s budget and offers Check again', async () => {
+  it('BR-10: slows auto-check after the 60 s budget, keeps checking, offers Check again', async () => {
     const { cleanup } = await mount(btcLink());
     try {
       await act(async () => {
         await vi.advanceTimersByTimeAsync(61_000);
       });
-      expect(document.body.textContent).toContain('Auto-checking paused — use Check again');
+      expect(document.body.textContent).toContain('Auto-checking slowed — now checking every 20 seconds');
+      const callsAtSlow = vi.mocked(getRecentActivity).mock.calls.length;
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(21_000);
+      });
+      expect(vi.mocked(getRecentActivity).mock.calls.length).toBeGreaterThan(callsAtSlow);
       const callsBefore = vi.mocked(getRecentActivity).mock.calls.length;
       const checkAgain = Array.from(document.querySelectorAll('button')).find(
         (button) => button.textContent === 'Check again',
       );
       await act(async () => {
         checkAgain?.click();
-        await vi.advanceTimersByTimeAsync(100);
+        await vi.advanceTimersByTimeAsync(3_100);
       });
       expect(vi.mocked(getRecentActivity).mock.calls.length).toBeGreaterThan(callsBefore);
     } finally {
@@ -608,7 +613,7 @@ describe('payer page', () => {
     }
   });
 
-  it('polls quietly, then shows a duration once paused, never a clock time (S6-04)', async () => {
+  it('polls quietly, then slows (BR-10) and never shows a clock time (S6-04)', async () => {
     const { cleanup } = await mount(btcLink());
     try {
       // B-16: last-checked is always shown (never a clock time).
@@ -619,15 +624,12 @@ describe('payer page', () => {
       await act(async () => {
         await vi.advanceTimersByTimeAsync(61_000);
       });
-      expect(document.body.textContent).toContain('Auto-checking paused — use Check again');
+      expect(document.body.textContent).toContain('Auto-checking slowed — now checking every 20 seconds');
       await act(async () => {
         await vi.advanceTimersByTimeAsync(30_000);
       });
-      expect(document.body.textContent).toMatch(/Checked \d+ seconds ago/);
-      await act(async () => {
-        await vi.advanceTimersByTimeAsync(60_000);
-      });
-      expect(document.body.textContent).toContain('Checked 1 minute ago');
+      expect(document.body.textContent).toMatch(/Checked (just now|\d+ seconds ago)/);
+      expect(document.body.textContent).not.toMatch(/Last checked \d{2}:\d{2}/);
     } finally {
       await cleanup();
     }
@@ -1485,12 +1487,12 @@ describe('iter8 A1/A6/B-02/B-03/B-05', () => {
     } finally { await cleanup(); }
   });
 
-  it('B-02: waiting pauses at 60s with a plain sentence, not "updates itself"', async () => {
+  it('BR-10/B-02: waiting slows at 60s with a plain sentence, not "updates itself"', async () => {
     const { cleanup } = await mount(btcLink());
     try {
       await act(async () => { await vi.advanceTimersByTimeAsync(63_000); });
       const text = document.body.textContent ?? '';
-      expect(text).toContain('Auto-checking paused — use Check again');
+      expect(text).toContain('Auto-checking slowed — now checking every 20 seconds');
       expect(text).not.toContain('updates itself');
     } finally { await cleanup(); }
   });
@@ -1505,7 +1507,7 @@ describe('iter8 A1/A6/B-02/B-03/B-05', () => {
       await act(async () => { await vi.advanceTimersByTimeAsync(120_000); });
       const text = document.body.textContent ?? '';
       expect(text).toContain('Partially paid');
-      expect(text).not.toContain('Auto-checking paused');
+      expect(text).not.toContain('Auto-checking slowed');
     } finally { await cleanup(); }
   });
 });

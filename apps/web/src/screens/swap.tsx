@@ -193,7 +193,7 @@ import {
   createTransactionIntent,
   type SigningIntent,
 } from '../wallet/signing-intent';
-import { deriveFeeTiers } from '../wallet/fee-tiers';
+import { deriveFeeTiers, maxFeePerGasCeilingWei } from '../wallet/fee-tiers';
 import { ensureAdapters } from '../state/ensure-adapters';
 import { recordPendingBroadcast } from '../state/pending-broadcasts';
 import { beginTxLifecycleToast } from '../wallet/tx-lifecycle-toast';
@@ -2980,6 +2980,7 @@ export function SwapScreen() {
       const derived = deriveFeeTiers(
         tiers.data,
         BigInt(exec.gasLimitBaseUnits),
+        maxFeePerGasCeilingWei(fromChain),
       );
       const standard =
         derived.find((tier) => tier.id === 'standard') ?? derived[1] ?? null;
@@ -3503,7 +3504,12 @@ export function SwapScreen() {
             fromToken.kind === 'native' ? amountBaseUnits : '0',
           to: exec.to,
           fromAmountBaseUnits: amountBaseUnits,
-          toAmountMinBaseUnits,
+          // N-WB1: bind the fresh calldata to the FRESH quote's
+          // minimum; the reviewed minimum is enforced as a floor
+          // below (freshMin < reviewed refuses). Demanding the old
+          // reviewed word inside fresh calldata refused every
+          // price improvement.
+          toAmountMinBaseUnits: fresh.quote.toAmountMinBaseUnits,
           recipient: recipient.trim(),
           // A037: fresh maximum fee may rise at most 25% over
           // the reviewed maximum before a re-review is needed.
@@ -3548,7 +3554,9 @@ export function SwapScreen() {
               fromToken.kind === 'native' ? amountBaseUnits : '0',
             to: exec.to,
             fromAmountBaseUnits: amountBaseUnits,
-            toAmountMinBaseUnits,
+            // N-WB1: as the LI.FI branch — fresh minimum binds the
+            // calldata, reviewed minimum is the floor below.
+            toAmountMinBaseUnits: fresh.quote.toAmountMinBaseUnits,
             recipient: recipient.trim(),
             maxFeeBaseUnits:
               exec.gasPriceBaseUnits === null

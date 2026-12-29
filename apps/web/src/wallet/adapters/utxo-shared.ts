@@ -122,15 +122,25 @@ export function parseChainStatsBalance(raw: unknown): ChainStatsBalance {
  * 'Invalid response: expected final_balance'.
  */
 export function parseBlockcypherBalance(raw: unknown): number | undefined {
-  const finalBalance = isRecord(raw) ? raw['final_balance'] : undefined;
-  // 1A-F48: a negative or non-finite final_balance is malformed —
-  // return undefined (error) so no negative balance displays. Both
-  // callers (doge.ts, ltc.ts) inherit the guard.
-  return typeof finalBalance === 'number' &&
-    Number.isFinite(finalBalance) &&
-    finalBalance >= 0
-    ? finalBalance
-    : undefined;
+  if (!isRecord(raw)) return undefined;
+  // BR-18: final_balance includes unconfirmed funds, so it must
+  // never be shown as the confirmed balance. BlockCypher's
+  // `balance` is the confirmed figure; when it is absent,
+  // final_balance minus unconfirmed_balance is the same number.
+  // A payload with neither is malformed for this purpose.
+  const confirmed = raw['balance'];
+  if (typeof confirmed === 'number') {
+    return Number.isFinite(confirmed) && confirmed >= 0
+      ? confirmed
+      : undefined;
+  }
+  const finalBalance = raw['final_balance'];
+  const unconfirmed = raw['unconfirmed_balance'];
+  if (typeof finalBalance === 'number' && typeof unconfirmed === 'number') {
+    const derived = finalBalance - unconfirmed;
+    return Number.isFinite(derived) && derived >= 0 ? derived : undefined;
+  }
+  return undefined;
 }
 
 /** ok balance result for a UTXO-family chain. */

@@ -392,6 +392,19 @@ describe('buildPaymentUri — TRON and invalid input', () => {
 });
 
 describe('parsePaymentUri — round-trips and rejection', () => {
+  it('N-WB3: accepts Bitcoin QRs with optional lightning=/pj= parameters', () => {
+    const addr = 'bc1q8c6fshw2dlwun7ekn9qwf37cu2rn755upcp6el';
+    expect(
+      parsePaymentUri(`bitcoin:${addr}?amount=0.5&lightning=lnbc1example&pj=https://example.com/pj`),
+    ).toEqual({ ok: true, request: { chain: 'btc', address: addr, amount: '0.5' } });
+    // req- parameters must still be understood, never ignored.
+    expect(parsePaymentUri(`bitcoin:${addr}?amount=0.5&req-lightning=lnbc1x`).ok).toBe(false);
+    // The allowance is Bitcoin-only: other BIP-21 schemes stay strict.
+    expect(
+      parsePaymentUri('litecoin:ltc1qjmxnz78nmc8nq77wuxh25n2es7rzm5c2rkk4wh?amount=1&lightning=lnbc1x').ok,
+    ).toBe(false);
+  });
+
   it('round-trips a BIP-21 URI', () => {
     const built = buildPaymentUri({ chain: 'btc', address: 'bc1q8c6fshw2dlwun7ekn9qwf37cu2rn755upcp6el', amount: '0.5' });
     expect(built.ok).toBe(true);
