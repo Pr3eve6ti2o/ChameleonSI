@@ -6,7 +6,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** news087 (Bawa): rename to Bawa Wallet — every
+/** news087 (Bawa): rename to Bawa wallet — every
  *  current-name reference, package preserved so the
  *  upgrade keeps app data. Swap chain pill opens
  *  chains only; token picker is that chain's tokens
@@ -20,14 +20,14 @@ class Bawa087Test {
 
     @Test
     fun appNameIsBawaWalletPackagePreserved() {
-        assertEquals("Bawa Wallet", AboutPolicy.APP_NAME)
+        assertEquals("Bawa wallet", AboutPolicy.APP_NAME)
         val strings = listOf(
             File("src/main/res/values/strings.xml"),
             File("app/src/main/res/values/strings.xml"),
         ).first { it.exists() }.readText()
         assertTrue(
             strings.contains(
-                "<string name=\"app_name\">Bawa Wallet</string>",
+                "<string name=\"app_name\">Bawa wallet</string>",
             ),
         )
         val gradle = listOf(
@@ -47,8 +47,7 @@ class Bawa087Test {
             .filter { it.isFile && it.extension == "kt" }
             .filter {
                 val text = it.readText()
-                text.contains("Bawa wallet") ||
-                    text.contains("BawaWallet")
+                text.contains("Bawa Wallet")
             }
             .map { it.name }
             .toList()

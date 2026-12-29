@@ -209,7 +209,7 @@ object ProviderScript {
   }
   var info = Object.freeze({
     uuid: "__BAWA_UUID__",
-    name: "Bawa Wallet",
+    name: "Bawa wallet",
     icon: "$ICON_DATA_URI",
     rdns: "com.bawa.wallet"
   });

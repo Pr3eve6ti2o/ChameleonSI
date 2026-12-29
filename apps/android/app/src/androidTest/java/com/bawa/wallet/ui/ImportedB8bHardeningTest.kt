@@ -143,7 +143,7 @@ class ImportedB8bHardeningTest {
         esConfig.setLocale(Locale("es"))
         val es = context.createConfigurationContext(esConfig)
         assertEquals("Licences", es.getString(R.string.licences_title))
-        assertEquals("Bawa Wallet", es.getString(R.string.app_name))
+        assertEquals("Bawa wallet", es.getString(R.string.app_name))
 
         rule.setContent {
             BawaWalletTheme {

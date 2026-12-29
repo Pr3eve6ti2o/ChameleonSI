@@ -226,7 +226,7 @@ class B17SafetyGatesTest {
         // the gate renders and its confirm starts gated).
         rule.onNodeWithText("Before your first send").assertIsDisplayed()
         rule.onNodeWithText(
-            "Bawa Wallet will never give financial advice, contact you about investments, or ask for your recovery phrase.",
+            "Bawa wallet will never give financial advice, contact you about investments, or ask for your recovery phrase.",
         ).assertIsDisplayed()
         rule.onNodeWithText(
             "Cryptocurrency transactions are irreversible. A sent transaction cannot be cancelled, refunded, or reversed by anyone.",

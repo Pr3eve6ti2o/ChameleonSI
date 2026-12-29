@@ -29,7 +29,7 @@ import java.math.BigDecimal
 /**
  * Manage wallet anatomy (16 Dec 2026 reference): search pill
  * filtering live, Total assets with partial honesty, the
- * expandable Bawa Wallet group, simple plain-named rows
+ * expandable Bawa wallet group, simple plain-named rows
  * with dust balances and a check disc on the selected account
  * only, watch accounts separate and outside the total, and
  * the pinned Add wallet button. Fixture host only — no vault.
@@ -116,7 +116,7 @@ class ManageWalletContentTest {
         )
         rule.onNodeWithText("2 of 3 accounts included").assertIsDisplayed()
         // Group header + plain-named rows + dust.
-        rule.onNodeWithText("Bawa Wallet").assertIsDisplayed()
+        rule.onNodeWithText("Bawa wallet").assertIsDisplayed()
         rule.onNodeWithText("Account 1").assertIsDisplayed()
         rule.onNodeWithText("$0.71").assertIsDisplayed()
         rule.onNodeWithText("Account 2").assertIsDisplayed()

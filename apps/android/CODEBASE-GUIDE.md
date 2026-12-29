@@ -1,4 +1,4 @@
-# Bawa Wallet — Codebase Guide
+# Bawa wallet — Codebase Guide
 
 Final state 20 Dec 2026: **0.10.37 / versionCode 59**,
 mega 18h programme delivered post-floor (06:27 IST);
@@ -666,7 +666,7 @@ i18n parity as current spec; parity text is history).
   not app defect); clean rerun PASSED part7 pm-clear
   fresh, 1 test 9/9 legs (ledger 17:34 IST; integration2
   17:32 rerun collided with wave9 tour2, nothing signed).
-  OpenSea review leg PASS wave11 to Bawa Wallet
+  OpenSea review leg PASS wave11 to Bawa wallet
   Installed wallet list; native-sheet reject OWED,
   no buy (round 6 below).
 - **Integration2 proof (round 5):** full unit
@@ -705,7 +705,7 @@ i18n parity as current spec; parity text is history).
   Success, captures Wave9 6+Wave10 12+Wave11 8=26/26
   judged (`connect3h/wave11/shots{,2}/`); tour remainder
   PASS Send-fee/Swap-live-quote x3/More/About/Manage/
-  pump-chart. OpenSea review PASS to Bawa Wallet
+  pump-chart. OpenSea review PASS to Bawa wallet
   Installed (EIP-6963 live); native-sheet reject OWED
   (WebView row zero a11y bounds, FLAG_SECURE black
   screencap, scans closed modal; DappConnect 9/9 proves
@@ -3239,4 +3239,4 @@ Swap picker: disabled Selected opposite-side canonical + scroll reset on query. 
 0.10.79: Swap picker network-chips row removed; Swap smart routing automatic, numeric pad removed, slippage beside MAX. 0.10.80: USD button and 'Slippage Auto' text removed (25%/50%/75%/MAX/0.5% one row); perfect-android-wallet skill upgrade (templates/references/scripts/lessons, fresh-agent test). 0.10.81: Buy/green circle removed, chain click bounded to selector pill, random quote display. 0.10.82: minimum received/warning removed, one button Get quote -> Swipe to swap, auto re-quote, route visual, Activity/NFT empty icons. 0.10.83: route visual original, fees hidden until Details click, Activity Retry cause fixed. 0.10.84/code106: route horizontal original style, Fees & route/Relay removed (Details only), Ethereum alignment both panels. Gate PASS unit 4195/0 monkey clean.
 
 ## 0.10.85-0.10.88 (29 Dec 2026)
-0.10.85: token pages unified all hosts, Ethereum pill closer, News offline cause fixed. 0.10.86: BeInCrypto feed handling. 0.10.87: News short ~60s one-page read (BeInCrypto/NewsBTC shortened, Decrypt/CryptoSlate preserved), Swap chain pill chains-only + token picker chain tokens only, renamed Bawa Wallet everywhere current. 0.10.88/code110: BeInCrypto one-page cap, gate PASS unit 4217/0 monkey clean, Bawa-Wallet-0.10.88.apk. Repo organised: README/docs index, 76 APK releases matched, skill copies identical, skill deep-checked can create fully functional wallet.
+0.10.85: token pages unified all hosts, Ethereum pill closer, News offline cause fixed. 0.10.86: BeInCrypto feed handling. 0.10.87: News short ~60s one-page read (BeInCrypto/NewsBTC shortened, Decrypt/CryptoSlate preserved), Swap chain pill chains-only + token picker chain tokens only, renamed Bawa wallet everywhere current. 0.10.88/code110: BeInCrypto one-page cap, gate PASS unit 4217/0 monkey clean, Bawa-Wallet-0.10.88.apk. Repo organised: README/docs index, 76 APK releases matched, skill copies identical, skill deep-checked can create fully functional wallet.
