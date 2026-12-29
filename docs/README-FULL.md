@@ -1,5 +1,7 @@
 # Bawa — How to run it, and how an AI builds with it
 
+Long-form companion to the root [README](../README.md). The root README and [docs/index.md](index.md) are the entry points; if this file and they disagree, they win.
+
 Bawa is a practical open-source reference for HD-wallet workflows and an AI Wallet Builder: give an AI coding agent one plain request and it uses this repo to produce a real, buildable project. From the repo root, the one-prompt workflow starts with `node scripts/build-wallet.mjs "Create a Web wallet"` or `node scripts/build-wallet.mjs "Create a multi-chain wallet"`. (There is no one-prompt Android create: the Android starter is watch-only and cannot create a wallet on-device — scaffold it explicitly with `node scripts/generate-project.mjs android-wallet`; see [Sample requests](sample-requests.md).)
 
 

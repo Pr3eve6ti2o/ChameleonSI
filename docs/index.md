@@ -123,6 +123,10 @@ Read in number order when new; each guide links its prerequisites, so starting i
 | [Runbook · Refresh failure](runbooks/refresh-failure.md) | Refresh failure states and triage. |
 | [Runbook · TON refresh](runbooks/ton-refresh.md) | TON refresh flakiness. |
 | [Review rules](review-rules.md) | Per-path review rules and severity taxonomy. |
+| [Decode before sign](DECODE-BEFORE-SIGN.md) | Decode-before-sign rules per chain family. |
+| [Signing paths](SIGNING-PATHS.md) | Signing-path inventory. |
+| [Supply chain](SUPPLY-CHAIN.md) | Supply chain and dependency qualification. |
+| [Android MASVS mapping](ANDROID-MASVS-MAPPING.md) | Android security controls mapped to MASVS. |
 | [Style guide](STYLE-GUIDE.md) | Writing style for Bawa documentation (en-GB). |
 | [Documentation](DOCUMENTATION.md) | How these docs are organised, written and checked. |
 | [Docs inventory](inventory.md) | Who owns each doc and how fresh it is. |
@@ -184,6 +188,13 @@ Read in number order when new; each guide links its prerequisites, so starting i
 
 Preview screenshots are indexed by [preview/README.md](preview/README.md); UI/UX asset files are reached through the [UI/UX catalogue](UI-UX-CATALOGUE.md).
 
+## Dated records
+
+| Document | What it covers |
+| --- | --- |
+| [Audit should-do notes (2026-12-26)](AUDIT-SHOULD-DO-2026-12-26.md) | Dated audit record for builders. |
+| [Builder checks (2026-12-26)](BUILDER-CHECKS-2026-12-26.md) | Dated record of builder checks from the 2026-12-26 audit sweep. |
+
 ## Open items
 
 - EVM broadcast is live behind the Send tap; other real-funds work remains gated, see the [mainnet guide](mainnet/MAINNET-GUIDE.md). The M-35 rehearsal is closed and its addresses are retired — never fund them.
@@ -213,6 +224,11 @@ bawa/
   patches/             Recorded dependency patches
   styles/              Vale writing-style rules
   tasks/               Plan and todo records
+  .agents/             Agent skills, including the Android wallet skill
+  .github/             CI workflows
+  contracts/           Auto-sweep forwarder contract sources (EVM and Tron)
 ```
+
+Root records: [CHANGELOG.md](../CHANGELOG.md) (what changed), [PERF.md](../PERF.md) (performance notes) and [CONTRIBUTING.md](../CONTRIBUTING.md) (how to contribute).
 
 Source files in `apps/web/src` are kebab-case; the Android tree keeps Java/Kotlin PascalCase by convention.

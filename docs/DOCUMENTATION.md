@@ -56,6 +56,8 @@ Smallest high-signal set first, detail just-in-time, never the whole corpus up f
 - **No filler:** cut `simply`, `easily`, `obviously`, `easy`. ("just" and "clearly" are legitimate in this repo's voice, "just now", "just-locked", "clearly marked", so they are style-guide advice, not a CI rule.)
 - **No unresolved markers:** no `TODO` / `FIXME` / `XXX` in docs. Resolve it or file it as an issue with a link. An unresolved marker in a doc is a task nobody owns, and it stays that way until someone files it.
 
+New guide/reference files in `docs/` use UPPER-CASE stems; lower-case stems are reserved for index/entry files (for example `index.md`, `sample-requests.md`). Existing files are not renamed for this rule alone, and every new `docs/` file is added to `docs/index.md` and `docs/inventory.md` in the same change.
+
 ## Templates
 
 New docs start from `docs/templates/` — one per quadrant. Each template carries an evidence-label line, a "verified at commit" line, a security note where one applies, and a "what this does not do" section. Fill those in; do not delete them. The templates are the mechanism by which the writing rules above get applied to new pages: a new doc that starts from the template cannot forget its evidence label or its scope statement.
@@ -70,7 +72,7 @@ New docs start from `docs/templates/` — one per quadrant. Each template carrie
 
 | Check | Command | What it enforces |
 | --- | --- | --- |
-| Internal links | `python tools/check-links.py` | Every internal link resolves (256 files, checked 2026-12-02 at the fix-audit-3-b tip, fix-audit-3 Lane B; the script reports 257 tracked `*.md` minus the single `docs/README-FULL.md` exclusion). |
+| Internal links | `python tools/check-links.py` | Every internal link resolves (`docs/README-FULL.md` excluded); run the command for the current file count. |
 | Live-claim pins | `node scripts/check-live-claim.mjs` | No present-tense live-build claim carries a stale build hash. |
 | Drift | `docs-checks` drift step | `WALLET_BUILDER.md` capability section is not older than `chains.ts`; every `docs/*.md` is named in `docs/inventory.md`. |
 | Markdown style | `npx markdownlint-cli2 "**/*.md"` (config `.markdownlint.jsonc`) — in CI, scoped to the live docs list in the `docs-checks` job (see below) | Headings, lists, code fences, bare URLs. Long lines are allowed (house style); table-pipe spacing, list numbering, bold-as-heading and blank `>` lines are deliberate relaxations — see the config. `CLAUDE.md` is out of scope (one-line include pointer, not a document). MD038 quirk: a bare `$` earlier in a paragraph can false-flag a clean line — fence the amount in backticks. The rest of the tree is grandfathered (3,420 pre-existing issues at 2026-11-29, mostly table/list style in the big guides) and is not linted in CI; a lane that substantially rewrites a grandfathered file adds it to the scope list in `ci.yml`. |
