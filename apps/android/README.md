@@ -9,10 +9,10 @@ This app replaced the earlier watch-only Android starter on 2026-12-24
 on 2026-12-29, replacing the 0.11.0 (code 66) tree; the guide
 (`CODEBASE-GUIDE.md`, through 0.10.88) and the
 perfect-android-wallet skill were updated with it and the older
-files they replace were removed. The supplied release APK is saved
-at `Bawa-Wallet-0.10.88.apk` in this folder (renamed file; its
-internal package/label are the pre-rename build's — a Bawa-labelled
-APK comes from rebuilding this renamed source). It is a full custody wallet: create/import on device,
+files they replace were removed. The APK saved at
+`Bawa-Wallet-0.10.88.apk` in this folder was rebuilt from this
+renamed source: internal package `com.bawa.wallet`, app label
+**Bawa wallet**, version 0.10.88 (code 110). It is a full custody wallet: create/import on device,
 vault, send, swap, history, prices, NFTs, approvals, watch-only, and
 mini features. The web wallet (`apps/web`, 95 chains) is a separate app;
 Android chain counts below are this app's own and must not be conflated
