@@ -54,6 +54,29 @@ export function isEvmAddress(value: string): boolean {
   return ADDRESS_RE.test(value);
 }
 
+/**
+ * EIP-55 checksum check. A mixed-case address encodes a checksum in
+ * its letter casing, so a single mistyped or case-flipped letter is
+ * detectable and must be refused rather than saved. All-lowercase
+ * and all-uppercase addresses encode no checksum and are accepted
+ * as-is — there is nothing to verify them against.
+ */
+export function hasValidEip55Checksum(value: string): boolean {
+  if (!isEvmAddress(value)) return false;
+  const hex = value.slice(2);
+  if (hex === hex.toLowerCase() || hex === hex.toUpperCase()) return true;
+  const lower = hex.toLowerCase();
+  const hash = bytesToHex(keccak_256(new TextEncoder().encode(lower)));
+  for (let i = 0; i < 40; i++) {
+    const ch = lower[i]!;
+    if (ch >= 'a' && ch <= 'f') {
+      const expected = parseInt(hash[i]!, 16) >= 8 ? ch.toUpperCase() : ch;
+      if (hex[i] !== expected) return false;
+    }
+  }
+  return true;
+}
+
 export function validateAutosweepConfig(input: AutosweepConfig): AutosweepConfigResult {
   for (const [field, value] of [
     ['destination', input.destination],
@@ -63,6 +86,9 @@ export function validateAutosweepConfig(input: AutosweepConfig): AutosweepConfig
     if (!isEvmAddress(value)) return { ok: false, reason: `${field} is not an EVM address` };
     if (value.toLowerCase() === ZERO_ADDRESS) return { ok: false, reason: `${field} is the zero address` };
     if (value.toLowerCase() === BURN_ADDRESS) return { ok: false, reason: `${field} is a burn address` };
+    if (!hasValidEip55Checksum(value)) {
+      return { ok: false, reason: `${field} has an invalid EIP-55 checksum; re-copy the address` };
+    }
   }
   if (input.destination.toLowerCase() === input.relayer.toLowerCase()) {
     return { ok: false, reason: 'relayer must differ from destination: the gas key must never be the collection wallet' };

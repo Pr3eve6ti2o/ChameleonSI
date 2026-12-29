@@ -74,17 +74,22 @@ describe("AutosweepSettingsSection", () => {
     const container = render();
     const toggle = container.querySelector<HTMLButtonElement>('[role="switch"]');
     act(() => toggle?.click());
-    expect(container.textContent).toContain("All networks");
+    expect(container.textContent).toContain(
+      "6 EVM testnets + Tron Nile (optional)",
+    );
+    expect(container.textContent).not.toContain("All networks");
     expect(container.querySelector("#autosweep-chain")).toBeNull();
     expect(container.querySelector("select")).toBeNull();
     expect(container.querySelector("#autosweep-destination")).not.toBeNull();
     expect(container.querySelector("#autosweep-factory")).not.toBeNull();
     expect(container.querySelector("#autosweep-relayer")).not.toBeNull();
     expect(container.querySelector("#autosweep-relayer-url")).not.toBeNull();
-    // No manual sweep button: the relayer polls and sweeps
-    // automatically server-side; a browser button could not reach an
-    // arbitrary relayer origin under the pinned CSP anyway.
+    // No manual sweep button, and nothing here sweeps: this section
+    // only records settings on the device. A browser button could
+    // not reach an arbitrary relayer origin under the pinned CSP
+    // anyway; the relayer server is configured separately.
     expect(container.textContent).not.toContain("Sweep now");
+    expect(container.textContent).toContain("Relayer URL (record only)");
   });
 
   it("valid testnet config saves addresses only", () => {
@@ -139,7 +144,7 @@ describe("AutosweepSettingsSection", () => {
     );
   }
 
-  it("trims addresses on save and only then reads Automatic", () => {
+  it("trims addresses on save and reads record-only, never Automatic", () => {
     const container = render();
     fillValid(container);
     expect(container.textContent).toContain("Not saved.");
@@ -149,7 +154,36 @@ describe("AutosweepSettingsSection", () => {
       window.localStorage.getItem("bawa-autosweep-config") ?? "{}",
     ) as { destination?: string };
     expect(stored.destination).toBe(DEST);
-    expect(container.textContent).toContain("Automatic.");
+    // Saved config does not itself sweep: the status must say the
+    // relayer server still has to be configured separately.
+    expect(container.textContent).toContain(
+      "Saved on this device. Configure the relayer server separately to sweep.",
+    );
+    expect(container.textContent).not.toContain("Automatic.");
+  });
+
+  it("bad EIP-55 checksum blocks saving; correct checksum passes", () => {
+    const container = render();
+    act(() =>
+      container.querySelector<HTMLButtonElement>('[role="switch"]')?.click(),
+    );
+    // Known checksummed address with one letter's case flipped.
+    setInput(
+      container,
+      "autosweep-destination",
+      "0xd8da6BF26964aF9D7eEd9e03E53415D37aA96045",
+    );
+    setInput(container, "autosweep-factory", FACTORY);
+    setInput(container, "autosweep-relayer", RELAYER);
+    expect(container.textContent).toContain("EIP-55 checksum");
+    expect(saveButton(container)?.disabled).toBe(true);
+    setInput(
+      container,
+      "autosweep-destination",
+      "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
+    );
+    expect(container.textContent).not.toContain("EIP-55 checksum");
+    expect(saveButton(container)?.disabled).toBe(false);
   });
 
   it("turning off can be saved and persists", () => {
@@ -188,5 +222,15 @@ describe("AutosweepSettingsSection", () => {
     setInput(container, "autosweep-relayer-url", "javascript:alert(1)");
     expect(container.textContent).toContain("http(s)");
     expect(saveButton(container)?.disabled).toBe(true);
+  });
+
+  it("plain http to a remote host warns but does not block saving", () => {
+    const container = render();
+    fillValid(container);
+    setInput(container, "autosweep-relayer-url", "http://example.com:8787");
+    expect(container.textContent).toContain("unencrypted");
+    expect(saveButton(container)?.disabled).toBe(false);
+    setInput(container, "autosweep-relayer-url", "http://localhost:8787");
+    expect(container.textContent).not.toContain("unencrypted");
   });
 });

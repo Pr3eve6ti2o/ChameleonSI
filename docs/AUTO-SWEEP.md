@@ -8,13 +8,21 @@ many invoices and want collections consolidated into one wallet
 automatically, without putting a seed phrase on a server.
 
 In the example wallet this is merchant-only: **Settings → Auto-sweep**
-(on/off, all supported networks at once — no per-network selection —
-collection wallet, forwarder factory, gas wallet, relayer URL;
-addresses only, saved on the device). The payer page stays Pay only —
-auto-sweep is never shown to someone who is paying. There is no manual
-sweep button: the relayer polls and sweeps automatically server-side
-(a browser button could not reach an arbitrary relayer origin under
-the wallet's pinned CSP anyway).
+(on/off, all supported testnets at once — six EVM testnets (Ethereum
+Sepolia, Base Sepolia, Arbitrum Sepolia, Optimism Sepolia, Polygon
+Amoy, BNB Chain testnet) plus optional Tron Nile; no per-network
+selection and no mainnet — collection wallet, forwarder factory, gas
+wallet, relayer URL; addresses only). **That section is record-only.**
+Saving there stores the configuration on the device and nothing else:
+it does not contact a relayer, deploy a factory, fund a gas wallet or
+sweep anything, and the recorded relayer URL is never called by the
+wallet. Sweeping happens only when the operator separately deploys
+the contracts and runs the relayer server configured with the same
+addresses (below). The payer page stays Pay only — auto-sweep is
+never shown to someone who is paying. There is no manual sweep
+button: a running relayer polls and sweeps server-side (a browser
+button could not reach an arbitrary relayer origin under the
+wallet's pinned CSP anyway).
 
 ## Design
 
@@ -118,7 +126,11 @@ Two modes, same core (full instructions in
   endpoints cover per-chain disable/re-enable, failed-sweep
   requeue, manual-refresh notification, manual deploy/sweep
   arguments, balance summary (including the manual-only total for
-  disabled chains) and gas-wallet balances.
+  disabled chains) and gas-wallet balances. The server itself speaks
+  **plain http** and the API key travels in a header: expose it only
+  on localhost or a private network, or behind an https reverse
+  proxy. Never expose it over plain http on the public internet —
+  anyone on the path could read the key and spend the gas balance.
 - **Vercel free tier (stateless mode).** Deploy
   `tools/autosweep-relayer/` as its own Vercel project; the merchant
   system holds the invoice list and POSTs it to `/api/sweep`.
@@ -133,11 +145,21 @@ Two modes, same core (full instructions in
   long-running process**, functions
   stop at 300 s, hence stateless mode with invoice state in the
   merchant system or an external database; **1M invocations/month,
-  4 CPU-hours, 100 GB transfer**, ample for testnet volume. The
-  gas-only key sits in Vercel environment variables — worst case if
-  leaked is the gas balance, never the collections. The API key is
-  required (the relayer refuses to start without one): anyone who
-  could call `/api/sweep` could otherwise spend the relayer's gas.
+  4 CPU-hours, 100 GB transfer** — a hard monthly ceiling, so plan
+  sweep-call volume under it; an exhausted quota means no sweeps
+  until it resets or the plan changes (delayed consolidation, never
+  lost funds); **request/response bodies capped at 4.5 MB** (larger
+  gets `413 FUNCTION_PAYLOAD_TOO_LARGE`), so the invoice list in one
+  `/api/sweep` POST must fit that as well as the relayer's own
+  64-invoice batch cap — chunk longer lists across calls, each of
+  which counts against the invocation quota; **runtime logs kept
+  about 1 hour on Hobby**, so they are not an audit trail — record
+  every `/api/sweep` result in the merchant system, because a
+  failure noticed later will have no log left. The gas-only key sits
+  in Vercel environment variables — worst case if leaked is the gas
+  balance, never the collections. The API key is required (the
+  relayer refuses to start without one): anyone who could call
+  `/api/sweep` could otherwise spend the relayer's gas.
 
 ## Invoice, webhook and payout patterns (clean-room)
 
@@ -203,6 +225,9 @@ duties apply to that component.
 ## Guardrails built in
 
 - `validateAutosweepConfig` refuses zero/malformed/burn addresses,
+  refuses a mixed-case address whose EIP-55 checksum is wrong (the
+  relayer's own config loader checks the same way; all-lowercase or
+  all-uppercase addresses encode no checksum and pass as-is),
   refuses a relayer equal to the destination, refuses the factory as
   destination or relayer, and refuses mainnet chain ids unless
   `acknowledgeUnauditedMainnet` is set after your own audit.
@@ -346,9 +371,11 @@ Module verification counted before merge; see the checks below.
 
 "Add the optional auto-sweep module from docs/AUTO-SWEEP.md: deploy the
 CREATE2 forwarder factory with my collection wallet as immutable
-destination on a testnet first (EVM and Tron/Nile), predict one deposit
-address per invoice (and per customer for deposits), aggregate
-confirmed payments over the window, reconcile balances, and sweep with
-a gas-only relayer key. Never put a seed phrase or the collection
-wallet's key on the server. Keep the default fresh-address payment
-flow unchanged for other chains."
+destination on a testnet first (six EVM testnets and Tron/Nile),
+predict one deposit address per invoice (and per customer for
+deposits), aggregate confirmed payments over the window, reconcile
+balances, and sweep with a gas-only relayer key. Keep the wallet's
+Settings section record-only — saved settings do not themselves
+sweep; the relayer server is configured separately. Never put a seed
+phrase or the collection wallet's key on the server. Keep the
+default fresh-address payment flow unchanged for other chains."
