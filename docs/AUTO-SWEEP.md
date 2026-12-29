@@ -1,6 +1,6 @@
 # Auto-sweep (optional module)
 
-Status: **optional, EVM and Tron, testnet-first, contracts unaudited.**
+Status: **optional, EVM and Tron only, testnet-first, contracts unaudited.** Auto-sweep covers EVM chains and Tron only — no other chain family (Solana, TON, Bitcoin and the rest keep the default fresh-address flow).
 The default Bawa payment flow needs no server and no sweep: each invoice
 uses a fresh address derived from the merchant's own seed, so funds are
 already in the merchant wallet. This module exists for merchants who run
