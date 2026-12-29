@@ -3,6 +3,8 @@
 > **Scope:** this page maps only the sixteen numbered guide sections (Docs 01–16) plus the supporting and platform guides listed below. It is not a second index. The single entry point for all Bawa documentation is [index.md](index.md) — start there if you do not yet know which guide you need. To build the wallet, follow [BUILD-WITH-PROMPTS.md](BUILD-WITH-PROMPTS.md). This page assumes you already know roughly what you are looking for and want the shortest path to the right guide.
 >
 > **What you will be able to do after reading this page:** pick the one guide that answers your current question, know the order to read several guides in when your task spans more than one, and know where the reference material (glossary, FAQ, registries) lives so you do not have to guess.
+>
+> Bawa is a builder guide with functional example wallets; these sixteen sections are the guide.
 
 ## Contents
 

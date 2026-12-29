@@ -1,7 +1,5 @@
 # Bawa
 
-> **Android:** `apps/android` is the full Bawa Android wallet (native Kotlin/Compose, `com.bawa.wallet`). State, counts and build commands: [apps/android/README.md](apps/android/README.md); codebase map: [apps/android/CODEBASE-GUIDE.md](apps/android/CODEBASE-GUIDE.md); canonical skill: `.agents/skills/perfect-android-wallet/SKILL.md`.
-
 [![CI build status for main](https://github.com/Pr3eve6ti2o/bawa/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Pr3eve6ti2o/bawa/actions/workflows/ci.yml?query=branch%3Amain) [![MIT licence](https://img.shields.io/github/license/Pr3eve6ti2o/bawa)](LICENSE) [![Live demo](https://img.shields.io/badge/demo-live-brightgreen)](https://pr3eve6ti2o.github.io/bawa/)
 
 Bawa is an open-source AI Wallet Builder guide and kit for building a self-custodial, multi-chain HD wallet.
@@ -13,6 +11,8 @@ It contains a build guide, an example web wallet, an Android wallet and scripts 
 ![Home screen of the Bawa example web wallet on desktop](docs/preview/home-desktop.png)
 
 > **This is a builder guide with functional example wallets.** Use the guide to build your own wallet; the web and Android wallets in this repo are working examples of what it builds.
+
+> **Android:** `apps/android` is the full Bawa Android wallet (native Kotlin/Compose, `com.bawa.wallet`). State, counts and build commands: [apps/android/README.md](apps/android/README.md); codebase map: [apps/android/CODEBASE-GUIDE.md](apps/android/CODEBASE-GUIDE.md); canonical skill: `.agents/skills/perfect-android-wallet/SKILL.md`.
 
 <details>
 <summary><strong>Contents</strong> — sections and detailed links</summary>
@@ -181,6 +181,9 @@ Key names are in [apps/web/.env.example](apps/web/.env.example). Any `VITE_*` va
 | `templates/`, `packages/`, `patches/` | Project templates, shared code and dependency patches |
 | `test/`, `tests/` | Tests |
 | `captcha/` | Separate captcha toolkit |
+| `.agents/`, `.github/` | Agent skills (including the Android wallet skill) and CI workflows |
+| `contracts/` | Auto-sweep forwarder contract sources (EVM and Tron) |
+| `styles/`, `tasks/` | Vale writing-style rules and working plan/todo records |
 
 ## Documentation
 
@@ -193,6 +196,7 @@ Key names are in [apps/web/.env.example](apps/web/.env.example). Any `VITE_*` va
 | Use payment pages and the API key | [Specification, section 32](docs/CREATE-THIS-SPEC.md) |
 | Read the code map | [Architecture](ARCHITECTURE.md) |
 | Report a security problem | [Security policy](SECURITY.md) |
+| See what changed | [Changelog](CHANGELOG.md) |
 
 ## Security and limits
 
