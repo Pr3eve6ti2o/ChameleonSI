@@ -409,7 +409,7 @@ class Fix1224PixelTest {
                 onRequestBiometricCipher = {},
             )
         }
-        val title = textBox("Bawa Wallet")
+        val title = textBox("Bawa wallet")
         val chips = tagBox("welcome-words-24")
         val create = textBox("Create new wallet", unmerged = false)
         val import = textBox("Import recovery phrase", unmerged = false)

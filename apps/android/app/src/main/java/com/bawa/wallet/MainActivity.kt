@@ -161,7 +161,7 @@ class MainActivity : FragmentActivity() {
             },
         )
         val info = BiometricPrompt.PromptInfo.Builder()
-            .setTitle("Bawa Wallet")
+            .setTitle("Bawa wallet")
             .setSubtitle("Authenticate to use your fingerprint")
             .setNegativeButtonText("Cancel")
             .build()

@@ -21,7 +21,7 @@ package com.bawa.wallet.ui
 object AboutPolicy {
 
     /** The app's display name, as shipped. */
-    const val APP_NAME: String = "Bawa Wallet"
+    const val APP_NAME: String = "Bawa wallet"
 
     /** Shown for any fact the installed package cannot
      *  report. Never a guessed value. */

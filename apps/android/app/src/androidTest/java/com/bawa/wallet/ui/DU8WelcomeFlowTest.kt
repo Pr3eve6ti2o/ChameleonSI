@@ -64,7 +64,7 @@ class DU8WelcomeFlowTest {
         rule.waitUntilExactlyOneExists(hasText("Create new wallet"), 30_000)
         // The brand header is Welcome's furniture: headline +
         // the one promise line + the two B16 actions.
-        rule.onNodeWithText("Bawa Wallet").assertIsDisplayed()
+        rule.onNodeWithText("Bawa wallet").assertIsDisplayed()
         // Batch 10: the promise line was deleted in the
         // minimal-Welcome pass; the two actions are the copy.
         rule.onNodeWithText("Import recovery phrase").assertIsDisplayed()
@@ -74,7 +74,7 @@ class DU8WelcomeFlowTest {
         rule.waitUntilExactlyOneExists(hasText("Step 1 of 4"), 10_000)
         // On the step, the brand header is gone — the step's
         // own headline leads (one headline per screen).
-        rule.onNodeWithText("Bawa Wallet").assertDoesNotExist()
+        rule.onNodeWithText("Bawa wallet").assertDoesNotExist()
         rule.onNodeWithText("Backup matters").assertIsDisplayed()
         // W2-1's three points stay on the surface, verbatim.
         rule.onNodeWithText(

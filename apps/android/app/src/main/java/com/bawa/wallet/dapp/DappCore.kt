@@ -43,7 +43,7 @@ class DappError(val code: Int, message: String) : Exception(message) {
         fun unauthorized(message: String = "The requested account has not been authorised by the user.") =
             DappError(4100, message)
         fun unsupported(method: String) =
-            DappError(4200, "Method $method is not supported by Bawa Wallet.")
+            DappError(4200, "Method $method is not supported by Bawa wallet.")
         fun disconnected() =
             DappError(4900, "The provider is disconnected from all chains.")
         fun chainDisconnected() =
@@ -51,7 +51,7 @@ class DappError(val code: Int, message: String) : Exception(message) {
         fun unrecognizedChain(chainId: Long) =
             DappError(
                 4902,
-                "Unrecognized chain ID $chainId. Bawa Wallet only " +
+                "Unrecognized chain ID $chainId. Bawa wallet only " +
                     "connects to its built-in networks.",
             )
         fun invalidParams(message: String) = DappError(-32602, message)

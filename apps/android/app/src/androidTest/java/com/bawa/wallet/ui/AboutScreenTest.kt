@@ -64,7 +64,7 @@ class AboutScreenTest {
         // Titles, exactly as the reference-shaped rows carry
         // them (unmerged: navigating rows merge semantics).
         listOf(
-            "Bawa Wallet",
+            "Bawa wallet",
             "Package name",
             "Self-custody multichain wallet",
             "Security & privacy",
