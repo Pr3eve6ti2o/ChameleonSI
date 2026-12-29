@@ -57,7 +57,7 @@ Scope limits, stated up front:
 - **Watch-only wallet.** A wallet imported by public address or public key only. It can show balances and history but can never sign or send.
 - **Simulation (pre-send simulation).** A live preview run before signing a send, checking the transfer is buildable and the data is fresh. It is a pre-check, never a confirmation.
 - **Clear signing (ERC-7730).** Showing the user the human-readable meaning of what they are about to sign, instead of raw hex.
-- **Shamir backup shares.** Splitting the recovery phrase into shares so that any threshold of them (for example 2 of 3) recreates it, and no single share alone can.
+- **Recovery phrase backup.** The recovery phrase is the backup: reveal the words on the Recovery phrase screen, keep them offline, and import them on a new device to restore the same wallet.
 
 ## 1. What the wallet is — the counted state
 
@@ -102,8 +102,8 @@ Every route is declared in `apps/web/src/app/app.tsx`. The app uses a `BrowserRo
 | `/welcome` | Welcome | First-run entry point (§3) |
 | `/create-wallet` | Create wallet | New recovery phrase (§3) |
 | `/import-wallet` | Import wallet | Restore or watch-only (§3) |
-| `/mnemonic-backup` | Backup | Recovery phrase and Shamir shares tabs (§3) |
-| `/backup-shares` | — | Redirects to `/mnemonic-backup?tab=shares` |
+| `/mnemonic-backup` | Backup | Recovery phrase screen (§3) |
+| `/backup-shares` | — | Redirects to `/mnemonic-backup` |
 | `/assets` | Asset list | Grouped balances, search, add token (§5) |
 | `/assets/:chain` | Asset detail | One chain's assets (§5) |
 | `/assets/:chain/:token` | Asset detail | One token on one chain (§5) |
@@ -160,7 +160,7 @@ The next section covers the first thing a new user meets: onboarding.
 
 ### 3.5 Backup — `/mnemonic-backup`
 
-`apps/web/src/screens/backup.tsx` holds two tabs under one route: **Recovery phrase** and **Backup shares**. Revealing the phrase or creating shares is password-gated and marks the wallet as backed up. The shares tab builds Shamir backup shares (`wallet/backup-shares.ts`): the phrase is split so that any threshold of shares recreates it and no single share alone can. The screen also shows recovery profiles and links the shares flow. The old `/backup-shares` route redirects here (`?tab=shares`).
+`apps/web/src/screens/backup.tsx` is the **Recovery phrase** screen. Revealing the phrase is password-gated and marks the wallet as backed up; the words are the backup and the new-device restore path. The screen also shows recovery profiles. The `/backup-shares` route redirects here.
 
 The next section covers what the user sees after unlocking: the dashboard.
 
@@ -362,7 +362,7 @@ The next section names the engine modules that do the work behind the screens ab
 - `wallet/vault.ts` + `wallet/vault-crypto.ts` — the encrypted local vault and its cryptography.
 - `wallet/auto-lock.ts` — the session lifetime that locks the vault.
 - `wallet/passphrase.ts` — the optional BIP-39 passphrase (25th word).
-- `wallet/backup-state.ts` + `wallet/backup-shares.ts` — backed-up state and Shamir shares.
+- `wallet/backup-state.ts` — backed-up state flag.
 - `wallet/clear-signing.ts` — ERC-7730 clear signing, with the expected display pinned in `wallet/clear-signing-snapshot.json`.
 - `wallet/signing-intent.ts` — what the user is about to sign, in one place, before signing happens.
 - `wallet/api-key.ts` — the per-phrase API key (HKDF-SHA256 from the seed).
