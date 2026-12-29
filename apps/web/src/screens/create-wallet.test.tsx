@@ -705,30 +705,13 @@ describe('create wallet screen', () => {
     }
   });
 
-  it('copies the recovery phrase from step 2', async () => {
-    const writeText = vi.fn(async () => {});
-    Object.defineProperty(navigator, 'clipboard', {
-      value: { writeText },
-      configurable: true,
-    });
+  it('offers no copy-all recovery phrase action (W-01)', async () => {
     const mounted = await mountScreen();
     try {
       await generate(mounted.div);
-      const button = mounted.div.querySelector(
-        // Text diet: visible label is "Copy", contained in the
-        // accessible name "Copy all 24 words" (WCAG 2.5.3).
-        '[aria-label="Copy all 24 words"]',
-      ) as HTMLButtonElement;
-      expect(button).not.toBeNull();
-      expect(button.textContent).toBe('Copy');
-      await act(async () => {
-        button.click();
-      });
-      expect(writeText).toHaveBeenCalledWith(TEST_MNEMONIC);
-      // DA-124: a sensitive copy says how long it lingers, and the
-      // warning sits on the copy action itself.
-      expect(button.textContent).toBe('All 24 words copied — clears in 60 s');
-      expect(mounted.div.textContent).not.toContain('clears the clipboard after 60 seconds');
+      expect(
+        mounted.div.querySelector('[aria-label="Copy all 24 words"]'),
+      ).toBeNull();
     } finally {
       await mounted.cleanup();
     }

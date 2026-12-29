@@ -216,6 +216,70 @@ describe('isBoundSwapCalldata', () => {
   });
 });
 
+describe('BR-23 minimum binding', () => {
+  it('refuses a known-method payload whose decoded minimum is zero with a decoy minimum later', () => {
+    // LI.FI selector layout: receiver word 3, minAmount word 4.
+    const words = [
+      word(1n), word(192n), word(224n), word(RECIPIENT),
+      word(0n), // enforced minimum: zero
+      word(BigInt(FROM_AMOUNT)),
+      word(BigInt(TO_MIN)), // decoy
+    ];
+    expect(
+      isBoundSwapCalldata(`0x736eac0b${words.join('')}`, {
+        fromAmountBaseUnits: FROM_AMOUNT,
+        toAmountMinBaseUnits: TO_MIN,
+        recipient: RECIPIENT,
+      }),
+    ).toBe(false);
+  });
+
+  it('refuses a known-method payload paying a different receiver with a decoy recipient word', () => {
+    const words = [
+      word(1n), word(192n), word(224n),
+      word('0x1111111111111111111111111111111111111111'),
+      word(BigInt(TO_MIN)),
+      word(BigInt(FROM_AMOUNT)),
+      word(RECIPIENT), // decoy
+    ];
+    expect(
+      isBoundSwapCalldata(`0x736eac0b${words.join('')}`, {
+        fromAmountBaseUnits: FROM_AMOUNT,
+        toAmountMinBaseUnits: TO_MIN,
+        recipient: RECIPIENT,
+      }),
+    ).toBe(false);
+  });
+
+  it('accepts a known-method payload whose decoded minimum improved', () => {
+    const improved = (BigInt(TO_MIN) + 1000n).toString();
+    const words = [
+      word(1n), word(192n), word(224n), word(RECIPIENT),
+      word(BigInt(improved)),
+      word(BigInt(FROM_AMOUNT)),
+    ];
+    expect(
+      isBoundSwapCalldata(`0x736eac0b${words.join('')}`, {
+        fromAmountBaseUnits: FROM_AMOUNT,
+        toAmountMinBaseUnits: TO_MIN,
+        recipient: RECIPIENT,
+      }),
+    ).toBe(true);
+  });
+
+  it('refuses an unknown-selector payload whose only minimum word is a trailing decoy', () => {
+    const filler = Array.from({ length: 20 }, () => word(7n)).join('');
+    const data = `0x12345678${word(RECIPIENT)}${word(BigInt(FROM_AMOUNT))}${filler}${word(BigInt(TO_MIN))}`;
+    expect(
+      isBoundSwapCalldata(data, {
+        fromAmountBaseUnits: FROM_AMOUNT,
+        toAmountMinBaseUnits: TO_MIN,
+        recipient: RECIPIENT,
+      }),
+    ).toBe(false);
+  });
+});
+
 describe('captured provider payloads (2026-12-24, live APIs, test address)', () => {
   it('accepts a captured LI.FI ETH->USDC quote payload', () => {
     // li.quest/v1/quote, 0.1 ETH -> USDC, recipient = RECIPIENT;

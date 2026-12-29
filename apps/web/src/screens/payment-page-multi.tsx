@@ -89,6 +89,7 @@ import {
   formatPaymentCountdown,
   paymentProgressPercent,
   paymentProgressPercentText,
+  paymentStatusAnnouncement,
   paymentStatusLabel,
   groupExactAmountText,
   paymentBreakdownText,
@@ -1882,10 +1883,12 @@ export function MultiPayerPage({
             {'Payment summary'}
           </h2>
           <p aria-live="polite" className="sr-only">
-            {status.status === 'pending' ? 'Waiting' : status.status === 'partial' ? 'Partially paid' : status.status === 'settling' ? (status.balanceDetected ? 'Detected, verify on-chain' : 'Detected, confirming') : status.status === 'expired' ? 'Link expired' : 'Paid'}
-            {status.autoRedirectAllowed && params.redirectUrl
-              ? 'Returning to the merchant in 30 seconds. Choose Stay on this page to cancel.'
-              : ''}
+            {paymentStatusAnnouncement(status.status, {
+              paidLate,
+              paidLateObserved,
+              balanceDetected: status.balanceDetected,
+              autoRedirect: status.autoRedirectAllowed && params.redirectUrl !== undefined,
+            })}
           </p>
           <p aria-live="polite" className="sr-only">{manualCheckNote ?? ''}</p>
 

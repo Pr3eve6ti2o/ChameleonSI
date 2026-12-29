@@ -3670,6 +3670,43 @@ export function paymentStatusLabel(
   }
 }
 
+/**
+ * Screen-reader status announcement (BR-19): one sentence per fact,
+ * separated, with overpaid and paid-after-expiry named as such and
+ * a plain "do not send more" once the invoice is covered. The old
+ * inline text ran together ("PaidReturning...") and announced an
+ * overpayment or a late payment as plain "Paid".
+ */
+export function paymentStatusAnnouncement(
+  status: PaymentStatus,
+  options: {
+    paidLate?: boolean;
+    paidLateObserved?: boolean;
+    balanceDetected?: boolean;
+    autoRedirect?: boolean;
+  } = {},
+): string {
+  const label =
+    status === 'expired'
+      ? 'Link expired'
+      : paymentStatusLabel(
+          status,
+          options.paidLate === true,
+          options.paidLateObserved === true,
+          options.balanceDetected === true,
+        );
+  const parts = [`${label}.`];
+  if (status === 'completed' || status === 'overpaid') {
+    parts.push('Do not send more.');
+  }
+  if (options.autoRedirect === true) {
+    parts.push(
+      'Returning to the merchant in 30 seconds. Choose Stay on this page to cancel.',
+    );
+  }
+  return parts.join(' ');
+}
+
 export function paymentStatusText(
   status: PaymentStatus,
   paidLate = false,

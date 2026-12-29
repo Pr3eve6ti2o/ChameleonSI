@@ -76,12 +76,28 @@ export function supportsPaymentChainView(chain: ChainId): boolean {
  * is an EVM receipt whose status is 0x0 — included, but the call
  * failed on-chain, so it moved no funds and can never confirm.
  */
+/** One transfer the chain view itself observed (A-H3 binding). */
+export interface ChainViewTransfer {
+  recipient: string;
+  amountBaseUnits: string;
+  /** Null for the native coin. */
+  tokenContract: string | null;
+}
+
 export type PaymentChainView =
   | {
       status: 'ok';
       /** Which evaluator the observation belongs to. */
       kind: 'confirmation';
       observation: ConfirmationObservation;
+      /**
+       * A-H3: transfers decoded from the chain view itself (BTC
+       * outputs; EVM native value and ERC-20 Transfer logs), so
+       * the verdict binds recipient/amount/token instead of
+       * trusting the history indexer for them. Absent when the
+       * view could not decode them.
+       */
+      transfers?: ChainViewTransfer[];
     }
   | { status: 'ok'; kind: 'tron'; observation: TronObservation }
   | { status: 'ok'; kind: 'ton'; observation: TonObservation }
@@ -146,6 +162,17 @@ function parseHexQuantity(value: unknown): number | null {
   if (typeof value !== 'string' || !/^0x[0-9a-fA-F]+$/.test(value)) return null;
   const parsed = Number.parseInt(value, 16);
   return Number.isSafeInteger(parsed) && parsed >= 0 ? parsed : null;
+}
+
+function parseHexBigInt(value: unknown): bigint | null {
+  if (typeof value !== 'string' || !/^0x[0-9a-fA-F]+$/.test(value)) {
+    return null;
+  }
+  try {
+    return BigInt(value);
+  } catch {
+    return null;
+  }
 }
 
 function strip0x(hash: string): string {
@@ -285,6 +312,22 @@ async function fetchBtcChainView(
     ) {
       return { status: 'error', reason: 'Unexpected transaction response shape.' };
     }
+    const transfers: ChainViewTransfer[] = [];
+    if (Array.isArray(raw.vout)) {
+      for (const out of raw.vout.slice(0, 100)) {
+        if (
+          isRecord(out) &&
+          typeof out.scriptpubkey_address === 'string' &&
+          isNonNegativeInteger(out.value)
+        ) {
+          transfers.push({
+            recipient: out.scriptpubkey_address,
+            amountBaseUnits: String(out.value),
+            tokenContract: null,
+          });
+        }
+      }
+    }
     const inclusionHeight = status.block_height;
     const inclusionBlockHash = status.block_hash as string;
     const canonicalRaw = await fetchJsonImpl(
@@ -423,9 +466,56 @@ async function fetchEvmChainView(
     if (!isRecord(canonicalRaw) || !isValidBlockHash(canonicalRaw.hash)) {
       return { status: 'error', reason: 'Unexpected canonical block response shape.' };
     }
+    // A-H3: decode what actually moved from the chain view —
+    // the native value/recipient from the transaction and any
+    // ERC-20 Transfer logs from the receipt. Best-effort: a
+    // failed transaction read leaves the verdict unbound, as
+    // before, rather than failing the whole view.
+    const transfers: ChainViewTransfer[] = [];
+    try {
+      const txRaw = await client.request({
+        method: 'eth_getTransactionByHash',
+        params: [hash],
+      });
+      if (isRecord(txRaw) && typeof txRaw.to === 'string') {
+        const value = parseHexBigInt(txRaw.value);
+        if (value !== null && value > 0n) {
+          transfers.push({
+            recipient: txRaw.to,
+            amountBaseUnits: value.toString(),
+            tokenContract: null,
+          });
+        }
+      }
+    } catch {
+      // Unbound verdict; finality assessment proceeds.
+    }
+    if (Array.isArray(receiptRaw.logs)) {
+      for (const log of receiptRaw.logs.slice(0, 100)) {
+        if (!isRecord(log) || !Array.isArray(log.topics)) continue;
+        const [topic0, , topic2] = log.topics as unknown[];
+        if (
+          topic0 !==
+            '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef' ||
+          typeof topic2 !== 'string' ||
+          !/^0x[0-9a-fA-F]{64}$/.test(topic2) ||
+          typeof log.address !== 'string'
+        ) {
+          continue;
+        }
+        const amount = parseHexBigInt(log.data);
+        if (amount === null) continue;
+        transfers.push({
+          recipient: `0x${topic2.slice(-40)}`,
+          amountBaseUnits: amount.toString(),
+          tokenContract: log.address,
+        });
+      }
+    }
     return {
       status: 'ok',
       kind: 'confirmation',
+      ...(transfers.length > 0 ? { transfers } : {}),
       observation: {
         chain: 'eth',
         txid: hash,
@@ -811,11 +901,45 @@ export function assessPaymentTx(
     };
   }
   const assessment = assessConfirmation(view.observation);
+  // A-H3: bind the verdict to a transfer the chain view itself
+  // decoded. A view whose transfers include none matching the
+  // counted row (recipient/amount/token) cannot settle it — the
+  // history indexer alone naming those fields is not proof.
+  let binding: Partial<PaymentPolicyVerdict> = {};
+  let bound = true;
+  if (view.transfers !== undefined && view.transfers.length > 0) {
+    const match = view.transfers.find(
+      (transfer) =>
+        transfer.amountBaseUnits === tx.amountBaseUnits &&
+        (tx.recipient === null ||
+          tx.recipient === undefined ||
+          transfer.recipient.toLowerCase() ===
+            tx.recipient.toLowerCase()) &&
+        (tx.tokenContract === undefined ||
+          (transfer.tokenContract === null && tx.tokenContract === null) ||
+          (transfer.tokenContract !== null &&
+            tx.tokenContract !== null &&
+            transfer.tokenContract.toLowerCase() ===
+              tx.tokenContract.toLowerCase())),
+    );
+    if (match === undefined) {
+      bound = false;
+    } else {
+      binding = {
+        recipient: match.recipient,
+        amountBaseUnits: match.amountBaseUnits,
+        tokenContract: match.tokenContract,
+      };
+    }
+  }
   return {
     state: assessment.status,
-    settlementEligible: assessment.settlementEligible,
+    settlementEligible: assessment.settlementEligible && bound,
     confirmations: assessment.confirmations,
-    reason: assessment.reason,
+    reason: bound
+      ? assessment.reason
+      : 'The chain view does not show this transfer to the invoice address.',
+    ...binding,
     ...(view.observation.finalitySource !== undefined
       ? { finalitySource: view.observation.finalitySource }
       : {}),

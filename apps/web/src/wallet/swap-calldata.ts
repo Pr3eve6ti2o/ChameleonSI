@@ -31,9 +31,20 @@
 //     as a head argument word, in a different word than the
 //     amount. Cross-chain routes to a non-EVM recipient cannot
 //     carry it as an EVM word and skip only this one check.
-// Honest limit (H2): this is a presence check, not a decode. It
-// does not prove the amount/recipient words are the fields the
-// facet will act on, and nested callTo targets with non-ERC-20
+// BR-23: for the two router methods captured from the live
+// providers, the guard now decodes the actual fields — the
+// receiver/beneficiary word and the minimum-received word sit at
+// fixed ABI positions for a given selector, and both must match
+// the review (minimum at or above the reviewed minimum). A decoy
+// minimum elsewhere in the payload no longer binds those calls.
+// For other facet selectors the check stays a presence check,
+// tightened so the binding received word must sit in the first
+// RECEIVED_HEAD_WORDS words and carry a value between the
+// reviewed minimum and the quoted amount — a trailing decoy, or
+// a word far above the quote, does not count.
+// Honest limit (H2): for unknown selectors this still does not
+// prove the amount/recipient words are the fields the facet
+// will act on, and nested callTo targets with non-ERC-20
 // selectors remain provider-trusted. Facet semantics (which
 // pool, which bridge, fee splits) stay provider-trusted and
 // disclosed; the guard refuses payloads that cannot be the
@@ -134,6 +145,26 @@ function amountWord(amountBaseUnits: string): string | null {
  */
 export const SWAP_CALLDATA_HEAD_WORDS = 64;
 
+/** Head window in which a received-amount word may bind (BR-23). */
+export const SWAP_CALLDATA_RECEIVED_HEAD_WORDS = 16;
+
+/**
+ * Router methods whose receiver and minimum-received fields are
+ * decoded at fixed word positions (BR-23). Positions are from
+ * payloads captured from the live providers (see the
+ * captured-payload tests): LI.FI selector 0x736eac0b carries the
+ * receiver at word 3 and minAmount at word 4; Velora
+ * AugustusSwapper selector 0x876a02f6 carries minDestAmount at
+ * word 6 and the beneficiary at word 9. A selector fixes the
+ * ABI, so these positions do not move between routes.
+ */
+const KNOWN_METHOD_FIELDS: Readonly<
+  Record<string, { recipientWord: number; minReceivedWord: number }>
+> = {
+  '736eac0b': { recipientWord: 3, minReceivedWord: 4 },
+  '876a02f6': { recipientWord: 9, minReceivedWord: 6 },
+};
+
 /**
  * True when `data` is shaped like a real swap-router call, carries
  * no forbidden ERC-20 selector at any nesting level, and — where
@@ -174,16 +205,15 @@ export function isBoundSwapCalldata(
   if (expected.fromAmountBaseUnits !== undefined && fromWord === null) {
     return false;
   }
-  const receivedWords = [
-    expected.toAmountMinBaseUnits,
-    expected.toAmountBaseUnits,
-  ]
-    .map((amount) => (amount === undefined ? null : amountWord(amount)))
-    .filter((word): word is string => word !== null);
+  const parseAmount = (amount: string | undefined): bigint | null => {
+    if (amount === undefined || amountWord(amount) === null) return null;
+    return BigInt(amount);
+  };
+  const minReceived = parseAmount(expected.toAmountMinBaseUnits);
+  const quotedReceived = parseAmount(expected.toAmountBaseUnits);
   if (
-    (expected.toAmountMinBaseUnits !== undefined ||
-      expected.toAmountBaseUnits !== undefined) &&
-    receivedWords.length === 0
+    (expected.toAmountMinBaseUnits !== undefined && minReceived === null) ||
+    (expected.toAmountBaseUnits !== undefined && quotedReceived === null)
   ) {
     return false;
   }
@@ -193,12 +223,45 @@ export function isBoundSwapCalldata(
     if (index === -1) return false;
     usedIndexes.add(index);
   }
-  if (receivedWords.length > 0) {
-    const index = head.findIndex(
-      (word, i) => receivedWords.includes(word) && !usedIndexes.has(i),
-    );
-    if (index === -1) return false;
-    usedIndexes.add(index);
+  if (minReceived !== null || quotedReceived !== null) {
+    // BR-23: the binding word must carry a value at or above the
+    // reviewed minimum (a fresh quote may legitimately improve)
+    // and no higher than the quoted amount when one is named, so
+    // the source amount or another large word cannot stand in
+    // for the minimum. With no quote named, twice the minimum
+    // caps it — beyond that the payload is not the reviewed swap
+    // and the user re-quotes.
+    // With only the quoted amount named, the enforced minimum
+    // sits below it by the slippage tolerance; allow a tenth.
+    const floor =
+      minReceived ??
+      ((quotedReceived as bigint) - (quotedReceived as bigint) / 10n);
+    const cap =
+      quotedReceived !== null && quotedReceived >= floor
+        ? quotedReceived
+        : floor * 2n;
+    const knownFields = KNOWN_METHOD_FIELDS[body.slice(0, 8)];
+    const known =
+      knownFields !== undefined && head.length > knownFields.minReceivedWord
+        ? knownFields
+        : undefined;
+    if (known !== undefined) {
+      const field = head[known.minReceivedWord];
+      if (field === undefined) return false;
+      const value = BigInt(`0x${field}`);
+      if (value < floor || value > cap) return false;
+      usedIndexes.add(known.minReceivedWord);
+    } else {
+      const index = head
+        .slice(0, SWAP_CALLDATA_RECEIVED_HEAD_WORDS)
+        .findIndex((word, i) => {
+          if (usedIndexes.has(i)) return false;
+          const value = BigInt(`0x${word}`);
+          return value >= floor && value <= cap;
+        });
+      if (index === -1) return false;
+      usedIndexes.add(index);
+    }
   }
   const recipient = expected.recipient;
   if (
@@ -211,10 +274,21 @@ export function isBoundSwapCalldata(
       .padStart(64, '0');
     // A different word than the amount: one word cannot be both
     // the reviewed amount and the reviewed recipient.
-    const recipientIndex = head.findIndex(
-      (word, index) => word === recipientWord && !usedIndexes.has(index),
-    );
-    if (recipientIndex === -1) return false;
+    const knownFields = KNOWN_METHOD_FIELDS[body.slice(0, 8)];
+    const known =
+      knownFields !== undefined && head.length > knownFields.recipientWord
+        ? knownFields
+        : undefined;
+    if (known !== undefined) {
+      // BR-23: the decoded receiver/beneficiary field itself
+      // must be the reviewed recipient, not a decoy word.
+      if (head[known.recipientWord] !== recipientWord) return false;
+    } else {
+      const recipientIndex = head.findIndex(
+        (word, index) => word === recipientWord && !usedIndexes.has(index),
+      );
+      if (recipientIndex === -1) return false;
+    }
   } else if (recipient !== undefined) {
     // A031 (2026-12-26): a Solana-shaped recipient (base58,
     // 32 decoded bytes) is carried by bridge calldata as the

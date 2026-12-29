@@ -803,6 +803,16 @@ export async function unlock(password: string, passphrase = ''): Promise<void> {
     );
     writeEnvelope(migrated.envelope);
     writeVaultBackup();
+    // N-WB5: the migration changes the vault key, exactly as a
+    // password change does — stored STON.fi HTLC secrets are
+    // encrypted under the old key and must be re-encrypted under
+    // the migrated one, or a broadcast settlement becomes
+    // unclaimable after the upgrade. Best-effort, as there.
+    try {
+      await reencryptHtlcSecrets(decrypted.key, migrated.key);
+    } catch {
+      // Auxiliary store; the unlock must not fail on it.
+    }
     key = migrated.key;
   }
   setUnlockedKey(key);

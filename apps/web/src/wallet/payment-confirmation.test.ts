@@ -54,6 +54,10 @@ function evmClient(opts: {
   finalizedError?: Error;
   /** Raw result of the finalised-block call (shape tests). */
   finalizedResult?: unknown;
+  /** A-H3: transaction recipient/value and receipt logs. */
+  txTo?: string;
+  txValue?: string;
+  logs?: unknown[];
 }): EvmRpcClient {
   // `??` would swallow an explicit `receipt: null` (mempool-only),
   // so the default applies only when the key is absent.
@@ -77,6 +81,13 @@ function evmClient(opts: {
           blockHash: receipt.blockHash,
           blockNumber: hex(receipt.blockNumber),
           status: receipt.status,
+          ...(opts.logs !== undefined ? { logs: opts.logs } : {}),
+        };
+      }
+      if (args.method === 'eth_getTransactionByHash') {
+        return {
+          to: opts.txTo ?? '0x742d35Cc6634C0532925a3b844Bc454e4438f44e',
+          value: opts.txValue ?? '0x0',
         };
       }
       if (args.method === 'eth_blockNumber') return hex(tip);
@@ -144,6 +155,44 @@ describe('EVM chain view (ETH rule: finalised + 12)', () => {
     expect(verdict.state).toBe('confirmed');
     expect(verdict.settlementEligible).toBe(true);
     expect(verdict.confirmations).toBe(16);
+  });
+
+  it('binds the verdict to the native transfer the chain view decoded (A-H3)', async () => {
+    const recipient = '0x742d35Cc6634C0532925a3b844Bc454e4438f44e';
+    const view = await fetchPaymentChainView('eth', EVM_HASH, {
+      evmClient: evmClient({
+        txTo: recipient,
+        txValue: `0x${(5000000000n).toString(16)}`,
+      }),
+    });
+    const verdict = assessPaymentTx(
+      'eth',
+      tx({ recipient, tokenContract: null }),
+      view,
+    );
+    expect(verdict.settlementEligible).toBe(true);
+    expect(verdict.recipient).toBe(recipient);
+    expect(verdict.amountBaseUnits).toBe('5000000000');
+    expect(verdict.tokenContract).toBeNull();
+  });
+
+  it('does not settle when the chain view shows a different recipient (A-H3)', async () => {
+    const view = await fetchPaymentChainView('eth', EVM_HASH, {
+      evmClient: evmClient({
+        txTo: '0x1111111111111111111111111111111111111111',
+        txValue: `0x${(5000000000n).toString(16)}`,
+      }),
+    });
+    const verdict = assessPaymentTx(
+      'eth',
+      tx({
+        recipient: '0x742d35Cc6634C0532925a3b844Bc454e4438f44e',
+        tokenContract: null,
+      }),
+      view,
+    );
+    expect(verdict.state).toBe('confirmed');
+    expect(verdict.settlementEligible).toBe(false);
   });
 
   it('is included at 3 confirmations even when finalised', async () => {

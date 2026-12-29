@@ -100,6 +100,13 @@ describe('api-key derivation', () => {
     expect(a).not.toBe(apiKeyFingerprint(seedFor(PHRASE_B)));
   });
 
+  it('fingerprint is not the plain SHA-256 of the seed (A-L3)', async () => {
+    const { sha256 } = await import('@noble/hashes/sha2.js');
+    const { bytesToHex } = await import('@noble/hashes/utils.js');
+    const seed = seedFor(PHRASE_A);
+    expect(apiKeyFingerprint(seed)).not.toBe(bytesToHex(sha256(seed)));
+  });
+
   it('verifies the derived key at its generation and nothing else', () => {
     const seed = seedFor(PHRASE_A);
     const key = deriveApiKey(seed, 0);

@@ -16,7 +16,11 @@
  * nothing about its input, and the key is never the phrase, the xpub,
  * or a substring of either. Nothing secret is persisted: the only
  * stored record is a per-phrase { generation, createdAt } pair, keyed
- * by the SHA-256 fingerprint of the seed (a hash, not the seed).
+ * by an HMAC fingerprint of the seed under a device-random salt
+ * (A-L3: a plain SHA-256 of the seed was a stable identifier linking
+ * the same wallet across devices to anyone reading browser storage;
+ * the salted HMAC differs per install and cannot be matched
+ * against a seed hash computed elsewhere).
  *
  * ROTATION: Regenerate bumps the stored generation, so the app derives
  * a new key and the old one stops verifying — the recovery path if a
@@ -44,6 +48,7 @@ import { mnemonicToSeedSync } from '@scure/bip39';
 import { normalizeMnemonic, normalizePassphrase } from './passphrase';
 import { hkdf } from '@noble/hashes/hkdf.js';
 import { sha256 } from '@noble/hashes/sha2.js';
+import { hmac } from '@noble/hashes/hmac.js';
 import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils.js';
 
 /** Public prefix: every Bawa API key starts with this. */
@@ -70,7 +75,7 @@ export interface ApiKeyRecord {
 
 export interface ApiKeyIssue extends ApiKeyRecord {
   key: string;
-  /** SHA-256 hex of the seed — the record key, never the seed itself. */
+  /** Salted HMAC hex of the seed — the record key, never the seed itself. */
   fingerprint: string;
 }
 
@@ -112,8 +117,52 @@ export function deriveApiKey(seed: Uint8Array, generation = 0): string {
   return `${API_KEY_PREFIX}${bytesToBase64Url(bytes)}`;
 }
 
-/** One-way fingerprint of a seed: the storage key for its record. */
+export const API_KEY_SALT_KEY = 'bawa-api-key-salt:v1';
+
+let memorySalt: Uint8Array | null = null;
+
+/**
+ * Device-random salt for the record fingerprint (A-L3). Created
+ * once per install and kept in localStorage; if storage is
+ * unavailable an in-memory salt keeps the session consistent
+ * (records then do not persist either, and issue refuses).
+ */
+function apiKeySalt(): Uint8Array {
+  if (memorySalt !== null) return memorySalt;
+  try {
+    const raw = globalThis.localStorage?.getItem(API_KEY_SALT_KEY);
+    if (raw !== null && raw !== undefined && /^[0-9a-f]{64}$/.test(raw)) {
+      const bytes = new Uint8Array(32);
+      for (let i = 0; i < 32; i += 1) {
+        bytes[i] = parseInt(raw.slice(i * 2, i * 2 + 2), 16);
+      }
+      memorySalt = bytes;
+      return bytes;
+    }
+    const bytes = new Uint8Array(32);
+    globalThis.crypto.getRandomValues(bytes);
+    globalThis.localStorage?.setItem(API_KEY_SALT_KEY, bytesToHex(bytes));
+    memorySalt = bytes;
+    return bytes;
+  } catch {
+    const bytes = new Uint8Array(32);
+    globalThis.crypto.getRandomValues(bytes);
+    memorySalt = bytes;
+    return bytes;
+  }
+}
+
+/**
+ * One-way fingerprint of a seed: the storage key for its record.
+ * HMAC-SHA256 under the device salt (A-L3), so the stored value
+ * is not a cross-device identifier for the wallet.
+ */
 export function apiKeyFingerprint(seed: Uint8Array): string {
+  return bytesToHex(hmac(sha256, apiKeySalt(), seed));
+}
+
+/** Pre-A-L3 record key, read only to migrate an existing record. */
+function legacyApiKeyFingerprint(seed: Uint8Array): string {
   return bytesToHex(sha256(seed));
 }
 
@@ -244,9 +293,30 @@ export function writeApiKeyRecord(
  * Issue (first derive) the key for a seed: generation 0, created now,
  * recorded so a later call returns the same key and date.
  */
-export function issueApiKeyForSeed(seed: Uint8Array): ApiKeyIssue {
+function readRecordMigrating(seed: Uint8Array): {
+  fingerprint: string;
+  record: ApiKeyRecord | null;
+} {
   const fingerprint = apiKeyFingerprint(seed);
   const existing = readApiKeyRecord(fingerprint);
+  if (existing !== null) return { fingerprint, record: existing };
+  const legacy = legacyApiKeyFingerprint(seed);
+  const legacyRecord = readApiKeyRecord(legacy);
+  if (legacyRecord !== null) {
+    // Move the record to the salted key and drop the linkable
+    // legacy key. Best-effort: a failed write leaves the legacy
+    // record readable for the next attempt.
+    const records = readAllRecords();
+    records[fingerprint] = legacyRecord;
+    delete records[legacy];
+    writeAllRecords(records);
+    return { fingerprint, record: legacyRecord };
+  }
+  return { fingerprint, record: null };
+}
+
+export function issueApiKeyForSeed(seed: Uint8Array): ApiKeyIssue {
+  const { fingerprint, record: existing } = readRecordMigrating(seed);
   const record: ApiKeyRecord =
     existing ?? { generation: 0, createdAt: new Date().toISOString() };
   if (existing === null && !writeApiKeyRecord(fingerprint, record)) {
@@ -263,8 +333,7 @@ export function issueApiKeyForSeed(seed: Uint8Array): ApiKeyIssue {
 
 /** Rotate the key for a seed: bump the generation, stamp a new date. The old key stops verifying. */
 export function regenerateApiKeyForSeed(seed: Uint8Array): ApiKeyIssue {
-  const fingerprint = apiKeyFingerprint(seed);
-  const existing = readApiKeyRecord(fingerprint);
+  const { fingerprint, record: existing } = readRecordMigrating(seed);
   const record: ApiKeyRecord = {
     generation: (existing?.generation ?? 0) + 1,
     createdAt: new Date().toISOString(),
@@ -295,7 +364,7 @@ export function regenerateApiKeyForSeed(seed: Uint8Array): ApiKeyIssue {
  * key verifies again.
  */
 export function verifyApiKey(candidate: string, seed: Uint8Array): boolean {
-  const record = readApiKeyRecord(apiKeyFingerprint(seed));
+  const { record } = readRecordMigrating(seed);
   if (record === null) return false;
   return verifyApiKeyAgainstSeed(candidate, seed, record.generation);
 }
