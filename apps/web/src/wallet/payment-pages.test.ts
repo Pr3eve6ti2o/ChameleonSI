@@ -64,6 +64,9 @@ import {
   isValidProviderBaseUnits,
   safeExplorerUrl,
   readPaymentPageRecords,
+  isReservedPaymentAddress,
+  firstNonReservedAddress,
+  type PaymentPageRecord,
   savePaymentPageRecord,
   removePaymentPageRecord,
   clearPaymentPageRecords,
@@ -3637,7 +3640,63 @@ describe('unsigned link expiry (owner 2026-12-27)', () => {
     expect(effectivePaymentLinkExpiresAtMs({ signed: false, createdAtMs: null, expiresAtMs: null, openedAtMs: opened })).toBe(opened);
     expect(effectivePaymentLinkExpiresAtMs({ signed: false, createdAtMs: 0, expiresAtMs: opened + 999_999, openedAtMs: opened })).toBe(opened);
   });
-  it('a future iat is clamped to the open time', () => {
-    expect(effectivePaymentLinkExpiresAtMs({ signed: false, createdAtMs: opened + 3_600_000, expiresAtMs: null, openedAtMs: opened })).toBe(opened + UNSIGNED_PAYMENT_LINK_MAX_AGE_MS);
+  it('a future iat beyond clock skew fails safe: expires at open', () => {
+    // Clamping a future iat to each open time would let every
+    // reload restart the 30-minute window.
+    expect(effectivePaymentLinkExpiresAtMs({ signed: false, createdAtMs: opened + 3_600_000, expiresAtMs: null, openedAtMs: opened })).toBe(opened);
+  });
+  it('an iat inside clock skew still gets its 30 minutes from iat', () => {
+    expect(effectivePaymentLinkExpiresAtMs({ signed: false, createdAtMs: opened + 60_000, expiresAtMs: null, openedAtMs: opened })).toBe(opened + 60_000 + UNSIGNED_PAYMENT_LINK_MAX_AGE_MS);
+  });
+});
+
+describe('reserved payment addresses (Receive/Buy)', () => {
+  const mainAddress = '0x1111111111111111111111111111111111111111';
+  function record(
+    overrides: Partial<PaymentPageRecord> = {},
+  ): PaymentPageRecord {
+    return {
+      id: 'reserved-1',
+      chain: 'eth',
+      address: ETH_ADDRESS,
+      amount: '25',
+      label: 'Reserved test',
+      expiresAtMs: null,
+      createdAtMs: NOW,
+      keyLast4: null,
+      ...overrides,
+    };
+  }
+
+  it('a saved link address is reserved on its chain, case-insensitively for EVM', () => {
+    const records = [record()];
+    expect(isReservedPaymentAddress('eth', ETH_ADDRESS, records)).toBe(true);
+    expect(
+      isReservedPaymentAddress('eth', ETH_ADDRESS.toLowerCase(), records),
+    ).toBe(true);
+    expect(isReservedPaymentAddress('eth', mainAddress, records)).toBe(false);
+    expect(isReservedPaymentAddress('eth', null, records)).toBe(false);
+  });
+
+  it('multi-link option addresses are reserved, EVM group on every EVM chain', () => {
+    const link = buildMultiPaymentPageLink(
+      'https://example.invalid',
+      multiParams(),
+    );
+    const records = [record({ link })];
+    expect(isReservedPaymentAddress('eth', ETH_ADDRESS, records)).toBe(true);
+    expect(isReservedPaymentAddress('base', ETH_ADDRESS, records)).toBe(true);
+    expect(isReservedPaymentAddress('sol', SOL_ADDRESS, records)).toBe(true);
+    expect(isReservedPaymentAddress('sol', ETH_ADDRESS, records)).toBe(false);
+  });
+
+  it('firstNonReservedAddress falls back past invoice addresses', () => {
+    const records = [record()];
+    expect(
+      firstNonReservedAddress('eth', [ETH_ADDRESS, mainAddress], records),
+    ).toBe(mainAddress);
+    expect(
+      firstNonReservedAddress('eth', [ETH_ADDRESS, null], records),
+    ).toBeUndefined();
   });
 });

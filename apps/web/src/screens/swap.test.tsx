@@ -1767,6 +1767,32 @@ describe('SwapScreen', () => {
     }
   });
 
+  it.skipIf(!templateAllowsChain('matic'))('refuses a burn recipient inline and blocks the quote', async () => {
+    setWallet();
+    const mounted = await mountScreen();
+    try {
+      await pickChain(mounted.div, 'swap-to-chain', 'matic', 'Polygon');
+      await pickToken(mounted.div, 'Token on Polygon', 'USDC');
+      const input = mounted.div.querySelector(
+        '#swap-recipient',
+      ) as HTMLInputElement | null;
+      expect(input).not.toBeNull();
+      await act(async () => {
+        setInputValue(
+          input as HTMLInputElement,
+          '0x000000000000000000000000000000000000dEaD',
+        );
+      });
+      await waitForText(
+        mounted.div,
+        'This is a burn address — anything sent here is lost forever.',
+      );
+      expect(findButton(mounted.div, 'Get quote').disabled).toBe(true);
+    } finally {
+      await mounted.cleanup();
+    }
+  });
+
   it('clears the quote when the amount changes, so nobody acts on a stale one', async () => {
     setWallet();
     stubFetch(LIFI_OK_FIXTURE);

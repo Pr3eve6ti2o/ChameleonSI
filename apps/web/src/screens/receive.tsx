@@ -47,6 +47,10 @@ import {
   type TokenRecord,
 } from '../wallet/tokens';
 import { sameContract } from '../wallet/identity';
+import {
+  firstNonReservedAddress,
+  readPaymentPageRecords,
+} from '../wallet/payment-pages';
 import { searchTextMatches } from '../wallet/search';
 import { AddTokenDialog } from './add-token';
 import {
@@ -237,8 +241,22 @@ export function ReceiveScreen() {
     ? addresses[chain]?.find((entry) => entry.index === 0)?.address
     : undefined;
   const hdAddress = chain ? receiveAddresses[chain] ?? null : null;
-  const address = hdAddress ?? vaultAddress ?? watchAddress;
-  const isWatchOnly = address !== undefined && vaultAddress === undefined;
+  // An address a saved payment link is waiting on is reserved for
+  // that invoice — never present it here for ordinary funds, or
+  // they can read as the invoice being paid. Fall back to the
+  // main (then watch-only) address, code-side only.
+  const address = chain
+    ? firstNonReservedAddress(
+        chain,
+        [hdAddress, vaultAddress, watchAddress],
+        readPaymentPageRecords(),
+      )
+    : undefined;
+  const isWatchOnly =
+    address !== undefined &&
+    address === watchAddress &&
+    address !== hdAddress &&
+    address !== vaultAddress;
 
 
 

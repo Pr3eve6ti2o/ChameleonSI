@@ -456,6 +456,7 @@ describe('previewSendAmount (Sol p2, corrected hands-on)', () => {
       feeBaseUnits: '1410',
       totalBaseUnits: '51410',
       feeNote: 'Planned fee at 10 sat/vB from the live UTXO set.',
+      feeRateSatPerVB: '10',
     });
   });
 
@@ -479,6 +480,7 @@ describe('previewSendAmount (Sol p2, corrected hands-on)', () => {
       feeBaseUnits: '564',
       totalBaseUnits: '50564',
       feeNote: 'Planned fee at 4 sat/vB from the live UTXO set.',
+      feeRateSatPerVB: '4',
     });
   });
 
@@ -498,6 +500,7 @@ describe('previewSendAmount (Sol p2, corrected hands-on)', () => {
         feeBaseUnits: '1410',
         totalBaseUnits: '51410',
         feeNote: 'Planned fee at 10 sat/vB from the live UTXO set.',
+        feeRateSatPerVB: '10',
       });
     }
   });
@@ -1832,6 +1835,30 @@ describe('simulateSend BTC', () => {
       ok: true,
       amountBaseUnits: '50000',
       feeBaseUnits: '1410',
+      feeRateSatPerVB: '10',
+    });
+  });
+
+  it('re-plans at the reviewed rate, not the fastest quote', async () => {
+    const fastest: AdapterResult<FeeEstimate> = {
+      status: 'ok',
+      data: { ...fee.data, feeBaseUnits: '50' },
+      source: 'stub',
+      fetchedAt: 0,
+    };
+    registerAdapter(simStub('btc', '100000', fastest, inputs));
+    // Reviewed at the standard tier's 4 sat/vB while the fastest
+    // quote says 50: the re-plan (and the rate handed to the
+    // signer) stays at 4.
+    expect(
+      await simulateSend('btc', from, to, '0.0005', {
+        feeRateSatPerVB: '4',
+      }),
+    ).toMatchObject({
+      ok: true,
+      amountBaseUnits: '50000',
+      feeBaseUnits: '564',
+      feeRateSatPerVB: '4',
     });
   });
 

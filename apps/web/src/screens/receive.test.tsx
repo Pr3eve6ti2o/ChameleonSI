@@ -409,6 +409,40 @@ describe('receive screen', () => {
       await mounted.cleanup();
     }
   });
+  it('never shows an address reserved by a saved payment link', async () => {
+    const invoiceAddress = '0x742d35Cc6634C0532925a3b844Bc454e4438f44e';
+    localStorage.setItem(
+      'bawa-payment-pages:v1',
+      JSON.stringify([
+        {
+          id: 'reserved-receive-1',
+          chain: 'eth',
+          address: invoiceAddress,
+          amount: '25',
+          label: 'Reserved test',
+          expiresAtMs: null,
+          createdAtMs: Date.now(),
+          keyLast4: null,
+        },
+      ]),
+    );
+    setWallet({ receiveAddresses: { eth: invoiceAddress } });
+    const mounted = await mountScreen();
+    try {
+      await reachDetails(mounted.div);
+      // Falls back to the main address, code-side: no New address
+      // button is offered and the invoice address never appears.
+      expect(mounted.div.textContent).toContain(VAULT_ETH);
+      expect(mounted.div.textContent).not.toContain(invoiceAddress);
+      expect(
+        [...mounted.div.querySelectorAll('button')].some(
+          (button) => button.textContent === 'New address',
+        ),
+      ).toBe(false);
+    } finally {
+      await mounted.cleanup();
+    }
+  });
   it.skip('opens straight on the QR with the asset pre-selected from the asset-detail shortcut', async () => {
     // Lane P2-C (F7): /receive?chain=&token= lands on the details
     // step with the token pre-selected — no chain or token step first.

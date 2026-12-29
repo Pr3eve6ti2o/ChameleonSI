@@ -1,34 +1,20 @@
 // @vitest-environment jsdom
 
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react-dom/test-utils';
 import { App } from '../app/app';
 import { createVault, deleteVault } from '../wallet/vault';
-import { checkBackupShares, createBackupShares } from '../wallet/backup-shares';
 import { setPassphraseUsed } from '../wallet/passphrase';
 import {
   ALL_CHAIN_PROFILE_IDS,
   TEST_VAULT_PROFILE_IDS,
 } from '../state/test-helpers';
 
-// S3-A (P1 item 8): one Backup screen — the Recovery phrase tab (the
-// old /mnemonic-backup) and the Backup shares tab (the old
-// /backup-shares) under /mnemonic-backup. /backup-shares redirects to
-// /mnemonic-backup?tab=shares. The safety quiz is gone: the reveal is
-// password-only. The shares engine is mocked (deterministic fake
-// shares); the vault itself is real, so the password and key flows
-// are exercised for real.
-vi.mock('../wallet/backup-shares', () => ({
-  BACKUP_SHARE_SCHEMES: [
-    { total: 3, threshold: 2, label: '2 of 3' },
-    { total: 5, threshold: 2, label: '2 of 5' },
-    { total: 5, threshold: 3, label: '3 of 5' },
-  ],
-  checkBackupShares: vi.fn(),
-  createBackupShares: vi.fn(),
-}));
-
+// Recovery phrase screen under /mnemonic-backup. Backup shares
+// were removed: no shares tab, and /backup-shares redirects here.
+// The reveal is password-only; the vault itself is real, so the
+// password and key flows are exercised for real.
 // jsdom has no matchMedia; the vendored theme toggle reads it on mount.
 if (typeof window.matchMedia !== 'function') {
   window.matchMedia = () =>
@@ -68,14 +54,6 @@ const TEST_PROFILES = [
 // hand-kept 27-string copy is gone. The four-profile TEST_PROFILES
 // fixture above stays: one test's whole point is a vault created
 // with only the original four.
-
-// Clearly fake test shares — never real secrets, never generated from a
-// real key; the mocked create function returns them verbatim.
-const FAKE_SHARES = [
-  'bawa-share-v1:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=',
-  'bawa-share-v1:BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB=',
-  'bawa-share-v1:CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC=',
-];
 
 async function mountApp(path: string) {
   const previousUrl = window.location.href;
@@ -126,15 +104,6 @@ function setInputValue(input: HTMLInputElement, value: string): void {
   input.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
-function setTextareaValue(textarea: HTMLTextAreaElement, value: string): void {
-  const setter = Object.getOwnPropertyDescriptor(
-    window.HTMLTextAreaElement.prototype,
-    'value',
-  )?.set;
-  if (!setter) throw new Error('no textarea value setter');
-  setter.call(textarea, value);
-  textarea.dispatchEvent(new Event('input', { bubbles: true }));
-}
 
 function findButton(div: HTMLDivElement, text: string): HTMLButtonElement {
   const button = [...div.querySelectorAll('button')].find(
@@ -186,28 +155,17 @@ async function verifyPassword(
   });
 }
 
-async function enterSharePassword(div: HTMLDivElement): Promise<void> {
-  const password = div.querySelector(
-    '#backup-shares-password',
-  ) as HTMLInputElement | null;
-  expect(password).not.toBeNull();
-  await act(async () => {
-    setInputValue(password!, TEST_PASSWORD);
-  });
-}
 
 function phrasePanel(div: HTMLDivElement): Element {
-  const panel = div.querySelector('[role="tabpanel"]');
+  const panel = div.querySelector('#backup-panel');
   expect(panel).not.toBeNull();
-  return panel?.firstElementChild as Element;
+  return panel as Element;
 }
 
-describe.sequential('BackupScreen (S3-A: one screen, two tabs)', () => {
+describe.sequential('BackupScreen (recovery phrase only)', () => {
   beforeEach(() => {
     localStorage.clear();
     deleteVault();
-    vi.mocked(createBackupShares).mockReset();
-    vi.mocked(checkBackupShares).mockReset();
   });
 
   afterEach(() => {
@@ -215,7 +173,7 @@ describe.sequential('BackupScreen (S3-A: one screen, two tabs)', () => {
     deleteVault();
   });
 
-  it('shares one empty state without a vault, with no tabs', async () => {
+  it('shows one empty state without a vault, with no tabs', async () => {
     const { div, cleanup } = await mountApp('/mnemonic-backup');
     try {
       expect(div.textContent).toContain('Nothing to back up yet.');
@@ -301,7 +259,7 @@ describe.sequential('BackupScreen (S3-A: one screen, two tabs)', () => {
     }
   });
 
-  it('lays the phrase tab in one column on desktop widths, keeping profiles and guidance as single-column stacks (S1)', async () => {
+  it('lays the phrase panel in one column on desktop widths, keeping profiles and guidance as single-column stacks (S1)', async () => {
     // S1 (single-column stacked): the phrase tab is one column at every
     // width. The recovery profiles and guidance checklist stay
     // single-column divide-y stacks - gridding them would break their
@@ -538,138 +496,7 @@ describe.sequential('BackupScreen (S3-A: one screen, two tabs)', () => {
     }
   }, 30000);
 
-  it('switches tabs, keeps the choice in the URL, and lands deep links on the right tab', async () => {
-    await createVault(TEST_MNEMONIC, TEST_PASSWORD, TEST_VAULT_PROFILE_IDS);
-    const { div, cleanup } = await mountApp('/mnemonic-backup');
-    try {
-      const phraseTab = div.querySelector(
-        '#backup-phrase-tab',
-      ) as HTMLButtonElement;
-      const sharesTab = div.querySelector(
-        '#backup-shares-tab',
-      ) as HTMLButtonElement;
-      expect(phraseTab?.getAttribute('aria-selected')).toBe('true');
-      expect(sharesTab?.getAttribute('aria-selected')).toBe('false');
-      expect(div.textContent).toContain('Reveal phrase');
-      expect(div.textContent).not.toContain('Create shares');
-      await act(async () => {
-        sharesTab.click();
-      });
-      expect(sharesTab.getAttribute('aria-selected')).toBe('true');
-      expect(phraseTab.getAttribute('aria-selected')).toBe('false');
-      expect(div.textContent).toContain('Create shares');
-      expect(div.textContent).toContain('Check shares');
-      expect(div.textContent).not.toContain('Reveal phrase');
-      expect(window.location.search).toBe('?tab=shares');
-      await act(async () => {
-        phraseTab.click();
-      });
-      expect(div.textContent).toContain('Reveal phrase');
-      expect(window.location.search).toBe('');
-    } finally {
-      await cleanup();
-    }
-  });
-
-  it('opens the shares tab from ?tab=shares', async () => {
-    await createVault(TEST_MNEMONIC, TEST_PASSWORD, TEST_VAULT_PROFILE_IDS);
-    const { div, cleanup } = await mountApp('/mnemonic-backup?tab=shares');
-    try {
-      const sharesTab = div.querySelector(
-        '#backup-shares-tab',
-      ) as HTMLButtonElement;
-      expect(sharesTab?.getAttribute('aria-selected')).toBe('true');
-      expect(div.textContent).toContain('Create shares');
-      expect(div.textContent).toContain('Check shares');
-    } finally {
-      await cleanup();
-    }
-  });
-
-  it('redirects the old /backup-shares route to the shares tab', async () => {
-    await createVault(TEST_MNEMONIC, TEST_PASSWORD, TEST_VAULT_PROFILE_IDS);
-    const { div, cleanup } = await mountApp('/backup-shares');
-    try {
-      await waitForText(div, 'Create shares');
-      expect(window.location.pathname).toBe('/mnemonic-backup');
-      expect(window.location.search).toBe('?tab=shares');
-      const sharesTab = div.querySelector(
-        '#backup-shares-tab',
-      ) as HTMLButtonElement;
-      expect(sharesTab?.getAttribute('aria-selected')).toBe('true');
-    } finally {
-      await cleanup();
-    }
-  });
-
-  it('shares tab: the password-change warning is its own callout, and check boxes have no placeholder', async () => {
-    // F3 (polish, I-12/I-13): the check placeholder used to break the
-    // example token across lines at mobile ("bawa-shar / e-v1:"), and
-    // the sentence voiding every share sat as a footnote. The
-    // placeholder is short now, and the password-change consequence is
-    // a callout of its own.
-    await createVault(TEST_MNEMONIC, TEST_PASSWORD, TEST_VAULT_PROFILE_IDS);
-    const { div, cleanup } = await mountApp('/mnemonic-backup?tab=shares');
-    try {
-      const firstBox = div.querySelector(
-        '#check-share-0',
-      ) as HTMLTextAreaElement | null;
-      expect(firstBox?.getAttribute('placeholder')).toBeNull();
-      const note = div.querySelector('[role="note"]');
-      expect(note).not.toBeNull();
-      expect(note?.textContent).toContain(
-        'Password change cancels all sets',
-      );
-      expect(div.textContent).toContain("new sets don't cancel old");
-    } finally {
-      await cleanup();
-    }
-  });
-
-  it('shares tab states the chosen scheme in the header, not always 2 of 3', async () => {
-    // UX-major Lane 5: the intro used to stay on 'Any 2 of 3 shares'
-    // even after the user picked 3 of 5. The header now follows the
-    // selected scheme.
-    await createVault(TEST_MNEMONIC, TEST_PASSWORD, TEST_VAULT_PROFILE_IDS);
-    const { div, cleanup } = await mountApp('/mnemonic-backup?tab=shares');
-    try {
-      expect(div.textContent).toContain('any 2 of 3 shares verify this backup; one alone cannot');
-      const radio = div.querySelector(
-        'input[value="3 of 5"]',
-      ) as HTMLInputElement | null;
-      expect(radio).not.toBeNull();
-      await act(async () => {
-        radio!.click();
-      });
-      expect(div.textContent).toContain('any 3 of 5 shares verify this backup; one alone cannot');
-      expect(div.textContent).not.toContain('any 2 of 3 shares verify this backup');
-    } finally {
-      await cleanup();
-    }
-  });
-
-  it('scheme radio rows are at least 44px tall', async () => {
-    // Bug-hunt v2 (E F3 / H C2): the scheme radio rows were one text
-    // line tall (~24px), under the 44px tap target. Each row label
-    // now carries min-h-11. jsdom does no layout, so the test asserts
-    // the class that sets the height — the same min-h-11 the Security
-    // rows and Backup tabs use.
-    await createVault(TEST_MNEMONIC, TEST_PASSWORD, TEST_VAULT_PROFILE_IDS);
-    const { div, cleanup } = await mountApp('/mnemonic-backup?tab=shares');
-    try {
-      const radios = div.querySelectorAll('input[name="backup-share-scheme"]');
-      expect(radios.length).toBe(3);
-      for (const radio of radios) {
-        const row = radio.closest('label');
-        expect(row).not.toBeNull();
-        expect(row?.className).toContain('min-h-11');
-      }
-    } finally {
-      await cleanup();
-    }
-  });
-
-  it('gives the words-tab links and disclosures 44px touch targets (Lane 4B, mobile shell)', async () => {
+  it('gives the phrase links and disclosures 44px touch targets (Lane 4B, mobile shell)', async () => {
     // jsdom does no layout, so the test asserts the classes that set
     // the height: summaries take min-h-11 + py-3.5, inline links take
     // py-3.5 with -my-3.5, the footer link takes min-h-11.
@@ -696,155 +523,28 @@ describe.sequential('BackupScreen (S3-A: one screen, two tabs)', () => {
     }
   });
 
-  it('shares tab: check-share paste boxes are 16px text so iOS does not zoom on focus (Lane G2)', async () => {
-    // The editable check-share textareas were text-xs (12px) — below
-    // 16px iOS Safari zooms on focus. The read-only backup-share-*
-    // display boxes stay text-xs: they never summon the keyboard.
+  it('has no backup shares: ?tab=shares still shows the recovery phrase only', async () => {
     await createVault(TEST_MNEMONIC, TEST_PASSWORD, TEST_VAULT_PROFILE_IDS);
     const { div, cleanup } = await mountApp('/mnemonic-backup?tab=shares');
     try {
-      const checkBoxes = [...div.querySelectorAll('textarea')].filter(
-        (area) => area.id.startsWith('check-share-'),
-      );
-      expect(checkBoxes.length).toBeGreaterThan(0);
-      for (const box of checkBoxes) {
-        expect(box.className).toContain('text-base');
-        expect(box.className).not.toContain('text-xs');
-      }
+      expect(div.textContent).toContain('Recovery phrase');
+      expect(div.textContent).not.toContain('Backup shares');
+      expect(div.textContent).not.toContain('Create shares');
+      expect(div.textContent).not.toContain('Check shares');
+      expect(div.querySelector('[role="tablist"]')).toBeNull();
     } finally {
       await cleanup();
     }
   });
 
-  it('shares tab: creates shares, shows each with a QR and a copy button, and defaults the check to the created scheme', async () => {
+  it('redirects the old /backup-shares route to the recovery phrase', async () => {
     await createVault(TEST_MNEMONIC, TEST_PASSWORD, TEST_VAULT_PROFILE_IDS);
-    vi.mocked(createBackupShares).mockResolvedValue([...FAKE_SHARES]);
-    const writeText = vi.fn(async () => {});
-    Object.defineProperty(navigator, 'clipboard', {
-      value: { writeText },
-      configurable: true,
-    });
-    const { div, cleanup } = await mountApp('/mnemonic-backup?tab=shares');
+    const { div, cleanup } = await mountApp('/backup-shares');
     try {
-      expect(div.textContent).toContain('2 of 3');
-      // Create a 3-of-5 set, so the check form must default to 3.
-      const radio = div.querySelector(
-        'input[value="3 of 5"]',
-      ) as HTMLInputElement | null;
-      expect(radio).not.toBeNull();
-      await act(async () => {
-        radio!.click();
-      });
-      await enterSharePassword(div);
-      await act(async () => {
-        findButton(div, 'Create shares').click();
-      });
-      await waitForText(div, 'Share 1/3');
-      expect(div.textContent).toContain('Share 3 of 3');
-      // One QR svg per share (counted inside the shares list only —
-      // the app header and bottom nav carry their own icons).
-      const sharesList = [...div.querySelectorAll('ol')].find((el) =>
-        el.textContent?.includes('Share 1/3'),
-      );
-      expect(sharesList?.querySelectorAll('svg').length).toBe(3);
-      const shown = [...div.querySelectorAll('textarea')]
-        .filter((area) => area.id.startsWith('backup-share-'))
-        .map((area) => (area as HTMLTextAreaElement).value);
-      expect(shown).toEqual(FAKE_SHARES);
-      // Creating a set marks the wallet backed up.
-      expect(div.textContent).toContain('Backup step done');
-      // The check form follows the created scheme: 3 shares needed,
-      // 3 paste boxes.
-      const threshold = div.querySelector(
-        '#check-threshold',
-      ) as HTMLSelectElement;
-      expect(threshold?.value).toBe('3');
-      const checkBoxes = [...div.querySelectorAll('textarea')].filter(
-        (area) => area.id.startsWith('check-share-'),
-      );
-      expect(checkBoxes).toHaveLength(3);
-
-      await act(async () => {
-        [...div.querySelectorAll('button')].find((b) => b.getAttribute('aria-label') === 'Copy share 1')!.click();
-      });
-      await waitForText(div, 'Share 1 copied');
-      expect(writeText).toHaveBeenCalledWith(FAKE_SHARES[0]);
-      // M-06: a share copies through the sensitive CopyButton, so the
-      // button says the clipboard clears after 60 seconds.
-      expect(div.textContent).toContain('Share 1 copied — clears in 60 s');
-
-      // Batch 13: creating again would replace the shown shares, so
-      // it asks first; cancelling keeps them.
-      await act(async () => {
-        findButton(div, 'Create shares').click();
-      });
-      expect(div.textContent).toContain('Replace the shares shown below?');
-      await act(async () => {
-        findButton(div, 'Cancel').click();
-      });
-      expect(div.textContent).toContain('Share 1/3');
-
-      await act(async () => {
-        findButton(div, 'Hide shares').click();
-      });
-      expect(div.textContent).not.toContain('Share 1/3');
-    } finally {
-      await cleanup();
-    }
-  });
-
-  it('shares tab: a failed creation shows the error', async () => {
-    await createVault(TEST_MNEMONIC, TEST_PASSWORD, TEST_VAULT_PROFILE_IDS);
-    vi.mocked(createBackupShares).mockRejectedValue(
-      new Error('Share creation failed.'),
-    );
-    const { div, cleanup } = await mountApp('/mnemonic-backup?tab=shares');
-    try {
-      await waitForText(div, 'Create shares');
-      await enterSharePassword(div);
-      await act(async () => {
-        findButton(div, 'Create shares').click();
-      });
-      await waitForText(div, 'Share creation failed.');
-    } finally {
-      await cleanup();
-    }
-  });
-
-  it('shares tab: check flow reports success and failure plainly', async () => {
-    await createVault(TEST_MNEMONIC, TEST_PASSWORD, TEST_VAULT_PROFILE_IDS);
-    vi.mocked(checkBackupShares).mockResolvedValue({ ok: true });
-    const { div, cleanup } = await mountApp('/mnemonic-backup?tab=shares');
-    try {
-      await waitForText(div, 'Check shares');
-      const boxes = [...div.querySelectorAll('textarea')].filter(
-        (area) => area.id.startsWith('check-share-'),
-      ) as HTMLTextAreaElement[];
-      expect(boxes).toHaveLength(2);
-      await act(async () => {
-        setTextareaValue(boxes[0] as HTMLTextAreaElement, FAKE_SHARES[0] as string);
-        setTextareaValue(boxes[1] as HTMLTextAreaElement, FAKE_SHARES[1] as string);
-      });
-      await act(async () => {
-        findButton(div, 'Check shares').click();
-      });
-      await waitForText(div, 'Shares match this vault.');
-      expect(vi.mocked(checkBackupShares)).toHaveBeenCalledWith(
-        [FAKE_SHARES[0], FAKE_SHARES[1]],
-        2,
-      );
-
-      vi.mocked(checkBackupShares).mockResolvedValue({
-        ok: false,
-        reason: 'These shares did not match this vault.',
-      });
-      await act(async () => {
-        findButton(div, 'Check shares').click();
-      });
-      await waitForText(
-        div,
-        'These shares did not match this vault.',
-      );
+      await waitForText(div, 'Recovery phrase');
+      expect(window.location.pathname).toBe('/mnemonic-backup');
+      expect(window.location.search).toBe('');
+      expect(div.textContent).not.toContain('Create shares');
     } finally {
       await cleanup();
     }

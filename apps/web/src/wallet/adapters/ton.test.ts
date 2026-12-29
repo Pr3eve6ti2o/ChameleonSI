@@ -592,6 +592,10 @@ describe('ton adapter — history', () => {
         amountBaseUnits: '25000000',
         token: { symbol: 'USD\u20ae', decimals: 6 },
         counterparty: recipient,
+        // The row names the Jetton master it moved, so a payer
+        // page can never credit it as native TON units.
+        tokenContract: 'EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs',
+        recipient,
       });
     }
   });
@@ -664,6 +668,9 @@ describe('ton adapter — history', () => {
         counterparty: jettonWallet,
       });
       expect(result.data[0]?.token).toBeUndefined();
+      // Plain-TON rendering is native: tokenContract null, so a
+      // token invoice can never credit it as Jetton units.
+      expect(result.data[0]?.tokenContract).toBeNull();
     }
   });
 });

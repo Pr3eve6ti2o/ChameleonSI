@@ -98,6 +98,17 @@ describe('signed payment links', () => {
       ['utm_campaign', 'spring'],
       ['fbclid', 'abc123'],
       ['gclid', 'xyz789'],
+      ['UTM_SOURCE', 'newsletter'],
+      ['Utm_Medium', 'email'],
+      ['yclid', 'y123'],
+      ['YCLID', 'y456'],
+      ['gbraid', 'g1'],
+      ['wbraid', 'w1'],
+      ['ttclid', 't1'],
+      ['twclid', 't2'],
+      ['si', 'share1'],
+      ['_hsenc', 'h1'],
+      ['_hsmi', 'h2'],
     ] as [string, string][]) {
       const url = new URL(signed);
       url.searchParams.set(k, v);

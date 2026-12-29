@@ -426,6 +426,13 @@ export type SendPreview =
       gasLimitBaseUnits?: string;
       maxFeePerGasWei?: string;
       maxPriorityFeePerGasWei?: string;
+      /**
+       * BTC only: the sat/vB rate this preview planned its fee at
+       * — the reviewed rate. The tap-time re-check and the signer
+       * must use this exact rate, never a fresh fastest-fee quote:
+       * the fee the user reviewed is the fee that signs.
+       */
+      feeRateSatPerVB?: string;
     }
   | {
       ok: false;
@@ -650,6 +657,7 @@ function sendPreviewOk(
     gasLimitBaseUnits?: string;
     maxFeePerGasWei?: string;
     maxPriorityFeePerGasWei?: string;
+    feeRateSatPerVB?: string;
   },
 ): Extract<SendPreview, { ok: true }> {
   return {
@@ -667,6 +675,9 @@ function sendPreviewOk(
       : {}),
     ...(evm?.maxPriorityFeePerGasWei !== undefined
       ? { maxPriorityFeePerGasWei: evm.maxPriorityFeePerGasWei }
+      : {}),
+    ...(evm?.feeRateSatPerVB !== undefined
+      ? { feeRateSatPerVB: evm.feeRateSatPerVB }
       : {}),
   };
 }
@@ -1105,7 +1116,8 @@ export async function previewSendAmount(
     const rate =
       options?.feeRateSatPerVB !== undefined &&
       /^[0-9]+$/.test(options.feeRateSatPerVB) &&
-      BigInt(options.feeRateSatPerVB) > 0n
+      BigInt(options.feeRateSatPerVB) > 0n &&
+      BigInt(options.feeRateSatPerVB) <= 2_000n
         ? options.feeRateSatPerVB
         : fee.data.feeBaseUnits;
     const planned = await planBtcFee(
@@ -1123,7 +1135,13 @@ export async function previewSendAmount(
       planned.feeBaseUnits,
     );
     if (shortfall !== null) return shortfall;
-    return sendPreviewOk(amount, planned.feeBaseUnits, `Planned fee at ${rate} sat/vB from the live UTXO set.`);
+    return sendPreviewOk(
+      amount,
+      planned.feeBaseUnits,
+      `Planned fee at ${rate} sat/vB from the live UTXO set.`,
+      false,
+      { feeRateSatPerVB: rate },
+    );
   }
 
   // P2-A, M2: the picked fee tier replaces the flat gas-price quote
@@ -1230,6 +1248,8 @@ type SimulateSendResult =
       gasLimitBaseUnits?: string;
       maxFeePerGasWei?: string;
       maxPriorityFeePerGasWei?: string;
+      /** BTC only: the sat/vB rate the re-plan used — the signer signs at this rate. See SendPreview. */
+      feeRateSatPerVB?: string;
       /**
        * 1A-F29: the total (amount + fee). The BTC branch recomputes
        * it from the re-planned fee instead of carrying the preview's
@@ -1475,6 +1495,7 @@ export async function simulateSend(
         return {
           ...preview,
           feeBaseUnits: plan.feeBaseUnits,
+          feeRateSatPerVB,
           // 1A-F29: the total is amount + fee — recompute it from
           // the re-planned fee instead of carrying the preview's
           // total, which was computed from the preview fee and

@@ -194,8 +194,16 @@ function adapterTxToIncoming(
     // face value. Only when the adapter cannot name the contract
     // does the query scoping stand in.
     chain: tx.chain ?? chain,
+    // A row that moved a token but cannot name its contract must
+    // never inherit the invoice's contract (or native null): the
+    // empty contract matches no invoice, so it is never credited
+    // at face value in the wrong units.
     tokenContract:
-      tx.tokenContract !== undefined ? tx.tokenContract : (tokenContract ?? null),
+      tx.tokenContract !== undefined
+        ? tx.tokenContract
+        : tx.token !== undefined
+          ? ''
+          : (tokenContract ?? null),
     recipient: tx.recipient ?? null,
     amountBaseUnits: tx.amountBaseUnits,
     status: tx.status,
@@ -232,8 +240,11 @@ interface EnrichedTx {
 
 // The payer's token choice survives a reload: part-paying in one
 // token, reloading, and landing back on the pricing token invited
-// a second payment in the wrong token. Only the option key is
-// stored, scoped to this link's id, for 90 days.
+// a second payment in the wrong token. The option key is stored,
+// scoped to this link's id, for 90 days — and once a payment has
+// been seen against a converted amount, that amount is stored
+// with it: requoting after a reload could read a fully paid
+// invoice as part-paid and ask for more.
 export const MULTI_PAY_CHOICE_PREFIX = 'bawa-multi-pay-choice:v1:';
 const MULTI_PAY_CHOICE_TTL_MS = 90 * 24 * 60 * 60 * 1000;
 
@@ -248,11 +259,16 @@ function defaultChoiceStorage(): ChoiceStorage | null {
   }
 }
 
-export function readPersistedMultiChoice(
+interface PersistedMultiChoice {
+  optionKey: string;
+  paidQuoteBaseUnits: string | null;
+}
+
+function readPersistedMultiRecord(
   linkId: string,
-  nowMs: number = Date.now(),
-  storage: ChoiceStorage | null = defaultChoiceStorage(),
-): string | null {
+  nowMs: number,
+  storage: ChoiceStorage | null,
+): PersistedMultiChoice | null {
   if (storage === null || linkId === '') return null;
   try {
     const raw = storage.getItem(MULTI_PAY_CHOICE_PREFIX + linkId);
@@ -266,9 +282,10 @@ export function readPersistedMultiChoice(
     ) {
       return null;
     }
-    const { optionKey, savedAtMs } = parsed as {
+    const { optionKey, savedAtMs, paidQuoteBaseUnits } = parsed as {
       optionKey: string;
       savedAtMs: number;
+      paidQuoteBaseUnits?: unknown;
     };
     if (
       optionKey === '' ||
@@ -279,17 +296,53 @@ export function readPersistedMultiChoice(
     ) {
       return null;
     }
-    return optionKey;
+    return {
+      optionKey,
+      paidQuoteBaseUnits:
+        typeof paidQuoteBaseUnits === 'string' &&
+        /^[0-9]{1,100}$/.test(paidQuoteBaseUnits) &&
+        BigInt(paidQuoteBaseUnits) > 0n
+          ? paidQuoteBaseUnits
+          : null,
+    };
   } catch {
     return null;
   }
 }
 
-export function persistMultiChoice(
+export function readPersistedMultiChoice(
   linkId: string,
-  optionKey: string,
   nowMs: number = Date.now(),
   storage: ChoiceStorage | null = defaultChoiceStorage(),
+): string | null {
+  return readPersistedMultiRecord(linkId, nowMs, storage)?.optionKey ?? null;
+}
+
+/**
+ * The converted amount a payment was seen against on this device,
+ * for this link and option — restored as the locked amount after
+ * a reload so the invoice is judged against the figure the payer
+ * actually paid, never a requote at a moved price.
+ */
+export function readPersistedMultiPaidQuote(
+  linkId: string,
+  optionKey: string | null,
+  nowMs: number = Date.now(),
+  storage: ChoiceStorage | null = defaultChoiceStorage(),
+): string | null {
+  if (optionKey === null) return null;
+  const record = readPersistedMultiRecord(linkId, nowMs, storage);
+  return record !== null && record.optionKey === optionKey
+    ? record.paidQuoteBaseUnits
+    : null;
+}
+
+function persistMultiRecord(
+  linkId: string,
+  optionKey: string,
+  paidQuoteBaseUnits: string | null,
+  nowMs: number,
+  storage: ChoiceStorage | null,
 ): void {
   if (storage === null || linkId === '') return;
   try {
@@ -309,11 +362,42 @@ export function persistMultiChoice(
     }
     storage.setItem(
       MULTI_PAY_CHOICE_PREFIX + linkId,
-      JSON.stringify({ optionKey, savedAtMs: nowMs }),
+      JSON.stringify({
+        optionKey,
+        savedAtMs: nowMs,
+        ...(paidQuoteBaseUnits !== null ? { paidQuoteBaseUnits } : {}),
+      }),
     );
   } catch {
     // Storage full/blocked: the choice simply stays session-only.
   }
+}
+
+export function persistMultiChoice(
+  linkId: string,
+  optionKey: string,
+  nowMs: number = Date.now(),
+  storage: ChoiceStorage | null = defaultChoiceStorage(),
+): void {
+  // A fresh choice carries no paid quote: picking a token (again)
+  // starts a new watch, and a stale figure must not judge it.
+  persistMultiRecord(linkId, optionKey, null, nowMs, storage);
+}
+
+export function persistMultiPaidQuote(
+  linkId: string,
+  optionKey: string,
+  paidQuoteBaseUnits: string,
+  nowMs: number = Date.now(),
+  storage: ChoiceStorage | null = defaultChoiceStorage(),
+): void {
+  if (
+    !/^[0-9]{1,100}$/.test(paidQuoteBaseUnits) ||
+    BigInt(paidQuoteBaseUnits) === 0n
+  ) {
+    return;
+  }
+  persistMultiRecord(linkId, optionKey, paidQuoteBaseUnits, nowMs, storage);
 }
 
 export function MultiPayerPage({
@@ -515,7 +599,16 @@ export function MultiPayerPage({
   const [lockedAmount, setLockedAmount] = useState<{
     key: string;
     baseUnits: string;
-  } | null>(null);
+  } | null>(() => {
+    // A payment seen before a reload was seen against this exact
+    // converted amount — restore it as the lock so a moved price
+    // cannot requote a paid invoice into part-paid.
+    if (sandbox !== null || selectedKey === null) return null;
+    const paidQuote = readPersistedMultiPaidQuote(params.id, selectedKey);
+    return paidQuote === null
+      ? null
+      : { key: selectedKey, baseUnits: paidQuote };
+  });
   // AP02: pick-time quote lock. The converted amount the payer
   // picked is frozen until untilMs (quoteLockUntilMs: up to
   // QUOTE_LOCK_MS, never past either quote leg's freshness
@@ -1263,6 +1356,13 @@ export function MultiPayerPage({
       lockedAmount?.key !== selectedKey
     ) {
       setLockedAmount({ key: selectedKey, baseUnits: selectedAmountBaseUnits });
+      if (sandbox === null) {
+        persistMultiPaidQuote(
+          params.id,
+          selectedKey,
+          selectedAmountBaseUnits,
+        );
+      }
     }
     // A34: the transfer reverted/dropped and received returned
     // to zero — release the lock so the amount reconverts live
@@ -1271,11 +1371,22 @@ export function MultiPayerPage({
       lockedAmount !== null &&
       lockedAmount.key === selectedKey &&
       status.receivedBaseUnits === '0' &&
-      status.status === 'pending'
+      status.status === 'pending' &&
+      // Never release on the pre-check pending a reload starts in,
+      // or on a failed check: received 0 there means "not known
+      // yet", and releasing would clear the persisted paid quote
+      // before the payment it belongs to is even looked for.
+      firstCheckSettled &&
+      watchError === null
     ) {
       setLockedAmount(null);
+      // The payment that justified the persisted quote is gone —
+      // clear it too, or a reload would resurrect the stale figure.
+      if (sandbox === null && selectedKey !== null) {
+        persistMultiChoice(params.id, selectedKey);
+      }
     }
-  }, [selectedKey, selectedAmountBaseUnits, status.receivedBaseUnits, status.status, lockedAmount]);
+  }, [selectedKey, selectedAmountBaseUnits, status.receivedBaseUnits, status.status, lockedAmount, sandbox, params.id, firstCheckSettled, watchError]);
 
   // Terminal states stop auto-polling; the payer can still check again.
   // D4: a demotion out of terminal (a verdict demotion, or a late

@@ -495,6 +495,8 @@ type RenderedJettonLeg = {
   direction: AdapterTx['direction'];
   amount: string;
   counterparty: string | null;
+  /** The Jetton master contract this leg moved. */
+  tokenContract: string;
   token: { symbol: string; decimals: number };
 };
 
@@ -517,22 +519,28 @@ function renderJettonLegs(
   // Attribution: every chosen leg must belong to the same known Jetton
   // master, via the user's Jetton wallet address for that master.
   let token: { symbol: string; decimals: number } | null = null;
+  let tokenContract: string | null = null;
   for (const leg of chosen) {
     const raw = tonAddressToRaw(leg.jettonWallet);
-    const info =
+    const entry =
       raw === null
         ? undefined
-        : [...wallets.values()].find(
-            (wallet) => wallet.walletAddressRaw === raw,
+        : [...wallets.entries()].find(
+            ([, wallet]) => wallet.walletAddressRaw === raw,
           );
-    if (info === undefined) return null;
+    if (entry === undefined) return null;
+    const [master, info] = entry;
+    // Every summed leg must be the same master, not merely the
+    // same symbol/decimals: two Jettons can share both.
+    if (tokenContract === null) tokenContract = master;
+    else if (tokenContract !== master) return null;
     if (token === null) {
       token = { symbol: info.symbol, decimals: info.decimals };
     } else if (token.symbol !== info.symbol || token.decimals !== info.decimals) {
       return null;
     }
   }
-  if (token === null) return null;
+  if (token === null || tokenContract === null) return null;
   const amount = chosen.reduce((sum, leg) => sum + leg.amount, 0n);
   const parties = new Set(chosen.map((leg) => leg.counterparty));
   // Counterparty only when all summed legs share one.
@@ -543,7 +551,7 @@ function renderJettonLegs(
     direction = 'self';
     counterparty = null;
   }
-  return { direction, amount: amount.toString(), counterparty, token };
+  return { direction, amount: amount.toString(), counterparty, token, tokenContract };
 }
 
 export function createTonAdapter(
@@ -1034,6 +1042,14 @@ export function createTonAdapter(
         direction: rendered.direction,
         amountBaseUnits: rendered.amount,
         ...(jetton !== null ? { token: jetton.token } : {}),
+        // Name what actually moved: a Jetton row carries its master
+        // contract, a plain row is native TON (null). Without this
+        // a Jetton transfer could be credited as native TON units
+        // on a native invoice, and a native transfer as Jetton
+        // units on a token invoice.
+        tokenContract: jetton !== null ? jetton.tokenContract : null,
+        recipient:
+          rendered.direction === 'out' ? rendered.counterparty : address,
         counterparty: rendered.counterparty,
         timestamp: Number.isFinite(p.utime) ? p.utime * 1000 : null,
         status: 'confirmed',

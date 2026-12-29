@@ -97,15 +97,55 @@ const TRACKING_KEYS = new Set([
   'fbclid',
   'gclid',
   'dclid',
+  'gbraid',
+  'wbraid',
+  'gad_source',
+  'gad_campaignid',
   'msclkid',
   'mc_cid',
   'mc_eid',
   'igshid',
+  'yclid',
+  'ymclid',
+  'ttclid',
+  'twclid',
+  'li_fat_id',
+  'epik',
+  'qclid',
+  'rdt_cid',
+  'obclid',
+  'rb_clickid',
+  's_cid',
+  'vero_id',
+  'si',
   '_ga',
+  '_gl',
+  '_hsenc',
+  '_hsmi',
+  'hsctatracking',
+  '__hstc',
+  '__hssc',
+  '__hsfp',
 ]);
 
+const TRACKING_PREFIXES = [
+  'utm_',
+  'pk_',
+  'piwik_',
+  'matomo_',
+  'hsa_',
+  'vero_',
+];
+
 export function isTrackingParam(key: string): boolean {
-  return key.startsWith('utm_') || TRACKING_KEYS.has(key);
+  // Share/ad tools do not agree on case (UTM_SOURCE, YCLID, Si):
+  // the tag is the same tag in any letter case, and none of them
+  // carries payment meaning, so matching folds case.
+  const folded = key.toLowerCase();
+  return (
+    TRACKING_PREFIXES.some((prefix) => folded.startsWith(prefix)) ||
+    TRACKING_KEYS.has(folded)
+  );
 }
 
 function sortedEntries(

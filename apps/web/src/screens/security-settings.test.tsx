@@ -540,7 +540,7 @@ describe('security settings screen', () => {
       ).not.toBeNull();
       expect(mounted.div.textContent ?? '').toContain('Change password');
       expect(mounted.div.textContent ?? '').toContain(
-        'Old password stops working; backup shares cancelled.',
+        'Old password stops working.',
       );
     } finally {
       await mounted.cleanup();
@@ -732,7 +732,7 @@ describe('security settings screen', () => {
     try {
       expect(div.textContent ?? '').toContain('Remove password');
       expect(div.textContent ?? '').toContain(
-        'Wallet unprotected; backup shares cancelled.',
+        'Wallet unprotected.',
       );
       await fillRemovePasswordForm(div, 'old password');
       await submitRemovePassword(div);

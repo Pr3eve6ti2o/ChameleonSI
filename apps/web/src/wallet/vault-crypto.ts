@@ -23,8 +23,8 @@
  * `*WithUnlockedKey` helpers need no vault import. The key is NEVER
  * written to storage; `vault.ts` sets it on create/unlock/password
  * change/restore and clears it on lock/delete, exactly as before.
- * `vault.ts` re-exports the four encrypt/decrypt helpers (and
- * `exportUnlockedKeyBytes`) so existing import sites keep working.
+ * `vault.ts` re-exports the four encrypt/decrypt helpers so
+ * existing import sites keep working.
  */
 
 import {
@@ -75,29 +75,6 @@ export function fromBase64(value: string): Uint8Array {
     bytes[i] = binary.charCodeAt(i);
   }
   return bytes;
-}
-
-/**
- * Exports the raw bytes of the open vault's key (32 bytes), or null when
- * the vault is locked or there is no vault. Only the backup-shares flow
- * calls this, while the vault is unlocked and only after the user asks
- * to create shares. The bytes are held in screen state only until the
- * shares are made, then dropped; they are never written to storage or
- * logs. (Export works because the key this module holds is extractable
- * in memory: deriveKey() creates extractable keys. Page JavaScript can
- * already read the mnemonic while the vault is unlocked, so
- * extractability grants no new power.)
- */
-export async function exportUnlockedKeyBytes(): Promise<Uint8Array | null> {
-  if (unlockedKey === null) {
-    return null;
-  }
-  try {
-    const raw = await globalThis.crypto.subtle.exportKey('raw', unlockedKey);
-    return new Uint8Array(raw);
-  } catch {
-    return null;
-  }
 }
 
 /**

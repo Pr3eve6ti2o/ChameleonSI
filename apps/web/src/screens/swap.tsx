@@ -116,6 +116,10 @@ import {
 } from '../wallet/chain-amount-format';
 import { DEFAULT_TOKENS, tokenKey, tokenKeyOf } from '../wallet/tokens';
 import { sameContract } from '../wallet/identity';
+import {
+  BURN_ADDRESS_REASON,
+  isZeroOrBurnAddress,
+} from '../wallet/address-detection';
 import { normalizeSearchText, searchTextMatches } from '../wallet/search';
 import {
   isFreshQuote,
@@ -503,6 +507,10 @@ function tokenChoicesFor(chain: ChainId): SwapTokenChoice[] {
 function recipientShapeError(chain: ChainId, address: string): string | null {
   const value = address.trim();
   if (value.length === 0) return 'Recipient address is required.';
+  // A zero/burn recipient passes every shape check below and the
+  // provider may still quote it — the swapped funds would be lost
+  // for good. Send refuses these; Swap refuses them the same way.
+  if (isZeroOrBurnAddress(chain, value)) return BURN_ADDRESS_REASON;
   if (chain === 'sol') {
     if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(value)) {
       return 'Invalid Solana address.';

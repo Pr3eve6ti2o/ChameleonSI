@@ -1308,7 +1308,7 @@ export function App() {
             <Route path="create-wallet" element={<CreateWalletScreen />} />
             <Route path="import-wallet" element={<ImportWalletScreen />} />
             <Route path="mnemonic-backup" element={<BackupScreen />} />
-            <Route path="backup-shares" element={<Navigate to="/mnemonic-backup?tab=shares" replace />} />
+            <Route path="backup-shares" element={<Navigate to="/mnemonic-backup" replace />} />
             <Route path="assets" element={<AssetListScreen />} />
             <Route path="assets/:chain" element={<AssetDetailScreen />} />
             <Route path="assets/:chain/:token" element={<AssetDetailScreen />} />

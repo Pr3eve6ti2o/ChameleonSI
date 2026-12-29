@@ -91,8 +91,8 @@ export function CopyButton({
     setStatus('idle');
   }, [value]);
 
-  // C-15: the confirmation resets after 2 s, as the backup shares
-  // panel's copy does — the button used to read "Copied" until the
+  // C-15: the confirmation resets after 2 s — the button used to
+  // read "Copied" until the
   // value changed. The timer is cleared on unmount / value change.
   useEffect(() => {
     if (status === 'idle') return;
