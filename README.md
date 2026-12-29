@@ -6,19 +6,30 @@
 
 Bawa is an open-source AI Wallet Builder guide and kit. It contains a build guide, a functional example web wallet, a full Android wallet and scripts that generate a new project from one plain request.
 
-[![Try the live wallet](https://img.shields.io/badge/%E2%96%B6%20Try%20the%20live%20wallet-2ea44f?style=for-the-badge)](https://pr3eve6ti2o.github.io/bawa/) [![Build with prompts](https://img.shields.io/badge/Build%20with%20prompts-0969da?style=for-the-badge)](docs/BUILD-WITH-PROMPTS.md) [![Read the guide](https://img.shields.io/badge/Read%20the%20guide-6e5494?style=for-the-badge)](docs/index.md)
+[![Try example wallet](https://img.shields.io/badge/%E2%96%B6%20Try%20example%20wallet-2ea44f?style=for-the-badge)](https://pr3eve6ti2o.github.io/bawa/) [![Build with prompts](https://img.shields.io/badge/Build%20with%20prompts-0969da?style=for-the-badge)](docs/BUILD-WITH-PROMPTS.md) [![Read the guide](https://img.shields.io/badge/Read%20the%20guide-6e5494?style=for-the-badge)](docs/index.md)
 
 No account, API key or funds are needed to try the example wallet.
 
+> **This is a builder guide with functional example wallets.** Use the guide to build your own wallet; the web and Android wallets in this repo are working examples of what it builds.
+
 ## Start here
 
-1. **Try it** — open the [live example wallet](https://pr3eve6ti2o.github.io/bawa/) and create a disposable wallet.
-2. **Build yours** — give an AI agent [Build with prompts](docs/BUILD-WITH-PROMPTS.md) and your template or brief; it builds the web or Android wallet step by step.
-3. **Check support** — see exactly what works on each chain in the [capability map](docs/CAPABILITY-MAP.md), and which features are free or paid in the [Free and Paid guide](docs/FREE-PAID-GUIDE.md).
+| Way | Who it suits | Start |
+| --- | --- | --- |
+| Build the web wallet with an agent | You have an AI coding agent and a template, screenshot or brief | [Build with prompts](docs/BUILD-WITH-PROMPTS.md) |
+| Build the Android wallet with an agent | You want the native Android wallet built for you | [Build with prompts](docs/BUILD-WITH-PROMPTS.md) and the [Android wallet](apps/android/README.md) |
+| Try the example wallet | You want to see it working first, with a disposable wallet | [Live example wallet](https://pr3eve6ti2o.github.io/bawa/) |
+| Build manually | You prefer to read and code it yourself | [How Bawa works](docs/HOW-IT-WORKS.md), then the [specification](docs/CREATE-THIS-SPEC.md) |
+
+### Agent quickstart
+
+Give your AI agent [Build with prompts](docs/BUILD-WITH-PROMPTS.md), your template or brief, and the [wallet-builder skill](docs/WALLET-BUILD-SKILL.md) — the skill that teaches an agent to create the wallet from any supplied template. It builds the web or Android wallet step by step. Check exactly what works on each chain in the [capability map](docs/CAPABILITY-MAP.md), and which features are free or paid in the [Free and Paid guide](docs/FREE-PAID-GUIDE.md).
+
+### Manual quickstart
+
+Clone the repo and run the example web wallet yourself — Git and Node 22, commands in [Quick start](#quick-start) below. For Android you need JDK 17 and Android SDK 36; see the [Android wallet](apps/android/README.md).
 
 ![Home screen of the Bawa example web wallet on desktop](docs/preview/home-desktop.png)
-
-> **This is a builder guide with functional example wallets.** Use the guide to build your own wallet; the web and Android wallets in this repo are working examples of what it builds.
 
 > **Android:** `apps/android` is the full Bawa Android wallet (native Kotlin/Compose, `com.bawa.wallet`). State, counts and build commands: [apps/android/README.md](apps/android/README.md); codebase map: [apps/android/CODEBASE-GUIDE.md](apps/android/CODEBASE-GUIDE.md); canonical skill: `.agents/skills/perfect-android-wallet/SKILL.md`.
 
@@ -43,6 +54,7 @@ No account, API key or funds are needed to try the example wallet.
 - [How Bawa works](docs/HOW-IT-WORKS.md) — the whole system in plain language
 - [Full specification](docs/CREATE-THIS-SPEC.md) — every screen, rule and limit
 - [Wallet builder](WALLET_BUILDER.md) — generate a project from one plain request
+- [Wallet-builder skill](docs/WALLET-BUILD-SKILL.md) — teach an agent to create the wallet from any supplied template
 - [Architecture](ARCHITECTURE.md) — code map for the web wallet
 - [Android wallet](apps/android/README.md) — the full Bawa wallet app
 - [Android codebase guide](apps/android/CODEBASE-GUIDE.md) — how the Android wallet is put together

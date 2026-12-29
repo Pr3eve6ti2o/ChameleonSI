@@ -3,6 +3,12 @@ description: Suggest a guide, wallet or builder improvement
 title: "[Feature]: "
 labels: ["enhancement"]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        Never include a recovery phrase, private key, password or API key.
+        Security vulnerability? Do not open a public issue — report it
+        privately at https://github.com/Pr3eve6ti2o/bawa/security/advisories/new
   - type: dropdown
     id: surface
     attributes:
@@ -16,6 +22,28 @@ body:
         - Not sure
     validations:
       required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - Web
+        - Android
+        - Both web and Android
+        - Guide / docs only
+        - Not sure
+    validations:
+      required: true
+  - type: input
+    id: chain
+    attributes:
+      label: Chain or network (if wallet-related)
+      placeholder: "Example: Base, Tron, Solana, all EVM"
+  - type: input
+    id: version
+    attributes:
+      label: Commit or version you are looking at (if known)
+      placeholder: "Example: main a1b2c3d, Android 0.10.88/code110"
   - type: textarea
     id: problem
     attributes:
