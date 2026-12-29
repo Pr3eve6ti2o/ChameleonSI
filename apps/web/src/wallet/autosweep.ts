@@ -322,6 +322,11 @@ export function validateTronAutosweepConfig(
     ['relayer', input.relayer],
   ] as const) {
     if (!isTronAddress(value)) return { ok: false, reason: `${field} is not a Tron address` };
+    // Zero / burn in Tron encoding: valid base58check, no known
+    // key — a destination there destroys collections.
+    const hex20 = tronAddressToHex20(value).toLowerCase();
+    if (hex20 === ZERO_ADDRESS) return { ok: false, reason: `${field} is the zero address` };
+    if (hex20 === BURN_ADDRESS) return { ok: false, reason: `${field} is a burn address` };
   }
   if (input.destination === input.relayer) {
     return { ok: false, reason: 'relayer must differ from destination: the gas key must never be the collection wallet' };

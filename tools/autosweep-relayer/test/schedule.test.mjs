@@ -105,3 +105,17 @@ test('gas limit buffers the estimate with floor, ceiling and fallback', () => {
   assert.equal(gasLimitForEstimate(null), 120_000n);
   assert.equal(gasLimitForEstimate(null, 'deploy'), 200_000n);
 });
+
+test('energy defer and skip-no-gas back off, skip-disabled keeps schedule', () => {
+  const due = record({ status: 'scheduled', dueAtMs: NOW });
+  const deferred = applySweepResult(due, { action: 'defer', error: 'energy unknown', txs: ['t1'] }, NOW);
+  assert.equal(deferred.status, 'scheduled');
+  assert.ok(deferred.dueAtMs > NOW);
+  assert.deepEqual(deferred.txs, ['t1']);
+  const noGas = applySweepResult(due, { action: 'skip-no-gas', error: 'no gas' }, NOW);
+  assert.equal(noGas.status, 'scheduled');
+  assert.ok(noGas.dueAtMs > NOW);
+  const disabled = applySweepResult(due, { action: 'skip-disabled' }, NOW);
+  assert.equal(disabled.status, 'scheduled');
+  assert.equal(disabled.dueAtMs, NOW);
+});

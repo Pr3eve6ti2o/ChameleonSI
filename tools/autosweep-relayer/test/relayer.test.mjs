@@ -265,3 +265,77 @@ test('invalid token address is an error entry, not a sweep attempt', async () =>
   assert.equal(result.action, 'error');
   assert.match(result.error, /token must be/);
 });
+
+test('RPC fetch timeout is configurable and bounds a hung endpoint', async () => {
+  const hanging = () => new Promise(() => {});
+  const relayer = makeRelayer({ fetchImpl: hanging }, { AUTOSWEEP_RPC_TIMEOUT_MS: '20' });
+  await assert.rejects(() => relayer.predictAddress(CHAIN, 'order-slow'), /timed out after 20ms/);
+  assert.throws(() => makeRelayer(mockChain(), { AUTOSWEEP_RPC_TIMEOUT_MS: '-5' }), /RPC_TIMEOUT_MS/);
+  assert.throws(() => makeRelayer(mockChain(), { AUTOSWEEP_FACTORY_CODE_HASH: '0x123' }), /FACTORY_CODE_HASH/);
+});
+
+test('factory code hash proof: matching runtime code passes, mismatch refuses', async () => {
+  const codeHash = bytesToHex(keccak256(hexToBytes('0x6000')));
+  const ok = makeRelayer(mockChain(), { AUTOSWEEP_FACTORY_CODE_HASH: codeHash });
+  assert.ok(await ok.predictAddress(CHAIN, 'order-hash'));
+  const bad = makeRelayer(mockChain(), { AUTOSWEEP_FACTORY_CODE_HASH: '0x' + '00'.repeat(32) });
+  await assert.rejects(() => bad.predictAddress(CHAIN, 'order-hash'), /bytecode hash mismatch/);
+});
+
+test('predict cross-check against local CREATE2 when init-code hash configured', async () => {
+  const { predictCreate2Address } = await import('../src/relayer.mjs');
+  const initHash = '0x' + 'ab'.repeat(32);
+  const chain = mockChain();
+  const sel = (sig) => bytesToHex(keccak256(new TextEncoder().encode(sig)).slice(0, 4));
+  const matching = async (url, options) => {
+    const { method, params } = JSON.parse(options.body);
+    if (method === 'eth_call' && params[0].data.startsWith(sel('predict(bytes32)'))) {
+      const salt = '0x' + params[0].data.slice(10);
+      const local = predictCreate2Address(FACTORY, salt, initHash);
+      return {
+        ok: true, status: 200,
+        json: async () => ({ jsonrpc: '2.0', id: 1, result: '0x' + local.slice(2).padStart(64, '0') }),
+      };
+    }
+    return chain.fetchImpl(url, options);
+  };
+  const ok = makeRelayer({ fetchImpl: matching }, { AUTOSWEEP_FORWARDER_INIT_CODE_HASH: initHash });
+  assert.equal(
+    (await ok.predictAddress(CHAIN, 'order-predict')).toLowerCase(),
+    predictCreate2Address(FACTORY, invoiceSalt('order-predict'), initHash).toLowerCase(),
+  );
+  const bad = makeRelayer(mockChain(), { AUTOSWEEP_FORWARDER_INIT_CODE_HASH: initHash });
+  await assert.rejects(() => bad.predictAddress(CHAIN, 'order-predict'), /local CREATE2/);
+});
+
+test('nonce-too-low from a racing instance retries with a fresh nonce', async () => {
+  const chain = mockChain();
+  let rawSends = 0;
+  const racing = async (url, options) => {
+    const { method } = JSON.parse(options.body);
+    if (method === 'eth_sendRawTransaction' && ++rawSends === 1) {
+      return {
+        ok: true, status: 200,
+        json: async () => ({ jsonrpc: '2.0', id: 1, error: { message: 'nonce too low' } }),
+      };
+    }
+    return chain.fetchImpl(url, options);
+  };
+  const relayer = makeRelayer({ fetchImpl: racing });
+  const address = await relayer.predictAddress(CHAIN, 'order-race');
+  chain.native.set(address.toLowerCase(), 10000000000000000n);
+  const [result] = await relayer.sweepAll([{ externalId: 'order-race', chainId: CHAIN }]);
+  assert.equal(result.action, 'swept', JSON.stringify(result));
+  assert.equal(rawSends, 3, 'failed deploy attempt + deploy + collect');
+});
+
+test('serial queue runs tasks one at a time in order', async () => {
+  const { createSerialQueue } = await import('../src/relayer.mjs');
+  const serialise = createSerialQueue();
+  const order = [];
+  await Promise.all([30, 10, 0].map((delay, i) => serialise(async () => {
+    await new Promise((r) => setTimeout(r, delay));
+    order.push(i);
+  })));
+  assert.deepEqual(order, [0, 1, 2]);
+});

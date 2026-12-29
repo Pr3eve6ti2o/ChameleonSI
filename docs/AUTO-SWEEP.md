@@ -220,6 +220,23 @@ duties apply to that component.
   likewise for an already-deployed forwarder). That is a consistency
   check, not proof of bytecode: verify the deployed factory code
   against `contracts/autosweep/BawaForwarder.sol` before funding it.
+  Optional proofs harden this: `AUTOSWEEP_FACTORY_CODE_HASH` /
+  `AUTOSWEEP_TRON_FACTORY_CODE_HASH` pin the deployed factory
+  bytecode hash, `AUTOSWEEP_FORWARDER_INIT_CODE_HASH` cross-checks
+  EVM `predict()` against local CREATE2, and
+  `AUTOSWEEP_TRON_FORWARDER_CREATION_CODE` recomputes the Tron
+  init-code hash from creation code + destination (with
+  `AUTOSWEEP_TRON_REQUIRE_CREATION_CODE=1` refusing unverified
+  Tron prediction). RPC and TronGrid calls are time-bounded
+  (`AUTOSWEEP_RPC_TIMEOUT_MS`, default 15 s), a disabled chain
+  (including `tron-nile`) spends no gas/energy in stored or
+  stateless mode, unknown Tron energy defers instead of burning
+  TRX, and zero/burn Tron destinations are refused like EVM ones.
+  Stateless scale-out sharing one gas key can still race on nonce
+  across instances (in-instance serialisation and nonce-too-low
+  retry mitigate only): pin one instance, use one gas key per
+  instance, or run stored mode. Token sweeps take the reentrancy
+  lock before the first `balanceOf` call, on EVM and Tron.
 
 ## Limits, stated plainly
 

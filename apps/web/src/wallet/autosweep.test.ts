@@ -3,6 +3,7 @@ import {
   autosweepSalt,
   autosweepUsageSalt,
   collectCalldata,
+  hex20ToTronAddress,
   isTronAddress,
   planSweeps,
   predictForwarderAddress,
@@ -175,5 +176,23 @@ describe('Tron auto-sweep', () => {
       network: 'mainnet', destination: TRON_USDT, factory: other, relayer: third,
       acknowledgeUnauditedMainnet: true,
     }).ok).toBe(true);
+  });
+
+  it('refuses zero and burn Tron destination/factory/relayer', () => {
+    const zero = hex20ToTronAddress(`0x${'0'.repeat(40)}`);
+    const burn = hex20ToTronAddress(`0x${'0'.repeat(36)}dead`);
+    const other = predictTronForwarderAddress(TRON_USDT, autosweepSalt('x'), `0x${'cd'.repeat(32)}`);
+    const third = predictTronForwarderAddress(TRON_USDT, autosweepSalt('y'), `0x${'cd'.repeat(32)}`);
+    for (const bad of [zero, burn]) {
+      expect(validateTronAutosweepConfig({
+        network: 'nile', destination: bad, factory: other, relayer: third,
+      }).ok).toBe(false);
+      expect(validateTronAutosweepConfig({
+        network: 'nile', destination: TRON_USDT, factory: bad, relayer: third,
+      }).ok).toBe(false);
+      expect(validateTronAutosweepConfig({
+        network: 'nile', destination: TRON_USDT, factory: other, relayer: bad,
+      }).ok).toBe(false);
+    }
   });
 });

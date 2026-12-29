@@ -90,10 +90,18 @@ contract BawaForwarder {
     }
 
     function _sweepToken(address token) internal {
-        uint256 amount = IERC20Minimal(token).balanceOf(address(this));
-        if (amount == 0) return;
+        // Lock BEFORE the first external call: balanceOf on a
+        // hostile token is itself a re-entry point, and reading
+        // the amount before locking lets a re-entrant sweep move
+        // funds under a stale amount. The lock is released on the
+        // empty no-op path; every revert path rolls it back.
         if (_lock != 0) revert Reentrant();
         _lock = 1;
+        uint256 amount = IERC20Minimal(token).balanceOf(address(this));
+        if (amount == 0) {
+            _lock = 0;
+            return;
+        }
         // Do not trust ERC-20 returndata: real tokens return no bool
         // (USDT-style), return false, or return a malformed word, and
         // decoding a malformed word would revert every sweep and lock

@@ -13,8 +13,9 @@
 //   instead of burning TRX at the fee limit.
 import { createHash } from 'node:crypto';
 import {
-  bytesToHex, hexToBytes, keccak256, privateKeyToAddress, signHash,
+  bytesToHex, concatBytes, hexToBytes, keccak256, privateKeyToAddress, signHash,
 } from './crypto.mjs';
+import { parseTimeoutMs, withFetchTimeout } from './fetch-timeout.mjs';
 
 const BASE58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
 const ZERO20 = '0x' + '0'.repeat(40);
@@ -67,6 +68,18 @@ function tronPayload(address) {
 
 export function isTronAddress(value) {
   return tronPayload(value) !== null;
+}
+
+const TRON_ZERO_HEX20 = '0x' + '0'.repeat(40);
+const TRON_BURN_HEX20 = '0x' + '0'.repeat(36) + 'dead';
+
+/** Zero / conventional burn address in Tron encoding. A valid
+ * base58check string, but no known key: a destination there
+ * destroys collections, exactly as on EVM. */
+export function isZeroOrBurnTronAddress(value) {
+  if (!isTronAddress(value)) return false;
+  const hex20 = tronToHex20(value).toLowerCase();
+  return hex20 === TRON_ZERO_HEX20 || hex20 === TRON_BURN_HEX20;
 }
 
 export function tronToHex20(address) {
@@ -141,11 +154,38 @@ export function loadTronConfig(env = process.env) {
     ['AUTOSWEEP_TRON_FACTORY', factory],
   ]) {
     if (!isTronAddress(value)) throw new Error(`${field} must be a Tron address`);
+    if (isZeroOrBurnTronAddress(value)) throw new Error(`${field} must not be zero/burn`);
   }
   if (destination === factory) throw new Error('Tron destination and factory must differ');
-  const initCodeHash = env.AUTOSWEEP_TRON_FORWARDER_INIT_CODE_HASH ?? '';
+  // Predict proof: the init-code hash decides every deposit
+  // address, and a wrong hash strands payments at an address no
+  // forwarder can ever occupy. Supplying the forwarder creation
+  // code lets the relayer recompute the hash from the configured
+  // destination and refuse any mismatch; supplying both must agree.
+  const creationCode = env.AUTOSWEEP_TRON_FORWARDER_CREATION_CODE ?? '';
+  if (creationCode && (!/^0x([0-9a-fA-F]{2})+$/.test(creationCode))) {
+    throw new Error('AUTOSWEEP_TRON_FORWARDER_CREATION_CODE must be even-length hex');
+  }
+  if (env.AUTOSWEEP_TRON_REQUIRE_CREATION_CODE === '1' && !creationCode) {
+    throw new Error('AUTOSWEEP_TRON_FORWARDER_CREATION_CODE is required (AUTOSWEEP_TRON_REQUIRE_CREATION_CODE=1): refusing unverified Tron prediction');
+  }
+  let initCodeHash = env.AUTOSWEEP_TRON_FORWARDER_INIT_CODE_HASH ?? '';
+  if (creationCode) {
+    const derived = bytesToHex(keccak256(concatBytes(
+      hexToBytes(creationCode),
+      hexToBytes('0x' + tronToHex20(destination).slice(2).padStart(64, '0')),
+    )));
+    if (initCodeHash && initCodeHash.toLowerCase() !== derived.toLowerCase()) {
+      throw new Error('AUTOSWEEP_TRON_FORWARDER_INIT_CODE_HASH does not match creation code + destination; refusing unverified Tron prediction');
+    }
+    initCodeHash = derived;
+  }
   if (!/^0x[0-9a-fA-F]{64}$/.test(initCodeHash)) {
     throw new Error('AUTOSWEEP_TRON_FORWARDER_INIT_CODE_HASH must be 32 bytes hex (keccak of forwarder creation code + destination argument)');
+  }
+  const factoryCodeHash = env.AUTOSWEEP_TRON_FACTORY_CODE_HASH ?? '';
+  if (factoryCodeHash && !/^0x[0-9a-fA-F]{64}$/.test(factoryCodeHash)) {
+    throw new Error('AUTOSWEEP_TRON_FACTORY_CODE_HASH must be 32 bytes hex (keccak256 of deployed factory bytecode)');
   }
   const privateKey = env.AUTOSWEEP_TRON_RELAYER_PRIVATE_KEY
     ?? env.AUTOSWEEP_RELAYER_PRIVATE_KEY ?? '';
@@ -182,6 +222,18 @@ export function loadTronConfig(env = process.env) {
     relayer,
     feeLimitSun: Number(feeLimitRaw),
     minSweepSun: BigInt(minSweepSunRaw),
+    creationCodeVerified: Boolean(creationCode),
+    factoryCodeHash: factoryCodeHash.toLowerCase(),
+    apiTimeoutMs: parseTimeoutMs(
+      'AUTOSWEEP_TRON_API_TIMEOUT_MS',
+      env.AUTOSWEEP_TRON_API_TIMEOUT_MS ?? env.AUTOSWEEP_RPC_TIMEOUT_MS,
+    ),
+    // Disabled-chain parity with EVM, including stateless mode:
+    // AUTOSWEEP_TRON_DISABLED=1 or tron-<network> listed in
+    // AUTOSWEEP_DISABLED_CHAINS. Stored mode can also toggle it.
+    disabled: env.AUTOSWEEP_TRON_DISABLED === '1'
+      || (env.AUTOSWEEP_DISABLED_CHAINS ?? '').split(',').map((x) => x.trim())
+        .includes(`tron-${network}`),
   };
 }
 
@@ -195,18 +247,29 @@ export class TronRelayer {
     this.confirmTries = confirmTries;
     this.verifiedFactory = false;
     this.sendQueue = Promise.resolve();
+    this.disabled = Boolean(config.disabled);
+  }
+
+  isEnabled() { return !this.disabled; }
+
+  setEnabled(enabled) {
+    this.disabled = !enabled;
+    return this.isEnabled();
   }
 
   async api(path, body) {
     const headers = { 'content-type': 'application/json' };
     if (this.config.apiKey) headers['TRON-PRO-API-KEY'] = this.config.apiKey;
-    const response = await this.fetch(`${this.config.apiUrl}${path}`, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify(body),
+    return withFetchTimeout(this.config.apiTimeoutMs, `Tron API ${path}`, async (signal) => {
+      const response = await this.fetch(`${this.config.apiUrl}${path}`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(body),
+        signal,
+      });
+      if (!response.ok) throw new Error(`Tron API HTTP ${response.status} for ${path}`);
+      return response.json();
     });
-    if (!response.ok) throw new Error(`Tron API HTTP ${response.status} for ${path}`);
-    return response.json();
   }
 
   predictAddress(externalId, usage = 'invoice') {
@@ -215,6 +278,17 @@ export class TronRelayer {
       usageSalt(usage, externalId),
       this.config.initCodeHash,
     );
+  }
+
+  /**
+   * Prediction for display to a payer: verify the factory exists,
+   * is bound to the configured destination (and matches the
+   * expected bytecode hash when configured) before handing out an
+   * address derived from the init-code hash.
+   */
+  async predictVerified(externalId, usage = 'invoice') {
+    await this.verifyFactory();
+    return this.predictAddress(externalId, usage);
   }
 
   async balanceOf(address, token = null) {
@@ -264,8 +338,21 @@ export class TronRelayer {
 
   async verifyFactory() {
     if (this.verifiedFactory) return;
-    if (!(await this.isDeployed(this.config.factory))) {
+    const contract = await this.api('/wallet/getcontract', {
+      value: this.config.factory, visible: true,
+    });
+    if (!(contract && (contract.bytecode || contract.contract_address))) {
       throw new Error(`Tron factory ${this.config.factory} is not deployed on ${this.config.network}; deploy it there first`);
+    }
+    if (this.config.factoryCodeHash) {
+      const bytecode = String(contract.bytecode ?? '').replace(/^0x/i, '');
+      if (!/^([0-9a-fA-F]{2})+$/.test(bytecode)) {
+        throw new Error('cannot verify Tron factory bytecode: getcontract returned no bytecode; refusing');
+      }
+      const actual = bytesToHex(keccak256(hexToBytes(bytecode)));
+      if (actual.toLowerCase() !== this.config.factoryCodeHash.toLowerCase()) {
+        throw new Error(`Tron factory bytecode hash mismatch: deployed ${actual}, expected AUTOSWEEP_TRON_FACTORY_CODE_HASH; refusing`);
+      }
     }
     const bound = await this.contractDestination(this.config.factory);
     if (bound !== this.config.destination) {
@@ -296,17 +383,37 @@ export class TronRelayer {
     // cannot cover the call: the alternative is burning TRX up to
     // the fee limit for a sweep that can wait for energy.
     const estimate = await this.constantCall(contract, functionSelector, parameter);
-    const estimated = Number(estimate.energy_used ?? estimate.energy_required ?? 0);
-    if (estimated > 0) {
-      const required = Math.ceil(estimated * 1.2);
-      const available = await this.availableEnergy();
-      if (available < required) {
-        const error = new Error(
-          `Tron energy insufficient: required=${required} available=${available}; stake TRX for energy or wait`,
-        );
-        error.code = 'ENERGY_INSUFFICIENT';
-        throw error;
-      }
+    const estimated = Number(estimate.energy_used ?? estimate.energy_required);
+    // Fail closed: a missing/zero/non-numeric estimate is unknown
+    // energy, not free energy. Broadcasting anyway burns TRX up
+    // to the fee limit; deferring costs one poll interval.
+    if (!Number.isFinite(estimated) || estimated <= 0) {
+      const error = new Error(
+        `Tron energy estimate unavailable for ${functionSelector}; deferring instead of burning TRX`,
+      );
+      error.code = 'ENERGY_UNKNOWN';
+      error.defer = true;
+      throw error;
+    }
+    const required = Math.ceil(estimated * 1.2);
+    let available;
+    try {
+      available = await this.availableEnergy();
+    } catch (cause) {
+      const error = new Error(
+        `Tron energy check failed (${cause.message ?? cause}); deferring instead of burning TRX`,
+      );
+      error.code = 'ENERGY_UNKNOWN';
+      error.defer = true;
+      throw error;
+    }
+    if (available < required) {
+      const error = new Error(
+        `Tron energy insufficient: required=${required} available=${available}; stake TRX for energy or wait`,
+      );
+      error.code = 'ENERGY_INSUFFICIENT';
+      error.defer = true;
+      throw error;
     }
     const built = await this.api('/wallet/triggersmartcontract', {
       owner_address: this.config.relayer,
@@ -364,8 +471,17 @@ export class TronRelayer {
    * redeployed, and destination binding is verified before gas.
    */
   async sweepInvoice({ externalId, usage = 'invoice', token = null }) {
-    if (token !== null && !isTronAddress(token)) {
+    if (token !== null && (!isTronAddress(token) || isZeroOrBurnTronAddress(token))) {
       throw new Error(`token must be a TRC-20 address or null, got ${token}`);
+    }
+    if (!this.isEnabled()) {
+      // Disabled chain parity with EVM, in every mode: no deploy,
+      // no sweep, no energy — the schedule/manual path remains.
+      return {
+        externalId, chainId: `tron-${this.config.network}`,
+        address: this.predictAddress(externalId, usage),
+        action: 'skip-disabled',
+      };
     }
     await this.verifyFactory();
     const address = this.predictAddress(externalId, usage);
@@ -377,18 +493,40 @@ export class TronRelayer {
       };
     }
     const txs = [];
-    if (!(await this.isDeployed(address))) {
+    try {
+      if (!(await this.isDeployed(address))) {
+        txs.push(await this.sendContract(
+          this.config.factory, 'deploy(bytes32)', usageSalt(usage, externalId).slice(2),
+        ));
+        // Predict consistency, checked on-chain: code must now
+        // exist at the predicted address. If it does not, the
+        // init-code hash does not describe this factory's
+        // forwarder — stop before collect, and say so plainly
+        // instead of failing obscurely on destination().
+        if (!(await this.isDeployed(address))) {
+          throw new Error(
+            `Tron deploy landed elsewhere: no code at predicted ${address}; `
+            + 'init-code hash does not match this factory (set AUTOSWEEP_TRON_FORWARDER_CREATION_CODE to verify it)',
+          );
+        }
+      }
+      const bound = await this.contractDestination(address);
+      if (bound !== this.config.destination) {
+        throw new Error(`Tron forwarder ${address} is bound to ${bound}, not AUTOSWEEP_TRON_DESTINATION; refusing to sweep`);
+      }
       txs.push(await this.sendContract(
-        this.config.factory, 'deploy(bytes32)', usageSalt(usage, externalId).slice(2),
+        address, 'collect(address)', padHex20(token ? tronToHex20(token) : ZERO20),
       ));
+    } catch (error) {
+      if (error.defer) {
+        return {
+          externalId, chainId: `tron-${this.config.network}`, address,
+          balance: balance.toString(), action: 'defer',
+          error: String(error.message ?? error), code: error.code, txs,
+        };
+      }
+      throw error;
     }
-    const bound = await this.contractDestination(address);
-    if (bound !== this.config.destination) {
-      throw new Error(`Tron forwarder ${address} is bound to ${bound}, not AUTOSWEEP_TRON_DESTINATION; refusing to sweep`);
-    }
-    txs.push(await this.sendContract(
-      address, 'collect(address)', padHex20(token ? tronToHex20(token) : ZERO20),
-    ));
     const after = await this.balanceOf(address, token);
     return {
       externalId, chainId: `tron-${this.config.network}`, address,

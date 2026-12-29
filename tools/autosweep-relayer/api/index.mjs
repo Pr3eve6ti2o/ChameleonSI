@@ -8,7 +8,7 @@
 // nothing. Trigger /api/sweep from checkout completion or an external
 // scheduler (Hobby cron is once-a-day at most anyway, and Hobby is
 // non-commercial use only). See README.md in this folder.
-import { apiKeyMatches, loadConfig, Relayer } from '../src/relayer.mjs';
+import { apiKeyMatches, createSerialQueue, loadConfig, Relayer } from '../src/relayer.mjs';
 import { TronRelayer, loadTronConfig } from '../src/tron.mjs';
 
 let relayer;
@@ -27,6 +27,11 @@ function getTronRelayer() {
   return tronRelayer;
 }
 const isTronChainId = (chainId) => typeof chainId === 'string' && chainId.startsWith('tron-');
+// In-process guard: concurrent invocations on one warm instance
+// serialise their sweeps instead of interleaving nonce reads.
+// Across instances this cannot coordinate — run one instance per
+// gas key, or give each instance its own gas key (README).
+const serialiseSweep = createSerialQueue();
 
 export default async function handler(req, res) {
   const path = new URL(req.url, 'http://x').pathname.replace(/^\/api/, '') || '/';
@@ -57,7 +62,7 @@ export default async function handler(req, res) {
         if (!tron) return send(400, { error: 'Tron auto-sweep is not configured' });
         return send(200, {
           externalId, chainId, usage,
-          address: tron.predictAddress(externalId, usage),
+          address: await tron.predictVerified(externalId, usage),
         });
       }
       if (!config.chains[Number(chainId)]) {
@@ -67,10 +72,14 @@ export default async function handler(req, res) {
       return send(200, { externalId, chainId: Number(chainId), usage, address });
     }
     if (req.method === 'POST' && path === '/sweep') {
+      return serialiseSweep(async () => {
       const invoices = Array.isArray(req.body?.invoices) ? req.body.invoices : [];
       const results = [];
       for (const invoice of invoices.slice(0, 64)) {
         try {
+          if (isTronChainId(invoice.chainId) && !getTronRelayer()) {
+            throw new Error('Tron auto-sweep is not configured');
+          }
           results.push(isTronChainId(invoice.chainId)
             ? await getTronRelayer().sweepInvoice(invoice)
             : await getRelayer().sweepInvoice(invoice));
@@ -90,6 +99,7 @@ export default async function handler(req, res) {
         });
       }
       return send(200, { results });
+      });
     }
     return send(404, { error: 'not found' });
   } catch (error) {
