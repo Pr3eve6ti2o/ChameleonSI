@@ -21,7 +21,7 @@ API key, one-page Swap, optional auto-lock in Security (off by
 default), private-key import with send wired, price-feed streaming
 default-on with keyless legs, and wallet-core 4.11.1 on web. The
 Android wallet merged 2026-12-24 is the full Bawa Android wallet
-(`apps/android`, `com.bawa.wallet`, 0.10.84/versionCode 106,
+(`apps/android`, `com.bawa.wallet`, 0.10.88/versionCode 110,
 wallet-core AAR 4.8.4) with its own chain set — 29 EVM built-ins
 plus custom networks and its non-EVM set — and does not bundle the
 registry export; the export above is the web wallet's source. Buy stays hidden until a provider is
@@ -689,9 +689,9 @@ sync is owed.
 
 - Chain data: Android's own chain set above; never quote the web 95-chain registry for Android, and never hand-write chain data where the app's own records state it.
 - Engine: Trust Wallet Core 4.8.4 AAR in `apps/android/app/libs/` (SHA-256 pinned, `TWC-AAR.md`); on-device creation, import and restore are implemented with a vault.
-- Counts: 385 main Kotlin, 4,195 unit `@Test`, 1,376 androidTest `@Test`, 50 files in `ui/screens/`. Limits: ZEC receive-only, BTC broadcast unproven, no funded mainnet proof claimed for the merge. Build: JDK 17 + SDK 36.
+- Counts: 385 main Kotlin, 4,217 unit `@Test`, 1,376 androidTest `@Test`, 50 files in `ui/screens/`. Limits: ZEC receive-only, BTC broadcast unproven, no funded mainnet proof claimed for the merge. Build: JDK 17 + SDK 36.
 
-Listing 1 — starter-era record, superseded by the 2026-12-24 merge (counting the starter Android tests; the full wallet counts are 4,195 unit `@Test` and 1,376 androidTest `@Test`):
+Listing 1 — starter-era record, superseded by the 2026-12-24 merge (counting the starter Android tests; the full wallet counts are 4,217 unit `@Test` and 1,376 androidTest `@Test`):
 
 ```sh
 grep -rho "@Test" apps/android --include="*.kt" | wc -l

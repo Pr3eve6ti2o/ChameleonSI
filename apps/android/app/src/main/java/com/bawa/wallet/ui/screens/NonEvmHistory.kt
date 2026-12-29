@@ -61,16 +61,20 @@ fun NonEvmHistorySection(
 ) {
     if (item.kind !in NonEvmHistory.KINDS) {
         // remains070 NEAR: named unavailable, never silent.
-        HouseSectionLabel(
-            stringResource(R.string.common_activity),
-            Modifier.testTag("nonevm-history-section"),
-        )
-        Spacer(Modifier.height(Spacing.sm))
-        HouseStateBlock(
-            heading = stringResource(R.string.history_unavailable),
-            compact = true,
-            headingTestTag = "nonevm-history-unavailable",
-        )
+        // token085: Activity expander + document/clock art,
+        // CELO/unified parity (was bare label + spectacles).
+        HouseDetailsExpander(
+            title = stringResource(R.string.common_activity),
+            testTag = "nonevm-history-section",
+            initiallyExpanded = false,
+        ) {
+            HouseStateBlock(
+                heading = stringResource(R.string.history_unavailable),
+                compact = true,
+                headingTestTag = "nonevm-history-unavailable",
+                art = { EmptyStateArt(EmptyScene.ACTIVITY) },
+            )
+        }
         return
     }
     val context = LocalContext.current
@@ -99,21 +103,26 @@ fun NonEvmHistorySection(
             },
         )
     }
-    // Fix1226 B: Activity above Market (CELO template),
-    // same title as the EVM/unified hosts — was
-    // "History" at the page bottom.
-    HouseSectionLabel(stringResource(R.string.common_activity), Modifier.testTag("nonevm-history-section"))
-    Spacer(Modifier.height(Spacing.sm))
+    // Fix1226 B: Activity above Market (CELO template).
+    // token085: same expander anatomy as EVM/unified hosts
+    // (OSMO showed a bare label with no chevron).
+    HouseDetailsExpander(
+        title = stringResource(R.string.common_activity),
+        testTag = "nonevm-history-section",
+        initiallyExpanded = false,
+    ) {
     when (val s = state) {
         // B5: one state grammar (HouseStateBlock), honest
         // loading/empty/error distinct, tags preserved.
         HistoryUiState.Loading -> HouseStateBlock(
             heading = stringResource(R.string.history_loading), compact = true,
             headingTestTag = "nonevm-history-loading",
+            art = { EmptyStateArt(EmptyScene.ACTIVITY) },
         )
         is HistoryUiState.Unavailable -> HouseStateBlock(
             heading = s.message, compact = true,
             headingTestTag = "nonevm-history-unavailable",
+            art = { EmptyStateArt(EmptyScene.ACTIVITY) },
         )
         is HistoryUiState.Failed -> HouseStateBlock(
             heading = stringResource(R.string.history_load_failed), compact = true,
@@ -121,6 +130,7 @@ fun NonEvmHistorySection(
             detail = s.message,
             actionLabel = stringResource(R.string.history_retry), actionTestTag = "nonevm-history-retry",
             onAction = { reload += 1 },
+            art = { EmptyStateArt(EmptyScene.ACTIVITY) },
         )
         is HistoryUiState.Loaded -> {
             if (s.items.isEmpty()) {
@@ -139,6 +149,7 @@ fun NonEvmHistorySection(
                 }
             }
         }
+    }
     }
 }
 

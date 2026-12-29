@@ -146,7 +146,7 @@ records below this section in older revisions are history).
 
 - **IMPLEMENTED_AND_VERIFIED — unit/lint/build scope.** `apps/android`
   is the full Bawa Android wallet (`com.bawa.wallet`, Bawa wallet,
-  0.10.84/versionCode 106): on-device create/import/restore, vault
+  0.10.88/versionCode 110): on-device create/import/restore, vault
   (Argon2id, Keystore AES-GCM, biometric unlock, auto-lock), send,
   swap, history, prices, NFTs, approvals, watch-only mode,
   Light/Dark/Night themes, certificate pins enforced. No backend, no
@@ -156,15 +156,13 @@ records below this section in older revisions are history).
   2.6.1, Trust Wallet Core 4.8.4 AAR in `app/libs/` (SHA-256 pinned).
 - Counts (its own, never web counts): 29 EVM built-ins plus custom
   networks, non-EVM set in `apps/android/README.md`, 385 main Kotlin,
-  4,195 unit `@Test` annotations (514 files), 1,376 androidTest `@Test` (402
+  4,217 unit `@Test` annotations (520 files), 1,376 androidTest `@Test` (402
   files), 50 files in `ui/screens/`.
-- **Recorded verification:** the supplied 0.10.84 programme record
-  (`apps/android/CODEBASE-GUIDE.md`) states gate PASS with unit 4,195;
+- **Recorded verification:** the supplied 0.10.88 programme record
+  (`apps/android/CODEBASE-GUIDE.md`) states gate PASS with unit 4,217;
   the 0.11.0-era run (unit 3,859+ completed / 0 failed, lint and
-  assembleDebug green) is history. The 0.10.84 tree was not re-run in
-  the 2026-12-28 update lane (no JDK/Android SDK there): unit, lint,
-  assemble and `apps/android/scripts/verify.sh` are NOT-RUN for this
-  tree until run on a JDK 17 + SDK 36 machine.
+  assembleDebug green) is history. Gate results for this tree are recorded in the
+  2026-12-29 update lane.
 - **NOT-RUN / limits:** androidTest device/emulator run for the merge
   (1,376 `@Test` NOT-RUN); funded mainnet proof not claimed; ZEC
   receive-only; BTC broadcast unproven; WalletConnect absent;
@@ -295,7 +293,7 @@ Labels are scoped to the capability named, not to the wallet as a whole.
 | WalletConnect | — | No integration code (removed by the providers programme, 2026-11-26 — no projectId). |
 | Hardware signing | DOCUMENTED_NOT_TESTED | `docs/09-signing-and-hardware/README.md` describes it; the local test-only signer is not a hardware flow. |
 | PSBT flows | DOCUMENTED_NOT_TESTED | Descriptors/PSBT are guide material; no PSBT implementation. |
-| On-device Android derivation | IMPLEMENTED_AND_VERIFIED (full Android wallet scope, §4) | The full wallet in `apps/android` does on-device create/import/restore, vault, send and swap; unit 3,859+ completed / 0 failed (4,195 `@Test` annotations). Limits: androidTest device run NOT-RUN, funded mainnet proof not claimed, BTC broadcast unproven. |
+| On-device Android derivation | IMPLEMENTED_AND_VERIFIED (full Android wallet scope, §4) | The full wallet in `apps/android` does on-device create/import/restore, vault, send and swap; unit 3,859+ completed / 0 failed (4,217 `@Test` annotations). Limits: androidTest device run NOT-RUN, funded mainnet proof not claimed, BTC broadcast unproven. |
 | Live-browser Web execution | IMPLEMENTED_AND_VERIFIED for preview/screenshot checks and for balance/history reads in a real browser (dashboard 44-row counts, `docs/DECISIONS.md` §47) | Live previews served and screenshot-checked at desktop and phone widths; read-only `getBalance`/`getHistory` adapters verified in Node and exercised in a real browser against the production build. |
 | External GUI watch-only import | DOCUMENTED_NOT_TESTED | Workflow documented but untested; no desktop machine was available on the test VM. |
 | GUI watch-only withdrawal | EXTERNALLY_DEPENDENT | **M-39 OPEN**; external GUI verification is outstanding, and import is not withdrawal. |
@@ -319,7 +317,7 @@ Evidence labels follow AGENTS.md §5; this file does not define a separate statu
 In this appendix you will find the discrepancies: 4 RESOLVED, 0 OPEN.
 
 1. **RESOLVED — web executed test count.** The first-hand **2026-11-20** Vitest run covered **40 test files**: **457 tests passed**, **exit 0**. This establishes the current executed count in place of the conflicting 25 versus approximately 117 figures. The upstream 25/25 record remains historical evidence. (Correction 2026-12-02, fix-audit-2 Lane A: this item previously said 51 files / 669 passed + 1 skipped. That figure is irreconcilable with the 2026-11-20 tree — `git ls-tree` at `e493720` lists exactly 40 `*.test.*` files under `apps/web`, and the 457/40 run is corroborated by the 2026-11-20 Lane C report, the CHANGELOG entry and the programme record (removed 2026-12-14). The 669/51 claim is deleted here and corrected in `registry/profiles.json` (web-wallet security note) to match.)
-2. **RESOLVED — Android annotation count versus executed count.** Current full wallet (0.10.84, 2026-12-28): 4,195 unit `@Test` annotations (514 files); 1,376 androidTest `@Test` annotations (402 files) remain NOT-RUN on device/emulator. The executed-count record below is the 0.11.0-era run (unit 3,859+ completed / 0 failed); the supplied 0.10.84 programme record states gate PASS with unit 4,195, not re-run in the update lane. Starter-era annotation/executed counts (57, 267, 295, 318, 381) are history in the git record and §4. (Recorded 2026-12-26.)
+2. **RESOLVED — Android annotation count versus executed count.** Current full wallet (0.10.88, 2026-12-29): 4,217 unit `@Test` annotations (520 files); 1,376 androidTest `@Test` annotations (402 files) remain NOT-RUN on device/emulator. The executed-count record below is the 0.11.0-era run (unit 3,859+ completed / 0 failed); the supplied 0.10.88 programme record states gate PASS with unit 4,217, not re-run in the update lane. Starter-era annotation/executed counts (57, 267, 295, 318, 381) are history in the git record and §4. (Recorded 2026-12-26.)
 3. **RESOLVED for `docs/11-trust-wallet-and-independent-verification/README.md` — historical reference engine versus current tool pin.** `docs/11-trust-wallet-and-independent-verification/README.md` explicitly frames **4.9.2** as the historical reference engine; line 129 plainly states that the current tool pin is **4.9.3**. These are not conflicting current pins. The Android guide's **4.9.2** remains an explicitly framed testnet source-build pin. Its separate "no Gradle build, no APK" claim is stale: **an APK was built and run on an emulator**. That build/run evidence does not establish Android's executed passing test count.
 4. **RESOLVED — main-branch tool pin.** Reading `origin/main:tools/hdwallet-gen/package.json` on **2026-11-20** verified that main pins wallet-core **4.9.3**. The claim that main pins **4.8.4** is stale.
 

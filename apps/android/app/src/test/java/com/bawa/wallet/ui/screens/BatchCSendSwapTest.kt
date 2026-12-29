@@ -169,9 +169,10 @@ class BatchCSendSwapTest {
                 "val MoneyPanelHeaderHeight = TouchTarget",
             ),
         )
-        // Both panels wire the header to their picker side.
-        assertTrue(swap.contains("onChainClick = { pickerSide = SwapSide.FROM }"))
-        assertTrue(swap.contains("onChainClick = { pickerSide = SwapSide.TO }"))
+        // news087: both panels wire the chain pill to
+        // the chains-only selector, not the token picker.
+        assertTrue(swap.contains("onChainClick = { chainPickerSide = SwapSide.FROM }"))
+        assertTrue(swap.contains("onChainClick = { chainPickerSide = SwapSide.TO }"))
         // Token selector rows open the same picker.
         assertTrue(swap.contains("tag = \"swap-from-selector\""))
         assertTrue(swap.contains("tag = \"swap-to-selector\""))

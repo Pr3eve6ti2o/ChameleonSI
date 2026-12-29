@@ -41,7 +41,7 @@ cannot leave the device, frozen four byte-identical, gated signing.)
   selector pill can take the tap (bounded chain ripple), label
   and balance plain text; picker fixed to the chosen chain
   with no network-chips row; smart routing automatic with one
-  compact route line and full hops/fees in Fees & route;
+  compact route line, Details only (estimate fee, route, rate, impact, slippage on click); Fees & route and Relay display removed, Relay routing can still compete;
   shortcut row one row 25/50/75/MAX/slippage-percent.
 - News can show live sources with search and reader; Learn can
   show the educational catalogue; each can keep its own label,

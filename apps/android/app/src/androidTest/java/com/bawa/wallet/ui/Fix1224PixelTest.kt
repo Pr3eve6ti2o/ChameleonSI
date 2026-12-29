@@ -55,6 +55,7 @@ import com.bawa.wallet.nft.NftService
 import com.bawa.wallet.qr.PaymentLinks
 import com.bawa.wallet.qr.PaymentUri
 import com.bawa.wallet.ui.screens.AssetDetailContent
+import com.bawa.wallet.ui.screens.BundledArticleRow
 import com.bawa.wallet.ui.screens.CollectiblesSegmentContent
 import com.bawa.wallet.ui.screens.LiveArticleReader
 import com.bawa.wallet.ui.screens.LiveArticleRow
@@ -408,7 +409,7 @@ class Fix1224PixelTest {
                 onRequestBiometricCipher = {},
             )
         }
-        val title = textBox("Bawa wallet")
+        val title = textBox("Bawa Wallet")
         val chips = tagBox("welcome-words-24")
         val create = textBox("Create new wallet", unmerged = false)
         val import = textBox("Import recovery phrase", unmerged = false)
@@ -627,7 +628,15 @@ class Fix1224PixelTest {
                 verticalArrangement = Arrangement.spacedBy(Spacing.md),
             ) {
                 (0..4).forEach { i ->
-                    LiveArticleRow(article = article(i), showDivider = i < 4) {}
+                    LiveArticleRow(article(i), showDivider = i < 4) {}
+                }
+                (0..2).forEach { i ->
+                    BundledArticleRow(
+                        title = "Bundled headline number $i with words",
+                        meta = "CoinDesk · 1h",
+                        testTag = "fix1224-bundled-$i",
+                        showDivider = i < 2,
+                    ) {}
                 }
             }
         }
@@ -636,6 +645,15 @@ class Fix1224PixelTest {
         println("FIX1224 news pitches=$pitches tops=$tops")
         pitches.forEach { pitch ->
             assertTrue("pitch ${pitch}dp outside 107±14", pitch in 93f..121f)
+        }
+        val bundledTops = (0..2).map { tagBox("fix1224-bundled-$it").top }
+        val bundledPitches = bundledTops.zipWithNext { a, b -> b - a }
+        println("FIX1224 news bundled pitches=$bundledPitches")
+        bundledPitches.forEach { pitch ->
+            assertTrue(
+                "bundled pitch ${pitch}dp vs live ${pitches.first()}dp",
+                kotlin.math.abs(pitch - pitches.first()) <= 16f,
+            )
         }
         save("fix1224-news-rows.png")
     }

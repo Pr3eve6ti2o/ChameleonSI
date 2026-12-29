@@ -26,6 +26,7 @@ import com.bawa.wallet.swap.PickerOption
 import com.bawa.wallet.swap.SwapTokenKey
 import com.bawa.wallet.ui.screens.AboutScreen
 import com.bawa.wallet.ui.screens.AddressSheetContent
+import com.bawa.wallet.ui.screens.BundledArticleRow
 import com.bawa.wallet.ui.screens.HouseGroupCard
 import com.bawa.wallet.ui.screens.HouseSectionLabel
 import com.bawa.wallet.ui.screens.LicencesScreen
@@ -109,6 +110,13 @@ class Wave10CaptureTest {
                         category = "News",
                     ),
                     showDivider = true,
+                    onClick = {},
+                )
+                BundledArticleRow(
+                    title = "Keep your recovery phrase safe",
+                    meta = "Security · 3 min",
+                    testTag = "wave10-guide",
+                    showDivider = false,
                     onClick = {},
                 )
             }

@@ -20,7 +20,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * Bawa wallet design tokens (B13, from the top-wallet research:
+ * Bawa Wallet design tokens (B13, from the top-wallet research:
  * Rainbow's semantic-token discipline + MetaMask's one-component-per-role).
  * Components use MaterialTheme roles or the semantic colours below —
  * never raw hex outside this file.

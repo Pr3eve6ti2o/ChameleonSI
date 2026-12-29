@@ -2,6 +2,10 @@ package com.bawa.wallet.ui.screens
 // Wave15: money/trust/identity/completeness full ink bodyMedium.
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.shape.CircleShape
@@ -167,17 +171,29 @@ internal fun SwapTokenPickerContent(
         }
     }
     val merged = remember(options, catalogue, chainFilter, catLoadedFor) {
+        // news087 (Bawa): chain tokens only, not
+        // others — every source of rows (local,
+        // catalogue, search) is filtered to this chain
+        // before display, whatever a producer returned.
         val local = options.filter { it.key.chainId == chainFilter }
         if (catLoadedFor == chainFilter && catalogue.isNotEmpty())
-            com.bawa.wallet.swap.SwapCataloguePolicy.merge(local, catalogue)
+            com.bawa.wallet.swap.SwapCataloguePolicy.merge(
+                local,
+                catalogue.filter { it.key.chainId == chainFilter },
+            )
         else SwapPickerPolicy.order(local)
     }
     val filtered = remember(merged, query, searchRows, chainFilter) {
         val base = if (query.isBlank()) merged
             else com.bawa.wallet.swap.SwapCataloguePolicy.Index(merged).search(query)
-        if (query.trim().length >= 2 && searchRows.isNotEmpty())
-            com.bawa.wallet.swap.SwapCataloguePolicy.mergeSearch(base, searchRows, query)
+        val rows = if (query.trim().length >= 2 && searchRows.isNotEmpty())
+            com.bawa.wallet.swap.SwapCataloguePolicy.mergeSearch(
+                base,
+                searchRows.filter { it.key.chainId == chainFilter },
+                query,
+            )
         else base
+        rows.filter { it.key.chainId == chainFilter }
     }
     val clashKeys = remember(filtered) {
         com.bawa.wallet.swap.SwapCataloguePolicy.Index(filtered).clashKeys(filtered) }
@@ -696,3 +712,85 @@ fun UnverifiedTokenDialog(
         },
     )
 }
+
+/**
+ * news087 (Bawa): chains-only selector opened by
+ * the From/To chain pill (Ethereum). Chains only — no
+ * tokens here; the token selector row opens the token
+ * picker, which lists that chain's tokens only.
+ */
+@Composable
+internal fun SwapChainSheet(
+    selectedChainId: Long,
+    onDismiss: () -> Unit,
+    onPick: (Chain) -> Unit,
+) {
+    HouseSheet(
+        onDismissRequest = onDismiss,
+        kind = SheetContainerPolicy.SheetKind.FORM,
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth()
+                .houseSheetPadding()
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+        ) {
+            HouseSheetTitle(
+                stringResource(R.string.swap_select_chain),
+            )
+            Chain.BUILT_INS.forEach { candidate ->
+                val selected =
+                    candidate.chainId == selectedChainId
+                Row(
+                    modifier = Modifier.fillMaxWidth()
+                        .heightIn(min = SizeTokens.TouchTarget)
+                        .clip(MaterialTheme.shapes.medium)
+                        .semantics {
+                            contentDescription = candidate.name
+                        }
+                        .selectable(
+                            selected = selected,
+                            role = androidx.compose.ui
+                                .semantics.Role.RadioButton,
+                        ) { onPick(candidate) }
+                        .testTag(
+                            "swap-chain-" + candidate.chainId,
+                        )
+                        .padding(
+                            horizontal = Spacing.sm,
+                            vertical = Spacing.xs,
+                        ),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    TokenIcon(
+                        candidate.nativeSymbol,
+                        candidate.chainId, null,
+                        iconSize = SizeTokens.TokenDisc,
+                    )
+                    Spacer(Modifier.width(Spacing.sm))
+                    Text(
+                        candidate.name,
+                        style = MaterialTheme.typography
+                            .titleMedium,
+                        color = MaterialTheme.colorScheme
+                            .onSurface,
+                        maxLines = 1,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (selected) {
+                        Icon(
+                            AppIcons.CheckOutline,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme
+                                .primary,
+                            modifier = Modifier.size(
+                                SizeTokens.IconGlyph,
+                            ),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+

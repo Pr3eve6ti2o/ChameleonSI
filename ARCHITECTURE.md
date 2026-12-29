@@ -85,7 +85,7 @@ The full Bawa Android wallet, merged 2026-12-24 and replacing the
 watch-only starter: native Kotlin 2.0.21 + Jetpack Compose
 (Material3, BOM 2024.12.01), AGP 8.9.3, Gradle 8.11.1,
 compile/target SDK 36, minSdk 26, package `com.bawa.wallet`, app name
-Bawa wallet, 0.10.84/versionCode 106. Self-custodial create/import/
+Bawa wallet, 0.10.88/versionCode 110. Self-custodial create/import/
 restore with vault (Argon2id, Keystore AES-GCM envelope, StrongBox
 when available, biometric unlock, auto-lock), send, swap, history,
 prices, NFTs, approvals and watch-only; no backend, no analytics, no
@@ -95,7 +95,7 @@ embedded API keys, keyless public endpoints only. Trust Wallet Core
 recorded owner decision). Chain counts are its own: 29 EVM built-ins
 plus custom networks and the non-EVM set in `apps/android/README.md`
 — never the web registry's 95 chains. 385 main Kotlin, 463 unit-test
-files (4,195 `@Test`), 402 androidTest files (1,376 `@Test`), 49
+files (4,217 `@Test`), 402 androidTest files (1,376 `@Test`), 49
 screens. Evidence: unit/lint/assemble green in CI (android job) and
 the full gate `apps/android/scripts/verify.sh`; androidTest needs a
 device/emulator and is NOT-RUN for the merge; no funded mainnet proof

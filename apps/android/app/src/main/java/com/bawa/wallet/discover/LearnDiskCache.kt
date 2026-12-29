@@ -85,16 +85,19 @@ class LearnDiskCache(
                 }
             )
             // Batch D: with full bodies retained, pre-drop
-            // longest-first to a body-char budget so the
-            // encode-and-check loop below stays a rare
-            // safety net, not O(n) re-encodes of megabytes.
+            // to a body-char budget so the encode-and-check
+            // loop below stays a rare safety net, not O(n)
+            // re-encodes of megabytes. token085: OLDEST
+            // bodies drop first — longest-first stripped
+            // exactly the complete articles (BeInCrypto)
+            // back to excerpts after a restart.
             var bodyChars = dto.bySource.values.flatten()
                 .sumOf { it.body.length }
             if (bodyChars > MAX_BODY_CHARS) {
                 val dropIds = HashSet<String>()
                 for (article in dto.bySource.values.flatten()
                     .filter { it.body.isNotEmpty() }
-                    .sortedByDescending { it.body.length }) {
+                    .sortedBy { it.publishedAtMillis }) {
                     if (bodyChars <= MAX_BODY_CHARS) break
                     dropIds += article.id
                     bodyChars -= article.body.length
@@ -108,12 +111,12 @@ class LearnDiskCache(
                 )
             }
             var text = json.encodeToString(CacheDto.serializer(), dto)
-            // 6MB hard cap: drop bodies longest-first until
+            // 6MB hard cap: drop oldest bodies first until
             // under; still over, skip the write entirely.
             while (text.toByteArray(Charsets.UTF_8).size > MAX_FILE_BYTES) {
                 val longest = dto.bySource.values.flatten()
                     .filter { it.body.isNotEmpty() }
-                    .maxByOrNull { it.body.length }
+                    .minByOrNull { it.publishedAtMillis }
                     ?: return false.also {
                         lastCacheWriteError = "Oversize"
                     }
@@ -234,14 +237,29 @@ class LearnDiskCache(
             return LiveArticle(
                 id = id,
                 title = title,
-                summary = summary,
+                // news088: cached long summary is the
+                // reader fallback; cap it like the body.
+                summary = if (source.shortRead) {
+                    RssParser.shortReadText(summary)
+                } else {
+                    summary
+                },
                 source = source.name,
                 host = host.lowercase(),
                 url = url,
                 imageUrl = imageUrl,
                 publishedAtMillis = publishedAtMillis,
                 category = source.category,
-                body = body
+                // news087: a pre-087 cache holds complete
+                // BeInCrypto/NewsBTC articles; shorten on
+                // read so the one-page read holds from
+                // the first open, no version bump needed
+                // and other sources' cache is untouched.
+                body = if (source.shortRead) {
+                    RssParser.shortReadText(body)
+                } else {
+                    body
+                }
             )
         }
 
@@ -264,7 +282,15 @@ class LearnDiskCache(
 
     companion object {
         private const val FILE_NAME = "articles.json"
-        private const val VERSION = 3 // images071: imageless cached rows must not mask host/parser fixes
+        // v4 bic086 (Bawa: BeInCrypto still incomplete
+        // after 0.10.85): pre-085 cache files hold articles
+        // whose complete bodies were dropped longest-first,
+        // leaving excerpt-only rows that seed the reader and
+        // stand until a successful refetch. Bumping the
+        // version invalidates that cache on upgrade so the
+        // first News open refetches and repopulates full
+        // bodies instead of showing the old excerpt.
+        private const val VERSION = 4
         private const val MAX_PER_SOURCE = 20
         // Matches RssParser's body cap: cache never
         // shortens a body the parser retained whole.

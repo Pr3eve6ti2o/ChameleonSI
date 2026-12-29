@@ -32,7 +32,7 @@ const excludedTrees = [
 // one exact path only — any other .apk, or a renamed copy, is still
 // scanned like any tracked file.
 const exactBinaryExclusions = new Set([
-  'apps/android/Bawa-Wallet-0.10.84.apk',
+  'apps/android/Bawa-Wallet-0.10.88.apk',
 ]);
 
 // Never scanned: version-control internals are not source files (git

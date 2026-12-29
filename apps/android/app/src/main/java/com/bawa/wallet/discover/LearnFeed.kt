@@ -63,7 +63,17 @@ object LearnSources {
         val feedUrl: String,
         val allowedHosts: Set<String>,
         val category: String,
-        val imageHosts: Set<String> = emptySet()
+        val imageHosts: Set<String> = emptySet(),
+        // news087 (Bawa): News is a short one-page
+        // ~60-second read, then scroll to the next.
+        // Decrypt/CryptoSlate feeds carry excerpts only,
+        // so they already display that way. BeInCrypto/
+        // NewsBTC carry the complete article in
+        // content:encoded and the reader prefers body,
+        // so those two broke the one-page read. Only
+        // flagged sources are shortened; every other
+        // source keeps its current display exactly.
+        val shortRead: Boolean = false
     ) {
         fun allowsHost(host: String): Boolean =
             allowedHosts.any { matchesHost(host, it) }
@@ -227,13 +237,15 @@ object LearnSources {
         feedUrl = "https://beincrypto.com/feed/",
         allowedHosts = setOf("beincrypto.com"),
         category = "Markets",
-        imageHosts = setOf("assets.beincrypto.com")
+        imageHosts = setOf("assets.beincrypto.com"),
+        shortRead = true
     )
     val newsBtc = Source(
         name = "NewsBTC",
         feedUrl = "https://www.newsbtc.com/feed/",
         allowedHosts = setOf("newsbtc.com"),
-        category = "Markets"
+        category = "Markets",
+        shortRead = true
     )
     val ambCrypto = Source(
         name = "AMBCrypto",
@@ -326,6 +338,16 @@ object RssParser {
     // bit-detailed summary (was 220 chars, one breath).
     private const val MAX_SUMMARY_LENGTH = 900
     private const val MAX_BODY_LENGTH = 20_000
+    // news087/088: short-read cap for flagged sources.
+    // 650 still overflowed one page (21-bic capture:
+    // hero 200dp + header + source + title leaves ~13
+    // body lines on CE3, and 650 chars + paragraph
+    // spacing ran past the fold). Decrypt/CryptoSlate
+    // excerpts that fit are ~200-300 chars; 400 chars
+    // in at most 4 paragraphs is ~10 lines and ends
+    // above the Source pill, then scroll = next.
+    internal const val MAX_SHORT_READ_LENGTH = 400
+    internal const val MAX_SHORT_READ_PARAGRAPHS = 4
     // Batch D: summary/description share the full field
     // bound — some feeds carry the complete article in
     // <description> only, and the old 4,096 cap cut it
@@ -851,13 +873,21 @@ object RssParser {
             // when it is materially longer than the summary.
             // Publisher HTML/JS never renders; publisher
             // pages are never fetched (no tier 2).
-            val cleanSummary = sequenceOf(summary, description, content)
+            val rawSummary = sequenceOf(summary, description, content)
                 .filter { it.isNotBlank() }
                 .map { plainText(it, MAX_SUMMARY_LENGTH) }
                 .firstOrNull {
                     it.isNotBlank() && !it.equals(cleanTitle, ignoreCase = true)
                 }
                 .orEmpty()
+            // news088: summary is the reader fallback when
+            // body is blank; a 900-char summary would
+            // overflow the one page just like a full body.
+            val cleanSummary = if (source.shortRead) {
+                shortReadText(rawSummary)
+            } else {
+                rawSummary
+            }
 
             // Batch D: the complete text is not always in
             // content:encoded — excerpt-only handling used
@@ -873,9 +903,17 @@ object RssParser {
             } else {
                 plainTextParagraphs(longestField, MAX_BODY_LENGTH)
             }
-            val cleanBody = candidateBody.takeIf {
-                it.length > maxOf(280, cleanSummary.length * 3 / 2)
-            }.orEmpty()
+            val cleanBody = if (source.shortRead) {
+                // news087: one-page short read like the
+                // excerpt feeds (Decrypt/CryptoSlate) —
+                // opening paragraphs only, Source pill
+                // carries the complete article.
+                shortReadText(candidateBody)
+            } else {
+                candidateBody.takeIf {
+                    it.length > maxOf(280, cleanSummary.length * 3 / 2)
+                }.orEmpty()
+            }
 
             val publishedAt = parseDate(published)
                 .takeIf { it > 0L }
@@ -981,6 +1019,60 @@ object RssParser {
             end = space
         }
         return result.substring(0, end).trimEnd() + "…"
+    }
+
+    /** news087: opening paragraphs up to the short-read
+     *  cap, cut at a sentence end where possible; no
+     *  ellipsis (the Source pill is the continuation).
+     *  Also applied to cached bodies of flagged sources
+     *  so a pre-087 full-article cache cannot stand. */
+    internal fun shortReadText(body: String): String {
+        // news088: paragraph spacing eats page height
+        // too — many short paragraphs under the char cap
+        // still overflow, so both bounds must hold.
+        if (body.length <= MAX_SHORT_READ_LENGTH &&
+            body.split("\n\n").size <=
+            MAX_SHORT_READ_PARAGRAPHS
+        ) {
+            return body
+        }
+        val kept = StringBuilder()
+        var keptParagraphs = 0
+        for (paragraph in body.split("\n\n")) {
+            if (keptParagraphs >= MAX_SHORT_READ_PARAGRAPHS) {
+                break
+            }
+            val extra = if (kept.isEmpty()) {
+                paragraph.length
+            } else {
+                paragraph.length + 2
+            }
+            if (kept.length + extra <= MAX_SHORT_READ_LENGTH) {
+                if (kept.isNotEmpty()) kept.append("\n\n")
+                kept.append(paragraph)
+                keptParagraphs++
+            } else {
+                break
+            }
+        }
+        if (kept.length >= MAX_SHORT_READ_LENGTH / 2 ||
+            keptParagraphs >= MAX_SHORT_READ_PARAGRAPHS
+        ) {
+            return kept.toString()
+        }
+        // First paragraph alone overflows: cut it at the
+        // last sentence end inside the cap, else last word.
+        val head = body.substring(0, MAX_SHORT_READ_LENGTH)
+        val sentence = maxOf(
+            head.lastIndexOf(". "),
+            head.lastIndexOf("! "),
+            head.lastIndexOf("? "),
+        )
+        if (sentence >= MAX_SHORT_READ_LENGTH / 2) {
+            return head.substring(0, sentence + 1)
+        }
+        val space = head.lastIndexOf(' ')
+        return if (space > 0) head.substring(0, space) else head
     }
 
     private fun decodeEntities(value: String): String =
@@ -1136,6 +1228,7 @@ class LearnFeedService(
                 val fingerprint = titleFingerprint(article.title)
                 val words = article.title.trim()
                     .split(Regex("\\s+")).count { it.isNotBlank() }
+                var duplicateOf = -1
                 if (fingerprint.length >= 12 && words >= 2) {
                     val seenAt = seenTitles[fingerprint]
                     if (seenAt != null) {
@@ -1148,14 +1241,33 @@ class LearnFeedService(
                                 seenAt - article.publishedAtMillis,
                             ) <= 72L * 60 * 60 * 1000
                         if (fingerprint.length >= 24 || within72h) {
-                            continue
+                            duplicateOf = out.indexOfFirst {
+                                titleFingerprint(it.title) == fingerprint
+                            }
                         }
                     }
                 }
                 val tokens = titleTokens(article.title)
-                if (tokens.size >= 4 &&
-                    seenTokenSets.any { sameStory(it, tokens) }
-                ) {
+                if (duplicateOf < 0 && tokens.size >= 4) {
+                    duplicateOf = out.indexOfFirst {
+                        sameStory(titleTokens(it.title), tokens)
+                    }
+                }
+                if (duplicateOf >= 0) {
+                    // token085 (Bawa): BeInCrypto full
+                    // body lost to a newer excerpt copy of
+                    // the same story — incomplete article.
+                    // The fuller body wins the slot; the
+                    // excerpt never replaces a complete one.
+                    val existing = out[duplicateOf]
+                    if (article.body.length > existing.body.length) {
+                        perSource[existing.source] =
+                            (perSource[existing.source] ?: 1) - 1
+                        perSource[article.source] =
+                            (perSource[article.source] ?: 0) + 1
+                        seenUrls += article.url
+                        out[duplicateOf] = article
+                    }
                     continue
                 }
                 seenUrls += article.url
@@ -1462,7 +1574,7 @@ class LearnFeedService(
                 }
             }
             val results = Channel<FeedResult>(toFetch.size.coerceAtLeast(1))
-            val jobs = toFetch.map { source ->
+            toFetch.forEach { source ->
                 scope.launch {
                     results.trySend(fetchSource(source))
                 }
@@ -1478,20 +1590,23 @@ class LearnFeedService(
                     withTimeoutOrNull(waitMillis) { results.receive() }
                 }
                 if (result == null) {
-                    // Soft deadline: everything still missing
-                    // is failed-this-round. Cancelling drops
-                    // cooperative fetchers; a blocking call may
-                    // run to its ceiling but nothing waits on
-                    // it and its late result has no receiver.
-                    jobs.forEach { it.cancel() }
+                    // Soft deadline (bic086, Bawa:
+                    // BeInCrypto still incomplete/absent):
+                    // the deadline gates paint, it must not
+                    // discard a source. Twenty feeds fetch +
+                    // parse in parallel; a source landing
+                    // past 7s under that contention was
+                    // cancelled and marked failed every
+                    // round, so its articles never appeared
+                    // (and a cached excerpt stood forever).
+                    // Missing sources keep running and
+                    // publish late below; only a newer
+                    // generation supersedes them.
                     val missing = toFetch.map { it.name }
                         .filter { it !in accounted }
-                    for (name in missing) {
-                        timedOut += name
-                        failures++
-                        if (publishFailure(generation, name)) {
-                            writes = maybePersist(generation, writes, roundEnd = false)
-                        }
+                    timedOut += missing
+                    if (missing.isNotEmpty()) {
+                        collectLate(generation, missing.size, results)
                     }
                     break
                 }
@@ -1509,7 +1624,8 @@ class LearnFeedService(
                     }
                 }
             }
-            jobs.forEach { it.cancel() }
+            // bic086: never cancel fetch jobs here — late
+            // sources publish through the collector above.
             if (generation == claimedGeneration) {
                 lastTimedOutSources = timedOut
             }
@@ -1554,6 +1670,46 @@ class LearnFeedService(
                 }
             }
             throw cancelled
+        }
+    }
+
+    /** bic086: sources still running at the soft
+     *  deadline publish here when they land, unless a
+     *  newer generation has superseded this round. */
+    private fun collectLate(
+        generation: Long,
+        missingCount: Int,
+        results: Channel<FeedResult>,
+    ) {
+        scope.launch {
+            repeat(missingCount) {
+                val late = results.receive()
+                if (late.articles != null) {
+                    publishSuccess(generation, late)
+                } else {
+                    publishFailure(generation, late.source.name)
+                }
+            }
+            // All late sources settled with nothing
+            // published: the total failure the offline
+            // banner keys on, just late.
+            mutex.withLock {
+                if (generation == claimedGeneration &&
+                    snapshot.articles.isEmpty() &&
+                    snapshot.failedSources.isNotEmpty()
+                ) {
+                    publishLocked(
+                        snapshot.copy(
+                            refreshing = false,
+                            refreshFailed = true,
+                            error = errorText(
+                                snapshot.failedSources.size,
+                            ),
+                        ),
+                    )
+                }
+            }
+            maybePersist(generation, writes = 0, roundEnd = true)
         }
     }
 

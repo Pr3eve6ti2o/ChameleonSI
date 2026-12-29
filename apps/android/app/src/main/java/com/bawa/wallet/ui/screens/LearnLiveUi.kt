@@ -133,9 +133,14 @@ internal fun rememberLearnLive(
             )
         state.failed = serviceState.refreshFailed &&
             serviceState.articles.isEmpty()
-        // F-N2 consumer: partial failure with saved
-        // articles is the offline banner, never silent.
-        state.offline = serviceState.failedSources.isNotEmpty() &&
+        // token085 (Bawa offline Retry): ANY one
+        // failed source used to pin "Offline — showing
+        // saved articles" forever — Retry refetched all
+        // sources, one dead feed failed again, banner
+        // never cleared, Retry read as broken. Offline
+        // is a TOTAL refresh failure with saved articles
+        // standing; a partial round is not offline.
+        state.offline = serviceState.refreshFailed &&
             serviceState.articles.isNotEmpty()
     }
     // remains078: warm Coil disk cache for saved News

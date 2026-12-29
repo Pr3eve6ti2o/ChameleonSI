@@ -3680,6 +3680,18 @@ fun UnifiedTokenScreen(
                 freshnessText = null, // 25 Dec: no Stale line
                 testTag = "unified-detail-price",
             )
+        } else if (unifiedMarketUi?.loading == false) {
+            // token085 audit: unified hero never vanishes —
+            // same no-price state as EVM/SPL/native hosts.
+            HouseStateBlock(
+                compact = true,
+                heading = stringResource(
+                    R.string.portfolio_no_reliable_price,
+                ),
+                modifier = Modifier.testTag("unified-price-no-data"),
+            )
+        } else {
+            SkeletonHeroValue()
         }
         UnifiedChartSection(
             vm = vm, group = group, fiatDisplay = fiatDisplay,
@@ -3815,6 +3827,15 @@ fun UnifiedTokenScreen(
                 amount = "unified-detail-amount",
                 fiat = "unified-detail-total",
             ),
+            // token085: compact zero row, CELO/OSMO parity
+            // (MNT stacked label/amount/fiat at zero).
+            zeroAmountText = if (
+                group.totalAmount.signum() == 0 && !hideBalances
+            ) {
+                "0 ${group.symbol}"
+            } else {
+                null
+            },
         ) {
             if (!group.pricedComplete && group.heldCount > 0 && !hideBalances) {
                 Text(
@@ -4055,9 +4076,6 @@ fun UnifiedTokenScreen(
                 verticalArrangement = Arrangement.spacedBy(Spacing.md),
                 modifier = Modifier.testTag("unified-token-supply"),
             ) {
-                HouseSectionLabel(
-                    stringResource(R.string.portfolio_supply_holders),
-                )
                 if (unifiedDetails?.circulatingSupply == null &&
                     unifiedDetails?.totalSupply == null &&
                     unifiedDetails?.maxSupply == null
@@ -4069,6 +4087,9 @@ fun UnifiedTokenScreen(
                         testTag = "unified-token-supply-unavailable",
                     )
                 } else {
+                    HouseSectionLabel(
+                        stringResource(R.string.portfolio_supply_holders),
+                    )
                     HouseGroupCard {
                         Column(
                             verticalArrangement =
@@ -5945,6 +5966,9 @@ fun AssetDetailContent(
                             R.string.portfolio_history_isn_t_available_on_this_network_yet_use_the_block_ex,
                         ),
                         modifier = Modifier.testTag("token-history-unavailable"),
+                        // token085: document+clock, same art
+                        // as empty Activity (was spectacles).
+                        art = { EmptyStateArt(EmptyScene.ACTIVITY) },
                     )
                 } else if (history.isEmpty()) {
                     HouseStateBlock(
@@ -6032,30 +6056,18 @@ fun AssetDetailContent(
         // the headline's "No reliable price" is the one verdict.
         } else if (marketUi?.statsOutcome == com.bawa.wallet.ui.StatsOutcome.FAILED) {
             item {
-                // G11: a failed stats load badges the section
-                // (the headline carries the unavailable line).
-                // UI2-8: the state carries its own recovery —
-                // Retry re-runs the page's one refresh (the
-                // chart-failed row's shape).
-                Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
-                    HouseSectionLabel(stringResource(R.string.portfolio_market))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(Spacing.md),
-                    ) {
-                        Text(stringResource(R.string.portfolio_update_failed),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.weight(1f).testTag("freshness-stats"),
-                        )
-                        HouseSecondaryButton(
-                            label = stringResource(R.string.common_retry),
-                            testTag = "token-stats-retry",
-                            onClick = onRefresh,
-                        )
-                    }
-                }
+                // G11/UI2-8: failed stats load, Retry re-runs
+                // the page's one refresh. token085: same
+                // label+card anatomy as every other host's
+                // unavailable Market (was a text+Retry row).
+                TokenNoDataSection(
+                    label = stringResource(R.string.portfolio_market),
+                    testTag = "token-market-unavailable",
+                    detail = stringResource(R.string.portfolio_update_failed),
+                    detailTestTag = "freshness-stats",
+                    onRetry = onRefresh,
+                    retryTestTag = "token-stats-retry",
+                )
             }
         } else if (!loading) {
             // 25 Dec: unavailable Market still shows its
@@ -6092,9 +6104,6 @@ fun AssetDetailContent(
                     verticalArrangement = Arrangement.spacedBy(Spacing.md),
                     modifier = Modifier.testTag("token-supply"),
                 ) {
-                    HouseSectionLabel(
-                        stringResource(R.string.portfolio_supply_holders),
-                    )
                     if (tokenDetails?.circulatingSupply == null &&
                         tokenDetails?.totalSupply == null &&
                         tokenDetails?.maxSupply == null
@@ -6106,6 +6115,9 @@ fun AssetDetailContent(
                             testTag = "token-supply-unavailable",
                         )
                     } else {
+                        HouseSectionLabel(
+                            stringResource(R.string.portfolio_supply_holders),
+                        )
                         HouseGroupCard {
                             Column(
                                 verticalArrangement = Arrangement
@@ -6430,29 +6442,48 @@ private fun percentOfText(
 
 
 /**
- * 25 Dec token orders: an unavailable section still shows
- * its button; tapping it reveals "No data available"
- * instead of the section silently disappearing.
+ * 25 Dec token orders: an unavailable section never
+ * silently disappears. token085 (Bawa phone, OSMO):
+ * it renders in the CELO section anatomy — section label
+ * + full-width group card — not a wrap-content pill whose
+ * width changed with the label. Retry, when the host can
+ * re-run the read, is full-width inside the same card.
  */
 @Composable
-fun TokenNoDataSection(label: String, testTag: String) {
-    var shown by remember(label) { mutableStateOf(false) }
+fun TokenNoDataSection(
+    label: String,
+    testTag: String,
+    detail: String? = null,
+    detailTestTag: String? = null,
+    onRetry: (() -> Unit)? = null,
+    retryTestTag: String? = null,
+) {
     Column(
-        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-        modifier = Modifier.testTag(testTag),
+        verticalArrangement = Arrangement.spacedBy(Spacing.md),
+        modifier = Modifier.fillMaxWidth().testTag(testTag),
     ) {
-        HouseSecondaryButton(
-            label = label,
-            testTag = testTag + "-button",
-            onClick = { shown = !shown },
-        )
-        if (shown) {
-            Text(
-                stringResource(R.string.portfolio_no_data_available),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.testTag(testTag + "-text"),
-            )
+        HouseSectionLabel(label)
+        HouseGroupCard {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                Text(
+                    detail ?: stringResource(
+                        R.string.portfolio_no_data_available,
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.testTag(
+                        detailTestTag ?: (testTag + "-text"),
+                    ),
+                )
+                if (onRetry != null) {
+                    HouseSecondaryButton(
+                        label = stringResource(R.string.common_retry),
+                        modifier = Modifier.fillMaxWidth(),
+                        testTag = retryTestTag,
+                        onClick = onRetry,
+                    )
+                }
+            }
         }
     }
 }
@@ -7072,6 +7103,11 @@ fun TokenSecuritySection(
     ) {
         HouseSectionLabel(label ?: stringResource(R.string.portfolio_security))
         val signals = security?.signals
+        // token085 audit: Security rows live in the same
+        // group card as Market/Supply/About on every host
+        // (contract tokens showed flat rows, natives cards).
+        HouseGroupCard {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
         if (signals == null) {
             Text(stringResource(R.string.common_checking),
                 style = MaterialTheme.typography.bodyMedium,
@@ -7104,6 +7140,8 @@ fun TokenSecuritySection(
                     modifier = Modifier.testTag("$sectionTag-owner-address"),
                 )
             }
+        }
+        }
         }
     }
 }

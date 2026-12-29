@@ -24,7 +24,7 @@ class AboutPolicyTest {
     fun fullFactsRenderEveryRowInOrder() {
         assertEquals(
             listOf(
-                AboutPolicy.Row("App", "Bawa wallet"),
+                AboutPolicy.Row("App", "Bawa Wallet"),
                 AboutPolicy.Row("Version", "0.1.0 (1)"),
                 AboutPolicy.Row("Package", "com.bawa.wallet"),
                 AboutPolicy.Row("Build", "Debug"),
@@ -82,7 +82,7 @@ class AboutPolicyTest {
         assertEquals(
             listOf(
                 AboutPolicy.Entry(
-                    "app", "Bawa wallet", "Version 0.1.0 (1)",
+                    "app", "Bawa Wallet", "Version 0.1.0 (1)",
                 ),
                 AboutPolicy.Entry(
                     "custody",

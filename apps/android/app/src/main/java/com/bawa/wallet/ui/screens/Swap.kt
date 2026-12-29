@@ -567,6 +567,10 @@ fun SwapScreen(
     // nochips079: no in-app numeric pad on Swap — the
     // amount is a decimal text field (system keyboard).
     var pickerSide by remember { mutableStateOf<SwapSide?>(null) }
+    // news087 (Bawa): the Ethereum pill is a chain
+    // selector — chains only. It opened the token
+    // picker before, so only tokens were displayed.
+    var chainPickerSide by remember { mutableStateOf<SwapSide?>(null) }
     // BH-101: SOL/TON pick (or held default) opens the
     // existing Jupiter/STON.fi surface as a takeover.
     var nonEvmSwap by remember {
@@ -1492,7 +1496,7 @@ fun SwapScreen(
                 chain = chain,
                 balanceText = fromAsset?.balanceText ?: "",
                 chainTag = "swap-from-chain",
-                onChainClick = { pickerSide = SwapSide.FROM },
+                onChainClick = { chainPickerSide = SwapSide.FROM },
 )
             val from = fromAsset
             val (heroText, heroSecondary) = if (from != null) {
@@ -1705,7 +1709,7 @@ fun SwapScreen(
                     }
                 } ?: "",
                 chainTag = "swap-to-chain",
-                onChainClick = { pickerSide = SwapSide.TO },
+                onChainClick = { chainPickerSide = SwapSide.TO },
             )
             // UI2-6 (AUD-101): the figure renders through
             // SwapReceiveFigurePolicy — an EXPIRED quote lends
@@ -2538,6 +2542,49 @@ fun SwapScreen(
     }
 
 
+    // news087: chains-only selector for the chain pill.
+    chainPickerSide?.let { side ->
+        SwapChainSheet(
+            selectedChainId = if (side == SwapSide.FROM) {
+                chain.chainId
+            } else {
+                toOption?.key?.chainId ?: chain.chainId
+            },
+            onDismiss = { chainPickerSide = null },
+            onPick = { picked ->
+                chainPickerSide = null
+                when (side) {
+                    SwapSide.FROM -> {
+                        val native = assets.firstOrNull {
+                            it.chain.chainId == picked.chainId &&
+                                it.contract == null
+                        } ?: AssetRow(
+                            chain = picked, token = null,
+                            symbol = picked.nativeSymbol,
+                            name = picked.name, contract = null,
+                            rawBalance = java.math.BigInteger.ZERO,
+                            decimals = picked.nativeDecimals,
+                            usdPrice = null, usdValue = null,
+                            iconUrl = null,
+                        )
+                        selectFrom(native)
+                    }
+                    SwapSide.TO -> {
+                        val option = buildToOptions(picked, assets)
+                            .firstOrNull {
+                                it.key.contract == null &&
+                                    (fromKey == null ||
+                                        !it.key.sameToken(fromKey))
+                            } ?: defaultToOption(
+                                picked, assets, fromKey,
+                            )
+                        option?.let { selectTo(it) }
+                    }
+                }
+            },
+        )
+    }
+
     // Sheets extracted (dex register limit: SwapScreen
     // VerifyError v256) — behaviour unchanged.
     SwapSheets(
@@ -2610,7 +2657,11 @@ private fun SwapSheets(
         // remains078: opposite-side canonical stays in
         // the list, rendered disabled + Selected by the
         // sheet (PEPE/UNI absent, impostors only, before).
-        val options = (localScoped + toOptions + fromOptions)
+        // news087 (Bawa): chain tokens only, not
+        // others — the picker list is built from this
+        // chain alone (opposite-side other-chain rows
+        // no longer ride in as disabled Selected).
+        val options = localScoped
             .distinctBy { it.key.chainId to it.key.contract?.lowercase() }
         SwapTokenPickerSheet(
             options = options,
@@ -2904,16 +2955,29 @@ private fun SwapPanelHeader(
         // route084: fixed label width — "From" is wider than
         // "To", so without it the chain icon and chain name
         // (Ethereum) start at different x in the two panels.
+        // token085 (Bawa): pill closer to From/To — the
+        // slot is the measured wider label, not a 56dp slab,
+        // so both pills start at the same x, tight to label.
+        val labelStyle = MaterialTheme.typography.bodyMedium
+        val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+        val fromLabel = stringResource(R.string.swap_from)
+        val toLabel = stringResource(R.string.swap_to)
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        val labelWidth = with(density) {
+            maxOf(
+                measurer.measure(fromLabel, labelStyle).size.width,
+                measurer.measure(toLabel, labelStyle).size.width,
+            ).toDp()
+        }
         Text(
             stringResource(labelRes),
-            style = MaterialTheme.typography.bodyMedium,
+            style = labelStyle,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
-            modifier = Modifier.width(
-                SizeTokens.TouchTarget + Spacing.sm,
-            ),
+            softWrap = false,
+            modifier = Modifier.width(labelWidth),
         )
-        Spacer(Modifier.width(Spacing.sm))
+        Spacer(Modifier.width(Spacing.xs))
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier

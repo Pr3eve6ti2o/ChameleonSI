@@ -124,7 +124,7 @@ class VR6BrandMomentsTest {
         }
         // Makeover III B2: brand wash + medallion ring retired
         // (clipped mascot in white card); face whole, doors same.
-        rule.onNodeWithText("Bawa wallet").assertIsDisplayed()
+        rule.onNodeWithText("Bawa Wallet").assertIsDisplayed()
         rule.onNodeWithText("Create new wallet").assertIsDisplayed()
         rule.onNodeWithText("Import recovery phrase").assertIsDisplayed()
         save("vr6-welcome-light.png")
@@ -140,7 +140,7 @@ class VR6BrandMomentsTest {
                 onRequestBiometricCipher = {},
             )
         }
-        rule.onNodeWithText("Bawa wallet").assertIsDisplayed()
+        rule.onNodeWithText("Bawa Wallet").assertIsDisplayed()
         save("vr6-welcome-dark.png")
     }
 

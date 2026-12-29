@@ -1,41 +1,12 @@
 ---
 name: perfect-android-wallet
-description: Build, rebuild, fix, verify and deliver a perfect non-custodial Android crypto wallet (native Kotlin/Compose) from a few prompts. Canonical skill for the Bawa Android wallet (apps/android, com.bawa.wallet). Use for any Android wallet creation, UI makeover, bug hunt, feature batch, chain addition, or delivery. Encodes the owner's law, ten criteria, hard UI rules, template variants T1-T6 plus any supplied template (Figma, images, HTML, code kit, zip, brief) mapped through the intake in templates/TEMPLATES.md (applying one is a section-loop programme, not seconds), design foundation, section anatomy, architecture blueprint, solid-backend checklist, safety gates, VM build/verify discipline, skills/repos arsenal, failure lessons, and owner-only decisions — distilled from the full Bawa wallet programme (Dec 2026, through 0.10.84) so a fresh agent never has to re-derive it.
+description: Build, rebuild, fix, verify and deliver a perfect non-custodial Android crypto wallet (native Kotlin/Compose) from a few prompts. Canonical skill for the Bawa Android wallet (apps/android, com.bawa.wallet). Use for any Android wallet creation, UI makeover, bug hunt, feature batch, chain addition, or delivery. Encodes the owner's law, ten criteria, hard UI rules, template variants T1-T6 plus any supplied template (Figma, images, HTML, code kit, zip, brief) mapped through the intake in templates/TEMPLATES.md (applying one is a section-loop programme, not seconds), design foundation, section anatomy, architecture blueprint, solid-backend checklist, safety gates, VM build/verify discipline, skills/repos arsenal, failure lessons, and owner-only decisions — distilled from the full Bawa wallet programme (Dec 2026, through 0.10.88) so a fresh agent never has to re-derive it.
 ---
 
 # Perfect Android Wallet
 
-> **2026-12-28 update (canonical — read first, supersedes history below):**
-> This skill is the canonical Android skill for Bawa. The wallet it
-> describes lives at `apps/android` in the Bawa repo: package
-> `com.bawa.wallet`, app name **Bawa wallet**, 0.10.84 / versionCode 106
-> (replacing the 0.11.0 / versionCode 66 tree merged 2026-12-24),
-> Kotlin 2.0.21, AGP 8.9.3, Gradle 8.11.1, compile/target SDK 36,
-> minSdk 26, JDK 17. Counts: 385 main Kotlin, 514 unit-test files (4,195 `@Test`), 402 androidTest files (1,376 `@Test`), 50 files in `ui/screens/`, 29 EVM built-ins + custom networks and the non-EVM set in
-> `apps/android/README.md` (Android counts are its own; never quote the
-> web wallet's 95 chains for Android). Build/verify from
-> `apps/android`: `./gradlew :app:testDebugUnitTest`, `:app:lintDebug`,
-> `:app:assembleDebug`, full gate `bash scripts/verify.sh`
-> (`ANDROID_HOME` must point at an SDK with platform 36). Debug signing
-> is the pinned public debug identity `keystore/bawa-debug.keystore`;
-> release signing is owner-held. Companion map:
-> `apps/android/CODEBASE-GUIDE.md`; state/stack: `apps/android/README.md`
-> + `ARCHITECTURE.md`; prompt sequence: `docs/BUILD-WITH-PROMPTS.md`.
-> Hands-on Muse only for Bawa — external-model routes named in the
-> historical text are superseded and not authorised. Historical
-> folders named below (`continuation/`, `skill-test/`, programme
-> ledgers) are not in this repo; do not chase them — the canonical
-> sources are this skill, `apps/android/README.md` and
-> `apps/android/CODEBASE-GUIDE.md`. Machine names,
-> standalone-tree paths, old package/app names and old version tallies
-> below are programme history; where they conflict with this block or
-> `apps/android/README.md`, this block wins. Legal boundary that must
-> survive every rename: the MIT attribution for imported upstream
-> chain data (in-app Licences screen, `assets/licences/`, repo-root
-> `THIRD-PARTY-NOTICES`) and the zero-GPL / no-upstream-endpoint rules.
-
 This skill is the whole programme in one file. It was distilled from
-every chat, ledger, report and verdict of the Bawa wallet build
+every chat, ledger, report and verdict of the Bawa Wallet build
 (1–17 Dec 2026): a bawa audit, B01–B26 feature batches, deep-level
 audit + DEEP-FIX, UPSTREAM-DATA, RECHECK, bugfix/UI, reference-app study
 (Shield/Scallop/OpenSea), Makeovers II–VI, the external model polish +
@@ -79,11 +50,10 @@ real wallet, no DEMO label, no fake-only rule; standing invariants
 unchanged). Backup: `wallet-app/skillupgrade080/backup/`.
 
 **Current state addendum (28 Dec 2026, supersedes the 17 Dec state
-below):** tree 0.10.81/code103 in `swapfrom081/` (Swap From/To
-header unified compact; Buy and green circle removed from the
-header; only the chain selector pill can take the tap, so the
-chain ripple is bounded to that pill; label and balance are plain
-text). Earlier same-day state can be read in order: 0.10.79/code101
+below):** tree 0.10.84/code106 in `route084/` (Swap route horizontal
+in original house style, Fees & route and Relay removed, Details
+only, From/To Ethereum aligned; one-button Get quote to Swipe to
+swap, smart routing automatic, Activity/NFT empty icons redrawn). Earlier same-day state can be read in order: 0.10.79/code101
 Swap picker network-chips row removed, smart routing automatic
 (best net-of-gas route installed, one compact
 "Smart routing · Auto · <tool>" line, full hops/fees in
@@ -93,7 +63,7 @@ Swap shortcut row one row 25/50/75/MAX/0.5%, USD button and
 4,182/0. News all 20 sources + Learn educational catalogue
 separate; Welcome/Unlock bottom-anchored bounds-proven; VM
 nice-vale (nyc, exec `--region nyc`). Delivery state for
-0.10.81 can be confirmed from `swapfrom081/` gate, install,
+0.10.84 can be confirmed from `route084/` gate, install,
 captures and phone verdict; `version.properties` can be read as
 the version source when this addendum and the tree differ.
 Historical state text below is history, not current fact.
@@ -120,7 +90,16 @@ custom: "Slippage 1% · custom"; chip face always percent only.
 Stale-body contradictions: older sections naming the build machine/
 emulator-5554/"Learn renamed"/"no extras at all" are superseded
 by dated addenda (nice-vale, emulator-5556, News+Learn separate,
-Mini features named toggles). Newer dated rule wins. News 20
+Mini features named toggles). Newer dated rule wins. Current
+readings (skillcheck085): 29 EVM built-ins; no autolock timer,
+manual lock + password-on-open; News = all 20 live sources,
+Learn = educational catalogue only, separate columns; Mini
+features = Send to many/News/Positions/NFTs + screenshot toggle
+default OFF; English only; CoinGecko can serve as a rescue/
+market-data leg where dated lessons state it, keyless budget
+rules apply; Relay display removed, Relay routing can still
+compete in smart routing; Details only carries estimate fee,
+route, rate, price impact and slippage on click. News 20
 source names: guard test + News source registry in code are the
 enumeration; do not retype the list into prose.
 
@@ -164,15 +143,13 @@ are programme history, not current spec.
 
 ## 1. The law (verbatim, governing every decision)
 
-<!-- vale Bawa.Filler = NO -->
 > **Easy to understand + easy to use = convenient. Damn good looking UI.**
-<!-- vale Bawa.Filler = YES -->
 > (Bawa, 10 Dec 2026; reaffirmed every programme since.)
 
 Judged on **ten criteria** (11 Dec 2026):
 
 1. **Convenient** — everyday tasks quick and effortless, minimal steps.
-2. **Intuitive** — straightforward to understand and navigate, even first-time.
+2. **Intuitive** — easy to understand and navigate, even first-time.
 3. **Simple & Sleek** — clean, modern, no clutter or overwhelming options.
 4. **Smooth & Responsive** — fast loading, fluid, no lag or delays.
 5. **Consistent** — colours, icons, buttons, layouts, interactions uniform.
@@ -491,7 +468,7 @@ real password factor.
   heading, plain left icon (**no coloured disc/card/dividers/
   chevrons**), bold title, muted subtitle, generous spacing
   (`ui/screens/About.kt`, pure data `ui/AboutPolicy.kt`
-  `screenEntries`). Rows exactly: Bawa wallet / Version x,
+  `screenEntries`). Rows exactly: Bawa Wallet / Version x,
   Package name / `com.bawa.wallet` (read live, never filtered
   out — that was the defect), Self-custody multichain wallet /
   "Keys stay on this device. No account, no backend.",
@@ -874,7 +851,7 @@ record it, attribute permissive code, patterns-only from the rest.
 Dependency licence audit: 39 deps, none copyleft — earned by
 running `python3 scripts/dependency-licence-audit.py` PASS
 (room-testing Apache-2.0 + qrcode-kotlin MIT mapped, hyphenated
-catalogue keys parsed; fixed 15 Dec 2026). Never probe these
+catalog keys parsed; fixed 15 Dec 2026). Never probe these
 scripts with `--help` on old copies — guards now exist, unknown
 args exit 2, no false-clean.
 
@@ -1072,7 +1049,7 @@ toolchain proof → resume from ledger, never restart.
 
 **Packaging:** AGP ABI-split APK (arm64 deliverable + universal),
 signed with ONE pinned debug keystore (`keystore/`, cert SHA-256
-`6a480132…`). Hand-slimmed/recompressed APKs are retired — recompressing
+`94e4f7ab…`). Hand-slimmed/recompressed APKs are retired — recompressing
 `resources.arsc` caused install failure `[-124: … stored
 uncompressed and aligned]` on a real phone while the emulator
 tolerated it. Per-machine debug certs cause
@@ -1165,7 +1142,7 @@ pass; normal-user walkthrough) until the time floor is honestly met.
 — tap every control twice, every sheet/dialog/menu row, back nav
 from everywhere, empty/loaded/offline/slow/denied/double-tap/long
 text/large font/rotation/small screen; logcat throughout. Code-side:
-Unresolved-marker/stub grep, dead routes, halfway-wired features, silent backend
+TODO/stub grep, dead routes, halfway-wired features, silent backend
 failures, UI promising what backend doesn't do. Every bug: ledger
 line with evidence capture/log, severity, root cause, fix,
 regression test, re-drive proof. Crash anywhere = fix before polish.
@@ -1345,7 +1322,7 @@ curl-to-bash unread.
   spothq/cryptocurrency-icons = fallback only.
 - **QR:** g0dkar `qrcode-kotlin` 4.5.0 (MIT) + ZXing 3.5.3
   decode/scan. (QRose was evaluated and rejected — decode failed;
-  it is not in the catalogue. Do not cite it as shipped.) Study
+  it is not in the catalog. Do not cite it as shipped.) Study
   styled-QR types online before designing; decode-proof always.
 - **Heroicons** (MIT) — the one icon set, converted mechanically.
 - **Gem Wallet** (gemwalletcom/wallet, pinned `cc33f7cd…`) — licence
@@ -2041,7 +2018,7 @@ Unit 3,079 → 3,201 by batch 11; batch 12 fault/monkey/skill deepen.
   Defense row a11y stays an owner unfreeze call.
 - **Android CLI narrow adoption:** verified §4 (batch 7) — keep
   it exactly that narrow: `--no-metrics` every call, layout/
-  input/emulator/`analyze`/docs only, never auth/init/studio/
+  input/emulator/analyze/docs only, never auth/init/studio/
   signals/remote, never a gate substitute, `adb install -r`
   stays for install proofs.
 - **Fault-injection discipline (batch 12):** 429/500/timeout/
@@ -2127,7 +2104,7 @@ Wave9 6 + Wave10 12 + Wave11 8 = 26/26 pulled and
 judged; tour remainder PASS (Send fee, Swap live quote
 x3 KyberSwap stop-no-confirm, More/About/Manage, pump
 token/chart). OpenSea review leg PASS to the site
-wallet list showing Bawa wallet Installed (EIP-6963
+wallet list showing Bawa Wallet Installed (EIP-6963
 live); native-sheet reject still OWED (below), NO buy/
 sign/broadcast. Wave11-audit W11-1..3 copy/comment
 fixes are local only — compile/unit proof owed next
@@ -4827,7 +4804,7 @@ Catalogue additions (round 2, from landed batches):
   declared). (5) Field label bare:
   FieldComposition label, the last bare Text
   outside the Activity picker default -> pin
-  colour = labelColor, the animated ink the field
+  color = labelColor, the animated ink the field
   already declares (style stays the floating-
   label species). Capture-found: expanded menu
   popup hijacked the root capture (menu-only
@@ -6707,7 +6684,7 @@ hash-verified. TON Center keyless 429 under burst fixed by
 Round-5 update: NftMarketplaceCaptureTest rerun OK 6/6
 (21.2s, universal x86_64, Nord 1080×2400/420, FATAL 0)
 after WAVE9_DONE. Round-6 update: OpenSea review leg
-PASS to Bawa wallet Installed in the site wallet
+PASS to Bawa Wallet Installed in the site wallet
 list (wave11); still unproven: native-sheet reject on
 OpenSea (WebView row zero a11y bounds — owed, EIP-1193
 recipe) and any real purchase — test mnemonic,
@@ -7892,7 +7869,7 @@ item 1 narrowed, not closed. Proven on VM the build machine
   x3 (0.07 ETH -> ~109.3 USDC KyberSwap, stop no
   confirm), More/About/Manage, pump token/chart
   24H/7D/30D. FATAL 0 parts 2-3.
-- OpenSea review PASS to Bawa wallet Installed
+- OpenSea review PASS to Bawa Wallet Installed
   wallet list; NO buy/sign/broadcast anywhere.
 OWED, honestly, in order:
 1. OpenSea native-sheet reject (connect approve only ->
@@ -10786,3 +10763,36 @@ Approvals delta watermark + Routescan priority/cooldown/circuit; SPL Room v11 jo
   updated in the same batch as a version bump, so a fresh agent
   can read the current Swap, News and Learn state from the top
   of the skill without searching the full history.
+
+## swapquote082 lessons (28 Dec 2026)
+- One single Swap button can read Get quote, then Swipe to swap
+  in the same place after quoting; timer expiry can auto
+  re-quote. Minimum received and device warning display can
+  stay removed while signing enforcement continues underneath.
+- Activity empty art can use a document-and-clock design; NFT
+  empty art can use an image-frame design, one outline species.
+
+## route083 lessons (28 Dec 2026)
+- Activity Retry can rerun every network, EVM and non-EVM;
+  bounded RPC-log fallback can replace a dead indexer section,
+  with bounds named on the surface. CACAO history can load via
+  Maya Midgard actions; NEAR history stays named unavailable.
+
+## route084 lessons (28 Dec 2026)
+- Swap route can show horizontally (asset, smart routing name,
+  asset, timer) in original house style and colour. Details
+  only can carry estimate fee, route, rate, impact and
+  slippage on click. From/To labels can use fixed width so
+  chain names start at the same vertical point.
+
+## skillcheck085 lessons (28 Dec 2026)
+- A fresh agent with only this skill can build a functional
+  equivalent wallet: law, anatomy, custody, providers, gates
+  and verify discipline can be read here. Registries,
+  catalogues, provider shapes, vault parameters, frozen files
+  and gate script can be read in the codebase and guide; the
+  skill can point to them, and parity can be proven by gate,
+  install, captures and phone verdict.
+- Undated references and templates can carry the current
+  reading in the same batch as a version bump, so short-file
+  readers and full-file readers can reach the same state.

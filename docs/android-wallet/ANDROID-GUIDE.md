@@ -8,14 +8,14 @@ last-updated: 2026-12-26
 > **Android — 2026-12-24 merge (canonical, supersedes starter text):**
 > `apps/android` is now the full Bawa Android wallet — native
 > Kotlin/Compose, package `com.bawa.wallet`, app name **Bawa wallet**,
-> 0.10.84 / versionCode 106, self-custodial (create/import, vault, send,
+> 0.10.88 / versionCode 110, self-custodial (create/import, vault, send,
 > swap, history, prices, NFTs, approvals, watch-only mode),
 > Light/Dark/Night themes, certificate pins enforced, no backend,
 > no embedded keys. It replaced the watch-only starter; starter-era
 > claims below (watch-only, no on-device creation, SDK 35, bundled
 > 95-chain registry copy, 381 tests) are history. Android counts are
 > its own: 29 EVM built-ins + custom networks, the non-EVM set in
-> `apps/android/README.md`, 385 main Kotlin, 4,195 unit `@Test`,
+> `apps/android/README.md`, 385 main Kotlin, 4,217 unit `@Test`,
 > 1,376 androidTest `@Test`, 50 files in `ui/screens/`. Limits: ZEC receive-only,
 > BTC broadcast unproven, no funded mainnet proof claimed for the
 > merge. Build: JDK 17 + SDK 36, `cd apps/android && ./gradlew

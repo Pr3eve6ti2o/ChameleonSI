@@ -1070,15 +1070,13 @@ private fun SplMarketSection(
     // Batch 3 (audit B §3.2): the fetched PairStats finally
     // render — same Market block as EVM, pool chip Solana.
     if (stats == null) {
-        // news068: SPL Market never vanishes.
+        // news068: SPL Market never vanishes. token085:
+        // Retry full-width inside the section card.
         TokenNoDataSection(
             label = stringResource(R.string.portfolio_market),
             testTag = "spl-token-market-unavailable",
-        )
-        HouseSecondaryButton(
-            label = stringResource(R.string.common_retry),
-            testTag = "spl-details-retry",
-            onClick = { vm.loadSplMarket(mint, range, item.usdPrice) },
+            onRetry = { vm.loadSplMarket(mint, range, item.usdPrice) },
+            retryTestTag = "spl-details-retry",
         )
     }
     if (stats != null) {
@@ -1285,14 +1283,10 @@ private fun NativeMarketSection(
                 details.totalSupply != null ||
                 details.maxSupply != null)
         if (detailsLoading) {
-            HouseSectionLabel(stringResource(R.string.portfolio_market))
-            HouseGroupCard {
-                Text(
-                    stringResource(R.string.positions_loading),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.testTag("native-details-loading"),
-                )
+            // token085 audit: Market loading skeleton, same
+            // shape as EVM host (was a Loading text card).
+            Box(modifier = Modifier.testTag("native-details-loading")) {
+                SkeletonStatsGrid()
             }
         } else if (hasMarket || hasSupply) {
             if (hasMarket) {
@@ -1314,10 +1308,10 @@ private fun NativeMarketSection(
                     testTag = "native-token-market-unavailable",
                 )
             }
-            HouseSectionLabel(
-                stringResource(R.string.portfolio_supply_holders),
-            )
             if (hasSupply && details != null) {
+                HouseSectionLabel(
+                    stringResource(R.string.portfolio_supply_holders),
+                )
                 HouseGroupCard {
                     Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
                         TokenSupplyRows(
@@ -1335,16 +1329,15 @@ private fun NativeMarketSection(
                 )
             }
         } else {
+            // token085: Retry full-width inside the Market
+            // card (OSMO showed four wrap-content pills).
             TokenNoDataSection(
                 label = stringResource(R.string.portfolio_market),
                 testTag = "native-token-market-unavailable",
-            )
-            HouseSecondaryButton(
-                label = stringResource(R.string.common_retry),
-                testTag = "native-details-retry",
-                onClick = {
+                onRetry = {
                     vm.loadNativeTokenDetails(item.kind, force = true)
                 },
+                retryTestTag = "native-details-retry",
             )
             TokenNoDataSection(
                 label = stringResource(
