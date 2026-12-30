@@ -292,6 +292,32 @@ describe('A037/B18/A038 fee cap, 7702 refusal, simulation', () => {
     expect(normalizeSwapExecution(request)).not.toBeNull();
   });
 
+  it('A-T7: a Theta-shaped gas price signs only under the chain ceiling', () => {
+    const theta = { ...request, gasPriceBaseUnits: '4000000000000', chainId: 361 };
+    // Flat 1,000 gwei cap refuses Theta's ~4,000 gwei market.
+    expect(normalizeSwapExecution(theta)).toBeNull();
+    // The chain ceiling (10,000 gwei for Theta) admits it.
+    expect(
+      normalizeSwapExecution(theta, {
+        gasPriceCeilingWei: 10_000_000_000_000n,
+      }),
+    ).not.toBeNull();
+    // Above the chain ceiling still refuses.
+    expect(
+      normalizeSwapExecution(
+        { ...theta, gasPriceBaseUnits: '10000000000001' },
+        { gasPriceCeilingWei: 10_000_000_000_000n },
+      ),
+    ).toBeNull();
+    // A ceiling below the generic cap never widens it.
+    expect(
+      normalizeSwapExecution(
+        { ...request, gasPriceBaseUnits: '2000000000000' },
+        { gasPriceCeilingWei: 500_000_000_000n },
+      ),
+    ).toBeNull();
+  });
+
   it('refuses a fresh max fee above the reviewed maximum', () => {
     const reviewedMax = (100000000000n * 200000n).toString();
     expect(
