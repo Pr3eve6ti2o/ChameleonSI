@@ -1342,7 +1342,10 @@ describe('receive indices', () => {
     } finally {
       await mounted.cleanup();
     }
-  });
+    // WASM derivation + three rotations run just over the 5 s
+    // default on loaded CI runners (5.3 s observed); harness
+    // budget, not a product gate.
+  }, 30000);
 
   it('allocates past the registry floor after counter and discovered loss (A002)', async () => {
     await createVault(VECTOR_MNEMONIC, TEST_PASSWORD, TEST_PROFILES, 'TREZOR');
