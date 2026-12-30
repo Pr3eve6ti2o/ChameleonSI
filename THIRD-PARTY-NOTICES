@@ -27,8 +27,11 @@ included in Bawa.
 
 Other third-party material in this repository
 ---------------------------------------------
-This file is not a complete licence inventory of every dependency;
-package licences live with their packages. The material below is
+The npm production dependencies bundled into the published web
+build are listed by name, version and licence in
+BUNDLED-NOTICES.txt beside the published copy of this file
+(generated from apps/web/package-lock.json by
+scripts/generate-bundled-notices.mjs). The material below is
 vendored or bundled in this tree and is named here so the MIT
 licence at the root is not read as covering it:
 
