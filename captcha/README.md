@@ -131,22 +131,32 @@ P22 stays blocked from here. Its live options remain: retry on
 ## Credits
 
 - **trawl** — https://github.com/germondai/trawl (`dev` branch,
+  pinned commit `38e4b21de1061ea531cf711fec5efa5ac46ef9ee`,
   `packages/tiers/src/solvers/` + `packages/tiers/src/utils/`).
   Licence: **GNU Affero General Public Licence v3.0** (see
   `licenses/AGPL-3.0-TRAWL.txt`).
-- **YTDLnis** — https://github.com/deniscerri/ytdlnis (`main` branch).
+- **YTDLnis** — https://github.com/deniscerri/ytdlnis (`main` branch,
+  pinned commit `e315a527dda03a681e298359dc8e67716cf26f42`).
   Licence: **GNU General Public Licence v3.0** (see
   `licenses/GPL-3.0-YTDLNIS.txt`).
 - **Super Video Downloader** — https://github.com/alexch33/super-video-downloader
-  (`master` branch). Licence: **GNU General Public Licence v3.0** (see
+  (`master` branch; no single upstream commit matches both
+  unmodified files — the set as imported is mixed-vintage, see
+  `vendors-manifest.json`). Licence: **GNU General Public Licence v3.0** (see
   `licenses/GPL-3.0-SVD.txt`).
 
-- **FuckCaptcha** (referred to as @fcukcaptcha) — https://github.com/vsmutok/FuckCaptcha (commit 410c4cab). Field guides to 37 CAPTCHA types, imported as documentation under `guides/fuckcaptcha/`. Licence: **CC0 1.0 Universal** (see `guides/fuckcaptcha/LICENSE`).
+- **FuckCaptcha** (referred to as @fcukcaptcha) — https://github.com/vsmutok/FuckCaptcha (commit `410c4cabfc5f8c624cfec0dcf8df51d11ca008f4`). Field guides to 37 CAPTCHA types, imported as documentation under `guides/fuckcaptcha/`. Licence: **CC0 1.0 Universal** (see `guides/fuckcaptcha/LICENSE`).
 
 The three vendored codebases are copyleft licences. The vendored files carry no
 upstream licence headers; the licence texts are reproduced in `licenses/`.
 Bawa itself is MIT-licensed; this folder is third-party material kept separate
 under its own licences, included on the owner's explicit instruction.
+
+Every vendored file (the 32 code files and the field guides) is
+pinned by SHA-256 in `vendors-manifest.json`, with the upstream
+commit evidence per set; `scripts/check-captcha-vendor-pins.mjs`
+fails in CI on any drift, addition or removal until the manifest
+is updated in the same change (A-SC21).
 
 Modified files: 18 of the 32 vendored code files differ from the
 2026-11-17 import and are not verbatim upstream. Each carries a dated
