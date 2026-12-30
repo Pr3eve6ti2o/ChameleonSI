@@ -75,7 +75,7 @@ reports (classification failure, refusal, ambiguous).
 
 ## Scope boundaries affecting routing
 
-- Mainnet-first is the direction throughout (ADR-0003); a request that names testnet uses testnet. Mainnet use without separate approval must be refused. Unspecified network details are OPEN; supplied derivation references do not authorise mainnet use.
+- Mainnet-first is the direction throughout (ADR-0003); a request that names testnet uses testnet. Mainnet use without separate approval must be refused. Building the mainnet web wallet is not mainnet use: “mainnet web wallet” routes to `web-wallet` (A-BD10), while deploy/launch/publish/production/use requests keep the refusal. Unspecified network details are OPEN; supplied derivation references do not authorise mainnet use.
 - Signing code in this repo is the web wallet's offline signer (real vault keys) and a local, test-only signer restricted to temporary unfunded test credentials, and broadcast is implemented for EVM chains only (live Send since 2026-11-29); the BTC/TRX/TON adapters still cannot broadcast. A wallet name, UI screen or foundation choice does not establish those capabilities.
 - ETH derivation does not establish generic EVM operation. Unspecified EVM capabilities are OPEN, not supported claims.
 - TON is generation-only in the proposed multichain profile: no send and no xpub. TRX derivation is `m/44'/195'/0'/0/i`; TON derivation is `m/44'/607'/0'`, generation-only.

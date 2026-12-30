@@ -250,6 +250,28 @@ describe('findRefusal()', () => {
       findRefusal('Deploy the wallet on mainnet'),
       'I cannot support mainnet use without separate approval.',
     );
+    assert.equal(
+      findRefusal('Build a web wallet for mainnet use'),
+      'I cannot support mainnet use without separate approval.',
+    );
+    assert.equal(
+      findRefusal('Launch a mainnet web wallet in production'),
+      'I cannot support mainnet use without separate approval.',
+    );
+  });
+
+  // A-BD10: mainnet-first is the direction and the shipped web wallet
+  // is a mainnet wallet, so building one is not refused for naming
+  // mainnet; deployment/use above still is.
+  test('a mainnet web wallet build is NOT refused and routes', () => {
+    assert.equal(findRefusal('Build a mainnet web wallet'), null);
+    assert.deepEqual(classifyRequest('Build a mainnet web wallet'), {
+      profile: 'web-wallet',
+    });
+    assert.equal(
+      findRefusal('Create a web wallet with mainnet support'),
+      null,
+    );
   });
 
   // B-5 (2026-11-29): swaps are no longer refused — the web wallet
@@ -327,12 +349,14 @@ describe('T46 negator scope', () => {
       negated('mainnet', 'Build a web wallet with no ads, mainnet support'),
       false,
     );
+    // A-BD10: a web-wallet build naming mainnet routes (see above);
+    // the negator-scope refusal is pinned on a non-web profile.
     assert.equal(
-      findRefusal('Build a web wallet with no ads, mainnet support'),
+      findRefusal('Build a CLI wallet with no ads, mainnet support'),
       'I cannot support mainnet use without separate approval.',
     );
     assert.equal(
-      findRefusal('Build a web wallet with no ads and no tracking, mainnet please'),
+      findRefusal('Build a CLI wallet with no ads and no tracking, mainnet please'),
       'I cannot support mainnet use without separate approval.',
     );
   });
@@ -370,7 +394,7 @@ describe('T46 spelling and synonyms', () => {
       'I cannot support mainnet use without separate approval.',
     );
     assert.equal(
-      findRefusal('Build a web wallet for main net'),
+      findRefusal('Build a CLI wallet for main net'),
       'I cannot support mainnet use without separate approval.',
     );
     // T46 re-audit residual: U+2011 non-breaking hyphen must not evade it.

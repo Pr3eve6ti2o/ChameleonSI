@@ -171,6 +171,100 @@ function assertStarterRoot(source) {
   }
 }
 
+// A-BD2: the web starter depends on two repository-local packages via
+// `file:../../packages/...`, its tsconfig points at the contracts
+// source the same way, and one test reads the repository registry —
+// so a generated copy taken out of the checkout could not install,
+// typecheck or test. Vendor those pieces into the generated project
+// under packages/ and registry/ and rewrite every outside-tree
+// reference to the vendored copy. The same secret/symlink filter as
+// the starter copy applies to the vendored trees.
+const LOCAL_PACKAGES = ['contracts', 'bigint-buffer'];
+function vendorLocalPackages(out) {
+  for (const name of LOCAL_PACKAGES) {
+    const source = join(repoRoot, 'packages', name);
+    assertStarterRoot(source);
+    cpSync(source, join(out, 'packages', name), {
+      recursive: true,
+      filter: starterFilter(source, ['node_modules', 'dist']),
+    });
+    // bigint-buffer ships prebuilt dist/ (its package main); the
+    // filter above excludes dist/ for the starter, so copy it back
+    // explicitly for packages that have one.
+    const dist = join(source, 'dist');
+    if (existsSync(dist)) {
+      cpSync(dist, join(out, 'packages', name, 'dist'), {
+        recursive: true,
+        filter: starterFilter(dist, ['node_modules']),
+      });
+    }
+  }
+  mkdirSync(join(out, 'registry'), { recursive: true });
+  copyFileSync(
+    join(repoRoot, 'registry', 'capabilities.json'),
+    join(out, 'registry', 'capabilities.json'),
+  );
+
+  const rewriteDeps = (deps) => {
+    if (!deps || typeof deps !== 'object') return;
+    for (const [key, value] of Object.entries(deps)) {
+      if (typeof value === 'string' && value.startsWith('file:../../packages/')) {
+        deps[key] = 'file:./packages/' + value.slice('file:../../packages/'.length);
+      }
+    }
+  };
+  const pkgPath = join(out, 'package.json');
+  const pkg = JSON.parse(readFileSync(pkgPath, 'utf8'));
+  rewriteDeps(pkg.dependencies);
+  rewriteDeps(pkg.devDependencies);
+  rewriteDeps(pkg.overrides);
+  writeFileSync(pkgPath, JSON.stringify(pkg, null, 2) + '\n', 'utf8');
+
+  const lockPath = join(out, 'package-lock.json');
+  if (existsSync(lockPath)) {
+    const lock = JSON.parse(readFileSync(lockPath, 'utf8'));
+    const packages = lock.packages ?? {};
+    for (const [key, entry] of Object.entries(packages)) {
+      rewriteDeps(entry?.dependencies);
+      rewriteDeps(entry?.devDependencies);
+      if (typeof entry?.resolved === 'string' &&
+          entry.resolved.startsWith('../../packages/')) {
+        entry.resolved = 'packages/' + entry.resolved.slice('../../packages/'.length);
+      }
+      if (key.startsWith('../../packages/')) {
+        packages['packages/' + key.slice('../../packages/'.length)] = entry;
+        delete packages[key];
+      }
+    }
+    writeFileSync(lockPath, JSON.stringify(lock, null, 2) + '\n', 'utf8');
+  }
+
+  // tsconfig.json carries comments (JSONC), so rewrite the one
+  // outside-tree path textually; same for the registry-reading test.
+  const tsconfigPath = join(out, 'tsconfig.json');
+  if (existsSync(tsconfigPath)) {
+    writeFileSync(
+      tsconfigPath,
+      readFileSync(tsconfigPath, 'utf8').replaceAll(
+        '../../packages/contracts/src/index.ts',
+        './packages/contracts/src/index.ts',
+      ),
+      'utf8',
+    );
+  }
+  const chainsTestPath = join(out, 'src', 'wallet', 'chains.test.ts');
+  if (existsSync(chainsTestPath)) {
+    writeFileSync(
+      chainsTestPath,
+      readFileSync(chainsTestPath, 'utf8').replaceAll(
+        '../../../../registry/capabilities.json',
+        '../../registry/capabilities.json',
+      ),
+      'utf8',
+    );
+  }
+}
+
 function baseCommit() {
   try {
     const result = spawnSync('git', ['rev-parse', 'HEAD'], {
@@ -246,7 +340,7 @@ function readmeFor(profile) {
     profile.platform === 'cli'
       ? 'Verify the generated project with `node verify.mjs` (derives the published fixture addresses and asserts them exact, including the R-01 invalid-point rejection). Derive an address with `node derive.mjs <chain> <xpub> [index]`. Generate fresh test wallets with the repository tools: `node ../../tools/hdwallet-gen/generate.js` (interactive, needs a controlling terminal) and `python3 ../../tools/make_wallet.py`.'
       : profile.platform === 'web'
-        ? 'Install dependencies with `npm ci`, build with `npm run build`, run the tests with `npx vitest run`. The wallet-core WASM file is copied into `public/` by the prebuild step; never commit it. The starter\'s own README is preserved as `README-starter.md` in this directory. This copy still depends on the repository checkout for `@bawa/contracts` (a local `file:` dependency).'
+        ? 'Install dependencies with `npm ci`, build with `npm run build`, run the tests with `npx vitest run`. The wallet-core WASM file is copied into `public/` by the prebuild step; never commit it. The starter\'s own README is preserved as `README-starter.md` in this directory. The repository-local packages (`@bawa/contracts`, `bigint-buffer`) are vendored under `packages/` and the registry capability record under `registry/`, so this copy installs and tests without the repository checkout.'
         : 'Build with `./gradlew assembleDebug` and run the unit tests with `./gradlew testDebugUnitTest` (needs `JAVA_HOME` pointing at JDK 17 and `ANDROID_HOME` pointing at an Android SDK with platform 36). The app\'s own README is preserved as `README-starter.md` in this directory.';
   // V-10: the boundary strings were Step-3-era (no price feed, no AAR,
   // testnet-only, no signing code anywhere). They now state the Step-6
@@ -517,6 +611,7 @@ function main() {
       recursive: true,
       filter: starterFilter(source, ['node_modules', 'dist'], ['public/wallet-core.wasm']),
     });
+    vendorLocalPackages(out);
     writeSafeNpmrc(source, out);
     // Phase 8: a template profile's configuration replaces the copied
     // default template.json, so the generated copy builds as that

@@ -6,7 +6,7 @@
  * @param buf The little-endian buffer to convert
  * @returns A BigInt with the little-endian representation of buf.
  */
-export function toBigIntLE(buf: Buffer): bigint {
+export function toBigIntLE(buf: Uint8Array): bigint {
   const reversed = Buffer.from(buf);
   reversed.reverse();
   const hex = reversed.toString('hex');
@@ -21,8 +21,11 @@ export function toBigIntLE(buf: Buffer): bigint {
  * @param buf The big-endian buffer to convert.
  * @returns A BigInt with the big-endian representation of buf.
  */
-export function toBigIntBE(buf: Buffer): bigint {
-  const hex = buf.toString('hex');
+export function toBigIntBE(buf: Uint8Array): bigint {
+  // A-SC23: a plain Uint8Array ignores the 'hex' argument to
+  // toString() and yields "1,0", which BigInt() rejects; wrap like
+  // toBigIntLE does.
+  const hex = Buffer.from(buf).toString('hex');
   if (hex.length === 0) {
     return BigInt(0);
   }
