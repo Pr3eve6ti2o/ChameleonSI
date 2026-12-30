@@ -641,3 +641,94 @@ describe('fail-closed routing (audit lane 6)', () => {
     );
   });
 });
+
+// Lane L (2026-12-30): remaining safe low/medium builder items
+// A-BD12, A-BD7, A-BD9, A-BD11. Own code only; no profile is
+// silently substituted and no feature is silently dropped.
+describe('Lane L builder routing', () => {
+  test('A-BD12: Android watch-only wallet does not build the full custody profile', () => {
+    for (const request of [
+      'Android watch-only wallet',
+      'Build an Android watch-only wallet',
+      'Build an Android wallet from my xpub',
+    ]) {
+      const result = classifyRequest(request);
+      assert.equal(result.unclassifiable, true, request);
+      assert.match(result.reason, /android-wallet/);
+      assert.match(result.reason, /watch-only-wallet/);
+    }
+    // Watch-only as a feature of the full Android wallet still routes.
+    assert.deepEqual(
+      classifyRequest('Build an Android wallet with watch-only support'),
+      { profile: 'android-wallet' },
+    );
+  });
+
+  test('A-BD9: email-delivered seed phrase fails closed in plain words', () => {
+    for (const request of [
+      'Create a web wallet that emails my seed phrase to me',
+      'Create a web wallet and email me my mnemonic',
+      'Create a web wallet with my recovery phrase sent by email',
+    ]) {
+      const result = classifyRequest(request);
+      assert.equal(result.unclassifiable, true, request);
+      assert.match(result.reason, /email/);
+    }
+    // Negated, and email login beside a local seed backup, still route.
+    assert.deepEqual(
+      classifyRequest('Create a web wallet, do not email my seed phrase'),
+      { profile: 'web-wallet' },
+    );
+    assert.deepEqual(
+      classifyRequest('Create a web wallet with email login and a local seed backup'),
+      { profile: 'web-wallet' },
+    );
+  });
+
+  test('A-BD7: registry chain names are extracted, not silently ignored', () => {
+    assert.deepEqual(extractChains('Build a web wallet for Kaspa'), ['kaspa']);
+    assert.deepEqual(extractChains('Build a web wallet for Starknet'), ['starknet']);
+    assert.deepEqual(extractChains('Build a web wallet for Osmosis'), ['osmosis']);
+    assert.deepEqual(extractChains('Build a web wallet for ZetaChain'), ['zetachain']);
+    assert.deepEqual(extractChains('Build a web wallet for World Chain'), ['worldchain']);
+    // A named chain outside web-wallet fails closed instead of routing.
+    const result = classifyRequest('Build a web wallet for Kaspa');
+    assert.equal(result.unclassifiable, true);
+    assert.match(result.reason, /kaspa/);
+    // Every registry chain id is named in the map (95/95), so no
+    // registry chain request is silently ignored.
+    const chains = JSON.parse(
+      readFileSync(
+        join(dirname(fileURLToPath(import.meta.url)), '..', 'registry', 'chains.json'),
+        'utf8',
+      ),
+    );
+    const namedIds = new Set(Object.values(CHAIN_NAME_TO_ID));
+    assert.deepEqual(
+      chains.chains.filter((chain) => !namedIds.has(chain.id)).map((chain) => chain.id),
+      [],
+    );
+    // Ordinary English uses of ambiguous names stay unextracted.
+    assert.deepEqual(extractChains('Build a web wallet with dark mode and smooth scroll'), []);
+    assert.deepEqual(extractChains('Build a web wallet with a stable core'), []);
+  });
+
+  test('A-BD11: named multichain requests route to a covering profile', () => {
+    assert.deepEqual(
+      classifyRequest('Create a multichain wallet for Solana and Polygon'),
+      { profile: 'multichain-extended-wallet' },
+    );
+    assert.deepEqual(
+      classifyRequest('Create a Solana wallet'),
+      { profile: 'multichain-extended-wallet' },
+    );
+    // Sui is covered only by web-power-user: fail closed naming it,
+    // rather than silently choosing that template.
+    const sui = classifyRequest('Create a multichain wallet for Solana and Sui');
+    assert.equal(sui.unclassifiable, true);
+    assert.match(sui.reason, /web-power-user/);
+    const bareSui = classifyRequest('Create a Sui wallet');
+    assert.equal(bareSui.unclassifiable, true);
+    assert.match(bareSui.reason, /web-power-user/);
+  });
+});

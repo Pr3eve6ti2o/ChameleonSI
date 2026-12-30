@@ -412,3 +412,18 @@ test('1E-F20: a generate failure before mkdirSync still writes the FAILED report
   assert.equal(report.steps[0].status, 'FAILED');
   assert.equal(report.verification, 'UNVERIFIED');
 });
+
+// Lane L A-BD5: the watch-only profile creates no keys, so the
+// planner gate must require derive (its verified operation), not
+// create — requiring create rejected every watch-only build.
+test('A-BD5: a watch-only request passes the planner gate', (t) => {
+  const { result } = runBuild(t, 'Build a watch-only wallet from my xpub', {
+    BUILD_WALLET_STOP_AFTER_PLAN: '1',
+  });
+  assert.equal(
+    result.status,
+    0,
+    `stdout:\n${result.stdout}\nstderr:\n${result.stderr}`,
+  );
+  assert.match(result.stdout, /build-wallet: PLAN OK watch-only-wallet btc,eth,trx/);
+});
