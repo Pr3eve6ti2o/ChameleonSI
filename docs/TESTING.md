@@ -223,3 +223,51 @@ workflows carry the network and history checks: endpoint probe,
 external links, full-history secret scan and the security-audit
 toolchain. Each asserts it inspected more than zero inputs, and a
 planted canary makes the secret gates fail.
+
+## Lint, coverage and timing tooling (Lane X, 2026-12-30)
+
+- **Stricter TypeScript flags (GD-17, partly).** `apps/web`
+  type-checks under `strict` plus `noUncheckedIndexedAccess` and,
+  since Lane X, `noFallthroughCasesInSwitch`,
+  `noImplicitReturns`, `noUncheckedSideEffectImports`,
+  `verbatimModuleSyntax`, `allowUnreachableCode: false` and
+  `allowUnusedLabels: false` — the subset the tree already
+  satisfied when probed on 2026-12-30 (0 errors; the e2e project
+  extends the same config). Not yet enabled, with probed error
+  counts at that date: `exactOptionalPropertyTypes` (233 errors),
+  `noPropertyAccessFromIndexSignature` (1,395) and
+  `noImplicitOverride` (2, both in `src/screens/qr-frame.tsx`).
+  Enabling any of those is a cleanup change of its own, not a
+  flag flip.
+- **Python lint on pull requests (GD-19).** The PR
+  `python-tests` job runs `ruff check tools test` with
+  `ruff.toml` (E9/F/W/I — syntax, pyflakes, pycodestyle warnings,
+  import sorting), installed hash-locked from
+  `requirements-audit.lock`. The weekly security audit's
+  `ruff check --select S` run is unchanged. Line length (E501)
+  and the UP/SIM/B families are not gated; widening the
+  selection needs its own cleanup.
+- **Coverage changed-file view (DEV-22, partly).**
+  `npm run coverage:changed -- --coverage <file> --base <ref>`
+  (`scripts/coverage-report.mjs`) reads Node's built-in coverage
+  table or an Istanbul `coverage-final.json` and names changed
+  source files missing from the coverage data, with an optional
+  `--min-line` floor. No coverage provider dependency was added:
+  producing the web Istanbul file stays a provider choice, and
+  the root suite's Node coverage works today with
+  `node --experimental-test-coverage --test tests/*.test.mjs`.
+- **Timing and flaky report (DEV-36).**
+  `npm run test:timing -- <junit.xml>...`
+  (`scripts/test-timing-report.mjs`) reports the slowest tests,
+  failures in the latest run, and flaky tests (the same test
+  passing and failing across the runs handed in). Node writes
+  the input with `--test-reporter=junit
+  --test-reporter-destination=<file>`; one run can never prove
+  flakiness, so hand in repeated runs of the same suite.
+- **Changelog draft (DEV-33, partly).**
+  `npm run changelog:generate -- --from <ref>`
+  (`scripts/generate-changelog.mjs`) drafts the grouped commit
+  list for a range. `CHANGELOG.md` entries stay hand-finished —
+  date, main commit, gate figures and live bundle are not in the
+  commit subjects — so the generator prints a draft and never
+  edits the changelog.

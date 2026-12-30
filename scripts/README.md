@@ -1,6 +1,6 @@
 # `scripts/`
 
-Build, test and validation entry points for the repo: the wallet builder pipeline, the registry validator, the doc/AI-entry generators, and the gates CI runs. 65 tracked files: this README, 47 build/gate/generator scripts, 8 test files, 2 files under `generate-templates/`, and 7 JSON data files (`secret-history-baseline.json`, `dependency-allowlist.json`, `mcp-allowlist.json`, `unused-baseline.json`, `mock-scenarios.json`, `preview-config.json`, `test-vector-pack.json`).
+Build, test and validation entry points for the repo: the wallet builder pipeline, the registry validator, the doc/AI-entry generators, and the gates CI runs. 68 tracked files: this README, 50 build/gate/generator scripts, 8 test files, 2 files under `generate-templates/`, and 7 JSON data files (`secret-history-baseline.json`, `dependency-allowlist.json`, `mcp-allowlist.json`, `unused-baseline.json`, `mock-scenarios.json`, `preview-config.json`, `test-vector-pack.json`).
 
 Builder pipeline:
 
@@ -47,6 +47,8 @@ Local setup:
 
 - `doctor.mjs` — environment doctor against `engines`/`.nvmrc` and the committed lockfiles; `--setup` is the one-command install (`npm run setup`), `--dry-run` prints the plan (GD-25).
 - `pre-commit.mjs` — fast staged-file checks (forbidden paths, secret scan, JSON/syntax, scoped checkers); `--install` writes the git hook, only when asked (DEV-23).
+- `coverage-report.mjs` — coverage report with a changed-file view: Node built-in coverage table or Istanbul `coverage-final.json` in, changed source files missing from coverage named, `--min-line` gate (DEV-22; `npm run coverage:changed`).
+- `test-timing-report.mjs` — slowest tests, latest-run failures and flaky tests (pass + fail across runs) from JUnit XML reports (DEV-36; `npm run test:timing`).
 
 Generators:
 
@@ -54,6 +56,7 @@ Generators:
 - `generate-sbom.mjs` — CycloneDX bill of materials from the committed lockfiles; fails if a component has no recorded licence.
 - `generate-bundled-notices.mjs` — bundled-dependency notices shipped in the published site (A-SC30); `--check` is the freshness gate.
 - `generate-capability-matrix.mjs` — per-chain capability matrix (`docs/CAPABILITY-MATRIX.md`) from `registry/capabilities.json`; `--check` is the freshness gate (DEV-19).
+- `generate-changelog.mjs` — grouped changelog draft for a commit range, for hand-finishing into `CHANGELOG.md`; never edits the changelog itself (DEV-33; `npm run changelog:generate`).
 - `generate-templates/` — template generation.
 
 Tests in this directory: `build-wallet.test.mjs`, `plan-build.test.mjs`, `validate-registry.test.mjs`, `verify-token-bitget.test.mjs`, `probe-endpoints.test.mjs`, `publish-gate.test.mjs`, `check-wallet-core-disposal.test.mjs`, `crypto-architecture.test.js`. scripts/setup.mjs and scripts/run-test-suites.mjs no longer exist (removed 2026-12-02 as dead code).
