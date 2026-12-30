@@ -74,6 +74,16 @@ export interface SwapExecutionExpectation {
    * cannot quietly sign at a higher fee than was reviewed.
    */
   maxFeeBaseUnits?: string;
+  /**
+   * A-T7: the source chain's gas-price ceiling in wei
+   * (maxFeePerGasCeilingWei). Theta's live gas price is
+   * ~4,000 gwei, so the flat 1,000 gwei swap cap refused
+   * every Theta swap even though Send prices Theta under
+   * its bounded 10,000 gwei ceiling. Absent keeps the
+   * generic 1,000 gwei cap; a ceiling below the generic
+   * cap never widens it.
+   */
+  gasPriceCeilingWei?: bigint;
 }
 
 /** Smallest gas limit a swap transaction may carry (a plain transfer). */
@@ -244,7 +254,12 @@ export function normalizeSwapExecution(
     } catch {
       return null;
     }
-    if (gasPriceBig <= 0n || gasPriceBig > SWAP_MAX_GAS_PRICE_WEI) {
+    const ceilingWei =
+      expected?.gasPriceCeilingWei !== undefined &&
+      expected.gasPriceCeilingWei > SWAP_MAX_GAS_PRICE_WEI
+        ? expected.gasPriceCeilingWei
+        : SWAP_MAX_GAS_PRICE_WEI;
+    if (gasPriceBig <= 0n || gasPriceBig > ceilingWei) {
       return null;
     }
     if (expected?.maxFeeBaseUnits !== undefined) {

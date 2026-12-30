@@ -170,7 +170,6 @@ import {
   type VeloraQuoteResult,
 } from '../wallet/velora-quotes';
 import {
-  SWAP_MAX_GAS_PRICE_WEI,
   allowanceCovers,
   buildErc20ApproveData,
   checkEip7702Delegation,
@@ -2382,7 +2381,7 @@ export function SwapScreen() {
       if (total % 21000n !== 0n) throw new Error('fee mismatch');
       // A037 wave 2: the refuel deposit's gas price is capped
       // like every other signed fee figure.
-      if (total / 21000n > SWAP_MAX_GAS_PRICE_WEI) {
+      if (total / 21000n > maxFeePerGasCeilingWei(refuelFromChain)) {
         throw new Error('fee above ceiling');
       }
       gasPriceWei = (total / 21000n).toString();
@@ -3048,6 +3047,7 @@ export function SwapScreen() {
       }
       exec = normalizeSwapExecution(quoteState.quote.execution, {
         chainId: chainConfig(fromChain).evmChainId ?? undefined,
+        gasPriceCeilingWei: maxFeePerGasCeilingWei(fromChain),
         fromAddress,
         valueBaseUnits:
           fromToken.kind === 'native' ? amountBaseUnits : '0',
@@ -3074,6 +3074,7 @@ export function SwapScreen() {
       }
       exec = normalizeSwapExecution(built.execution, {
         chainId: chainConfig(fromChain).evmChainId ?? undefined,
+        gasPriceCeilingWei: maxFeePerGasCeilingWei(fromChain),
         fromAddress,
         valueBaseUnits:
           fromToken.kind === 'native' ? amountBaseUnits : '0',
@@ -3537,6 +3538,7 @@ export function SwapScreen() {
       if (fresh.status === 'ok' && fresh.quote.execution !== null) {
         freshExec = normalizeSwapExecution(fresh.quote.execution, {
           chainId: chainConfig(fromChain).evmChainId ?? undefined,
+          gasPriceCeilingWei: maxFeePerGasCeilingWei(fromChain),
           fromAddress,
           valueBaseUnits:
             fromToken.kind === 'native' ? amountBaseUnits : '0',
@@ -3587,6 +3589,7 @@ export function SwapScreen() {
         if (built.status === 'ok') {
           freshExec = normalizeSwapExecution(built.execution, {
             chainId: chainConfig(fromChain).evmChainId ?? undefined,
+            gasPriceCeilingWei: maxFeePerGasCeilingWei(fromChain),
             fromAddress,
             valueBaseUnits:
               fromToken.kind === 'native' ? amountBaseUnits : '0',
