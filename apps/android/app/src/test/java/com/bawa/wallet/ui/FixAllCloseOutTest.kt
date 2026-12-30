@@ -116,9 +116,11 @@ class FixAllCloseOutTest {
             13,
             nonEvm.split("vm.preservedNonEvmAmountFor(item)").size - 1,
         )
+        // fix47: memo forms pass a fourth argument; all 13
+        // forms still write the draft back.
         assertEquals(
             13,
-            nonEvm.split("vm.preserveNonEvmDraft(item, to, amount)")
+            nonEvm.split("vm.preserveNonEvmDraft(item, to, amount")
                 .size - 1,
         )
         // A locked scanned import never writes the draft.

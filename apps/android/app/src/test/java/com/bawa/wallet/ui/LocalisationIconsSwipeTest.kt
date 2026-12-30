@@ -51,7 +51,7 @@ class LocalisationIconsSwipeTest {
         // Exact pin so any future key deletion/addition
         // moves the count deliberately; assertEquals above
         // is the parity guard itself.
-        assertEquals("migrated surface count", 1728, en.size) // route084 -1
+        assertEquals("migrated surface count", 1735, en.size) // fix47 +7 memo/watch; route084 -1
     }
 
     @Test fun iconPairsCompleteAndDistinct() {
