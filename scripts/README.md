@@ -1,6 +1,6 @@
 # `scripts/`
 
-Build, test and validation entry points for the repo: the wallet builder pipeline, the registry validator, the doc/AI-entry generators, and the gates CI runs. 47 tracked files: this README, 35 build/gate/generator scripts, 8 test files, 2 files under `generate-templates/`, and `secret-history-baseline.json`.
+Build, test and validation entry points for the repo: the wallet builder pipeline, the registry validator, the doc/AI-entry generators, and the gates CI runs. 56 tracked files: this README, 41 build/gate/generator scripts, 8 test files, 2 files under `generate-templates/`, and 4 JSON files (`secret-history-baseline.json`, `dependency-allowlist.json`, `mcp-allowlist.json`, `unused-baseline.json`).
 
 Builder pipeline:
 
@@ -28,12 +28,16 @@ Gates and checks (see `docs/DOCUMENTATION.md` and `CONTRIBUTING.md` for the conv
 - `check-android-allowlist.mjs`, `check-version-skew.mjs`, `check-wallet-core-disposal.mjs` — Android manifest allowlist, qualified pin set, Wallet Core disposal.
 - `publish-gate.mjs` — the fail-closed publish gate.
 - `verify-token-bitget.mjs` — Bitget token verification.
+- `report-unused.mjs` — unused-dependency and dead-code report for the root and web packages; `--check` gates against `unused-baseline.json` (DEV-21).
+- `lockfile-digest.mjs` — package-level review digest of lockfile changes against a git ref (DEV-38).
+- `build-hashes.mjs` — deterministic SHA-256 manifest of a built directory, with `--verify` (F134).
 
 Generators:
 
 - `generate-llms-txt.mjs` — generates `apps/web/public/llms.txt` + `llms-full.txt`; `--check` is the freshness gate (never hand-edit the generated files).
 - `generate-sbom.mjs` — CycloneDX bill of materials from the committed lockfiles; fails if a component has no recorded licence.
 - `generate-bundled-notices.mjs` — bundled-dependency notices shipped in the published site (A-SC30); `--check` is the freshness gate.
+- `generate-capability-matrix.mjs` — per-chain capability matrix (`docs/CAPABILITY-MATRIX.md`) from `registry/capabilities.json`; `--check` is the freshness gate (DEV-19).
 - `generate-templates/` — template generation.
 
 Tests in this directory: `build-wallet.test.mjs`, `plan-build.test.mjs`, `validate-registry.test.mjs`, `verify-token-bitget.test.mjs`, `probe-endpoints.test.mjs`, `publish-gate.test.mjs`, `check-wallet-core-disposal.test.mjs`, `crypto-architecture.test.js`. scripts/setup.mjs and scripts/run-test-suites.mjs no longer exist (removed 2026-12-02 as dead code).

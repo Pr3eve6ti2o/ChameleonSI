@@ -38,6 +38,18 @@ pinned to full commit SHAs.
   hash, the lockfile hashes and the SBOM together, and publish
   the SHA-256 of the built bundle beside the release so a
   builder can rebuild from the tagged source and compare.
+  `node scripts/build-hashes.mjs --out hashes.json` writes that
+  record as a deterministic per-file SHA-256 manifest of
+  `apps/web/dist` (sorted paths, sizes, hashes, no timestamps),
+  and `--verify hashes.json` re-checks a rebuilt tree against it
+  file by file (F134). Build attestations and APK hashes are not
+  part of this yet: the manifest is the web-build leg.
+- `node scripts/lockfile-digest.mjs --base <ref>` summarises
+  lockfile changes against a git ref as added, removed and
+  version- or licence-changed packages, so a dependency update
+  is reviewed at package level instead of as a raw lockfile diff
+  (DEV-38). It is read-only and offline; advisory data stays
+  with the security-audit workflow.
 
 ## Crypto dependency qualification (B44, B48, B51, B52)
 
