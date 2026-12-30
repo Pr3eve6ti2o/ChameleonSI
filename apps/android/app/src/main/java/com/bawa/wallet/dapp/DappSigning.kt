@@ -1,6 +1,8 @@
 package com.bawa.wallet.dapp
 
 import com.bawa.wallet.chains.Hex
+import com.bawa.wallet.send.SendErrorKind
+import com.bawa.wallet.send.SendErrorPresentation
 import com.bawa.wallet.send.SimulationChanges
 import com.bawa.wallet.send.Signer
 import kotlinx.serialization.json.JsonArray
@@ -150,18 +152,58 @@ object DappRiskPolicy {
         return risks
     }
 
+    // Permit2's canonical deployment (same address on the
+    // chains Permit2 serves).
+    const val PERMIT2_ADDRESS: String =
+        "0x000000000022D473030F116dDEE9F6B43aC78BA3"
+
+    /** N-AT-06: sheet size limits — beyond these the
+     *  request is blocked, never shown truncated. */
+    const val MAX_TYPED_DATA_FIELDS: Int = 500
+    const val MAX_TYPED_DATA_CHARS: Int = 60_000
+
+    /** True when [typeName] declares [field] — only
+     *  declared fields are signed, so only they may be
+     *  shown or drive a risk banner (N-AT-06). */
+    private fun declared(
+        typed: Eip712.TypedData,
+        typeName: String,
+        field: String,
+    ): Boolean = typed.types[typeName]?.any { it.name == field } == true
+
+    private fun declaredText(
+        typed: Eip712.TypedData,
+        typeName: String,
+        obj: JsonObject,
+        field: String,
+    ): String? = if (declared(typed, typeName, field)) {
+        (obj[field] as? JsonPrimitive)?.contentOrNull
+    } else {
+        null
+    }
+
     /**
-     * Typed-data risks: EIP-2612 Permit and Permit2
-     * PermitSingle/PermitBatch grants, especially unlimited
-     * amounts. A signature here can move tokens without any
-     * further transaction from you — the sheet says so.
+     * Typed-data risks: EIP-2612 Permit, Permit2
+     * PermitSingle/PermitBatch and Permit2 transfer
+     * signatures (N-AT-07), especially unlimited amounts.
+     * A signature here can move tokens without any further
+     * transaction from you — the sheet says so. Every value
+     * read here comes from a field the type declares:
+     * unsigned extra keys in the message must not invent
+     * (or hide) a grant (N-AT-06).
      */
     fun typedDataRisks(typed: Eip712.TypedData, connectedChainId: Long? = null): List<DappRisk> {
         val risks = mutableListOf<DappRisk>()
         val message = typed.message
-        // Replay shape: no domain chainId means the signature
-        // may be valid on other networks too.
-        if (Eip712.domainChainId(typed) == null) {
+        val primary = typed.primaryType
+        // Replay shape: no declared domain chainId means the
+        // signature may be valid on other networks too.
+        val domainChain = if (declared(typed, "EIP712Domain", "chainId")) {
+            Eip712.domainChainId(typed)
+        } else {
+            null
+        }
+        if (domainChain == null) {
             risks += DappRisk(
                 "No network in domain",
                 "This typed data does not name a network, so the signature " +
@@ -169,8 +211,8 @@ object DappRiskPolicy {
                 requiresAck = true,
             )
         }
-        // Far-future permit deadlines.
-        val deadline = (message["deadline"] as? JsonPrimitive)?.contentOrNull
+        // Far-future permit deadlines (declared field only).
+        val deadline = declaredText(typed, primary, message, "deadline")
             ?.let { Eip712.parseInteger(it) }
         if (deadline != null && deadline > java.math.BigInteger.valueOf(
                 System.currentTimeMillis() / 1000 + 30L * 24 * 3600,
@@ -182,15 +224,49 @@ object DappRiskPolicy {
                 requiresAck = false,
             )
         }
-        fun text(obj: JsonObject, name: String): String? =
-            (obj[name] as? JsonPrimitive)?.contentOrNull
-        fun amount(obj: JsonObject, name: String): BigInteger? =
-            text(obj, name)?.let { Eip712.parseInteger(it) }
+        fun text(typeName: String, obj: JsonObject, name: String): String? =
+            declaredText(typed, typeName, obj, name)
+        fun amount(typeName: String, obj: JsonObject, name: String): BigInteger? =
+            text(typeName, obj, name)?.let { Eip712.parseInteger(it) }
 
-        when (typed.primaryType) {
+        // Permit2 transfer shapes share the permitted
+        // TokenPermissions leg(s): token + raw amount.
+        fun permit2TransferRisk(batch: Boolean): DappRisk {
+            val spender = text(primary, message, "spender") ?: "the spender"
+            val legs: List<JsonObject> = if (batch) {
+                (message["permitted"] as? JsonArray)
+                    ?.mapNotNull { it as? JsonObject } ?: emptyList()
+            } else {
+                listOfNotNull(message["permitted"] as? JsonObject)
+            }
+            val described = legs.map { leg ->
+                val token = text("TokenPermissions", leg, "token")
+                val raw = text("TokenPermissions", leg, "amount")
+                when {
+                    token != null && raw != null ->
+                        "$raw (raw amount) of token ${short(token)}"
+                    token != null -> "token ${short(token)}"
+                    else -> "the listed token"
+                }
+            }
+            val what = if (described.isEmpty()) {
+                "the listed token amount(s)"
+            } else {
+                described.joinToString("; ")
+            }
+            return DappRisk(
+                "Permit2 token grant",
+                "Signing lets ${short(spender)} transfer $what " +
+                    "from your account through Permit2, with no further " +
+                    "transaction from you.",
+                requiresAck = true,
+            )
+        }
+
+        when (primary) {
             "Permit" -> {
-                val spender = text(message, "spender") ?: "the spender"
-                val value = amount(message, "value")
+                val spender = text(primary, message, "spender") ?: "the spender"
+                val value = amount(primary, message, "value")
                 if (value == UINT256_MAX) {
                     risks += DappRisk(
                         "Unlimited token permit",
@@ -210,13 +286,15 @@ object DappRiskPolicy {
                 }
             }
             "PermitSingle", "PermitBatch" -> {
-                val spender = text(message, "spender") ?: "the spender"
-                val details = when (typed.primaryType) {
+                val spender = text(primary, message, "spender") ?: "the spender"
+                val details = when (primary) {
                     "PermitSingle" -> listOfNotNull(message["details"] as? JsonObject)
                     else -> (message["details"] as? JsonArray)
                         ?.mapNotNull { it as? JsonObject } ?: emptyList()
                 }
-                val unlimited = details.any { amount(it, "amount") == UINT160_MAX }
+                val unlimited = details.any {
+                    amount("PermitDetails", it, "amount") == UINT160_MAX
+                }
                 risks += DappRisk(
                     if (unlimited) "Unlimited Permit2 grant" else "Permit2 grant",
                     "Signing lets ${short(spender)} spend " +
@@ -226,40 +304,133 @@ object DappRiskPolicy {
                     requiresAck = true,
                 )
             }
+            // N-AT-07: Permit2 transfer signatures are token
+            // grants too — flagged and ticked like permits.
+            "PermitTransferFrom", "PermitWitnessTransferFrom" ->
+                risks += permit2TransferRisk(batch = false)
+            "PermitBatchTransferFrom", "PermitBatchWitnessTransferFrom" ->
+                risks += permit2TransferRisk(batch = true)
             else -> {
-                // Generic caution: any typed signature can be an
-                // off-chain authorisation.
-                risks += DappRisk(
-                    "Off-chain signature",
-                    "This signature can authorise actions off-chain. Only sign " +
-                        "if you understand what this site will do with it.",
-                    requiresAck = false,
+                // N-AT-07: an unrecognised type verified by
+                // the Permit2 contract is still a Permit2
+                // authorisation — it needs the tick.
+                val verifying = declaredText(
+                    typed, "EIP712Domain", typed.domain, "verifyingContract",
                 )
+                if (verifying.equals(PERMIT2_ADDRESS, ignoreCase = true)) {
+                    risks += DappRisk(
+                        "Permit2 token grant",
+                        "This signature is verified by Permit2 and can let " +
+                            "a spender move tokens from your account, with no " +
+                            "further transaction from you.",
+                        requiresAck = true,
+                    )
+                } else {
+                    // Generic caution: any typed signature can
+                    // be an off-chain authorisation.
+                    risks += DappRisk(
+                        "Off-chain signature",
+                        "This signature can authorise actions off-chain. Only sign " +
+                            "if you understand what this site will do with it.",
+                        requiresAck = false,
+                    )
+                }
             }
         }
         return risks
     }
 
-    /** Flattened readable field lines for the typed-data sheet
-     *  (bounded; values truncated, never hidden entirely). */
-    fun typedDataLines(typed: Eip712.TypedData, maxLines: Int = 24): List<Pair<String, String>> {
-        val lines = mutableListOf<Pair<String, String>>()
-        fun walk(prefix: String, element: kotlinx.serialization.json.JsonElement, depth: Int) {
-            if (lines.size >= maxLines || depth > 4) return
-            when (element) {
-                is JsonObject -> for ((key, value) in element) {
-                    walk(if (prefix.isEmpty()) key else "$prefix.$key", value, depth + 1)
-                }
-                is JsonArray -> element.forEachIndexed { index, value ->
-                    walk("$prefix[$index]", value, depth + 1)
-                }
-                is JsonPrimitive -> lines += prefix to
-                    element.contentOrNull.orEmpty().take(120)
-                else -> lines += prefix to "—"
-            }
+    /**
+     * N-AT-06: the domain rows the sheet shows — declared
+     * EIP712Domain fields present in the domain, in
+     * declared order, values in full (the salt included
+     * when it is signed). Unsigned domain keys never show.
+     */
+    fun typedDataDomainLines(
+        typed: Eip712.TypedData,
+    ): List<Pair<String, String>> {
+        val labels = mapOf(
+            "name" to "Domain",
+            "version" to "Domain version",
+            "chainId" to "Domain network",
+            "verifyingContract" to "Verifying contract",
+            "salt" to "Domain salt",
+        )
+        return typed.types["EIP712Domain"].orEmpty().mapNotNull { field ->
+            val value = (typed.domain[field.name] as? JsonPrimitive)
+                ?.contentOrNull?.takeIf { it.isNotBlank() }
+                ?: return@mapNotNull null
+            (labels[field.name] ?: field.name) to value
         }
-        walk("", typed.message, 0)
-        return lines
+    }
+
+    /**
+     * N-AT-06: every declared signed field of the message,
+     * flattened, values in full — no line cap, no depth
+     * cut, no character truncation, and no unsigned extra
+     * keys. Null when the request is too large to show
+     * whole (more than [MAX_TYPED_DATA_FIELDS] fields or
+     * [MAX_TYPED_DATA_CHARS] characters): the caller blocks
+     * it instead of showing a truncated sheet.
+     */
+    fun typedDataLines(typed: Eip712.TypedData): List<Pair<String, String>>? {
+        val lines = mutableListOf<Pair<String, String>>()
+        var chars = 0
+        var tooLarge = false
+
+        fun addLine(name: String, value: String) {
+            if (tooLarge) return
+            chars += name.length + value.length
+            if (lines.size >= MAX_TYPED_DATA_FIELDS ||
+                chars > MAX_TYPED_DATA_CHARS
+            ) {
+                tooLarge = true
+                return
+            }
+            lines += name to value
+        }
+
+        fun walkValue(prefix: String, type: String, value: kotlinx.serialization.json.JsonElement) {
+            if (tooLarge) return
+            if (type.endsWith("]")) {
+                val elementType = type.substringBeforeLast('[')
+                val array = value as? JsonArray
+                if (array == null) {
+                    addLine(prefix, "—")
+                    return
+                }
+                if (array.isEmpty()) {
+                    addLine(prefix, "(empty)")
+                    return
+                }
+                array.forEachIndexed { index, element ->
+                    walkValue("$prefix[$index]", elementType, element)
+                }
+                return
+            }
+            val fields = typed.types[type]
+            if (fields != null) {
+                val obj = value as? JsonObject
+                if (obj == null) {
+                    addLine(prefix, "—")
+                    return
+                }
+                for (field in fields) {
+                    val fieldValue = obj[field.name] ?: continue
+                    walkValue(
+                        if (prefix.isEmpty()) field.name else "$prefix.${field.name}",
+                        field.type,
+                        fieldValue,
+                    )
+                }
+                return
+            }
+            val primitive = value as? JsonPrimitive
+            addLine(prefix, primitive?.contentOrNull ?: "—")
+        }
+
+        walkValue("", typed.primaryType, typed.message)
+        return if (tooLarge) null else lines
     }
 
     private fun addressWord(data: ByteArray, index: Int): String {
@@ -354,4 +525,46 @@ object SiwePolicy {
     }.getOrNull() ?: runCatching {
         java.time.OffsetDateTime.parse(text).toEpochSecond()
     }.getOrNull()
+}
+
+
+/**
+ * N-AT-09: the line for a failed dApp send, classified
+ * exactly as a native Send broadcast failure
+ * ([SendErrorPresentation.kindOf]): insufficient funds,
+ * a node-reported revert and the wallet's own refusals
+ * keep their specific wording; a timeout, "already
+ * known" or anything unclassified says it may have been
+ * sent — never that nothing was signed for broadcast.
+ * Plain text because both the user notice and the site's
+ * error carry it.
+ */
+object DappBroadcastLine {
+    fun line(raw: String?, nativeSymbol: String): String =
+        when (SendErrorPresentation.kindOf(raw)) {
+            SendErrorKind.INSUFFICIENT_FUNDS ->
+                "Not enough $nativeSymbol to cover the amount " +
+                    "plus the network fee."
+            SendErrorKind.REVERTED ->
+                "The network refused this transaction — it would revert."
+            SendErrorKind.REFUSED -> raw?.trim().orEmpty()
+            SendErrorKind.UNREACHABLE, SendErrorKind.UNKNOWN ->
+                "It may have been sent — check Activity before retrying."
+        }
+}
+
+/**
+ * N-AT-10: the dApp sheet's "Network fee (up to)" total —
+ * gas ceiling plus the known OP-stack L1 fee. An unknown
+ * L1 fee (null) is labelled, never silently zero.
+ */
+object DappFeeLine {
+    fun total(
+        gasLimit: BigInteger,
+        maxFeePerGas: BigInteger,
+        l1Fee: BigInteger?,
+    ): BigInteger = gasLimit * maxFeePerGas + (l1Fee ?: BigInteger.ZERO)
+
+    fun suffix(l1Fee: BigInteger?): String =
+        if (l1Fee == null) " + L1 fee (unknown)" else ""
 }

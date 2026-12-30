@@ -14,9 +14,9 @@ import kotlinx.coroutines.CancellationException
  * uses (ENS resolution → poisoning classification → Defense
  * screening → [SendService.prepare] → recipient probe), then
  * signed, broadcast and awaited before the next leg is
- * prepared — the nonce only advances once the previous leg is
- * mined (eth_getTransactionCount reads "latest"), so preparing
- * every leg up front would hand them all the same nonce.
+ * prepared — legs stay sequential so each is reviewed and
+ * confirmed in order (new sends take the "pending" nonce,
+ * N-AT-01, so a leg queues behind any still-pending send).
  * Execution stops at the first failure; legs after it are
  * never attempted and are reported as not sent.
  *

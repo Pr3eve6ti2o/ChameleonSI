@@ -20,10 +20,17 @@ import android.os.PersistableBundle
  * Mechanism: the clip is marked sensitive where the platform
  * supports it (API 33+ `EXTRA_IS_SENSITIVE`, which hides it
  * from the clipboard preview UI), and a clear is scheduled
- * [ClipboardClearPolicy.CLEAR_AFTER_MS] later. The clear only
- * fires while the clipboard still holds exactly what we put
- * there — a newer copy by the user or another app is never
- * clobbered.
+ * [ClipboardClearPolicy.CLEAR_AFTER_MS] later. N-AK-5: the
+ * clear wipes the clipboard when it still holds exactly
+ * what we put there OR when it cannot be read at all —
+ * Android blocks background clipboard reads, so an
+ * unreadable clip at clear time is exactly the case where
+ * the phrase would otherwise survive; the cost is that a
+ * copy made in another app inside the window is cleared
+ * too. A readable, different clip is never clobbered, and
+ * copying a public identifier in this app cancels the
+ * pending clear. An overdue clear also runs when the app
+ * regains focus ([ClipboardGuard.onAppForeground]).
  *
  * Honest limits, stated plainly:
  * - Android 10+ already blocks background clipboard reads, but
@@ -49,9 +56,19 @@ import android.os.PersistableBundle
 object ClipboardClearPolicy {
     const val CLEAR_AFTER_MS = 30_000L
 
-    /** Clear only our own clip, still standing exactly as copied. */
+    /**
+     * N-AK-5: clear our own clip still standing exactly as
+     * copied, and clear an unreadable clipboard (null —
+     * the background-read block) rather than leave the
+     * sensitive clip standing. A readable different clip
+     * is the user's newer copy: never clobbered.
+     */
     fun shouldClear(currentClipText: String?, copiedText: String): Boolean =
-        currentClipText != null && currentClipText == copiedText
+        currentClipText == null || currentClipText == copiedText
+
+    /** An overdue clear is due once its deadline passes. */
+    fun clearDue(deadlineMs: Long?, nowMs: Long): Boolean =
+        deadlineMs != null && nowMs >= deadlineMs
 }
 
 object ClipboardGuard {
@@ -63,6 +80,10 @@ object ClipboardGuard {
      * auto-clear (paste works whenever the user pastes).
      */
     fun copyPublic(context: Context, label: String, text: String) {
+        // N-AK-5: a public copy replaces the sensitive
+        // clip, so its pending clear is cancelled — the
+        // public identifier must not be wiped 30 s later.
+        cancelPendingClear()
         try {
             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE)
                 as? ClipboardManager ?: return
@@ -76,6 +97,53 @@ object ClipboardGuard {
 
     private val handler = Handler(Looper.getMainLooper())
     private var pendingClear: Runnable? = null
+    private var pendingClearDeadlineMs: Long? = null
+    private var pendingClearText: String? = null
+
+    private fun cancelPendingClear() {
+        pendingClear?.let { handler.removeCallbacks(it) }
+        pendingClear = null
+        pendingClearDeadlineMs = null
+        pendingClearText = null
+    }
+
+    /**
+     * N-AK-5: run an overdue clear when the app regains
+     * focus — the timer may have been throttled or the
+     * process frozen while backgrounded.
+     */
+    fun onAppForeground(context: Context) {
+        val text = pendingClearText ?: return
+        if (!ClipboardClearPolicy.clearDue(
+                pendingClearDeadlineMs, System.currentTimeMillis(),
+            )
+        ) {
+            return
+        }
+        cancelPendingClear()
+        try {
+            wipeIfOurs(context, text)
+        } catch (e: Throwable) {
+            android.util.Log.w(
+                "ClipboardGuard", "auto-clear failed: ${e.javaClass.simpleName}",
+            )
+        }
+    }
+
+    private fun wipeIfOurs(context: Context, text: String) {
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE)
+            as? ClipboardManager ?: return
+        val current = clipboard.primaryClip
+            ?.takeIf { it.itemCount > 0 }
+            ?.getItemAt(0)?.coerceToText(context)?.toString()
+        if (ClipboardClearPolicy.shouldClear(current, text)) {
+            if (Build.VERSION.SDK_INT >= 28) {
+                clipboard.clearPrimaryClip()
+            } else {
+                clipboard.setPrimaryClip(ClipData.newPlainText("", ""))
+            }
+        }
+    }
 
     /** Copies [text] as sensitive and schedules its auto-clear. */
     fun copySensitive(context: Context, label: String, text: String) {
@@ -101,27 +169,26 @@ object ClipboardGuard {
             }
         }
         clipboard.setPrimaryClip(clip)
-        pendingClear?.let { handler.removeCallbacks(it) }
+        cancelPendingClear()
+        val appContext = context.applicationContext
         val clear = Runnable {
             // B0-CRASH-HARDENING: guarded — see copySensitive.
             try {
-                val current = clipboard.primaryClip
-                    ?.takeIf { it.itemCount > 0 }
-                    ?.getItemAt(0)?.coerceToText(context)?.toString()
-                if (ClipboardClearPolicy.shouldClear(current, text)) {
-                    if (Build.VERSION.SDK_INT >= 28) {
-                        clipboard.clearPrimaryClip()
-                    } else {
-                        clipboard.setPrimaryClip(ClipData.newPlainText("", ""))
-                    }
-                }
+                wipeIfOurs(appContext, text)
             } catch (e: Throwable) {
                 android.util.Log.w(
                     "ClipboardGuard", "auto-clear failed: ${e.javaClass.simpleName}",
                 )
+            } finally {
+                pendingClear = null
+                pendingClearDeadlineMs = null
+                pendingClearText = null
             }
         }
         pendingClear = clear
+        pendingClearText = text
+        pendingClearDeadlineMs =
+            System.currentTimeMillis() + ClipboardClearPolicy.CLEAR_AFTER_MS
         handler.postDelayed(clear, ClipboardClearPolicy.CLEAR_AFTER_MS)
     }
 }

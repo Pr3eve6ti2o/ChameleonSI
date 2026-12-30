@@ -15,16 +15,16 @@ import kotlinx.serialization.json.jsonPrimitive
  *
  * Any network, envelope or parse failure degrades to
  * UNAVAILABLE — the UI shows "not screened", never a false SAFE.
- * Note, recorded honestly: as of 3 Dec 2026 the address_security
- * endpoint refuses keyless calls (envelope code 5006 "Param
- * error" / 4012 signature-verification on the signed route,
- * verified live three ways while token_security still answers
- * keyless). Those responses land in the unusable-result path
- * below and classify PERMANENT — the screen runs, fails, and is
- * recorded as failed. The [evaluate] mapping follows GoPlus's
- * published address-security field list and is fixture-tested,
- * so the day the keyless tier answers again the verdicts are
- * already correct.
+ *
+ * X-1: the endpoint is
+ * `/address_security/{address}?chain_id=` and its result
+ * is FLAT (the fields sit directly under `result`, not
+ * keyed by address). The old shape — chain id in the
+ * path, addresses as a query, result keyed by address —
+ * could never return a verdict, so screening always
+ * degraded to UNAVAILABLE. A usable envelope must carry
+ * code 1 and the sanctioned + stealing_attack fields;
+ * anything else is unusable, never a false SAFE.
  */
 object AddressScreen {
     suspend fun screen(chainId: Long, address: String): ScreenResult {
@@ -37,10 +37,12 @@ object AddressScreen {
                 FailureTaxonomy.classifyUnusableResult(),
             )
         }
-        val url = "https://api.gopluslabs.io/api/v1/address_security/$chainId" +
-            "?addresses=${address.lowercase()}"
+        val url = "https://api.gopluslabs.io/api/v1/address_security/" +
+            "${address.lowercase()}?chain_id=$chainId"
         return when (
-            val fetch = GoPlusScreen.fetchEntry(url, address.lowercase(), "address not indexed by screen")
+            val fetch = GoPlusScreen.fetchFlatEntry(
+                url, "address not indexed by screen",
+            ) { root -> parseEnvelope(root) }
         ) {
             is GoPlusScreen.Fetch.Entry -> evaluate(fetch.entry)
             is GoPlusScreen.Fetch.Unavailable -> fetch.result
@@ -55,6 +57,27 @@ object AddressScreen {
      * API omits nothing it knows, and a field we don't
      * recognise never invents a verdict either way.
      */
+    /**
+     * X-1: the flat entry from a usable envelope — code 1
+     * (number or string) and a result object carrying the
+     * sanctioned and stealing_attack fields. Null for
+     * anything else.
+     */
+    internal fun parseEnvelope(
+        root: kotlinx.serialization.json.JsonObject,
+    ): kotlinx.serialization.json.JsonObject? {
+        val code = root["code"]?.jsonPrimitive?.content
+        if (code != "1") return null
+        val result = root["result"] as? kotlinx.serialization.json.JsonObject
+            ?: return null
+        if (result["sanctioned"] == null ||
+            result["stealing_attack"] == null
+        ) {
+            return null
+        }
+        return result
+    }
+
     internal fun evaluate(entry: kotlinx.serialization.json.JsonObject): ScreenResult {
         fun flag(name: String): String? = entry[name]?.jsonPrimitive?.content
         fun on(name: String) = flag(name) == "1"
@@ -81,10 +104,10 @@ object AddressScreen {
         danger("honeypot_related_address", "honeypot-related address")
         caution("money_laundering", "money laundering")
         caution("darkweb_transactions", "dark-web transactions")
-        caution("mixer_user", "mixer user")
+        caution("mixer", "mixer user")
         caution("fake_kyc", "fake KYC")
         caution("blacklist_doubt", "blacklist doubt")
-        caution("gas_abusing", "gas abusing")
+        caution("gas_abuse", "gas abuse")
         caution("malicious_mining_activities", "malicious mining")
         caution("reinit", "reinit attack")
         caution("fake_standard_interface", "fake standard interface")

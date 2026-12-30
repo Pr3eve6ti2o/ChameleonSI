@@ -210,16 +210,21 @@ fun sendInitialAsset(initialAsset: AssetRow?, assets: List<AssetRow>): AssetRow?
     // (synthesised zero row if absent), never Abstract dust.
     // Explicit preselection still wins.
     if (initialAsset != null) return initialAsset
-    val held = assets.filter { it.rawBalance.signum() > 0 }
+    // N-AT-08: a receive-only chain's asset (Tempo) is
+    // never the default send asset; an explicit
+    // preselection above still opens the form and is
+    // refused plainly at review (SendService.prepare).
+    val sendable = assets.filter { !it.chain.isReceiveOnly }
+    val held = sendable.filter { it.rawBalance.signum() > 0 }
     val winner = held.maxWithOrNull(
         compareBy<AssetRow> { it.usdValue ?: java.math.BigDecimal.ZERO }
             .thenBy { it.rawBalance },
-    ) ?: return assets.firstOrNull()
+    ) ?: return sendable.firstOrNull()
     val familyId = com.bawa.wallet.ui.AssetFamily
         .familyIdForEvm(winner.chain.chainId, winner.contract)
         ?: return winner
     val group = com.bawa.wallet.ui.AssetFamily
-        .group(familyId, assets, emptyList(), absentCheckedZero = true)
+        .group(familyId, sendable, emptyList(), absentCheckedZero = true)
         ?: return winner
     val action = com.bawa.wallet.ui.FamilyActionPolicy.actionMember(group)
     if (action.evm != null) return action.evm
@@ -1561,7 +1566,10 @@ fun SendScreen(
                                 try {
                                     val from = vm.address.value
                                         ?: throw IllegalStateException("Wallet locked.")
-                                    val max = app.sendService.maxSendableNative(a.chain, from, tier)
+                                    val max = app.sendService.maxSendableNative(
+                                        a.chain, from, tier,
+                                        to = recipient.trim().ifBlank { null },
+                                    )
                                     amountEntry = AmountEntryPolicy.setMax(
                                         amountEntry, max.toDecimalText(a.decimals),
                                     )
@@ -3144,11 +3152,16 @@ private fun SendAssetPickerSheet(
     // in the sheet, even before the published list
     // (re)contains it — the sheet never claims "no
     // assets loaded" under a pill naming one.
+    // N-AT-08: receive-only (Tempo) assets are not send
+    // options, so they never list here — not even as the
+    // currently selected row.
     val allEvm = com.bawa.wallet.ui.MoneyScreensPolicy
         .withSelectedAsset(
             com.bawa.wallet.ui.AssetFamily
-                .orderForPicker(assets),
-            asset,
+                .orderForPicker(
+                    assets.filter { !it.chain.isReceiveOnly },
+                ),
+            asset?.takeIf { !it.chain.isReceiveOnly },
         ) {
             "${it.chain.chainId}:" +
                 (it.contract?.lowercase() ?: "native")

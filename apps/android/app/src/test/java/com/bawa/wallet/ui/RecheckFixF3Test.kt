@@ -156,9 +156,11 @@ class RecheckFixF3Test {
     fun clipboardClearOnlyFiresOnOurOwnStandingClip() {
         assertEquals(30_000L, ClipboardClearPolicy.CLEAR_AFTER_MS)
         assertTrue(ClipboardClearPolicy.shouldClear("0xabc", "0xabc"))
-        // A newer copy is never clobbered.
+        // A newer readable copy is never clobbered.
         assertFalse(ClipboardClearPolicy.shouldClear("something else", "0xabc"))
-        assertFalse(ClipboardClearPolicy.shouldClear(null, "0xabc"))
+        // N-AK-5: an unreadable clipboard (background read
+        // blocked) is wiped rather than left standing.
+        assertTrue(ClipboardClearPolicy.shouldClear(null, "0xabc"))
         assertFalse(ClipboardClearPolicy.shouldClear("", "0xabc"))
     }
 

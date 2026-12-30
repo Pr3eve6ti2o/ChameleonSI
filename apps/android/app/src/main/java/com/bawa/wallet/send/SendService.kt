@@ -75,6 +75,19 @@ class SendService(
         if (value.signum() < 0) {
             throw SendBlockedException("Send amount cannot be negative.")
         }
+        // N-AT-08: Tempo has no native gas asset this wallet
+        // can pay fees with (its USD is a stablecoin, not a
+        // chain-minted asset), so every send from it failed
+        // late and confusingly. It is receive-only: refuse
+        // plainly, before any RPC call. This one gate covers
+        // native/token sends, swaps, approvals and dApp
+        // transactions, which all prepare through here.
+        if (chain.isReceiveOnly) {
+            throw SendBlockedException(
+                "${chain.name} is receive-only in this wallet — " +
+                    "sending from ${chain.name} isn't supported.",
+            )
+        }
         val rpc = rpcFor(chain)
 
         val feeQuote = FeeOracle.quote(rpc, tier)
@@ -211,16 +224,49 @@ class SendService(
 
     /**
      * Gas-aware maximum for a native send (B14, Rainbow pattern):
-     * balance minus the worst-case fee at the selected tier, using the
-     * plain-transfer gas limit of 21,000. Floored at zero. AUD-063: on
-     * OP-stack chains an unpriceable L1 data fee throws instead —
-     * no maximum is stated against an unknown fee.
+     * balance minus the worst-case fee at the selected tier.
+     * N-AT-02: the gas reserved is the node's own estimate
+     * for a plain transfer to [to] (the typed recipient when
+     * the form has one), not a fixed 21,000 — on Arbitrum,
+     * zkSync and Robinhood Chain a plain transfer costs more
+     * than 21,000, so a 21,000 reserve made every MAX send
+     * unaffordable at prepare. An estimate above 21,000 is
+     * reserved with the same +20% headroom contract calls
+     * get (state can drift before inclusion); an estimate of
+     * exactly 21,000 reserves exactly that. An estimate that
+     * cannot be read refuses the maximum plainly rather than
+     * stating one against a guessed fee. Floored at zero.
+     * AUD-063: on OP-stack chains an unpriceable L1 data fee
+     * throws instead — no maximum is stated against an
+     * unknown fee.
      */
-    suspend fun maxSendableNative(chain: Chain, from: String, tier: FeeTier): BigInteger {
+    suspend fun maxSendableNative(
+        chain: Chain,
+        from: String,
+        tier: FeeTier,
+        to: String? = null,
+    ): BigInteger {
         val rpc = rpcFor(chain)
         val feeQuote = FeeOracle.quote(rpc, tier)
         val balance = rpc.getBalance(from)
-        val gasOnly = maxSendable(balance, BigInteger.valueOf(21_000), feeQuote.maxFeePerGas)
+        val estimate = try {
+            rpc.estimateGas(
+                from,
+                to?.takeIf { AddressValidation.isValidEvmAddress(it) } ?: from,
+                BigInteger.ZERO,
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            throw SendBlockedException(
+                "The maximum can't be calculated right now: the " +
+                    "network fee on ${chain.name} couldn't be estimated. " +
+                    "Enter an amount instead.",
+            )
+        }
+        val gasOnly = maxSendable(
+            balance, maxGasReserve(estimate), feeQuote.maxFeePerGas,
+        )
         if (!L1Fee.appliesTo(chain)) return gasOnly
         // B17: subtract the L1 data fee too, estimated over a canonical
         // plain-transfer envelope (recipient = sender; the oracle prices
@@ -251,9 +297,9 @@ class SendService(
      * W2C1: builds a same-nonce replacement for a pending
      * transaction, from the original's own record
      * (eth_getTransactionByHash) — never from remembered state.
-     * Deliberately NOT prepare(): prepare reads its nonce from
-     * "latest" and re-simulates against a state where the
-     * original is still pending. The replacement passes through
+     * Deliberately NOT prepare(): prepare takes the next
+     * ("pending") nonce and re-simulates against a state
+     * where the original is still pending. The replacement passes through
      * [execute] unchanged once reviewed.
      */
     suspend fun prepareReplacement(
@@ -277,7 +323,9 @@ class SendService(
         // The mined nonce count is part of eligibility; a read
         // that fails proves nothing, so it fails closed.
         val mined = try {
-            rpc.getTransactionCount(from)
+            // N-AT-01: eligibility reads the mined count,
+            // never the pending one new sends take.
+            rpc.getMinedTransactionCount(from)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -406,6 +454,20 @@ class SendService(
     }
 
     companion object {
+        /**
+         * N-AT-02: gas units MAX reserves for a plain
+         * transfer whose node estimate is [estimate] —
+         * exactly the estimate at or below the classic
+         * 21,000, the buffered estimate (+20%, ceiling)
+         * above it.
+         */
+        fun maxGasReserve(estimate: BigInteger): BigInteger =
+            if (estimate > BigInteger.valueOf(21_000)) {
+                GasLimitPolicy.bufferedEstimate(estimate)
+            } else {
+                estimate
+            }
+
         /** Pure MAX math (unit-tested): balance − gasLimit × maxFeePerGas, floored at 0. */
         fun maxSendable(balance: BigInteger, gasLimit: BigInteger, maxFeePerGas: BigInteger): BigInteger {
             val spendable = balance - gasLimit * maxFeePerGas

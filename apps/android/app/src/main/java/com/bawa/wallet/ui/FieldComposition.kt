@@ -21,6 +21,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.VisualTransformation
 
@@ -187,6 +188,12 @@ fun HouseField(
     // signal the IME/autofill service gets.) Callers opt
     // in; every other field is unchanged.
     passwordField: Boolean = false,
+    // N-AK-4: a private keyboard for the recovery-phrase
+    // import field — password keyboard type (the IME must
+    // not learn or suggest), autocorrect and
+    // capitalisation off, but the text stays visible and
+    // multiline, unlike [passwordField].
+    privateKeyboard: Boolean = false,
 ) {
     val scheme = MaterialTheme.colorScheme
     // fix1224 item 4: typing is activity (soft-IME commits
@@ -260,10 +267,15 @@ fun HouseField(
         readOnly = readOnly,
         singleLine = singleLine || passwordField,
         minLines = minLines,
-        keyboardOptions = if (passwordField) {
-            KeyboardOptions(keyboardType = KeyboardType.Password)
-        } else {
-            keyboardOptions
+        keyboardOptions = when {
+            passwordField ->
+                KeyboardOptions(keyboardType = KeyboardType.Password)
+            privateKeyboard -> KeyboardOptions(
+                keyboardType = KeyboardType.Password,
+                autoCorrectEnabled = false,
+                capitalization = KeyboardCapitalization.None,
+            )
+            else -> keyboardOptions
         },
         visualTransformation = if (passwordField && passwordVisible) {
             VisualTransformation.None

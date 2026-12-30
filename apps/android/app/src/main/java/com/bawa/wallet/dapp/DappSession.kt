@@ -931,10 +931,17 @@ class DappSession(
         // signed blind (C19).
         Eip712.digest(typed)
         checkCooldown(origin, "eth_signTypedData_v4")
+        // N-AT-06: a request too large to show whole is
+        // blocked — the sheet never truncates signed fields.
+        val lines = DappRiskPolicy.typedDataLines(typed)
+            ?: throw DappError.invalidParams(
+                "This typed data is too large to show in full, " +
+                    "so it was blocked.",
+            )
         val pending = TypedSignPending(
             origin, requestGeneration, account, _state.value.chain, typed,
             DappRiskPolicy.typedDataRisks(typed, _state.value.chainId),
-            DappRiskPolicy.typedDataLines(typed),
+            lines,
         )
         return JsonPrimitive(awaitApproval(pending, pending.result))
     }
@@ -1095,10 +1102,17 @@ class DappSession(
                 pending.result.completeExceptionally(DappError.internal())
                 throw e
             } catch (e: Exception) {
-                notice("The transaction could not be sent. Nothing was signed " +
-                    "for broadcast; check Activity before retrying.")
+                // N-AT-09: classify like a native Send
+                // broadcast failure — after a timeout or an
+                // unclassified error it may already have
+                // been broadcast, and the user and the site
+                // are told exactly that.
+                val line = DappBroadcastLine.line(
+                    e.message, pending.chain.nativeSymbol,
+                )
+                notice(line)
                 pending.result.completeExceptionally(
-                    DappError.internal("The transaction could not be sent."),
+                    DappError.internal(line),
                 )
             }
         }

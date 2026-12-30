@@ -15,7 +15,18 @@ data class Chain(
     val blockscoutBase: String,
     val explorerBase: String,
 ) {
+    /**
+     * N-AT-08: Tempo (4217) is receive-only — it has no
+     * native gas asset this wallet can pay fees with, so
+     * sends from it are refused at prepare and its assets
+     * stay out of the send picker/default. Balances and
+     * receiving are unaffected.
+     */
+    val isReceiveOnly: Boolean get() = chainId == TEMPO_CHAIN_ID
+
     companion object {
+        const val TEMPO_CHAIN_ID: Long = 4217L
+
         val ETHEREUM = Chain(
             chainId = 1,
             name = "Ethereum",

@@ -793,6 +793,10 @@ fun OnboardingScreen(
                         label = stringResource(R.string.onboarding_recovery_phrase),
                         modifier = Modifier.fillMaxWidth(),
                         minLines = 8, // Step 4: taller field fills middle; warning pinned below
+                        // N-AK-4: private keyboard — no
+                        // suggestions, autocorrect or learning
+                        // while typing the phrase.
+                        privateKeyboard = true,
                         error = error,
                         reserveSupportingSlot = true,
                     )

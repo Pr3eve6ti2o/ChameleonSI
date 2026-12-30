@@ -25,7 +25,7 @@ Compose UI (50 files in `ui/screens/`, HouseKit + Theme tokens, pure *Policy log
      public endpoints
 ```
 
-No backend, no analytics, no embedded API keys; public endpoints only, with two named exceptions: OpenSea reads use a per-device minted instant key (minted on the device, not embedded), and one Alchemy public endpoint (World Chain) is used keylessly. Network surface is
+No backend, no developer analytics (Google ML Kit scanner diagnostics are disclosed in Settings → Privacy), no embedded API keys; public endpoints only, with two named exceptions: OpenSea reads use a per-device minted instant key (minted on the device, not embedded), and one Alchemy public endpoint (World Chain) is used keylessly. Network surface is
 public endpoints: chain RPCs, swap aggregators
 (LI.FI/Kyber/Jupiter class), explorers/indexers (Blockscout class),
 market/price legs (DexScreener/GeckoTerminal class). The in-app

@@ -35,8 +35,8 @@ import java.math.BigDecimal
  *   no answer; the cost of the rule is an occasional
  *   challenge on an unpriced signing, never a silent pass.
  * - Signings that move no priced value by nature (message
- *   signatures, NFT transfers, approval revokes, stake
- *   exits back to the user's own account) are
+ *   signatures, approval revokes, stake exits back to
+ *   the user's own account) are
  *   [StepUpValue.NotApplicable]: no fiat value exists for
  *   them in this app, and the tier does not pretend one
  *   does. Their own gates (B17/B18) are
@@ -397,6 +397,22 @@ object StepUpPolicy {
     /** Both legs done (biometric leg only when required). */
     fun challengeComplete(state: StepUpChallengeState): Boolean =
         state.passwordDone && (state.biometricDone || !state.biometricRequired)
+
+    /**
+     * N-AK-2: does [updated] loosen the step-up posture
+     * versus [current]? Turning any of the three checks
+     * off, or raising either limit, loosens — including
+     * raising a limit while its check is off, which would
+     * otherwise take effect unchecked when re-enabled.
+     * Loosening saves only after the step-up challenge;
+     * stricter or equal settings save at once.
+     */
+    fun isLoosening(current: StepUpSettings, updated: StepUpSettings): Boolean =
+        (current.enabled && !updated.enabled) ||
+            (current.everySend && !updated.everySend) ||
+            updated.thresholdUsd > current.thresholdUsd ||
+            (current.dailyCapEnabled && !updated.dailyCapEnabled) ||
+            updated.dailyCapUsd > current.dailyCapUsd
 }
 
 /**

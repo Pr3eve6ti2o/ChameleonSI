@@ -102,8 +102,10 @@ class MainActivity : FragmentActivity() {
      * (HIDE_OVERLAY_WINDOWS); on every API level touches that
      * arrive while the window is obscured are filtered out.
      * Compose dialogs/bottom sheets are separate windows, so
-     * the decor-view filter does not cover them below API 31 —
-     * a named residual, not a silent gap. Accessibility
+     * HouseDialog/HouseSheet set the same filter inside
+     * their own windows (below API 31 the frozen Defense
+     * sheet, which does not adopt HouseSheet, is the named
+     * residual). Accessibility
      * services are not blocked: that would break assistive
      * use, and FLAG_SECURE already covers capture.
      */
@@ -148,6 +150,9 @@ class MainActivity : FragmentActivity() {
 
     override fun onResume() {
         super.onResume()
+        // N-AK-5: an overdue sensitive-clipboard clear
+        // runs when the app regains focus.
+        com.bawa.wallet.ui.ClipboardGuard.onAppForeground(this)
         vm.onAppResumed()
     }
 

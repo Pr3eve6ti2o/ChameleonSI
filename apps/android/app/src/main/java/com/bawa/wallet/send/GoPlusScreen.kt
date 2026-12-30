@@ -35,7 +35,29 @@ internal object GoPlusScreen {
     private fun unavailable(flags: List<String>, failure: FailureKind) =
         Fetch.Unavailable(ScreenResult(ScreenLevel.UNAVAILABLE, flags, failure))
 
+    /**
+     * X-1: the flat-result variant (address_security):
+     * [parse] extracts the entry from the envelope root, or
+     * returns null for an unusable envelope — which
+     * degrades to UNAVAILABLE exactly like [fetchEntry].
+     */
+    suspend fun fetchFlatEntry(
+        url: String,
+        notIndexedMessage: String,
+        parse: (JsonObject) -> JsonObject?,
+    ): Fetch = fetch(url, notIndexedMessage, parse)
+
     suspend fun fetchEntry(url: String, resultKey: String, notIndexedMessage: String): Fetch =
+        fetch(url, notIndexedMessage) { root ->
+            root["result"]?.let { it as? JsonObject }
+                ?.get(resultKey)?.let { it as? JsonObject }
+        }
+
+    private suspend fun fetch(
+        url: String,
+        notIndexedMessage: String,
+        parse: (JsonObject) -> JsonObject?,
+    ): Fetch =
         withContext(Dispatchers.IO) {
             try {
                 val request = Request.Builder().url(url).get().build()
@@ -54,11 +76,7 @@ internal object GoPlusScreen {
                         FailureTaxonomy.classifyUnusableResult(),
                     )
                     val root = json.parseToJsonElement(text).jsonObject
-                    val result = root["result"]?.jsonObject ?: return@withContext unavailable(
-                        listOf(notIndexedMessage),
-                        FailureTaxonomy.classifyUnusableResult(),
-                    )
-                    val entry = result[resultKey]?.jsonObject ?: return@withContext unavailable(
+                    val entry = parse(root) ?: return@withContext unavailable(
                         listOf(notIndexedMessage),
                         FailureTaxonomy.classifyUnusableResult(),
                     )

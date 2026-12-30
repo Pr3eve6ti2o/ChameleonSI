@@ -52,7 +52,7 @@ every screen. Paths/counts re-verified against the tree
 
 Native Android non-custodial crypto wallet. Single app module,
 Kotlin + Jetpack Compose, package `com.bawa.wallet`,
-minSdk 26 / compile+targetSdk 36. No backend, no analytics, no embedded
+minSdk 26 / compile+targetSdk 36. No backend, no developer analytics (Google ML Kit scanner diagnostics are disclosed in Settings → Privacy), no embedded
 API keys. One seed, 29 EVM built-ins (Berachain+Fantom removed 0.10.4) + custom networks, and
 non-EVM chains (BTC, SOL, UTXO family, Cosmos, TON, Tron, Sui,
 Aptos, XRP, NEAR, Stellar, Algorand, Polkadot, Cardano).

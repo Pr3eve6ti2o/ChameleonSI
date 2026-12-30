@@ -240,6 +240,13 @@ fun HouseSheet(
             )
         },
     ) {
+        // W-08: the sheet is its own window — filter
+        // touches while it is obscured by an overlay
+        // (the activity decor filter cannot reach here).
+        val sheetView = androidx.compose.ui.platform.LocalView.current
+        androidx.compose.runtime.SideEffect {
+            sheetView.filterTouchesWhenObscured = true
+        }
         if (SheetContainerPolicy.keyboardLift(kind)) {
             Column(modifier = Modifier.imePadding()) { content() }
         } else {
