@@ -1,6 +1,6 @@
 # `scripts/`
 
-Build, test and validation entry points for the repo: the wallet builder pipeline, the registry validator, the doc/AI-entry generators, and the gates CI runs. 43 tracked files: this README, 31 build/gate/generator scripts, 8 test files, 2 files under `generate-templates/`, and `secret-history-baseline.json`.
+Build, test and validation entry points for the repo: the wallet builder pipeline, the registry validator, the doc/AI-entry generators, and the gates CI runs. 47 tracked files: this README, 35 build/gate/generator scripts, 8 test files, 2 files under `generate-templates/`, and `secret-history-baseline.json`.
 
 Builder pipeline:
 
@@ -22,6 +22,9 @@ Gates and checks (see `docs/DOCUMENTATION.md` and `CONTRIBUTING.md` for the conv
 - `probe-endpoints.mjs` — scheduled registry RPC liveness + CORS probe; EVM endpoints must answer `eth_chainId` for their registry chain.
 - `check-live-prices.mjs`, `check-lockfiles.mjs`, `check-pinned-dependencies.js` — price-feed, lockfile and pinned-dependency checks.
 - `check-notices.mjs`, `check-captcha-licences.mjs` — third-party notices shipped; vendored captcha licence texts present and recorded.
+- `check-docs-drift.mjs` — scripts, workflows and `npm run` references stay documented (DEV-35).
+- `check-security-txt.mjs` — deployed `security.txt` fields and expiry horizon (OPS-17).
+- `check-fork-upstream.mjs` — vendored bigint-buffer fork re-review when upstream moves (A-SC22; weekly audit, `--offline` for manifest only).
 - `check-android-allowlist.mjs`, `check-version-skew.mjs`, `check-wallet-core-disposal.mjs` — Android manifest allowlist, qualified pin set, Wallet Core disposal.
 - `publish-gate.mjs` — the fail-closed publish gate.
 - `verify-token-bitget.mjs` — Bitget token verification.
@@ -30,6 +33,7 @@ Generators:
 
 - `generate-llms-txt.mjs` — generates `apps/web/public/llms.txt` + `llms-full.txt`; `--check` is the freshness gate (never hand-edit the generated files).
 - `generate-sbom.mjs` — CycloneDX bill of materials from the committed lockfiles; fails if a component has no recorded licence.
+- `generate-bundled-notices.mjs` — bundled-dependency notices shipped in the published site (A-SC30); `--check` is the freshness gate.
 - `generate-templates/` — template generation.
 
 Tests in this directory: `build-wallet.test.mjs`, `plan-build.test.mjs`, `validate-registry.test.mjs`, `verify-token-bitget.test.mjs`, `probe-endpoints.test.mjs`, `publish-gate.test.mjs`, `check-wallet-core-disposal.test.mjs`, `crypto-architecture.test.js`. scripts/setup.mjs and scripts/run-test-suites.mjs no longer exist (removed 2026-12-02 as dead code).
