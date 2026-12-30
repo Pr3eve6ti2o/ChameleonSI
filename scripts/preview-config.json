@@ -1,0 +1,125 @@
+{
+  "note": "DEV-37: every build-time VITE_ variable the web wallet references, classified by kind and scope. preview-only variables gate unfinished or unverified paths and must stay unset in a production build; scripts/check-preview-config.mjs fails when a referenced variable is unclassified or undocumented in apps/web/.env.example, when a classification goes stale, or when a tracked env file sets a preview-only variable.",
+  "variables": {
+    "VITE_ANKR_API_KEY": {
+      "kind": "key",
+      "scope": "production",
+      "default": "unset: keyless history paths only"
+    },
+    "VITE_BANXA_PARTNER_REF": {
+      "kind": "identifier",
+      "scope": "production",
+      "default": "unset: Banxa buy path hidden"
+    },
+    "VITE_BAWA_D2_HISTORY": {
+      "kind": "flag",
+      "scope": "preview-only",
+      "default": "off unless exactly 1"
+    },
+    "VITE_BAWA_PRIVATE_KEY_IMPORT": {
+      "kind": "flag",
+      "scope": "production",
+      "default": "on unless exactly 0"
+    },
+    "VITE_BAWA_SOLANA_NFT": {
+      "kind": "flag",
+      "scope": "preview-only",
+      "default": "off unless exactly 1"
+    },
+    "VITE_COINBASE_ONRAMP_APP_ID": {
+      "kind": "identifier",
+      "scope": "production",
+      "default": "unset: Coinbase buy path hidden"
+    },
+    "VITE_COINGECKO_DEMO_KEY": {
+      "kind": "key",
+      "scope": "production",
+      "default": "unset: keyless price paths only"
+    },
+    "VITE_D2_HISTORY_PROXY": {
+      "kind": "endpoint",
+      "scope": "preview-only",
+      "default": "unset: D2 history shell inert"
+    },
+    "VITE_ENABLE_UNVERIFIED_PATHS": {
+      "kind": "flag",
+      "scope": "preview-only",
+      "default": "off unless 1 or true"
+    },
+    "VITE_ETHERSCAN_API_KEY": {
+      "kind": "key",
+      "scope": "preview-only",
+      "default": "unset: D2 history shell inert"
+    },
+    "VITE_EVM_RPC_WS_URL": {
+      "kind": "endpoint",
+      "scope": "production",
+      "default": "unset: no own EVM pool-leg socket"
+    },
+    "VITE_HELIUS_API_KEY": {
+      "kind": "key",
+      "scope": "preview-only",
+      "default": "unset: Solana DAS NFT path off"
+    },
+    "VITE_MERCURYO_WIDGET_ID": {
+      "kind": "identifier",
+      "scope": "production",
+      "default": "unset: Mercuryo buy path hidden"
+    },
+    "VITE_MOONPAY_API_KEY": {
+      "kind": "key",
+      "scope": "production",
+      "default": "unset: MoonPay buy path hidden"
+    },
+    "VITE_NODEREAL_API_KEY": {
+      "kind": "key",
+      "scope": "production",
+      "default": "unset: keyless history paths only"
+    },
+    "VITE_ONRAMPER_API_KEY": {
+      "kind": "key",
+      "scope": "production",
+      "default": "unset: Onramper buy path hidden"
+    },
+    "VITE_PRICE_FEED_PUBLIC_RPC": {
+      "kind": "flag",
+      "scope": "production",
+      "default": "off unless exactly 1"
+    },
+    "VITE_PRICE_FEED_STREAM": {
+      "kind": "flag",
+      "scope": "production",
+      "default": "cex when unset; off disables streaming"
+    },
+    "VITE_RAMP_HOST_API_KEY": {
+      "kind": "key",
+      "scope": "production",
+      "default": "unset: Ramp buy path hidden"
+    },
+    "VITE_RELAY_PROXY_URL": {
+      "kind": "endpoint",
+      "scope": "production",
+      "default": "unset: Relay quotes unavailable"
+    },
+    "VITE_SOLANA_DAS_ENDPOINT": {
+      "kind": "endpoint",
+      "scope": "preview-only",
+      "default": "unset: default DAS endpoint when flag on"
+    },
+    "VITE_SOLANA_RPC_WS_URL": {
+      "kind": "endpoint",
+      "scope": "production",
+      "default": "unset: no own Solana pool-leg socket"
+    },
+    "VITE_SUI_GRAPHQL_ENDPOINT": {
+      "kind": "endpoint",
+      "scope": "preview-only",
+      "default": "unset: D2 history shell inert"
+    },
+    "VITE_WALLETCONNECT_PROJECT_ID": {
+      "kind": "test-only",
+      "scope": "test-only",
+      "default": "never read; named only by a negative test"
+    }
+  }
+}

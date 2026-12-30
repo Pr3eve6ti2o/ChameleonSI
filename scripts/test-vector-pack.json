@@ -1,0 +1,68 @@
+{
+  "note": "F129: the test-vector pack, pinned by content hash. Each entry names a vector file, what it covers, and where CI runs it. scripts/check-test-vector-pack.mjs fails when a pinned file changes without the manifest being updated in the same change, so a vector edit is always a reviewed edit, never a silent drift. Regenerate a hash only after reading the vector diff.",
+  "vectors": [
+    {
+      "id": "address-detection-differential",
+      "path": "apps/web/src/wallet/address-detection-differential.test.ts",
+      "sha256": "71ed7f48d29ea29e9ed91aa2d361511f44bab317983e27b3fafd76d472598299",
+      "source": "Differential address-detection cases against independent expectations",
+      "runsIn": "web vitest (CI web job)"
+    },
+    {
+      "id": "bip39-official-vectors",
+      "path": "apps/web/src/wallet/bip39-vectors.test.ts",
+      "sha256": "6fef5b60020d636660362b4cf81ade1fb57d7c6d1bc801fa828b1e679ee36a54",
+      "source": "Published BIP-39 mnemonic/seed vectors",
+      "runsIn": "web vitest (CI web job)"
+    },
+    {
+      "id": "chain-address-vectors",
+      "path": "apps/web/src/wallet/lane-c-vectors.test.ts",
+      "sha256": "77d5058209bc19ab0a1d960e73a5dcfe57070015b7866368baa8069db044592e",
+      "source": "Per-chain derivation address vectors, indices 0/1/2/5 across the registry",
+      "runsIn": "web vitest (CI web job)"
+    },
+    {
+      "id": "differential-derivation",
+      "path": "test/differential_test.py",
+      "sha256": "6f0f3287e600485e4faa33308995246803f2732d02e0bfcb2a01946614260f16",
+      "source": "Independent bip_utils differential derivation (BTC/ETH/TRX/TON)",
+      "runsIn": "root tests (CI root-tests job)"
+    },
+    {
+      "id": "fixture-oracle-vectors",
+      "path": "test/fixture-oracle-vectors.json",
+      "sha256": "0f7390f92ea4af16f3c504a748bd9c2c341353777971931c37ede273ab931f38",
+      "source": "Pinned fixture-oracle vector data",
+      "runsIn": "root tests (CI root-tests job)"
+    },
+    {
+      "id": "mainnet-derivation-vectors",
+      "path": "tests/mainnet-derivation-vectors.test.mjs",
+      "sha256": "ae4727264ee6f97d04b4ba99149d7e204f2e1e7552a2e95d3958b6cd6ff68cb0",
+      "source": "Mainnet derivation vectors",
+      "runsIn": "root tests (CI root-tests job)"
+    },
+    {
+      "id": "negative-vectors",
+      "path": "test/negative-vectors.cjs",
+      "sha256": "b2d66b56ee94928efc1105f7772e48ca5254fb53d173b39cc3adec7e92f817c7",
+      "source": "Negative-input vectors that must be refused",
+      "runsIn": "root tests (CI root-tests job)"
+    },
+    {
+      "id": "parser-properties",
+      "path": "apps/web/src/wallet/parser-properties.test.ts",
+      "sha256": "6031da9cd3ba0b9bdb85c172b4bd1d0535a8caba5c49d6cdada6093e14cb6fa2",
+      "source": "Seeded parser property cases (amounts, payment URIs, addresses, backups)",
+      "runsIn": "web vitest (CI web job)"
+    },
+    {
+      "id": "ton-watch-only-vectors",
+      "path": "test/ton-watch-only-vectors.test.js",
+      "sha256": "ff058523fe1b7ac0f780cc545157b15db0d65892ee31f990b75e53b05c4e61e4",
+      "source": "TON watch-only derivation vectors",
+      "runsIn": "root tests (CI root-tests job)"
+    }
+  ]
+}

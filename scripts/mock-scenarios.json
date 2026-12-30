@@ -1,0 +1,195 @@
+{
+  "fixture": "apps/web/e2e/network-fixtures.ts",
+  "note": "DEV-08/DEV-09: the reusable catalog of mocked-network scenarios the deterministic E2E mode answers with. Each entry names the hosts it covers and marker strings that must exist in the fixture source, what the scenario proves, and what it does not prove. scripts/check-mock-scenarios.mjs fails when a fixture host branch has no catalog entry, when a marker disappears, or when a price host has no price profile \u2014 so a new mock cannot land undocumented and a removed mock cannot leave a stale claim.",
+  "scenarios": [
+    {
+      "doesNotProve": "Live Coinbase availability, rate limits or real candle values.",
+      "hosts": [
+        "api.exchange.coinbase.com"
+      ],
+      "id": "price-coinbase-ticker",
+      "kind": "price",
+      "markers": [
+        "/ticker",
+        "/candles"
+      ],
+      "proves": "Coinbase ticker and candle shapes parse into the price feed at the fixture price."
+    },
+    {
+      "doesNotProve": "Live CoinGecko coverage, demo-key limits or real prices.",
+      "hosts": [
+        "api.coingecko.com"
+      ],
+      "id": "price-coingecko-priced",
+      "kind": "price",
+      "markers": [
+        "/simple/price",
+        "usd_24h_change",
+        "/market_chart"
+      ],
+      "proves": "CoinGecko simple-price and chart shapes parse; every requested id is priced at the fixture price with zero 24h change."
+    },
+    {
+      "doesNotProve": "Which contracts the live CoinGecko index actually lists.",
+      "hosts": [
+        "api.coingecko.com"
+      ],
+      "id": "price-coingecko-unknown-coin",
+      "kind": "price",
+      "markers": [
+        "coin not found",
+        "COINGECKO_CONTRACT_IDS"
+      ],
+      "proves": "A contract lookup for an unlisted token answers 404, so the unpriced path is exercised instead of a false price."
+    },
+    {
+      "doesNotProve": "Live CoinLore coverage or id stability.",
+      "hosts": [
+        "api.coinlore.net"
+      ],
+      "id": "price-coinlore",
+      "kind": "price",
+      "markers": [
+        "price_usd"
+      ],
+      "proves": "CoinLore id-list shape parses into the price feed at the fixture price."
+    },
+    {
+      "doesNotProve": "Live DefiLlama coverage or confidence values.",
+      "hosts": [
+        "coins.llama.fi"
+      ],
+      "id": "price-defillama",
+      "kind": "price",
+      "markers": [
+        "\\/prices\\/current\\/"
+      ],
+      "proves": "DefiLlama current-price shape parses for the requested coin keys."
+    },
+    {
+      "doesNotProve": "Live pair existence, liquidity depth or price accuracy.",
+      "hosts": [
+        "api.dexscreener.com"
+      ],
+      "id": "price-dexscreener-priced",
+      "kind": "price",
+      "markers": [
+        "/latest/dex/search",
+        "priceUsd",
+        "liquidity"
+      ],
+      "proves": "DexScreener search and token-pair shapes parse with pair liquidity at the fixture price."
+    },
+    {
+      "doesNotProve": "That those tokens are unpriced on the live service.",
+      "hosts": [
+        "api.dexscreener.com"
+      ],
+      "id": "price-dexscreener-unpriced",
+      "kind": "price",
+      "markers": [
+        "DEX_UNPRICED"
+      ],
+      "proves": "Tokens in the unpriced set return no pair, so the honest no-price state is exercised."
+    },
+    {
+      "doesNotProve": "Live TonAPI rates or jetton coverage.",
+      "hosts": [
+        "tonapi.io"
+      ],
+      "id": "price-tonapi-rates",
+      "kind": "price",
+      "markers": [
+        "/v2/rates"
+      ],
+      "proves": "TonAPI rates shape parses into the TON price leg."
+    },
+    {
+      "doesNotProve": "Live explorer indexing, key limits or history completeness.",
+      "hosts": [],
+      "id": "rest-explorer-history",
+      "kind": "rest",
+      "markers": [
+        "/etherscan/api"
+      ],
+      "proves": "Explorer-style history API shape answers deterministically for history flows."
+    },
+    {
+      "doesNotProve": "Live TonAPI availability or jetton metadata accuracy.",
+      "hosts": [
+        "tonapi.io"
+      ],
+      "id": "rest-tonapi",
+      "kind": "rest",
+      "markers": [
+        "/v2/blockchain/masterchain-head",
+        "\\/v2\\/jettons\\/"
+      ],
+      "proves": "TonAPI masterchain-head and jetton shapes answer for TON balance and token flows."
+    },
+    {
+      "doesNotProve": "Live TronGrid limits, energy pricing or account state.",
+      "hosts": [
+        "api.trongrid.io"
+      ],
+      "id": "rest-tron",
+      "kind": "rest",
+      "markers": [
+        "/wallet/getaccount",
+        "/wallet/triggerconstantcontract",
+        "tronscan"
+      ],
+      "proves": "TronGrid account and constant-contract shapes, plus the Tronscan account shape, answer for TRON balance and token flows."
+    },
+    {
+      "doesNotProve": "Live fee markets, explorer indexing or broadcast acceptance.",
+      "hosts": [
+        "api.blockcypher.com",
+        "sochain.com"
+      ],
+      "id": "rest-utxo",
+      "kind": "rest",
+      "markers": [
+        "/fee-estimates",
+        "/v1/fees/recommended",
+        "/network_info/"
+      ],
+      "proves": "UTXO explorer and fee-estimate shapes answer for Bitcoin-family balance and fee flows."
+    },
+    {
+      "doesNotProve": "That any real RPC endpoint answers today or returns the same state.",
+      "hosts": [],
+      "id": "rpc-evm",
+      "kind": "rpc",
+      "markers": [
+        "evmResult",
+        "chainIdFor",
+        "parseChainIdMap"
+      ],
+      "proves": "EVM JSON-RPC answers with per-host chain identity read from the app registry, so balance, token and failover flows run deterministically."
+    },
+    {
+      "doesNotProve": "Live Solana cluster state, DAS coverage or NFT metadata.",
+      "hosts": [],
+      "id": "rpc-solana",
+      "kind": "rpc",
+      "markers": [
+        "solanaResult",
+        "isSolanaHost",
+        "metaplexAccount"
+      ],
+      "proves": "Solana JSON-RPC shapes, including Metaplex account data, answer for SOL and SPL flows."
+    },
+    {
+      "doesNotProve": "Live TON endpoint state or jetton wallet deployment.",
+      "hosts": [],
+      "id": "rpc-ton",
+      "kind": "rpc",
+      "markers": [
+        "tonResult",
+        "isTonHost"
+      ],
+      "proves": "TON RPC shapes answer for TON balance and jetton flows."
+    }
+  ]
+}

@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "node scripts/copy-wasm.mjs && vite",
-    "build": "node scripts/check-payer-keys.mjs && node scripts/copy-wasm.mjs && node scripts/generate-activity-timeline.mjs && tsc --noEmit && vite build && node scripts/generate-spa-route-fallbacks.mjs && npm run palette-audit",
+    "build": "node scripts/check-payer-keys.mjs && node scripts/copy-wasm.mjs && node scripts/generate-activity-timeline.mjs && tsc --noEmit && vite build && node ../../scripts/build-version-stamp.mjs dist && node scripts/generate-spa-route-fallbacks.mjs && npm run palette-audit",
     "build:e2e": "node scripts/check-payer-keys.mjs && node scripts/copy-wasm.mjs && node scripts/generate-activity-timeline.mjs && tsc --noEmit && vite build --base / && node scripts/generate-spa-route-fallbacks.mjs && npm run palette-audit",
     "palette-audit": "node scripts/palette-audit.mjs",
     "snapshot:clear-signing": "node scripts/generate-clear-signing-snapshot.mjs",
