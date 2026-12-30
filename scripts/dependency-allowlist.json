@@ -6,6 +6,7 @@
       "cross-spawn",
       "eslint",
       "globals",
+      "katex",
       "markdownlint-cli2"
     ],
     "apps/web/package.json": [
