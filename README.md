@@ -105,7 +105,7 @@ The web wallet lists 95 chains: 22 enabled by default and 73 expanded, reachable
 | Offline signing | 69 |
 | EVM sign and broadcast | 65 |
 
-The web registry export is 95 chains, 190 RPC endpoints, 56 testnets and 23 default tokens. The Android wallet carries its own chain set (29 EVM built-ins + custom networks + non-EVM; `apps/android/README.md`) and does not bundle that export.
+The web registry export is 95 chains, 191 RPC endpoints, 56 testnets and 23 default tokens. The Android wallet carries its own chain set (29 EVM built-ins + custom networks + non-EVM; `apps/android/README.md`) and does not bundle that export.
 
 What the web wallet does today, in short:
 

@@ -3,7 +3,7 @@
 > **Current state (2026-12-27):** 95 chains supported, 94 balance-verified,
 > 34 history-verified, 33 payable, 69 offline-signing chains, Send
 > broadcast on the 65 EVM chains plus STON.fi TON swap broadcast, 56
-> devnet chains, registry export 95 chains / 190 RPC endpoints / 56
+> devnet chains, registry export 95 chains / 191 RPC endpoints / 56
 > testnets / 23 tokens. The full Android wallet (merged 2026-12-24, Light/Dark/Night themes, certificate pins enforced) carries
 > its own chain set (29 EVM built-ins plus custom networks and its
 > non-EVM set; section 4) and does not bundle that export. Of the 33 payable chains, 23 also sign and
