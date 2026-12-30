@@ -115,7 +115,7 @@ test('E2E-14 switching Ethereum to its backup refreshes the balance from the bac
     .toContain(ETH_BACKUP_HOST);
   // The badge follows the switch: eth.drpc.org is Primary now.
   await expect(ethRow).toContainText(ETH_BACKUP_HOST);
-  const primary = ethRow.locator('span', { exact: true, hasText: 'Primary' });
+  const primary = ethRow.getByText('Primary', { exact: true });
   await expect(primary.first()).toBeVisible();
   // The row names the host that actually answered the last balance.
   await expect(ethRow).toContainText(/Balance: (eth\.drpc\.org|ethereum-rpc\.publicnode\.com)/, {

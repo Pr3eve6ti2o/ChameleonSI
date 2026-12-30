@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  // GD-16: the Playwright specs and config are type-checked under
+  // the same strict flags as src (tsconfig.json includes src only).
+  // Node types are added because the specs run in Node, not the
+  // browser; "npm run typecheck" runs both projects.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": [
+      "node",
+      "vite/client"
+    ]
+  },
+  "include": [
+    "e2e",
+    "playwright.config.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "dist"
+  ]
+}

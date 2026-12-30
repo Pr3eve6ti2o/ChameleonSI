@@ -320,6 +320,17 @@ jobs:
         # DEV-21: candidates must be recorded with a reason in
         # scripts/unused-baseline.json; stale entries fail too.
         run: node scripts/report-unused.mjs --check
+      - name: Install root dependencies (markdownlint, A-SC11)
+        # markdownlint-cli2 is a root devDependency pinned in
+        # package-lock.json; CI runs the local binary instead of
+        # downloading an unlocked package with npx --yes.
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Check CI tool installs are hash-locked (A-SC11)
+        run: node scripts/check-ci-tool-installs.mjs
+
+      - name: Check captcha vendored-code pins (A-SC21)
+        run: node scripts/check-captcha-vendor-pins.mjs
 
       - name: Lint Markdown
         # Scoped to the live docs (see docs/DOCUMENTATION.md): the rest of
@@ -327,7 +338,7 @@ jobs:
         # table/list style in the big guides — and is not linted in CI.
         # A lane that substantially rewrites a grandfathered file adds
         # it to this list.
-        run: npx --yes markdownlint-cli2@0.24.2 "README.md" "CHANGELOG.md" "AGENTS.md" "CONTRIBUTING.md" "docs/CREATE-THIS-SPEC.md" "docs/TESTING.md" "docs/CREATE-EXAMPLE-WALLET.md" "docs/BUILD-WITH-PROMPTS.md" "docs/CAPABILITY-MAP.md" "docs/SEND-FLOW.md" "docs/index.md" "docs/inventory.md" "docs/DOCUMENTATION.md" "docs/STYLE-GUIDE.md" "docs/templates/*.md" "docs/android-wallet/ANDROID-GUIDE.md" "apps/web/README.md" "apps/web/AGENTS.md" "apps/android/README.md" "apps/android/ARCHITECTURE.md" "apps/android/AGENTS.md" "registry/AGENTS.md" "docs/DECISIONS.md" "docs/FREE-PAID-GUIDE.md" "docs/ANDROID-UI-RESOURCES.md" "templates/android/ui-resources/README.md"
+        run: ./node_modules/.bin/markdownlint-cli2 "README.md" "CHANGELOG.md" "AGENTS.md" "CONTRIBUTING.md" "docs/CREATE-THIS-SPEC.md" "docs/TESTING.md" "docs/CREATE-EXAMPLE-WALLET.md" "docs/BUILD-WITH-PROMPTS.md" "docs/CAPABILITY-MAP.md" "docs/SEND-FLOW.md" "docs/index.md" "docs/inventory.md" "docs/DOCUMENTATION.md" "docs/STYLE-GUIDE.md" "docs/templates/*.md" "docs/android-wallet/ANDROID-GUIDE.md" "apps/web/README.md" "apps/web/AGENTS.md" "apps/android/README.md" "apps/android/ARCHITECTURE.md" "apps/android/AGENTS.md" "registry/AGENTS.md" "docs/DECISIONS.md" "docs/FREE-PAID-GUIDE.md" "docs/ANDROID-UI-RESOURCES.md" "templates/android/ui-resources/README.md"
 
       - name: Lint prose (Vale, pinned v3.12.0)
         # Pinned Vale binary (bughunt fix-phase Lane D (docs), 2026-11-29).

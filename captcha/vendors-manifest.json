@@ -1,0 +1,637 @@
+{
+  "schema": 1,
+  "note": "A-SC21 vendored-code pinning for captcha/. Every vendored file is pinned by SHA-256 of its bytes in this tree; check-captcha-vendor-pins.mjs fails on any drift, addition or removal until this manifest is updated in the same change. pinnedCommit is the upstream commit the unmodified files were verified byte-identical against on 2026-12-30; null means no single upstream commit matched, with the evidence recorded in pinEvidence.",
+  "sets": [
+    {
+      "id": "trawl",
+      "upstream": "https://github.com/germondai/trawl",
+      "branch": "dev",
+      "licence": "AGPL-3.0",
+      "imported": "2026-11-17",
+      "pinnedCommit": "38e4b21de1061ea531cf711fec5efa5ac46ef9ee",
+      "pinEvidence": "Latest dev commit before the 2026-11-17 import (2026-11-15); all 3 unmodified vendored files byte-identical to upstream at this commit (verified 2026-12-30).",
+      "files": [
+        {
+          "path": "captcha/vendors/trawl/packages/tiers/src/solvers/cloudflareCapture.ts",
+          "sha256": "626d52e36d8ad119d25d58f350df4afbcc5cb6c2c1ebdd52cb5d60d9e6c22bf2",
+          "bytes": 5389,
+          "modifiedInRepo": true
+        },
+        {
+          "path": "captcha/vendors/trawl/packages/tiers/src/solvers/turnstile.ts",
+          "sha256": "33a519e6ce5ff34047a01e778d867f0f685769e16deff87ed77b183d418b4cf1",
+          "bytes": 3283,
+          "modifiedInRepo": false
+        },
+        {
+          "path": "captcha/vendors/trawl/packages/tiers/src/utils/anubis.ts",
+          "sha256": "77eebd137c93ca9d8982089da9e89f55245417d93ab0290ef7e017b4b9ca02f5",
+          "bytes": 3195,
+          "modifiedInRepo": false
+        },
+        {
+          "path": "captcha/vendors/trawl/packages/tiers/src/utils/challengeWait.ts",
+          "sha256": "9dc227433f9b6e35c5aff5619b5085cc38b11632224e3031195cf22652883a60",
+          "bytes": 11449,
+          "modifiedInRepo": true
+        },
+        {
+          "path": "captcha/vendors/trawl/packages/tiers/src/utils/deadline.ts",
+          "sha256": "30021cc1bd5c77b5d90f5ef3c952450f0310fc19bb11707a46347eeb972faa5e",
+          "bytes": 3095,
+          "modifiedInRepo": false
+        },
+        {
+          "path": "captcha/vendors/trawl/packages/tiers/src/utils/detect.ts",
+          "sha256": "319c9b2624c1bf818c896eae3811769974a7a38a70b1febfb35eb6ae5cd4fef8",
+          "bytes": 23695,
+          "modifiedInRepo": true
+        }
+      ]
+    },
+    {
+      "id": "ytdlnis",
+      "upstream": "https://github.com/deniscerri/ytdlnis",
+      "branch": "main",
+      "licence": "GPL-3.0",
+      "imported": "2026-11-17",
+      "pinnedCommit": "e315a527dda03a681e298359dc8e67716cf26f42",
+      "pinEvidence": "Latest main commit before the 2026-11-17 import (2026-11-15); all 9 unmodified vendored files byte-identical to upstream at this commit (verified 2026-12-30).",
+      "files": [
+        {
+          "path": "captcha/vendors/ytdlnis/app/src/main/assets/yt_dlp_plugins/burnsubs/yt_dlp_plugins/postprocessor/burnsubs.py",
+          "sha256": "82588b15612c7e56492e336e16349a329d54749344ea3ab0f09e421062875535",
+          "bytes": 3138,
+          "modifiedInRepo": true
+        },
+        {
+          "path": "captcha/vendors/ytdlnis/app/src/main/assets/yt_dlp_plugins/compatiblerecoder/yt_dlp_plugins/postprocessor/compatiblerecoder.py",
+          "sha256": "745cd136e714b1c7c7bf010ab3562c42379ada9b824193d84828c299b6525a30",
+          "bytes": 14271,
+          "modifiedInRepo": true
+        },
+        {
+          "path": "captcha/vendors/ytdlnis/app/src/main/assets/yt_dlp_plugins/containertags/yt_dlp_plugins/postprocessor/containertags.py",
+          "sha256": "3323b7a350ff96d191d88479baafdcffab83ec671ec626d48862b686368d0aa9",
+          "bytes": 2133,
+          "modifiedInRepo": false
+        },
+        {
+          "path": "captcha/vendors/ytdlnis/app/src/main/assets/yt_dlp_plugins/lyrics/yt_dlp_plugins/postprocessor/lyrics.py",
+          "sha256": "0b189cd83b3fc8b3dc906ce2070b906ed133c456a3f90e242f40ba3f6b439daa",
+          "bytes": 8911,
+          "modifiedInRepo": true
+        },
+        {
+          "path": "captcha/vendors/ytdlnis/app/src/main/assets/yt_dlp_plugins/sectionmerge/yt_dlp_plugins/postprocessor/sectionmerge.py",
+          "sha256": "3797697687c7bc8f9550e5929082613701dab27c1d39b073c2792eac839d2c23",
+          "bytes": 1728,
+          "modifiedInRepo": true
+        },
+        {
+          "path": "captcha/vendors/ytdlnis/app/src/main/java/com/deniscerri/ytdl/core/RuntimeManager.kt",
+          "sha256": "63f67c42a6886473c6cd79131a1a16b74726059484f28f1a05cb6a7527d8335e",
+          "bytes": 31861,
+          "modifiedInRepo": true
+        },
+        {
+          "path": "captcha/vendors/ytdlnis/app/src/main/java/com/deniscerri/ytdl/core/packages/Aria2c.kt",
+          "sha256": "4022f4ef0c74f61baf7c8e54ad2c07dd95c6399c962209ea273c08dcc72bcd9f",
+          "bytes": 573,
+          "modifiedInRepo": false
+        },
+        {
+          "path": "captcha/vendors/ytdlnis/app/src/main/java/com/deniscerri/ytdl/core/packages/Deno.kt",
+          "sha256": "2e49b0b649069521ff8c75fcaa526aacaec0bf347703f70c2e85292df4165699",
+          "bytes": 560,
+          "modifiedInRepo": false
+        },
+        {
+          "path": "captcha/vendors/ytdlnis/app/src/main/java/com/deniscerri/ytdl/core/packages/FFmpeg.kt",
+          "sha256": "556c6c6d650af3cc6281e1dabc0bd09f379be6934d1582ce95ac32c5710f5629",
+          "bytes": 578,
+          "modifiedInRepo": false
+        },
+        {
+          "path": "captcha/vendors/ytdlnis/app/src/main/java/com/deniscerri/ytdl/core/packages/NodeJS.kt",
+          "sha256": "3ca6857c72ac72495ffcde6eebf13899a4544bd49259c1dc30e725b1c277559d",
+          "bytes": 2883,
+          "modifiedInRepo": false
+        },
+        {
+          "path": "captcha/vendors/ytdlnis/app/src/main/java/com/deniscerri/ytdl/core/packages/PackageBase.kt",
+          "sha256": "f1ddf936d595935616661e359ee1b27c0bb168fa3b79e4be12a3a08623a5176e",
+          "bytes": 17045,
+          "modifiedInRepo": true
+        },
+        {
+          "path": "captcha/vendors/ytdlnis/app/src/main/java/com/deniscerri/ytdl/core/packages/Python.kt",
+          "sha256": "6272460b0a6bb5c3ea9b2456c41bf84a2ab39382ed9e44eca4f055251532a12f",
+          "bytes": 669,
+          "modifiedInRepo": false
+        },
+        {
+          "path": "captcha/vendors/ytdlnis/app/src/main/java/com/deniscerri/ytdl/core/packages/QuickJS.kt",
+          "sha256": "f3f0771a260ea885c1d4cd5a76528954a398382b16d2fff45493ecadf88c2e90",
+          "bytes": 520,
+          "modifiedInRepo": false
+        },
+        {
+          "path": "captcha/vendors/ytdlnis/app/src/main/java/com/deniscerri/ytdl/database/viewmodel/CookieViewModel.kt",
+          "sha256": "365b65a5e9a059f761516b8a4ae7a077600443007ede194351f253d34944a055",
+          "bytes": 10146,
+          "modifiedInRepo": true
+        },
+        {
+          "path": "captcha/vendors/ytdlnis/app/src/main/java/com/deniscerri/ytdl/ui/more/cookies/CookiesFragment.kt",
+          "sha256": "56005aa85bdbe8c685af2d34a6e43f12b71db5866a6d9a9216e4519d51d64e47",
+          "bytes": 14033,
+          "modifiedInRepo": false
+        },
+        {
+          "path": "captcha/vendors/ytdlnis/app/src/main/java/com/deniscerri/ytdl/ui/more/cookies/WebViewActivity.kt",
+          "sha256": "73ed3f6288182b975212f53f707f2d32bb0ccba7d47a12516f8aa66b5fa7bd4e",
+          "bytes": 11140,
+          "modifiedInRepo": true
+        },
+        {
+          "path": "captcha/vendors/ytdlnis/app/src/main/java/com/deniscerri/ytdl/ui/more/cookies/WebViewActivityIncognito.kt",
+          "sha256": "ce50ac7fa0be154277b1f0215c3a6524e2c097278da3afb1a678613c85d14934",
+          "bytes": 99,
+          "modifiedInRepo": false
+        }
+      ]
+    },
+    {
+      "id": "super-video-downloader",
+      "upstream": "https://github.com/alexch33/super-video-downloader",
+      "branch": "master",
+      "licence": "GPL-3.0",
+      "imported": "2026-11-17",
+      "pinnedCommit": null,
+      "pinEvidence": "No single upstream commit matches both unmodified files: NestedWebView.kt is byte-identical at 8b35d01b11b29744bd3d0c01c29546f675ca73b7 (2026-11-17, before the import commit) while WebTabViewModel.kt is byte-identical only at 8adfe2041fe8024d44ce261be810c49944ef450e (2026-10-25) and differs from every 2026-11-15..17 upstream version (Observable vs LiveData refactor). The set as imported is mixed-vintage; per-file SHA-256 pins below are the pin of record until the owner re-imports from one commit.",
+      "files": [
+        {
+          "path": "captcha/vendors/super-video-downloader/app/src/main/java/com/myAllVideoBrowser/ui/component/widget/NestedWebView.kt",
+          "sha256": "17137af59ff9054e7730ad13630a287aa19b1b37b08bca93f20fa6f1b608c037",
+          "bytes": 6905,
+          "modifiedInRepo": false
+        },
+        {
+          "path": "captcha/vendors/super-video-downloader/app/src/main/java/com/myAllVideoBrowser/ui/main/home/browser/BrowserFragment.kt",
+          "sha256": "6081d1c63f3abff7b79e5d077336e1c57032bae112fe985ad6b42a363ece9330",
+          "bytes": 19307,
+          "modifiedInRepo": true
+        },
+        {
+          "path": "captcha/vendors/super-video-downloader/app/src/main/java/com/myAllVideoBrowser/ui/main/home/browser/CustomWebChromeClient.kt",
+          "sha256": "7f65002e2ffab518e9c3c1034c40498c3cd99eec5e3138996c0d4aca6d12be10",
+          "bytes": 5975,
+          "modifiedInRepo": true
+        },
+        {
+          "path": "captcha/vendors/super-video-downloader/app/src/main/java/com/myAllVideoBrowser/ui/main/home/browser/CustomWebViewClient.kt",
+          "sha256": "115baf965c539d254189121b187048db10c0a0e799946147ff8c928440bd8177",
+          "bytes": 20173,
+          "modifiedInRepo": true
+        },
+        {
+          "path": "captcha/vendors/super-video-downloader/app/src/main/java/com/myAllVideoBrowser/ui/main/home/browser/webTab/WebTab.kt",
+          "sha256": "08b5511f612cb76898d7c5ef853d1236cdc447f9f936c787b5b29cfbf4c68ec4",
+          "bytes": 2843,
+          "modifiedInRepo": true
+        },
+        {
+          "path": "captcha/vendors/super-video-downloader/app/src/main/java/com/myAllVideoBrowser/ui/main/home/browser/webTab/WebTabFactory.kt",
+          "sha256": "f77f0fe89f67819602c5f14d40ff2595d8f4b072f6b3ecf65ac5ab94d8106ecb",
+          "bytes": 1736,
+          "modifiedInRepo": true
+        },
+        {
+          "path": "captcha/vendors/super-video-downloader/app/src/main/java/com/myAllVideoBrowser/ui/main/home/browser/webTab/WebTabFragment.kt",
+          "sha256": "28e646bd701e5609a3408b59c0319be16bb17a850b22a22a6461fdda31ac9a9b",
+          "bytes": 34662,
+          "modifiedInRepo": true
+        },
+        {
+          "path": "captcha/vendors/super-video-downloader/app/src/main/java/com/myAllVideoBrowser/ui/main/home/browser/webTab/WebTabViewModel.kt",
+          "sha256": "93ea30790f122c282fc3d0556bd863c09498e36df904e9607cc548acbd45a3f3",
+          "bytes": 6293,
+          "modifiedInRepo": false
+        },
+        {
+          "path": "captcha/vendors/super-video-downloader/app/src/main/java/com/myAllVideoBrowser/util/CookieUtils.kt",
+          "sha256": "99ad191b64678faf86d866a5a8b522ef48b3d9a665becc11cccc69e64ea596ca",
+          "bytes": 11577,
+          "modifiedInRepo": true
+        }
+      ]
+    },
+    {
+      "id": "fuckcaptcha-guides",
+      "upstream": "https://github.com/vsmutok/FuckCaptcha",
+      "branch": null,
+      "licence": "CC0-1.0",
+      "imported": "2026-11-17",
+      "pinnedCommit": "410c4cabfc5f8c624cfec0dcf8df51d11ca008f4",
+      "pinEvidence": "Commit recorded in captcha/README.md as 410c4cab, expanded to the full SHA via the GitHub API on 2026-12-30; guide files pinned by SHA-256 below (the guides/assets header SVGs were vendored 2026-12-02).",
+      "files": [
+        {
+          "path": "captcha/guides/assets/images/captchas/akamai.svg",
+          "sha256": "3753101b838371ef99ba3c482c8c2c61493f29d2acb365838d65da8b0f61c8ac",
+          "bytes": 1080
+        },
+        {
+          "path": "captcha/guides/assets/images/captchas/aliyun.svg",
+          "sha256": "4ab4e78400103ebfa250de562d7e6998d9aa0f84a8a4259d8db3a0b51ad52d21",
+          "bytes": 1159
+        },
+        {
+          "path": "captcha/guides/assets/images/captchas/altcha-captcha.svg",
+          "sha256": "e44f308379b6dfb75c50b0d9c49093bcf765576a7d72734444a1eb47136d5696",
+          "bytes": 35558
+        },
+        {
+          "path": "captcha/guides/assets/images/captchas/amazon.svg",
+          "sha256": "4c7778ca8629afafa01f50ea66fc9ccc9329de0d47121952441d72d0c5c68f1c",
+          "bytes": 1486
+        },
+        {
+          "path": "captcha/guides/assets/images/captchas/arcaptcha.svg",
+          "sha256": "e9f6254cd4ab46ea730a4f56258ecd9acd98a62984dfa6b62ab2cfb1e2eab9e3",
+          "bytes": 2396
+        },
+        {
+          "path": "captcha/guides/assets/images/captchas/arkose.svg",
+          "sha256": "98134503840b1c08a9a937b1de511861f4e0b1cbcc3722145938ce58974a39e3",
+          "bytes": 7237
+        },
+        {
+          "path": "captcha/guides/assets/images/captchas/atbcaptcha.svg",
+          "sha256": "2b07644ec5057efa6cbb3cae66ec228940058cf392123ad973703fdddbc82548",
+          "bytes": 26089
+        },
+        {
+          "path": "captcha/guides/assets/images/captchas/audio.svg",
+          "sha256": "108853a4c08707fc75b02d1ff9b09c3a32fc6e07c284e002a1d39c288cdc8d66",
+          "bytes": 16487
+        },
+        {
+          "path": "captcha/guides/assets/images/captchas/aws.svg",
+          "sha256": "b18a3d7feccab5ec48cda81aa649c10555d2481adb0d1bf95838f74251c65cfc",
+          "bytes": 11218
+        },
+        {
+          "path": "captcha/guides/assets/images/captchas/binance.svg",
+          "sha256": "536ce0724f93d2ea53b5432a581cb986814c9f9127b5d748f38c7b625dcf4fb9",
+          "bytes": 1226
+        },
+        {
+          "path": "captcha/guides/assets/images/captchas/botdetect.svg",
+          "sha256": "23b687bf5c756e6e76894cac1e7c496b6bb7521f7627caf939c4d0b558d03cbb",
+          "bytes": 1297
+        },
+        {
+          "path": "captcha/guides/assets/images/captchas/cap.svg",
+          "sha256": "42d80649a895671977b60b163bc23541b6bfad5b3818e1edf8d69513e5ef7be7",
+          "bytes": 1126
+        },
+        {
+          "path": "captcha/guides/assets/images/captchas/captchafox.svg",
+          "sha256": "33f1e46c76b7b696595b820c758c61dff09f603183e754086eb1cdefe1a9e1e0",
+          "bytes": 29773
+        },
+        {
+          "path": "captcha/guides/assets/images/captchas/capy.svg",
+          "sha256": "a5c967cdeedaa31439bbb8d71fd942d7248f59f82e1b7d8722623a9bab5b61af",
+          "bytes": 10749
+        },
+        {
+          "path": "captcha/guides/assets/images/captchas/cloudflare.svg",
+          "sha256": "0f6d23aad2ce9e2e368e46d8142bead45a13dbac527f936d03199ebcd63c8403",
+          "bytes": 12373
+        },
+        {
+          "path": "captcha/guides/assets/images/captchas/cutcaptcha.svg",
+          "sha256": "9bcb538e07cdb1d4733196cd2abaf9bdf862900f8c2d38fff530654cb7282a86",
+          "bytes": 10631
+        },
+        {
+          "path": "captcha/guides/assets/images/captchas/datadome-captcha.svg",
+          "sha256": "3d637c08272bbd6c642ce20f373e644688eb2689d8071008fd4d655937498639",
+          "bytes": 7607
+        },
+        {
+          "path": "captcha/guides/assets/images/captchas/friendly-captcha.svg",
+          "sha256": "ada67c68091633781b2ed8416cb8680bcd9ed8a2feebe235086208822f74631e",
+          "bytes": 10347
+        },
+        {
+          "path": "captcha/guides/assets/images/captchas/geetest.svg",
+          "sha256": "d05bf7d75508981e9bb8f663cec3dbc70c8867d81dbd5c86e0e4b354ee2b2334",
+          "bytes": 18028
+        },
+        {
+          "path": "captcha/guides/assets/images/captchas/hcaptcha.svg",
+          "sha256": "8134139c8acf7cc4c665966aeb1f9451752e33820d35556cafb37b701e195ff1",
+          "bytes": 963
+        },
+        {
+          "path": "captcha/guides/assets/images/captchas/human.svg",
+          "sha256": "1585aaaa510bdc81ce4f2eaf7e09fd1c125e6378f3ddae2b51405da37149f110",
+          "bytes": 1059
+        },
+        {
+          "path": "captcha/guides/assets/images/captchas/imperva.svg",
+          "sha256": "3cb9f28686bf26f2e580ac8579620fc40c902db4508f9dad8741b1a7b5e81f99",
+          "bytes": 933
+        },
+        {
+          "path": "captcha/guides/assets/images/captchas/kasada.svg",
+          "sha256": "b25cc7c89af176a4c7024a8d05f0a67b37d4af31df91c309c1eba8c1f9d66275",
+          "bytes": 893
+        },
+        {
+          "path": "captcha/guides/assets/images/captchas/lemin.svg",
+          "sha256": "020e2d5e529bff44596cfbdc752061825b51bf12789b22cca9f2eb6933965e92",
+          "bytes": 22816
+        },
+        {
+          "path": "captcha/guides/assets/images/captchas/mtcaptcha.svg",
+          "sha256": "a31a5627c3ad96b60e9f5cce0f3df279ee1a675c4d7c3ea1ae764596818708f7",
+          "bytes": 11207
+        },
+        {
+          "path": "captcha/guides/assets/images/captchas/normal.svg",
+          "sha256": "0ba62e8a1c260493295836c5890e058d78348febfcf3aa1256237290a292da48",
+          "bytes": 6377
+        },
+        {
+          "path": "captcha/guides/assets/images/captchas/prosopo-procaptcha.svg",
+          "sha256": "a9807ba7ed7ec466a8ae8f4a47db9a10e16780e7f969bb3885af7f2bce745e46",
+          "bytes": 11052
+        },
+        {
+          "path": "captcha/guides/assets/images/captchas/recaptcha-enterprise.svg",
+          "sha256": "20ccb0290aaae87c14f47bc54d4857d1debe44a357979a22db1536eb2b918b6e",
+          "bytes": 6567
+        },
+        {
+          "path": "captcha/guides/assets/images/captchas/recaptcha-v2.svg",
+          "sha256": "36a532d7c7551e6d35d9b9140a1339acfd4aeb17342aed4797f92de91760a88e",
+          "bytes": 44205
+        },
+        {
+          "path": "captcha/guides/assets/images/captchas/recaptcha-v3.svg",
+          "sha256": "4345473b9cd2d501f5fdf90ec6dac5aeace5ee9102ca0c7aab2b59178f96bc03",
+          "bytes": 19869
+        },
+        {
+          "path": "captcha/guides/assets/images/captchas/shumei.svg",
+          "sha256": "c23ad55ba93f0d4be0fd382ff57d287ce5b498867c991cd9ce7f219a817f0e4a",
+          "bytes": 1161
+        },
+        {
+          "path": "captcha/guides/assets/images/captchas/slider.svg",
+          "sha256": "e642b8935f348f378c4cf5beb7ad0f25185278ab2910610ec3a92b01787d3c45",
+          "bytes": 1250
+        },
+        {
+          "path": "captcha/guides/assets/images/captchas/tencent.svg",
+          "sha256": "667b9410c4a0bccdebe1d78bdc83675e4b5dd8ebadfcbcafc84cf75755d95ac1",
+          "bytes": 6249
+        },
+        {
+          "path": "captcha/guides/assets/images/captchas/tiktok.svg",
+          "sha256": "6d9a02ef8e0c5b6b89dcecf8b816a8536cc5a72e053f01dcb37311b7bd93bb38",
+          "bytes": 1330
+        },
+        {
+          "path": "captcha/guides/assets/images/captchas/vaptcha.svg",
+          "sha256": "972ee2b0e191c1193e12241ec37c8cf681f4edbd73675958336acee05863ea8a",
+          "bytes": 1308
+        },
+        {
+          "path": "captcha/guides/assets/images/captchas/vkcaptcha.svg",
+          "sha256": "1f790eb7dc0f65eec879d3cf4df5583440bbc5ca2460fb38615743bde0e6a199",
+          "bytes": 3672
+        },
+        {
+          "path": "captcha/guides/assets/images/captchas/yandex-smartcaptcha.svg",
+          "sha256": "d9c0803921b869bd6fcdc080adc7ee3d26fb9271b76d89ab45f35ab4d30b16f5",
+          "bytes": 793
+        },
+        {
+          "path": "captcha/guides/assets/images/captchas/yidun.svg",
+          "sha256": "3916c159d172a58b9625fffcd1ffbbe3df72010ecdeb9b8eeb6493317691912b",
+          "bytes": 1157
+        },
+        {
+          "path": "captcha/guides/fuckcaptcha/LICENSE",
+          "sha256": "1848f242052ed67af94b46c5ab7b88cfe323b4f0e03c687890c79ee9c9a67127",
+          "bytes": 7047
+        },
+        {
+          "path": "captcha/guides/fuckcaptcha/README.md",
+          "sha256": "9c15313834e9651a1318c78435c3287782a9100d8cbbfd3810f5df50cfedeede",
+          "bytes": 2777
+        },
+        {
+          "path": "captcha/guides/fuckcaptcha/captchas/akamai.md",
+          "sha256": "fe3f793b45f92ed71bea73926f8c9569bb3f81b4152fd0153722f88cefae3870",
+          "bytes": 4295
+        },
+        {
+          "path": "captcha/guides/fuckcaptcha/captchas/aliyun.md",
+          "sha256": "757643e5d47b813cb564f4f3d72a98f9e06235b2116a72de8a09968146084b7c",
+          "bytes": 4057
+        },
+        {
+          "path": "captcha/guides/fuckcaptcha/captchas/altcha.md",
+          "sha256": "610c9c1a6ebcfa1b08cde21e5be74785c6dfa3fc57635d42b6ef531f5d37bcdb",
+          "bytes": 3763
+        },
+        {
+          "path": "captcha/guides/fuckcaptcha/captchas/amazon.md",
+          "sha256": "bb179d6906346df10ffa5d0c9b736d4858e8c542361d1d6e6bf6a326835d93cc",
+          "bytes": 4124
+        },
+        {
+          "path": "captcha/guides/fuckcaptcha/captchas/arcaptcha.md",
+          "sha256": "19a4ec16c363d41453a4b1c06ead9ac7caa04387cccc7d5dd087b0a3bc020b71",
+          "bytes": 10516
+        },
+        {
+          "path": "captcha/guides/fuckcaptcha/captchas/arkose.md",
+          "sha256": "7974b0590bc8500e74332bf500a9cf8fd9519d05236b983f66108b6649eeddcc",
+          "bytes": 4420
+        },
+        {
+          "path": "captcha/guides/fuckcaptcha/captchas/atbcaptcha.md",
+          "sha256": "ba7068647631c5c19c538e47fe0798d26c98130067fc8787554947be0b5dbb7c",
+          "bytes": 4193
+        },
+        {
+          "path": "captcha/guides/fuckcaptcha/captchas/audio.md",
+          "sha256": "1d0a47a397644959fe83d8f652488ae01e590263f5519a1c7bac23ca7a439fc6",
+          "bytes": 4456
+        },
+        {
+          "path": "captcha/guides/fuckcaptcha/captchas/aws.md",
+          "sha256": "d52afd26d1ff115c71059371dd4b50223a499b4ccdbfb00495958c5c06208aa9",
+          "bytes": 3896
+        },
+        {
+          "path": "captcha/guides/fuckcaptcha/captchas/binance.md",
+          "sha256": "ad57c5c226d2d21063a97a22b62d17f8f89126413916451e392fb3e78e02b82d",
+          "bytes": 4609
+        },
+        {
+          "path": "captcha/guides/fuckcaptcha/captchas/botdetect.md",
+          "sha256": "21748e9309c8db97fd6efb0649f3fe677552fed531750da77d3f266fa9c2401f",
+          "bytes": 3713
+        },
+        {
+          "path": "captcha/guides/fuckcaptcha/captchas/cap.md",
+          "sha256": "2cdb0b65619dd9c24651a849c32afa6122748c28ed375f7f063bfd79f1a451dc",
+          "bytes": 3633
+        },
+        {
+          "path": "captcha/guides/fuckcaptcha/captchas/captchafox.md",
+          "sha256": "678bd4c7821d0c28804b59d65836c5923aa0f5430afd15a4b867b024dd872df2",
+          "bytes": 3726
+        },
+        {
+          "path": "captcha/guides/fuckcaptcha/captchas/capy.md",
+          "sha256": "be0b4a55c643790679238284db53152749ef4137e5db75b090c179058d497f81",
+          "bytes": 3740
+        },
+        {
+          "path": "captcha/guides/fuckcaptcha/captchas/cloudflare.md",
+          "sha256": "4e75609bf1ad5b51f847eefcd57ff56ae43964a8eb570df70379c0a9da006506",
+          "bytes": 24062
+        },
+        {
+          "path": "captcha/guides/fuckcaptcha/captchas/cutcaptcha.md",
+          "sha256": "3e6466b5cee85528808fe3b40a6d8e0ca390bc5458d7b3a4c963898d7fa57bc5",
+          "bytes": 3905
+        },
+        {
+          "path": "captcha/guides/fuckcaptcha/captchas/datadome.md",
+          "sha256": "3ca04670970e0a198f85408a7235f9d768d2c6ce4131042b3f190629be3dbb5f",
+          "bytes": 4820
+        },
+        {
+          "path": "captcha/guides/fuckcaptcha/captchas/friendly.md",
+          "sha256": "8eb5d69f88c47db094a1ddda211c1319efb01c515a5686020292c0dd5b2c5128",
+          "bytes": 3836
+        },
+        {
+          "path": "captcha/guides/fuckcaptcha/captchas/geetest.md",
+          "sha256": "40588f27c32d72242ef1d22229d4730e8fb6c173585970aa2db7c209352594ad",
+          "bytes": 5462
+        },
+        {
+          "path": "captcha/guides/fuckcaptcha/captchas/hcaptcha.md",
+          "sha256": "26bd8fa97148f710d73a75251a3fa209f167788bdb3f71d57c0599247136d6c2",
+          "bytes": 5473
+        },
+        {
+          "path": "captcha/guides/fuckcaptcha/captchas/human.md",
+          "sha256": "58c6c3476cc4287f81c8ac1fbaff11b6fe8eaa85ad3ba0a3123e213df4b239e9",
+          "bytes": 4141
+        },
+        {
+          "path": "captcha/guides/fuckcaptcha/captchas/imperva.md",
+          "sha256": "a03f0d5e06ab2d8d912efc6588a1cf4585b300e55667a396be815940b2f2f5de",
+          "bytes": 4172
+        },
+        {
+          "path": "captcha/guides/fuckcaptcha/captchas/kasada.md",
+          "sha256": "6e857d67ee841df039a793110945c69b0b7b2f8b1262e308fb4da5e06e8ee537",
+          "bytes": 4420
+        },
+        {
+          "path": "captcha/guides/fuckcaptcha/captchas/lemin.md",
+          "sha256": "28caa858afa24a8ce8c91dcaad09e7e2df0376efcef5e0bb33aeaffef8d2401b",
+          "bytes": 3696
+        },
+        {
+          "path": "captcha/guides/fuckcaptcha/captchas/mtcaptcha.md",
+          "sha256": "c404a20fc0b0e15143685498e99d233ad1e9f7a19a90a8006c8b3f33fd918e01",
+          "bytes": 3671
+        },
+        {
+          "path": "captcha/guides/fuckcaptcha/captchas/normal.md",
+          "sha256": "546dbf73c0322aa4937283572afa5d84ce74539d6ba75f707e306da9bf2d315a",
+          "bytes": 7859
+        },
+        {
+          "path": "captcha/guides/fuckcaptcha/captchas/prosopo.md",
+          "sha256": "e7c35b9c8ea6e3da762db8a5c328832daf869829332690f2d76dd2673bffe2cf",
+          "bytes": 4261
+        },
+        {
+          "path": "captcha/guides/fuckcaptcha/captchas/recaptcha.md",
+          "sha256": "a91b450094dbafd9a22946caabdb2ba66e0a0b456e03c5c6152e43b223f2c3f0",
+          "bytes": 22170
+        },
+        {
+          "path": "captcha/guides/fuckcaptcha/captchas/shumei.md",
+          "sha256": "025e7addb0c932a4ef3da0ad0f4009bd1dc96519bf6fbabca233730a1a76e33f",
+          "bytes": 3875
+        },
+        {
+          "path": "captcha/guides/fuckcaptcha/captchas/slider.md",
+          "sha256": "088f097265bd6de89a4fbb08ffcfa310eb82a74f571813b7531735a4a0637b8f",
+          "bytes": 4602
+        },
+        {
+          "path": "captcha/guides/fuckcaptcha/captchas/temu.md",
+          "sha256": "3599c1ee8094efa443aad483aaeae000e2cdb34c338cbaf50a46998ddba48c86",
+          "bytes": 4315
+        },
+        {
+          "path": "captcha/guides/fuckcaptcha/captchas/tencent.md",
+          "sha256": "ab13e688502ffdeb5ec7c44fbdca1b6d4e66ba4112ef54144c7168cfcfa9e88c",
+          "bytes": 4372
+        },
+        {
+          "path": "captcha/guides/fuckcaptcha/captchas/tiktok.md",
+          "sha256": "85fe5e11cc00df950383f1edba1fa88f52ebe60005d76f611c6ff423db94ebfc",
+          "bytes": 4437
+        },
+        {
+          "path": "captcha/guides/fuckcaptcha/captchas/vaptcha.md",
+          "sha256": "7b7b6fec66ff54d69d037e569d848a93cea356a237962c9602da8ab376f6eb54",
+          "bytes": 4097
+        },
+        {
+          "path": "captcha/guides/fuckcaptcha/captchas/vk.md",
+          "sha256": "4cc851d0c03f137df8b2a76a19155243058c389f4299469a43b08af99c9f206c",
+          "bytes": 4814
+        },
+        {
+          "path": "captcha/guides/fuckcaptcha/captchas/yandex-smartcaptcha.md",
+          "sha256": "0fd27f10437d3e7eabcf5b583f7ed92a5a81d6c6d0437ff91652f06b0d4ee5c7",
+          "bytes": 3983
+        },
+        {
+          "path": "captcha/guides/fuckcaptcha/captchas/yidun.md",
+          "sha256": "23db737e3c64752e4304ce2a84f51aece646470a860ad5e8ac45b5905b77a29d",
+          "bytes": 4215
+        },
+        {
+          "path": "captcha/guides/fuckcaptcha/resources.md",
+          "sha256": "2009495dda31e26f0dd14ee311a56871637fad3041444c44485285615f083908",
+          "bytes": 3902
+        },
+        {
+          "path": "captcha/guides/fuckcaptcha/solvers.md",
+          "sha256": "d420e82cf6cbae44640b9898a3089523dcc99337df281186e8dc215901a75613",
+          "bytes": 9351
+        }
+      ]
+    }
+  ]
+}
