@@ -6,6 +6,8 @@ import {
   isHistoryNotConnectedReason,
   parseBlockscoutV2TokenTransfers,
   parseBlockscoutV2TxList,
+  parseBlockscoutV2InternalTransfers,
+  mergeInternalTransfers,
   type EvmAdapterConfig,
 } from './evm';
 import {
@@ -427,7 +429,8 @@ describe('evm adapter — history', () => {
           'https://lineascan.build/tx/0x75dfb5f5c555ec25c87e3c7d0ff5401ec84fd7129ac8cfcb1935692435e97c9c',
       });
     }
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    // BR-11: txlist + txlistinternal.
+    expect(fetchMock).toHaveBeenCalledTimes(2);
     const url = String(fetchMock.mock.calls[0]?.[0] ?? '');
     expect(url).toBe(
       'https://api.etherscan.io/v2/api?chainid=59144&module=account&action=txlist&address=0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045&page=1&offset=20&sort=desc',
@@ -506,7 +509,8 @@ describe('evm adapter — history', () => {
       );
       await vi.advanceTimersByTimeAsync(6000);
       const result = await pending;
-      expect(fetchMock).toHaveBeenCalledTimes(2);
+      // txlist NOTOK + retry + BR-11 txlistinternal (no quota retry).
+      expect(fetchMock).toHaveBeenCalledTimes(3);
       expect(result.status).toBe('ok');
       if (result.status === 'ok') {
         expect(result.data).toHaveLength(1);
@@ -1765,9 +1769,11 @@ describe('evm adapter — Blockscout v2 history fallback', () => {
       expect(result.source).toBe('routescan');
       expect(result.data).toHaveLength(1);
     }
-    expect(seen).toHaveLength(1);
+    // BR-11: txlist + txlistinternal.
+    expect(seen).toHaveLength(2);
     expect(seen[0]).toContain('api.routescan.io');
     expect(seen[0]).toContain('action=txlist');
+    expect(seen[1]).toContain('action=txlistinternal');
   });
 
   it('falls back to Blockscout v2 txlist when the primary 429s', async () => {
@@ -1944,6 +1950,53 @@ describe('evm adapter — Blockscout v2 history fallback', () => {
       networkId: 'eip155:1',
       address: ADDRESS,
     })).toBeNull();
+  });
+
+  it('BR-11: parses v2 internal transfers and merges without double-counting', () => {
+    const opts = {
+      chain: 'eth' as const,
+      networkId: 'eip155:1',
+      address: ADDRESS,
+      explorerBase: 'https://eth.blockscout.com',
+    };
+    const internal = parseBlockscoutV2InternalTransfers(
+      {
+        items: [
+          {
+            transaction_hash: `0x${'ab'.repeat(32)}`,
+            from: { hash: '0x1111111111111111111111111111111111111111' },
+            to: { hash: ADDRESS },
+            value: '500000000000000000',
+            timestamp: '2026-12-30T00:00:00.000000Z',
+            success: true,
+            type: 'call',
+          },
+          {
+            transaction_hash: `0x${'cd'.repeat(32)}`,
+            from: { hash: '0x1111111111111111111111111111111111111111' },
+            to: { hash: ADDRESS },
+            value: '0',
+            timestamp: '2026-12-30T00:00:00.000000Z',
+            success: true,
+            type: 'call',
+          },
+        ],
+      },
+      opts,
+    );
+    expect(internal).toHaveLength(1);
+    expect(internal?.[0]).toMatchObject({
+      direction: 'in',
+      amountBaseUnits: '500000000000000000',
+      recipient: ADDRESS,
+      tokenContract: null,
+    });
+    // The same movement reported as a top-level row merges once.
+    const merged = mergeInternalTransfers(internal ?? [], internal ?? [], 10);
+    expect(merged).toHaveLength(1);
+    expect(
+      parseBlockscoutV2InternalTransfers({ items: [{ value: '1' }] }, opts),
+    ).toBeNull();
   });
 
   it('parses v2 token-transfers with a client-side filter and keyset params', () => {
@@ -2557,9 +2610,11 @@ describe('evm adapter — Blockscout v2 primary history (explorer-only chains)',
         explorerUrl: `https://explorer.testnet.arc.io/tx/${V2_MANTA_TX.hash}`,
       });
     }
-    expect(seen).toHaveLength(1);
+    // BR-11: transactions + internal-transactions.
+    expect(seen).toHaveLength(2);
     expect(seen[0]).toContain('explorer.testnet.arc.io/api/v2/addresses');
     expect(seen[0]).toContain('transactions?items_count=');
+    expect(seen[1]).toContain('internal-transactions?items_count=');
   });
 
   it('reads v2 token-transfers as the primary source for token history', async () => {
@@ -2596,7 +2651,8 @@ describe('evm adapter — Blockscout v2 primary history (explorer-only chains)',
     const adapter = createEvmAdapter(PULSECHAIN, { client: mockClient() });
     const result = await adapter.getHistory(ADDRESS);
     expect(result.status).toBe('ok');
-    expect(seen).toHaveLength(1);
+    // BR-11: transactions + internal-transactions.
+    expect(seen).toHaveLength(2);
     expect(seen[0]).toContain('api.scan.pulsechain.com/api/v2/addresses');
     // The api host contains the explorer host as a substring
     // (api.scan.pulsechain.com), so the negative check must

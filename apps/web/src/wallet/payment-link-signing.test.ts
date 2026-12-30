@@ -330,7 +330,9 @@ describe('merchant identity pinning (Lane B)', () => {
       checkPaymentIdentityPin(paramsOf(renamed), check(renamed), storage)
         .state,
     ).toBe('downgrade');
-    // Same name, different recipient, unsigned: name scope stops it.
+    // BR-07: same name, different recipient, unsigned: a name is
+    // unauthenticated display text honest shops can share, so it
+    // no longer blocks — only a pinned recipient can.
     const redirected = SINGLE.replace(
       '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa',
       '1BoatSLRHtKNngkdXEeobR76b53LETtpyT',
@@ -338,7 +340,7 @@ describe('merchant identity pinning (Lane B)', () => {
     expect(
       checkPaymentIdentityPin(paramsOf(redirected), check(redirected), storage)
         .state,
-    ).toBe('downgrade');
+    ).toBe('ok');
     // Adding an extra recipient param does not change the scope set
     // out from under the pin.
     const padded = new URL(SINGLE);
@@ -359,7 +361,7 @@ describe('merchant identity pinning (Lane B)', () => {
     ).toBe('identity-change');
   });
 
-  it('H1: spacing, punctuation and homoglyph name variants share the pin', async () => {
+  it('BR-07: name variants paying a different recipient are not blocked (name cannot be poisoned)', async () => {
     const { checkPaymentIdentityPin, rememberPaymentIdentityPin } =
       await import('./payment-link-signing');
     const storage = memoryStorage();
@@ -375,14 +377,38 @@ describe('merchant identity pinning (Lane B)', () => {
     for (const variant of variants) {
       const url = new URL(SINGLE);
       url.searchParams.set('name', variant);
-      // Different recipient too, so only the folded name can stop it.
+      // Different recipient too: the name alone must not stop it.
       url.searchParams.set('to', '1BoatSLRHtKNngkdXEeobR76b53LETtpyT');
       expect(
         checkPaymentIdentityPin(url.searchParams, check(url.toString()), storage)
           .state,
         variant,
-      ).toBe('downgrade');
+      ).toBe('ok');
     }
+  });
+
+  it('BR-07: an attacker link cannot poison the genuine merchant by name', async () => {
+    const { checkPaymentIdentityPin, rememberPaymentIdentityPin } =
+      await import('./payment-link-signing');
+    const storage = memoryStorage();
+    // Attacker first: same display name, attacker recipient + key.
+    const attacker = signPaymentLink(
+      SINGLE.replace(
+        '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa',
+        '1BoatSLRHtKNngkdXEeobR76b53LETtpyT',
+      ),
+      derivePaymentSigningSeed(OTHER_SEED),
+    );
+    rememberPaymentIdentityPin(paramsOf(attacker), check(attacker), storage);
+    // The genuine signed link still passes, and its unsigned form
+    // is a first sight for its recipient, not a downgrade.
+    const genuine = signPaymentLink(SINGLE, derivePaymentSigningSeed(SEED));
+    expect(
+      checkPaymentIdentityPin(paramsOf(genuine), check(genuine), storage).state,
+    ).toBe('ok');
+    expect(
+      checkPaymentIdentityPin(paramsOf(SINGLE), check(SINGLE), storage).state,
+    ).toBe('ok');
   });
 
   it('H1: pins are never evicted to make room for a new merchant', async () => {

@@ -40,11 +40,40 @@ const RATE_FIXTURE = {
   bestRoute: [],
 };
 
+// A-T2: full Augustus field layout (captured payload shape):
+// word 3 srcToken (native sentinel), word 4 destToken (USDC),
+// word 5 fromAmount, word 6 minDestAmount, word 9 beneficiary.
+const word = (value: string | bigint): string =>
+  (typeof value === 'bigint'
+    ? value.toString(16)
+    : value.replace(/^0x/, '').toLowerCase()
+  ).padStart(64, '0');
+const TX_DATA =
+  '0x876a02f6' +
+  [
+    word(0x60n),
+    '45a6e007c874ffc6321d6fb90eac272dd6864bfa100000000000000000000001',
+    word(0x1e0n),
+    word('0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee'),
+    word('0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48'),
+    word(100000000000000000n),
+    word(164465342n),
+    word(166126609n),
+    '0cd49d10e1c64627acb22a4e9f00e9bc00000000000000000000000001976d34',
+    word(FROM),
+    word(0x100n),
+    word(0x60n),
+    word('0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48'),
+    word('0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2'),
+    word(0x1f4n),
+    word(0n),
+  ].join('');
+
 const TX_FIXTURE = {
   to: '0x6a000f20005980200259b80c5102003040001068',
   from: FROM,
   value: '100000000000000000',
-  data: '0x876a02f6000000000000000000000000742d35cc6634c0532925a3b844bc454e4438f44e000000000000000000000000000000000000000000000000016345785d8a00000000000000000000000000000000000000000000000000000000000009cd8abe',
+  data: TX_DATA,
   chainId: 1,
   gasPrice: '100579361',
   gas: '215013',

@@ -39,6 +39,7 @@ class MainActivity : FragmentActivity() {
         // is its only application site. B12 introduced the flag
         // here; S6-1 formalises it, it does not newly add it.
         applyScreenProtection()
+        applyOverlayProtection()
         // Bawa 25 Dec 2026: Allow screenshots (Mini
         // features, default OFF) applies live, no restart.
         // Onboarding/unlock gate and a revealed phrase stay
@@ -93,6 +94,24 @@ class MainActivity : FragmentActivity() {
                 },
             )
         }
+    }
+
+    /**
+     * W-08: tapjacking / overlay defence. On API 31+ the
+     * window hides other apps' overlay windows over the wallet
+     * (HIDE_OVERLAY_WINDOWS); on every API level touches that
+     * arrive while the window is obscured are filtered out.
+     * Compose dialogs/bottom sheets are separate windows, so
+     * the decor-view filter does not cover them below API 31 —
+     * a named residual, not a silent gap. Accessibility
+     * services are not blocked: that would break assistive
+     * use, and FLAG_SECURE already covers capture.
+     */
+    private fun applyOverlayProtection() {
+        if (android.os.Build.VERSION.SDK_INT >= 31) {
+            window.setHideOverlayWindows(true)
+        }
+        window.decorView.filterTouchesWhenObscured = true
     }
 
     private fun applyScreenProtection(

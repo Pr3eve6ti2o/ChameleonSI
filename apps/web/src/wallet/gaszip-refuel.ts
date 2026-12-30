@@ -111,6 +111,7 @@ export interface GasZipDepositTx {
 export function buildGasZipDepositTx(
   quote: GasZipQuote,
   fromAmountBaseUnits: string,
+  parties?: { fromAddress?: string; toAddress?: string },
 ): { ok: true; tx: GasZipDepositTx } | { ok: false; reason: string } {
   // P2.4: the deposit address is provider-named per quote and
   // cannot be pinned, so building the deposit transaction is an
@@ -125,8 +126,36 @@ export function buildGasZipDepositTx(
   if (!/^0x[0-9a-fA-F]{40}$/.test(quote.depositTo)) {
     return { ok: false, reason: 'The refuel quote has no valid deposit address.' };
   }
-  if (!/^0x[0-9a-fA-F]*$/.test(quote.depositData)) {
+  if (
+    !/^0x([0-9a-fA-F]{2})+$/.test(quote.depositData) ||
+    quote.depositData.length < 10
+  ) {
     return { ok: false, reason: 'The refuel quote has no valid deposit calldata.' };
+  }
+  // A-T2: the deposit target and calldata are provider-named.
+  // Refuse the drain shapes that can be recognised without
+  // pinning an address that legitimately rotates per chain:
+  // a deposit to the sender's or recipient's own address (a
+  // plain self-transfer dressed as a refuel), and calldata
+  // carrying an ERC-20 approve/transfer selector at any offset.
+  const depositToLower = quote.depositTo.toLowerCase();
+  for (const party of [parties?.fromAddress, parties?.toAddress]) {
+    if (
+      party !== undefined &&
+      /^0x[0-9a-fA-F]{40}$/.test(party) &&
+      party.toLowerCase() === depositToLower
+    ) {
+      return {
+        ok: false,
+        reason: 'The refuel quote names your own address as the deposit address.',
+      };
+    }
+  }
+  const depositBody = quote.depositData.slice(2).toLowerCase();
+  for (const selector of ['095ea7b3', 'a9059cbb', '23b872dd', 'a22cb465']) {
+    if (depositBody.includes(selector)) {
+      return { ok: false, reason: 'The refuel quote has no valid deposit calldata.' };
+    }
   }
   let quotedValue: bigint;
   let enteredValue: bigint;

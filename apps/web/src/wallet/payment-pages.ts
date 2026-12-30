@@ -1212,6 +1212,16 @@ export interface PaymentIncomingTx {
    * adapter status says. Absent = a transaction-history row.
    */
   detection?: 'balance' | 'transaction';
+  /**
+   * N-WB4: the watcher first saw this transfer appear while the
+   * payer page was open (absent from the first successful check,
+   * timestamped no earlier than that check minus the skew
+   * margin). Such a transfer was made after the page opened, so
+   * a merchant clock running fast — an iat in the future that
+   * makes the honest payment look "earlier than the link" —
+   * cannot exclude it. Stamped only by stampObservedNewTransfers.
+   */
+  observedNew?: boolean;
 }
 
 /**
@@ -1285,6 +1295,69 @@ export function mergeIncomingTxs(
     if (ordinal >= (shallowCounts.get(key) ?? 0)) extra.push(tx);
   }
   return [...shallow, ...extra];
+}
+
+/**
+ * N-WB4: baseline stamping for the payer watcher. The first
+ * successful check establishes the baseline (every transfer it
+ * sees already existed when the page opened). A later transfer
+ * absent from the baseline and timestamped no earlier than the
+ * baseline check minus PAYMENT_IAT_SKEW_MS appeared while the
+ * page was open and is stamped observedNew, so a fast merchant
+ * clock (iat ahead of the transfer) cannot make it read as an
+ * earlier payment. An old transfer surfaced later by a deeper
+ * scan keeps its old timestamp and is never stamped. The
+ * baseline grows with every stamped key so the stamp is stable
+ * across polls; pass the returned baseline to the next check.
+ */
+export interface ObservedNewBaseline {
+  keys: ReadonlySet<string>;
+  /** Keys already stamped observedNew; the stamp must survive
+      later polls handing back a fresh unstamped row. */
+  observedNewKeys: ReadonlySet<string>;
+  establishedAtMs: number;
+}
+
+export function stampObservedNewTransfers(
+  baseline: ObservedNewBaseline | null,
+  rows: readonly PaymentIncomingTx[],
+  nowMs: number,
+): { rows: PaymentIncomingTx[]; baseline: ObservedNewBaseline } {
+  if (baseline === null) {
+    return {
+      rows: [...rows],
+      baseline: {
+        keys: new Set(rows.map((tx) => incomingTxMergeKey(tx))),
+        observedNewKeys: new Set(),
+        establishedAtMs: nowMs,
+      },
+    };
+  }
+  const keys = new Set(baseline.keys);
+  const observedNewKeys = new Set(baseline.observedNewKeys);
+  const stamped = rows.map((tx) => {
+    const key = incomingTxMergeKey(tx);
+    if (observedNewKeys.has(key)) return { ...tx, observedNew: true };
+    if (keys.has(key)) return tx;
+    keys.add(key);
+    if (
+      tx.hash !== '' &&
+      tx.timestamp !== null &&
+      tx.timestamp >= baseline.establishedAtMs - PAYMENT_IAT_SKEW_MS
+    ) {
+      observedNewKeys.add(key);
+      return { ...tx, observedNew: true };
+    }
+    return tx;
+  });
+  return {
+    rows: stamped,
+    baseline: {
+      keys,
+      observedNewKeys,
+      establishedAtMs: baseline.establishedAtMs,
+    },
+  };
 }
 
 export interface PaymentStatusResult {
@@ -1550,6 +1623,10 @@ export function derivePaymentStatus(
   // or an invalid value from a bypassing caller) is unknown.
   const unknownAge = !isKnownCreatedAtMs(params.createdAtMs);
   const isEarlierTx = (tx: PaymentIncomingTx): boolean =>
+    // N-WB4: a transfer seen arriving while the page was open
+    // cannot predate the link the payer is paying, whatever a
+    // fast merchant clock stamped as iat.
+    tx.observedNew !== true &&
     !unknownAge &&
     tx.timestamp !== null &&
     tx.timestamp < (params.createdAtMs as number) - PAYMENT_IAT_SKEW_MS;

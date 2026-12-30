@@ -55,6 +55,7 @@ import {
   paymentPollIntervalMs,
   shouldAutoPollCheck,
   paymentSetTxs,
+  stampObservedNewTransfers,
   paymentStatusAnnouncement,
   paymentStatusLabel,
   paymentStatusText,
@@ -2986,6 +2987,43 @@ describe('iter10 A13/A14/A15/A16/A18 (preview)', () => {
     });
     expect(formatPaymentInvoiceText(exact)).not.toContain('tolerance');
     expect(formatPaymentInvoiceText(exact)).not.toContain('Status as of');
+  });
+  it('N-WB4: a payment seen arriving while the page is open counts despite a fast merchant clock', () => {
+    // Merchant clock 30 minutes fast: iat is NOW + 30 min, the
+    // honest payment lands at NOW + 1 min — far "earlier" than
+    // the link by the iat rule alone.
+    const params = ethUsdcParams({
+      expiresAtMs: null,
+      createdAtMs: NOW + 30 * 60_000,
+    });
+    const payment = tx({
+      hash: '0xnwb4',
+      amountBaseUnits: '25000000',
+      timestamp: NOW + 60_000,
+    });
+    // Without observation it is excluded as an earlier payment.
+    const unobserved = derivePaymentStatus(params, [payment], NOW + 120_000);
+    expect(unobserved.status).toBe('pending');
+    expect(unobserved.earlierTxs).toHaveLength(1);
+    // First check (page open, nothing there) sets the baseline;
+    // the payment appears on the next poll and is stamped.
+    const first = stampObservedNewTransfers(null, [], NOW);
+    const second = stampObservedNewTransfers(first.baseline, [payment], NOW + 90_000);
+    expect(second.rows[0]?.observedNew).toBe(true);
+    const observed = derivePaymentStatus(params, second.rows, NOW + 120_000);
+    expect(observed.status).toBe('completed');
+    expect(observed.earlierTxs).toHaveLength(0);
+    // The stamp survives a later poll's fresh unstamped row.
+    const third = stampObservedNewTransfers(second.baseline, [payment], NOW + 150_000);
+    expect(third.rows[0]?.observedNew).toBe(true);
+    // An old transfer surfaced later by a deeper scan is not stamped.
+    const old = tx({
+      hash: '0xold',
+      amountBaseUnits: '25000000',
+      timestamp: NOW - 24 * 60 * 60_000,
+    });
+    const deep = stampObservedNewTransfers(first.baseline, [old], NOW + 90_000);
+    expect(deep.rows[0]?.observedNew).toBeUndefined();
   });
   it('A24: iat round-trips; an earlier payment to a reused address never counts', () => {
     const params = ethUsdcParams({ expiresAtMs: null });
