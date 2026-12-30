@@ -220,7 +220,9 @@ fun BatchSendScreen(
     val app = vm.services()
     val haptics = rememberHapticPerformer()
 
-    var asset by remember { mutableStateOf(initialAsset ?: assets.firstOrNull()) }
+    // N-AT-08: open on the same default asset as Send
+    // (never a receive-only Tempo row).
+    var asset by remember { mutableStateOf(sendInitialAsset(initialAsset, assets)) }
     // Remains060-A parity: adopt the Send default once the
     // asset list publishes (F-01) — a batch opened before the
     // first publication sat on "Select asset" forever.

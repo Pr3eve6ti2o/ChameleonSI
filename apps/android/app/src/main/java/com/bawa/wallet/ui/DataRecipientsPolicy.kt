@@ -3,8 +3,8 @@ package com.bawa.wallet.ui
 /**
  * RECHECK F2 (WB-24): the data-recipients note, in app.
  *
- * This wallet has no backend, no account and no analytics:
- * nothing is sent to the developer. But a keyless wallet
+ * This wallet has no backend, no account and no developer
+ * analytics: nothing is sent to the developer. But a keyless wallet
  * still talks to public infrastructure, and every such
  * operator can see the requester's IP address and the
  * addresses/tokens being queried. WalletBeat's #24 asks
@@ -22,8 +22,16 @@ object DataRecipientsPolicy {
     val RECIPIENTS: List<Recipient> = listOf(
         Recipient(
             "No developer server",
-            "This wallet has no backend, no account and no analytics. " +
-                "Your keys, recovery phrase and password never leave the device.",
+            "This wallet has no backend, no account and no developer " +
+                "analytics. Your keys, recovery phrase and password never " +
+                "leave the device.",
+        ),
+        Recipient(
+            "Google (QR code scanner)",
+            "QR scanning uses Google's ML Kit barcode library, which " +
+                "runs on the device. Google may receive diagnostics and " +
+                "usage/performance data from the ML Kit library itself. " +
+                "It does not receive your keys, recovery phrase or password.",
         ),
         Recipient(
             "Blockchain RPC operators",

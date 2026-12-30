@@ -3109,6 +3109,14 @@ fun HouseDialog(
         // Wave28: dialog icon ink explicit.
         iconContentColor = MaterialTheme.colorScheme.onSurface,
         title = {
+            // W-08: the dialog is its own window — filter
+            // touches while it is obscured by an overlay
+            // (the activity decor filter cannot reach here).
+            val dialogView =
+                androidx.compose.ui.platform.LocalView.current
+            androidx.compose.runtime.SideEffect {
+                dialogView.filterTouchesWhenObscured = true
+            }
             Text(
                 title,
                 style = MaterialTheme.typography.titleLarge,

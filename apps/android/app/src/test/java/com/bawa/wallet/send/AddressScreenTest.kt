@@ -23,7 +23,7 @@ class AddressScreenTest {
         val result = AddressScreen.evaluate(
             entry(
                 """{"sanctioned":"0","phishing_activities":"0","stealing_attack":"0",
-                   "money_laundering":"0","mixer_user":"0",
+                   "money_laundering":"0","mixer":"0",
                    "number_of_malicious_contracts_created":"0","data_source":"GoPlus"}""",
             ),
         )
@@ -52,7 +52,7 @@ class AddressScreenTest {
     @Test
     fun associationFlagsAreCaution() {
         val result = AddressScreen.evaluate(
-            entry("""{"mixer_user":"1","money_laundering":"1"}"""),
+            entry("""{"mixer":"1","money_laundering":"1"}"""),
         )
         assertEquals(ScreenLevel.CAUTION, result.level)
         assertTrue(result.flags.contains("mixer user"))
@@ -71,7 +71,7 @@ class AddressScreenTest {
     @Test
     fun dangerDominatesCaution() {
         val result = AddressScreen.evaluate(
-            entry("""{"mixer_user":"1","cybercrime":"1"}"""),
+            entry("""{"mixer":"1","cybercrime":"1"}"""),
         )
         assertEquals(ScreenLevel.DANGER, result.level)
     }

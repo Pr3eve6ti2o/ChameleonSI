@@ -250,9 +250,29 @@ class RpcClient(
             chain.name,
         )
 
+    /**
+     * N-AT-01: the nonce for a NEW transaction is the
+     * "pending" count, so a second send while one is still
+     * in the mempool queues behind it instead of reusing
+     * its nonce and silently replacing it.
+     */
     suspend fun getTransactionCount(address: String): BigInteger =
+        transactionCount(address, "pending")
+
+    /**
+     * The mined ("latest") count — replacement eligibility
+     * only: a nonce below this is already consumed, whatever
+     * the mempool holds.
+     */
+    suspend fun getMinedTransactionCount(address: String): BigInteger =
+        transactionCount(address, "latest")
+
+    private suspend fun transactionCount(
+        address: String,
+        block: String,
+    ): BigInteger =
         Hex.parseQuantity(call("eth_getTransactionCount", buildJsonArray {
-            add(JsonPrimitive(address)); add(JsonPrimitive("latest"))
+            add(JsonPrimitive(address)); add(JsonPrimitive(block))
         }).jsonPrimitive.content)
 
     /**

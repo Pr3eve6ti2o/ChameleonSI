@@ -1,7 +1,7 @@
 # Bawa wallet — Android
 
 Native Android wallet for Bawa: Kotlin + Jetpack Compose, self-custodial,
-no backend, no embedded API keys; public endpoints only, with two named exceptions: OpenSea reads use a per-device minted instant key (minted on the device, not embedded), and one Alchemy public endpoint (World Chain) is used keylessly, no analytics. Package
+no backend, no embedded API keys; public endpoints only, with two named exceptions: OpenSea reads use a per-device minted instant key (minted on the device, not embedded), and one Alchemy public endpoint (World Chain) is used keylessly, no developer analytics (Google ML Kit scanner diagnostics are disclosed in Settings → Privacy). Package
 `com.bawa.wallet`, app name **Bawa wallet**, version 0.10.88 (code 110).
 
 This app replaced the earlier watch-only Android starter on 2026-12-24
@@ -23,7 +23,8 @@ with the web registry counts.
 - 29 EVM built-in chains plus custom networks; non-EVM from one mnemonic:
   BTC, SOL, UTXO family, Cosmos, TON, Tron, Sui, Aptos, XRP, NEAR,
   Stellar, Algorand, Polkadot, Cardano.
-- Stated limits carried from the source tree: ZEC receive-only; BTC
+- Stated limits carried from the source tree: ZEC and Tempo
+  receive-only; BTC
   broadcast unproven; some swap/history legs depend on keyless public
   endpoints that can rate-limit or disappear.
 - No funded mainnet proof is claimed for this merge. Unit/lint/build

@@ -1181,11 +1181,28 @@ object NonEvmHistoryParses {
         // but only when the address block itself is present.
         root["address"]?.jsonPrimitive?.content
             ?: throw IllegalStateException("BlockCypher response carried no address")
-        val refs = root["txrefs"]?.jsonArray ?: return emptyList()
+        // BR-18: unconfirmed (mempool) entries ride in
+        // unconfirmed_txrefs, not txrefs — ignoring them
+        // hid pending DOGE/DASH receives entirely. They
+        // list as Pending, first, so the item cap cannot
+        // drop them.
+        val refs = root["txrefs"]?.jsonArray
+        val unconfirmedRefs = root["unconfirmed_txrefs"]?.jsonArray
+        if (refs == null && unconfirmedRefs == null) return emptyList()
         val byHash = LinkedHashMap<String, MutableList<JsonObject>>()
-        for (el in refs) {
+        val pendingHashes = mutableSetOf<String>()
+        for (el in unconfirmedRefs.orEmpty()) {
             val ref = runCatching { el.jsonObject }.getOrNull() ?: continue
             val hash = ref["tx_hash"]?.jsonPrimitive?.content ?: continue
+            pendingHashes += hash
+            byHash.getOrPut(hash) { mutableListOf() }.add(ref)
+        }
+        for (el in refs.orEmpty()) {
+            val ref = runCatching { el.jsonObject }.getOrNull() ?: continue
+            val hash = ref["tx_hash"]?.jsonPrimitive?.content ?: continue
+            // A hash in both lists is counted once, from
+            // its unconfirmed refs, and stays Pending.
+            if (hash in pendingHashes) continue
             byHash.getOrPut(hash) { mutableListOf() }.add(ref)
         }
         return byHash.map { (hash, txRefs) ->
@@ -1212,9 +1229,17 @@ object NonEvmHistoryParses {
                 timestampMillis = confirmedAt,
                 amountRaw = net,
                 counterparty = null,
-                status = if (confirmations > 0) "Confirmed" else "Pending",
+                status = if (hash in pendingHashes || confirmations == 0L) {
+                    "Pending"
+                } else {
+                    "Confirmed"
+                },
             )
-        }.sortedByDescending { it.timestampMillis ?: Long.MIN_VALUE }
+        }.sortedWith(
+            // BR-18: pending first, then newest confirmed.
+            compareByDescending<NonEvmHistoryItem> { it.status == "Pending" }
+                .thenByDescending { it.timestampMillis ?: Long.MIN_VALUE },
+        )
     }
 
     // ---------- SoChain (ZEC) ----------

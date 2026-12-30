@@ -54,6 +54,9 @@ import java.math.BigInteger
 enum class Gate { NEEDS_WALLET, LOCKED, UNLOCKED, WATCH }
 
 // RC2 password switch prefs (see setPasswordUnlockRequired).
+/** N-AK-2: challenge action for loosening step-up settings. */
+private const val STEP_UP_SETTINGS_ACTION = "stepup-settings"
+
 private const val PASSWORD_UNLOCK_PREF = "password_unlock_required"
 private const val PASSWORD_WRAP_IV = "password_wrap_iv"
 private const val PASSWORD_WRAP_CT = "password_wrap_ct"
@@ -2835,6 +2838,14 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
     private var stepUpGrant: StepUpPolicy.Grant? = null
 
     /**
+     * N-AK-2: step-up settings waiting on the challenge.
+     * A loosening change is held here, unsaved, until the
+     * challenge completes; completing it saves the settings
+     * and grants NO signing. Cancelling drops it.
+     */
+    private var pendingStepUpSettings: StepUpSettings? = null
+
+    /**
      * The step-up funnel gate, beside [requireSignable]:
      * value-bearing signing paths call this with the
      * prepared intent's fiat value (see StepUpPolicy for
@@ -2879,6 +2890,33 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
         throw StepUpRequiredException()
     }
 
+    /**
+     * N-AK-2: the Settings write path for the step-up
+     * controls. A stricter-or-equal change saves at once
+     * and returns true. A loosening change (check off,
+     * limit raised) does NOT save: the challenge is raised
+     * and false returns, so Settings keeps showing the
+     * saved posture until the challenge completes and
+     * [maybeCompleteStepUp] saves it. With no vault the
+     * password leg can never pass, so loosening fails
+     * closed.
+     */
+    fun requestStepUpSettingsChange(updated: StepUpSettings): Boolean {
+        val current = StepUpPolicy.load(app.prefs)
+        if (!StepUpPolicy.isLoosening(current, updated)) {
+            StepUpPolicy.save(app.prefs, updated)
+            return true
+        }
+        pendingStepUpSettings = updated
+        stepUpGrant = null
+        _stepUpChallenge.value = StepUpChallengeState(
+            action = STEP_UP_SETTINGS_ACTION,
+            biometricRequired = hasDeviceUnlock,
+            value = StepUpValue.Unpriceable,
+        )
+        return false
+    }
+
     /** BUGFIX B4b (WB-30): a priced signing that passed the
      *  funnel counts toward today's cap total. */
     private fun recordDailySpend(
@@ -2916,16 +2954,29 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
      *  (there is none) and the signing stays refused. */
     fun cancelStepUp() {
         _stepUpChallenge.value = null
+        // N-AK-2: a cancelled settings loosening is dropped
+        // unsaved — the saved posture stands.
+        pendingStepUpSettings = null
     }
 
     private fun maybeCompleteStepUp() {
         val state = _stepUpChallenge.value ?: return
         if (StepUpPolicy.challengeComplete(state)) {
-            stepUpGrant = StepUpPolicy.Grant(
-                action = state.action,
-                value = state.value,
-                grantedAtMs = System.currentTimeMillis(),
-            )
+            if (state.action == STEP_UP_SETTINGS_ACTION) {
+                // N-AK-2: save the loosened settings; the
+                // challenge grants no signing.
+                pendingStepUpSettings?.let {
+                    StepUpPolicy.save(app.prefs, it)
+                }
+                pendingStepUpSettings = null
+                stepUpGrant = null
+            } else {
+                stepUpGrant = StepUpPolicy.Grant(
+                    action = state.action,
+                    value = state.value,
+                    grantedAtMs = System.currentTimeMillis(),
+                )
+            }
             _stepUpChallenge.value = null
         }
     }
@@ -11543,6 +11594,19 @@ for (leg in legs) {
             // the same Failed state, explanation intact.
             _nftTransfer.value = NftTransferState.Failed(
                 e.message ?: "Signing is blocked on this device.",
+            )
+            return
+        }
+        // N-AK-3: a collectible transfer is unpriceable, so
+        // the step-up check applies before preparing —
+        // with the large-payment check on (the default)
+        // every NFT transfer asks, even with every-send
+        // off. The user confirms again after passing it.
+        try {
+            requireStepUp("send", StepUpValue.Unpriceable)
+        } catch (e: StepUpRequiredException) {
+            _nftTransfer.value = NftTransferState.Failed(
+                e.message ?: StepUpPolicy.REQUIRED_MESSAGE,
             )
             return
         }

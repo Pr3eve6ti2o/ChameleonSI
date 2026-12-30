@@ -527,14 +527,11 @@ private fun TypedSignSheet(
     QueuedLine(queuedCount)
     FactRow("Account", pending.account, mono = true)
     FactRow("Network", "${pending.chain.name} (chain ${pending.chain.chainId})")
-    val domain = pending.typed.domain
-    fun domainText(name: String): String? =
-        (domain[name] as? kotlinx.serialization.json.JsonPrimitive)
-            ?.content?.takeIf { it.isNotBlank() }
-    domainText("name")?.let { FactRow("Domain", it) }
-    domainText("version")?.let { FactRow("Domain version", it) }
-    domainText("verifyingContract")?.let {
-        FactRow("Verifying contract", it, mono = true)
+    // N-AT-06: declared domain fields only, in full —
+    // including a signed salt; unsigned keys never show.
+    for ((label, value) in DappRiskPolicy
+        .typedDataDomainLines(pending.typed)) {
+        FactRow(label, value, mono = value.startsWith("0x"))
     }
     FactRow("Type", pending.typed.primaryType)
     RiskBanners(pending.risks)
@@ -633,11 +630,17 @@ private fun SendTxSheet(
                     modifier = Modifier.testTag("dapp-tx-change"),
                 )
             }
-            val fee = current.intent.gasLimit * current.intent.maxFeePerGas
+            // N-AT-10: the ceiling includes the known L1
+            // fee; an unknown one stays labelled.
+            val fee = DappFeeLine.total(
+                current.intent.gasLimit,
+                current.intent.maxFeePerGas,
+                current.intent.l1Fee,
+            )
             FactRow(
                 "Network fee (up to)",
                 exactNative(fee, pending.chain.nativeDecimals, pending.chain.nativeSymbol) +
-                    if (current.intent.l1Fee == null) " + L1 fee (unknown)" else "",
+                    DappFeeLine.suffix(current.intent.l1Fee),
                 mono = true,
             )
             when {

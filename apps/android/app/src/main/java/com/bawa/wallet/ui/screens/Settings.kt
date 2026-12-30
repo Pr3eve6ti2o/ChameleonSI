@@ -1076,15 +1076,29 @@ private fun SecuritySettingsContent(
     var stepUpSettings by remember {
         mutableStateOf(com.bawa.wallet.ui.StepUpPolicy.load(app.prefs))
     }
+    // N-AK-2: loosening saves only after the step-up
+    // challenge (the ViewModel holds it unsaved meanwhile);
+    // when the challenge settles, re-read the saved posture
+    // so the controls show what is actually in force.
+    val stepUpChallenge by vm.stepUpChallenge.collectAsState()
+    LaunchedEffect(stepUpChallenge) {
+        if (stepUpChallenge == null) {
+            stepUpSettings =
+                com.bawa.wallet.ui.StepUpPolicy.load(app.prefs)
+        }
+    }
+    val applyStepUp: (com.bawa.wallet.ui.StepUpSettings) -> Unit = { updated ->
+        if (vm.requestStepUpSettingsChange(updated)) {
+            stepUpSettings = updated
+        }
+    }
     DefenseToggleRow(
         title = com.bawa.wallet.ui.StepUpPolicy.SETTINGS_TOGGLE_TITLE,
         subtitle = com.bawa.wallet.ui.StepUpPolicy.SETTINGS_TOGGLE_SUBTITLE,
         checked = stepUpSettings.enabled,
         tag = "stepup-enabled",
     ) { on ->
-        val updated = stepUpSettings.copy(enabled = on)
-        stepUpSettings = updated
-        com.bawa.wallet.ui.StepUpPolicy.save(app.prefs, updated)
+        applyStepUp(stepUpSettings.copy(enabled = on))
     }
     // BUGFIX B2 (CORE-038): opt-in, default off.
     DefenseToggleRow(
@@ -1093,9 +1107,7 @@ private fun SecuritySettingsContent(
         checked = stepUpSettings.everySend,
         tag = "stepup-every-send",
     ) { on ->
-        val updated = stepUpSettings.copy(everySend = on)
-        stepUpSettings = updated
-        com.bawa.wallet.ui.StepUpPolicy.save(app.prefs, updated)
+        applyStepUp(stepUpSettings.copy(everySend = on))
     }
     if (stepUpSettings.enabled) {
         Spacer(Modifier.height(Spacing.sm))
@@ -1110,12 +1122,12 @@ private fun SecuritySettingsContent(
                     it.compareTo(stepUpSettings.thresholdUsd) == 0
                 }.takeIf { it >= 0 },
             onSelect = { index ->
-                val updated = stepUpSettings.copy(
-                    thresholdUsd =
-                        com.bawa.wallet.ui.StepUpPolicy.THRESHOLD_OPTIONS_USD[index],
+                applyStepUp(
+                    stepUpSettings.copy(
+                        thresholdUsd =
+                            com.bawa.wallet.ui.StepUpPolicy.THRESHOLD_OPTIONS_USD[index],
+                    ),
                 )
-                stepUpSettings = updated
-                com.bawa.wallet.ui.StepUpPolicy.save(app.prefs, updated)
             },
         )
     }
@@ -1126,9 +1138,7 @@ private fun SecuritySettingsContent(
         checked = stepUpSettings.dailyCapEnabled,
         tag = "stepup-daily-cap",
     ) { on ->
-        val updated = stepUpSettings.copy(dailyCapEnabled = on)
-        stepUpSettings = updated
-        com.bawa.wallet.ui.StepUpPolicy.save(app.prefs, updated)
+        applyStepUp(stepUpSettings.copy(dailyCapEnabled = on))
     }
     if (stepUpSettings.dailyCapEnabled) {
         Spacer(Modifier.height(Spacing.sm))
@@ -1143,12 +1153,12 @@ private fun SecuritySettingsContent(
                     it.compareTo(stepUpSettings.dailyCapUsd) == 0
                 }.takeIf { it >= 0 },
             onSelect = { index ->
-                val updated = stepUpSettings.copy(
-                    dailyCapUsd =
-                        com.bawa.wallet.ui.StepUpPolicy.DAILY_CAP_OPTIONS_USD[index],
+                applyStepUp(
+                    stepUpSettings.copy(
+                        dailyCapUsd =
+                            com.bawa.wallet.ui.StepUpPolicy.DAILY_CAP_OPTIONS_USD[index],
+                    ),
                 )
-                stepUpSettings = updated
-                com.bawa.wallet.ui.StepUpPolicy.save(app.prefs, updated)
             },
         )
         val spentToday = com.bawa.wallet.ui.StepUpPolicy.spentToday(

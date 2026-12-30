@@ -36,7 +36,7 @@ Dependencies audited: 40
 | androidx.test:core | 1.6.1 | Apache-2.0 | AndroidX, test only |
 | androidx.test:runner | 1.6.2 | Apache-2.0 | AndroidX, androidTest only |
 | androidx.work:work-runtime-ktx | 2.9.1 | Apache-2.0 | AndroidX |
-| com.google.mlkit:barcode-scanning | 17.3.0 | ML Kit Terms of Service (proprietary SDK, on-device) | Google ML Kit — bundled model, no data leaves the device for scanning |
+| com.google.mlkit:barcode-scanning | 17.3.0 | ML Kit Terms of Service (proprietary SDK, on-device) | Google ML Kit — bundled model, scanning on-device; Google may receive ML Kit diagnostics/usage data (disclosed in Settings → Privacy) |
 | com.google.protobuf:protobuf-javalite | 3.25.5 | BSD-3-Clause | Google |
 | com.google.zxing:core | 3.5.3 | Apache-2.0 | ZXing |
 | com.squareup.okhttp3:mockwebserver | 4.12.0 | Apache-2.0 | Square, test only |
