@@ -23,6 +23,8 @@ Gates and checks (see `docs/DOCUMENTATION.md` and `CONTRIBUTING.md` for the conv
 - `check-live-prices.mjs`, `check-lockfiles.mjs`, `check-pinned-dependencies.js` — price-feed, lockfile and pinned-dependency checks.
 - `check-notices.mjs`, `check-captcha-licences.mjs` — third-party notices shipped; vendored captcha licence texts present and recorded.
 - `check-docs-drift.mjs` — scripts, workflows and `npm run` references stay documented (DEV-35).
+- `check-dependency-allowlist.mjs` — direct dependencies stay on the reviewed allow-list in `dependency-allowlist.json` (F127).
+- `check-mcp-config.mjs` — committed MCP servers stay on the allow-list in `mcp-allowlist.json`, pinned and non-signing (F140).
 - `check-security-txt.mjs` — deployed `security.txt` fields and expiry horizon (OPS-17).
 - `check-fork-upstream.mjs` — vendored bigint-buffer fork re-review when upstream moves (A-SC22; weekly audit, `--offline` for manifest only).
 - `check-android-allowlist.mjs`, `check-version-skew.mjs`, `check-wallet-core-disposal.mjs` — Android manifest allowlist, qualified pin set, Wallet Core disposal.
