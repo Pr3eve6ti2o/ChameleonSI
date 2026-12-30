@@ -5,7 +5,7 @@
 // Policy, https URLs, and an expiry at least 90 days out so the
 // file is renewed before it silently lapses.
 // Usage: node scripts/check-security-txt.mjs
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -51,9 +51,15 @@ if (resolve(process.argv[1] ?? '') === fileURLToPath(import.meta.url)) {
     'utf8',
   );
   const failures = validateSecurityTxt(text);
+  // Without .nojekyll at the published root, GitHub Pages runs
+  // Jekyll, which drops dot-directories such as .well-known and
+  // security.txt 404s live although it is in dist (2026-12-30).
+  if (!existsSync(join(root, 'apps/web/public/.nojekyll'))) {
+    failures.push('missing apps/web/public/.nojekyll — Pages/Jekyll would drop .well-known/security.txt');
+  }
   if (failures.length > 0) {
     for (const failure of failures) console.error(`security-txt: ${failure}`);
     process.exit(1);
   }
-  console.log('security-txt: OK (contact, policy, expiry horizon)');
+  console.log('security-txt: OK (contact, policy, expiry horizon, .nojekyll present)');
 }

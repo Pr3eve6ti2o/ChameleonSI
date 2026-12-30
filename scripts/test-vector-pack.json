@@ -25,7 +25,7 @@
     {
       "id": "differential-derivation",
       "path": "test/differential_test.py",
-      "sha256": "6f0f3287e600485e4faa33308995246803f2732d02e0bfcb2a01946614260f16",
+      "sha256": "77882f36c4301db99629b188b8ba9733792aa9ce77aeca47f3a68a213d6996b9",
       "source": "Independent bip_utils differential derivation (BTC/ETH/TRX/TON)",
       "runsIn": "root tests (CI root-tests job)"
     },

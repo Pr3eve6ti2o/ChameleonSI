@@ -225,10 +225,11 @@ Republish after every merged wallet fix; docs-only merges need no republish. Thi
 
    ```sh
    rsync -a --delete --exclude=.git --exclude=.nojekyll apps/web/dist/ <gh-pages-worktree>/
+   touch <gh-pages-worktree>/.nojekyll
    cp <gh-pages-worktree>/index.html <gh-pages-worktree>/404.html
    ```
 
-   The trailing slash on the source and the `--delete` prune matter: stale bundles must not linger. `.git` and `.nojekyll` in the worktree are preserved by the excludes.
+   The trailing slash on the source and the `--delete` prune matter: stale bundles must not linger. `.git` and `.nojekyll` in the worktree are preserved by the excludes, and the `touch` creates `.nojekyll` when it is missing: without it at the published root, GitHub Pages runs Jekyll, which drops dot-directories, so `/.well-known/security.txt` returns 404 live although it is in the build (found 2026-12-30). `apps/web/public/.nojekyll` also ships in every build, and the security.txt gate checks it stays there.
 7. Note the superseded bundle name from the live root's index.html. Then, in the worktree, run `git add -A` (never a selective add or `commit -a`: new hashed assets would be left out), commit, and push `HEAD:refs/heads/gh-pages`. Verify with a fresh `ls-remote`.
 8. Expect CDN lag of about a minute. Extract the new bundle name from the built index.html in the apps/web dist folder (the `assets/index-<hash>.js` it references); the superseded name was noted in step 7. Then verify first-hand: the live root returns 200 serving the new bundle, the superseded bundle returns 404, and the wallet renders with 0 page errors at 390, 412 and 1280. A push is not a publish until the live bundle is seen. Only now delete the merged branch, local and remote, and verify the ref is gone.
 9. Rollback: in the worktree, `git revert --no-edit HEAD` and push, which restores the previously published tree; or republish the previous main build through the same steps. Verify as in step 8.
