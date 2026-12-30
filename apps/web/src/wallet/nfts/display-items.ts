@@ -46,7 +46,11 @@ export interface NftDisplayPrefs {
 export const DEFAULT_DISPLAY_PREFS: NftDisplayPrefs = {
   watch: DEFAULT_DISPLAY_WATCH,
   removedIds: [],
-  hidden: false,
+  // BH-07: the third-party display collection is hidden by
+  // default and shown only after the user opts in (the
+  // existing Restore control). A stored preference from an
+  // earlier opt-in is still honoured by readDisplayPrefs.
+  hidden: true,
 };
 
 const EVM_ADDRESS = /^0x[0-9a-fA-F]{40}$/;

@@ -18,7 +18,10 @@ import {
   writeReceiveIndices,
 } from './wallet-context';
 import { getAdapter } from '../wallet/adapters';
-import { fetchTokenBalance } from '../wallet/adapters/token-balances';
+import {
+  fetchTokenBalance,
+  fetchTokenBalances,
+} from '../wallet/adapters/token-balances';
 import { deriveAddressesAt } from '../wallet/core';
 import { DEFAULT_TOKENS, tokenKeyOf } from '../wallet/tokens';
 import { createVault, deleteVault } from '../wallet/vault';
@@ -49,6 +52,11 @@ vi.mock('../wallet/adapters/token-balances', () => ({
     source: 'mock',
     fetchedAt: Date.now(),
   })),
+  // BR-05: probe token leg; default throws like the old missing
+  // export so refresh behaviour is unchanged unless a test opts in.
+  fetchTokenBalances: vi.fn(async () => {
+    throw new Error('token batch not stubbed');
+  }),
 }));
 
 vi.mock('../wallet/adapters', () => ({
@@ -1088,6 +1096,19 @@ describe('receive indices', () => {
   // itself mock an adapter that definitively reports every candidate
   // unused. The unknown variant reports a probe error instead.
   const mockProbeAdapters = (balanceStatus: 'ok' | 'error') => {
+    // BR-05: the candidate probe also reads token balances.
+    vi.mocked(fetchTokenBalances).mockImplementation(
+      (async (input: { tokens: unknown[] }) =>
+        balanceStatus === 'ok'
+          ? input.tokens.map(() => ({
+              status: 'ok',
+              data: { valueBaseUnits: '0' },
+            }))
+          : input.tokens.map(() => ({
+              status: 'error',
+              reason: 'probe down',
+            }))) as unknown as typeof fetchTokenBalances,
+    );
     vi.mocked(getAdapter).mockImplementation(
       (() => ({
         getBalance: async () =>

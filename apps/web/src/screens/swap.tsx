@@ -165,6 +165,7 @@ import {
 } from '../wallet/gaszip-refuel';
 import {
   VELORA_ROUTER_ADDRESS,
+  veloraTokenAddress,
   fetchVeloraQuote,
   buildVeloraSwapTx,
   type VeloraQuoteResult,
@@ -3054,6 +3055,8 @@ export function SwapScreen() {
         fromAmountBaseUnits: amountBaseUnits,
         toAmountMinBaseUnits: executableMinBaseUnits,
         recipient: recipient.trim(),
+        fromToken:
+          fromToken.kind === 'token' ? fromToken.contract : undefined,
       });
     } else {
       if (veloraState?.status !== 'ok') return;
@@ -3086,6 +3089,8 @@ export function SwapScreen() {
         fromAmountBaseUnits: amountBaseUnits,
         toAmountMinBaseUnits: executableMinBaseUnits,
         recipient: recipient.trim(),
+        fromToken: veloraTokenAddress(fromToken),
+        toToken: veloraTokenAddress(toToken),
       });
     }
     if (exec === null) {
@@ -3551,6 +3556,8 @@ export function SwapScreen() {
           // price improvement.
           toAmountMinBaseUnits: fresh.quote.toAmountMinBaseUnits,
           recipient: recipient.trim(),
+          fromToken:
+            fromToken.kind === 'token' ? fromToken.contract : undefined,
           // A037: fresh maximum fee may rise at most 25% over
           // the reviewed maximum before a re-review is needed.
           maxFeeBaseUnits:
@@ -3599,6 +3606,8 @@ export function SwapScreen() {
             // calldata, reviewed minimum is the floor below.
             toAmountMinBaseUnits: fresh.quote.toAmountMinBaseUnits,
             recipient: recipient.trim(),
+            fromToken: veloraTokenAddress(fromToken),
+            toToken: veloraTokenAddress(toToken),
             maxFeeBaseUnits:
               exec.gasPriceBaseUnits === null
                 ? undefined

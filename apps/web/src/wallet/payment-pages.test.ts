@@ -105,7 +105,10 @@ function btcParams(overrides: Partial<PaymentPageParams> = {}): PaymentPageParam
     amount: '50',
     label: 'Test payment',
     expiresAtMs: NOW + 30 * 60_000,
-    createdAtMs: NOW,
+    // Created an hour before NOW so fixture transfers
+    // timestamped just before NOW are after creation
+    // (N-WB4: pre-creation transfers never count).
+    createdAtMs: NOW - 3600_000,
     ...overrides,
   };
 }
@@ -121,7 +124,10 @@ function ethUsdcParams(overrides: Partial<PaymentPageParams> = {}): PaymentPageP
     tokenSymbol: 'USDC',
     label: 'Test USDC payment',
     expiresAtMs: NOW + 30 * 60_000,
-    createdAtMs: NOW,
+    // Created an hour before NOW so fixture transfers
+    // timestamped just before NOW are after creation
+    // (N-WB4: pre-creation transfers never count).
+    createdAtMs: NOW - 3600_000,
     ...overrides,
   };
 }
@@ -169,7 +175,7 @@ function tx(overrides: Partial<PaymentIncomingTx>): PaymentIncomingTx {
     blockHeight: 123456,
     feeBaseUnits: '21000',
     explorerUrl: 'https://example.invalid/tx/0xabc',
-    timestamp: NOW - 60_000,
+    timestamp: NOW + 60_000,
     ...overrides,
   };
 }
@@ -590,6 +596,7 @@ describe('payment status machine', () => {
         if (url.endsWith(`/tx/${btcHash}`)) {
           return {
             status: { confirmed: true, block_height: 800_000, block_hash: '11'.repeat(32) },
+            vout: [{ scriptpubkey_address: '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa', value: 5000000000 }],
           };
         }
         if (url.endsWith('/blocks/tip/height')) return 800_000;
@@ -612,6 +619,7 @@ describe('payment status machine', () => {
         if (url.endsWith(`/tx/${btcHash}`)) {
           return {
             status: { confirmed: true, block_height: 800_000, block_hash: '11'.repeat(32) },
+            vout: [{ scriptpubkey_address: '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa', value: 5000000000 }],
           };
         }
         if (url.endsWith('/blocks/tip/height')) return 800_005;
@@ -916,7 +924,10 @@ function multiParams(
     id: 'test-multi-1',
     label: 'Test multi payment',
     expiresAtMs: NOW + 30 * 60_000,
-    createdAtMs: NOW,
+    // Created an hour before NOW so fixture transfers
+    // timestamped just before NOW are after creation
+    // (N-WB4: pre-creation transfers never count).
+    createdAtMs: NOW - 3600_000,
     net: 'mainnet',
     priceAmount: '25',
     priceChain: 'eth',
@@ -2308,7 +2319,7 @@ describe('P0 payment-page fixes (iter1)', () => {
 describe('P2 test matrix part 1 (iter3, items 20-22)', () => {
   const ethParams = (overrides: Partial<PaymentPageParams> = {}): PaymentPageParams => ({
     id: 'p2-1', chain: 'eth', address: ETH_ADDRESS, amount: '0.01',
-    label: 'P2', expiresAtMs: null, createdAtMs: NOW, ...overrides,
+    label: 'P2', expiresAtMs: null, createdAtMs: NOW - 3600_000, ...overrides,
   });
   const ethTx = (hash: string, amountBaseUnits: string, extra: Partial<PaymentIncomingTx> = {}) =>
     tx({ hash, chain: 'eth', tokenContract: null, amountBaseUnits, ...extra });
@@ -3026,7 +3037,7 @@ describe('iter10 A13/A14/A15/A16/A18 (preview)', () => {
     expect(deep.rows[0]?.observedNew).toBeUndefined();
   });
   it('A24: iat round-trips; an earlier payment to a reused address never counts', () => {
-    const params = ethUsdcParams({ expiresAtMs: null });
+    const params = ethUsdcParams({ expiresAtMs: null, createdAtMs: NOW });
     const link = buildPaymentPageLink('https://example.invalid', params);
     expect(link).toContain(`iat=${Math.floor(NOW / 1000)}`);
     const parsed = parsePaymentPageLink(new URL(link).search);
@@ -3043,9 +3054,10 @@ describe('iter10 A13/A14/A15/A16/A18 (preview)', () => {
     expect(reused.status).toBe('pending');
     expect(reused.receivedBaseUnits).toBe('0');
     expect(reused.earlierTxs).toHaveLength(1);
-    // A payment straight after creation (inside the two-minute
-    // A001 skew margin) still counts; five minutes before
-    // creation is an earlier invoice's payment.
+    // N-WB4: a payment timestamped before creation — five
+    // minutes or one minute — is detected as earlier and
+    // never counted unless seen arriving while the page was
+    // open (observedNew, tested above).
     const fiveMinEarly = derivePaymentStatus(
       parsed.params,
       [tx({ amountBaseUnits: '25000000', timestamp: NOW - 5 * 60_000 })],
@@ -3057,13 +3069,31 @@ describe('iter10 A13/A14/A15/A16/A18 (preview)', () => {
       [tx({ amountBaseUnits: '25000000', timestamp: NOW - 60_000 })],
       NOW + 60_000,
     );
-    expect(fresh.status).toBe('completed');
-    expect(fresh.earlierTxs).toHaveLength(0);
+    expect(fresh.status).toBe('pending');
+    expect(fresh.receivedBaseUnits).toBe('0');
+    expect(fresh.earlierTxs).toHaveLength(1);
     expect(fresh.unknownAge).toBe(false);
-    expect(fresh.autoRedirectAllowed).toBe(true);
-    // P3 legacy link without iat: unknown age, no synthetic
-    // timestamp, still completes once confirmed — with the
-    // warning flag and no auto-redirect.
+    expect(fresh.autoRedirectAllowed).toBe(false);
+    // Up to 60 minutes before creation: detected, not counted.
+    const hourEarly = derivePaymentStatus(
+      parsed.params,
+      [tx({ amountBaseUnits: '25000000', timestamp: NOW - 60 * 60_000 })],
+      NOW + 60_000,
+    );
+    expect(hourEarly.status).toBe('pending');
+    expect(hourEarly.earlierTxs).toHaveLength(1);
+    // At/after creation the same payment counts and completes.
+    const atCreation = derivePaymentStatus(
+      parsed.params,
+      [tx({ amountBaseUnits: '25000000', timestamp: NOW })],
+      NOW + 60_000,
+    );
+    expect(atCreation.status).toBe('completed');
+    expect(atCreation.earlierTxs).toHaveLength(0);
+    expect(atCreation.autoRedirectAllowed).toBe(true);
+    // A-H1 legacy link without iat: unknown age, no synthetic
+    // timestamp, never Paid/Overpaid and no paid return — it
+    // stays Detected (settling) for merchant verification.
     const legacySearch = new URL(link).search.replace(/iat=\d+&?/, '');
     const legacyParsed = parsePaymentPageLink(legacySearch);
     expect(legacyParsed.ok).toBe(true);
@@ -3074,9 +3104,17 @@ describe('iter10 A13/A14/A15/A16/A18 (preview)', () => {
       [tx({ amountBaseUnits: '25000000', timestamp: NOW - 24 * 60 * 60_000 })],
       NOW + 60_000,
     );
-    expect(legacy.status).toBe('completed');
+    expect(legacy.status).toBe('settling');
     expect(legacy.unknownAge).toBe(true);
     expect(legacy.autoRedirectAllowed).toBe(false);
+    // Overpayment on an unknown-age link is Detected too.
+    const legacyOver = derivePaymentStatus(
+      legacyParsed.params,
+      [tx({ amountBaseUnits: '30000000', timestamp: NOW - 24 * 60 * 60_000 })],
+      NOW + 60_000,
+    );
+    expect(legacyOver.status).toBe('settling');
+    expect(legacyOver.autoRedirectAllowed).toBe(false);
     // Malformed / far-future iat is an invalid link.
     const bad = parsePaymentPageLink(`${new URL(link).search}&iat=abc`.replace(/iat=\d+&/, ''));
     expect(bad.ok).toBe(false);
@@ -3088,7 +3126,7 @@ describe('iter10 A13/A14/A15/A16/A18 (preview)', () => {
     const multi = buildMultiPaymentPageLink('https://example.invalid', multiParams());
     const parsedMulti = parseMultiPaymentPageLink(new URL(multi).search);
     expect(parsedMulti.ok).toBe(true);
-    if (parsedMulti.ok) expect(parsedMulti.params.createdAtMs).toBe(NOW);
+    if (parsedMulti.ok) expect(parsedMulti.params.createdAtMs).toBe(NOW - 3600_000);
     // P3: legacy multi link without iat is unknown-age too.
     const legacyMulti = parseMultiPaymentPageLink(
       new URL(multi).search.replace(/iat=\d+&?/, ''),
@@ -3157,14 +3195,14 @@ describe('iter10 A13/A14/A15/A16/A18 (preview)', () => {
     expect(legacySettling.status).toBe('settling');
     expect(legacySettling.unknownAge).toBe(true);
     expect(legacySettling.autoRedirectAllowed).toBe(false);
-    // Unknown age + overpaid confirmed: completes as overpaid,
-    // still no auto-redirect.
+    // A-H1 unknown age + overpaid confirmed: Detected
+    // (settling), never Overpaid, no paid return.
     const legacyOver = derivePaymentStatus(
       ethUsdcParams({ expiresAtMs: null, createdAtMs: null }),
       [tx({ amountBaseUnits: '26000000', timestamp: NOW - 60_000 })],
       NOW,
     );
-    expect(legacyOver.status).toBe('overpaid');
+    expect(legacyOver.status).toBe('settling');
     expect(legacyOver.autoRedirectAllowed).toBe(false);
     // Expired legacy link with counted money: status is expired
     // and unknownAge stays true with a non-zero received total,
@@ -3623,7 +3661,7 @@ describe('audit should-do payment trust (A001/A003)', () => {
 
   it('A001: a transfer 10 minutes before creation does not complete the invoice', () => {
     const result = derivePaymentStatus(
-      btcParams(),
+      btcParams({ createdAtMs: NOW }),
       [paidTx({ timestamp: NOW - 10 * 60_000 })],
       NOW + 60_000,
       verdict(),

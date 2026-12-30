@@ -1554,15 +1554,17 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     coinTypeName: 'ronin',
     ...evmChainFacts(2020),
     pathFor: expandedPathFor(EVM_PATH),
-    rpcEndpoints: ['https://api.roninchain.com/rpc', 'https://2020.rpc.thirdweb.com'],
+    rpcEndpoints: ['https://ronin.gateway.tenderly.co', 'https://api.roninchain.com/rpc'],
     evmChainId: 2020,
     historyExplorerBase: 'https://explorer.roninchain.com',
     capabilities: capabilitiesForExpandedBalanceChain(
       'ronin',
       'Verified by apps/web/src/wallet/adapters/evm.test.ts (generic EVM adapter) + '
-        + 'live mainnet cross-check 2026-12-30 (A-CL7): primary https://api.roninchain.com/rpc '
-        + 'returns chain id 2020 and balance with browser CORS; thirdweb '
-        + 'https://2020.rpc.thirdweb.com is the failover (its public endpoints 429). '
+        + 'live mainnet cross-check 2026-12-30 (A-CL7) for the backup; '
+        + 'BR-15: primary https://ronin.gateway.tenderly.co (Tenderly '
+        + 'public gateway, chain id 2020); backup https://api.roninchain.com/rpc '
+        + 'returns chain id 2020 and balance with browser CORS. The thirdweb '
+        + 'failover was removed (its public endpoints 429). '
         + 'The former dRPC backup refuses balance '
         + 'calls on the free plan and was removed.',
       true,

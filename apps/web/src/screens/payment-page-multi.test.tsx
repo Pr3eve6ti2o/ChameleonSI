@@ -126,7 +126,9 @@ function multiParams(
     id: 'test-multi-1',
     label: 'Test multi payment',
     expiresAtMs: Date.now() + 30 * 60_000,
-    createdAtMs: Date.now(),
+    // 10 minutes ago: fixture transfers a minute ago are
+    // after creation (N-WB4), still inside the unsigned cap.
+    createdAtMs: Date.now() - 600_000,
     net: 'mainnet',
     priceAmount: '25',
     priceChain: 'eth',

@@ -88,9 +88,10 @@ const SOL_ADDRESS = 'DYw8jCTfwHNRJhhmFcbXvVDTqWMEVFBX6ZKUmG5CNSKK';
 function btcLink(expiresInSeconds = 1800): string {
   const now = Math.floor(Date.now() / 1000);
   const exp = now + expiresInSeconds;
-  // Unsigned links expire 30 minutes after iat (owner 2026-12-27):
-  // a fresh fixture link carries iat=now.
-  return `/pay?chain=btc&to=${BTC_GENESIS}&amount=0.01&label=Test%20payment&exp=${exp}&iat=${now}&id=test-1`;
+  // Unsigned links expire 30 minutes after iat (owner 2026-12-27).
+  // Fixture iat is 10 minutes ago so fixture transfers
+  // timestamped a minute ago are after creation (N-WB4).
+  return `/pay?chain=btc&to=${BTC_GENESIS}&amount=0.01&label=Test%20payment&exp=${exp}&iat=${now - 600}&id=test-1`;
 }
 
 function historyTx(overrides: Record<string, unknown> = {}): Record<string, unknown> {
@@ -413,7 +414,7 @@ describe('payer page', () => {
     } as never);
     const exp = Math.floor(Date.now() / 1000) + 1800;
     const { cleanup } = await mount(
-      `/pay?chain=fuse&to=${ETH_ADDRESS}&amount=1&label=Test%20payment&exp=${exp}&iat=${exp - 1800}&id=test-fuse`,
+      `/pay?chain=fuse&to=${ETH_ADDRESS}&amount=1&label=Test%20payment&exp=${exp}&iat=${exp - 2400}&id=test-fuse`,
     );
     try {
       expect(document.body.textContent).toContain('Detected — confirming');
@@ -678,7 +679,7 @@ describe('payer page', () => {
       ]) as never,
     );
     const second = await mount(
-      `/pay?chain=eth&to=${ETH_ADDRESS}&amount=0.01&label=ETH%20payment&exp=${exp}&iat=${exp - 1800}&id=test-eth-1`,
+      `/pay?chain=eth&to=${ETH_ADDRESS}&amount=0.01&label=ETH%20payment&exp=${exp}&iat=${exp - 2400}&id=test-eth-1`,
     );
     try {
       expect(document.body.textContent).toContain('Paid');

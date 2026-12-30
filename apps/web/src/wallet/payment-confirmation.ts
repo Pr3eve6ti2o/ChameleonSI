@@ -339,6 +339,9 @@ async function fetchBtcChainView(
     return {
       status: 'ok',
       kind: 'confirmation',
+      // A-H3: the decoded outputs bind the verdict (this
+      // spread was missing, so BTC verdicts were unbound).
+      ...(transfers.length > 0 ? { transfers } : {}),
       observation: {
         chain: 'btc',
         txid: hash,
@@ -1029,7 +1032,12 @@ export function assessPaymentTx(
   // counted row (recipient/amount/token) cannot settle it — the
   // history indexer alone naming those fields is not proof.
   let binding: Partial<PaymentPolicyVerdict> = {};
-  let bound = true;
+  // A-H3 fail-closed: no decoded transfer in the chain view
+  // means no binding, and an unbound verdict never settles.
+  // (Previously an absent/empty transfer list left bound
+  // true — finality alone settled a transfer the chain view
+  // had not shown to the invoice address.)
+  let bound = false;
   if (view.transfers !== undefined && view.transfers.length > 0) {
     const match = view.transfers.find(
       (transfer) =>
@@ -1045,9 +1053,8 @@ export function assessPaymentTx(
             transfer.tokenContract.toLowerCase() ===
               tx.tokenContract.toLowerCase())),
     );
-    if (match === undefined) {
-      bound = false;
-    } else {
+    if (match !== undefined) {
+      bound = true;
       binding = {
         recipient: match.recipient,
         amountBaseUnits: match.amountBaseUnits,
@@ -1059,9 +1066,10 @@ export function assessPaymentTx(
     state: assessment.status,
     settlementEligible: assessment.settlementEligible && bound,
     confirmations: assessment.confirmations,
-    reason: bound
-      ? assessment.reason
-      : 'The chain view does not show this transfer to the invoice address.',
+    reason:
+      bound || !assessment.settlementEligible
+        ? assessment.reason
+        : 'The chain view does not show this transfer to the invoice address.',
     ...binding,
     ...(view.observation.finalitySource !== undefined
       ? { finalitySource: view.observation.finalitySource }

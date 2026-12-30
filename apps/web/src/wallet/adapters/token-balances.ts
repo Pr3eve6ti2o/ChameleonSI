@@ -137,6 +137,25 @@ type MetadataResult =
  * solRpcClient: sweep the chain's endpoints with withRetry, parse the
  * JSON-RPC envelope, remember the endpoint that answered.
  */
+/**
+ * A-CL7/A-CL10: per-endpoint cooldown for the JSON-RPC
+ * sweep. A public endpoint that answers HTTP 429 (thirdweb's
+ * public RPCs) or fails at the network layer (a CORS-refused
+ * or dead endpoint — indistinguishable in the browser) was
+ * retried first on every poll and every withRetry re-sweep,
+ * adding latency and throttling pressure. Such an endpoint
+ * now sorts last for a minute; it is still tried when it is
+ * the only endpoint or every endpoint is cooling down, and
+ * a success clears it. Broadcasts do not use this client.
+ */
+const RPC_ENDPOINT_COOLDOWN_MS = 60_000;
+const rpcEndpointCooldowns = new Map<string, number>();
+
+/** Test-only: clear RPC endpoint cooldowns between cases. */
+export function resetRpcEndpointCooldownsForTests(): void {
+  rpcEndpointCooldowns.clear();
+}
+
 function createJsonRpcClient(
   urls: string[],
   operation: string,
@@ -164,21 +183,46 @@ function createJsonRpcClient(
       const { result, endpoint } = await withRetry(
         () => {
           receiptAttempts = 0;
-          return tryEndpoints(urls, async (url) => {
+          const nowMs = Date.now();
+          const orderedUrls = [...urls].sort((a, b) => {
+            const aCooling =
+              (rpcEndpointCooldowns.get(a) ?? 0) > nowMs ? 1 : 0;
+            const bCooling =
+              (rpcEndpointCooldowns.get(b) ?? 0) > nowMs ? 1 : 0;
+            return aCooling - bCooling;
+          });
+          return tryEndpoints(orderedUrls, async (url) => {
             receiptAttempts += 1;
-            const body = await transport.request(url, {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-                Accept: 'application/json',
-              },
-              body: JSON.stringify({
-                jsonrpc: '2.0',
-                id: (id += 1),
-                method,
-                params: params ?? [],
-              }),
-            });
+            let body: unknown;
+            try {
+              body = await transport.request(url, {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  Accept: 'application/json',
+                },
+                body: JSON.stringify({
+                  jsonrpc: '2.0',
+                  id: (id += 1),
+                  method,
+                  params: params ?? [],
+                }),
+              });
+            } catch (error: unknown) {
+              const message =
+                error instanceof Error ? error.message : '';
+              if (
+                message === 'HTTP 429' ||
+                message.startsWith('Network error:')
+              ) {
+                rpcEndpointCooldowns.set(
+                  url,
+                  Date.now() + RPC_ENDPOINT_COOLDOWN_MS,
+                );
+              }
+              throw error;
+            }
+            rpcEndpointCooldowns.delete(url);
             if (!isRecord(body)) throw new Error('Invalid RPC response');
             if ('error' in body) {
               const error = body['error'];

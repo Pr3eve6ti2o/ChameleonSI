@@ -286,6 +286,26 @@ export function SendImportedKeyScreen() {
         setError(next.reason);
         return;
       }
+      // A-T8: simulate at review as well as at signing — a
+      // send that would revert is refused before the review
+      // screen, not only after the password is entered. An
+      // unavailable simulation never blocks (mirrors Send);
+      // the signing-time re-run below remains the gate.
+      const reviewSimulation = await runSendSimulation({
+        chain: effectiveChain,
+        from: sealed.address,
+        to,
+        amountBaseUnits: next.amountBaseUnits,
+        token: selectedToken,
+        gasLimitBaseUnits: next.gasLimitBaseUnits,
+        devnet: devnetEnabled,
+      });
+      if (reviewSimulation !== null && reviewSimulation.status === 'revert') {
+        setError(
+          `This send would revert: ${reviewSimulation.reason} Nothing was signed.`,
+        );
+        return;
+      }
       setPreview(next);
       setIntent(
         selectedToken !== null
