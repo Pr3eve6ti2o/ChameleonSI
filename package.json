@@ -9,7 +9,10 @@
   },
   "scripts": {
     "check": "npm --prefix tools/hdwallet-gen run check",
+    "doctor": "node scripts/doctor.mjs",
     "lint": "eslint scripts tools",
+    "pre-commit": "node scripts/pre-commit.mjs",
+    "setup": "node scripts/doctor.mjs --setup",
     "test": "npm --prefix tools/hdwallet-gen test"
   },
   "license": "MIT",

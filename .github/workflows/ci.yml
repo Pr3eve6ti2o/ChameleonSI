@@ -372,6 +372,24 @@ jobs:
 
       - name: Check test-vector pack pins (F129)
         run: node scripts/check-test-vector-pack.mjs
+      - name: Environment doctor (GD-25)
+        # Toolchain against engines/.nvmrc and the committed
+        # lockfiles. Missing node_modules only warns in this job;
+        # a wrong Node major or missing lockfile fails.
+        run: node scripts/doctor.mjs
+
+      - name: Check devcontainer (GD-24)
+        run: node scripts/check-devcontainer.mjs
+
+      - name: Lint workflows (GD-20)
+        # SHA-pinned actions, read-only top-level permissions, no
+        # pull_request_target, pinned runners, job timeouts.
+        run: node scripts/check-workflows.mjs
+
+      - name: Validate fixtures (DEV-12)
+        # E2E manifest against the spec files on disk, mocked-by-
+        # default network fixtures, fixture-oracle vectors shape.
+        run: node scripts/check-fixtures.mjs
 
   # Mandatory apps/web gates (repo-study Phase 3, item 26). The wallet
   # previously shipped with no CI gate at all; this job is required, so
