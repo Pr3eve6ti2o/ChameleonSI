@@ -1,3 +1,7 @@
+// Modified from upstream trawl (AGPL-3.0, see
+// captcha/licenses/AGPL-3.0-TRAWL.txt) in Bawa, last on 2026-12-02; see the
+// modified-files list in captcha/README.md. The rest of
+// this file is upstream code.
 // Mirrors Byparr's CF challenge resolution strategy:
 // poll title every 300ms, try Turnstile click every 3s via shadow DOM → frame → coords → keyboard.
 // Navigates manually if cf_clearance is set but redirect hasn't fired after 5s.

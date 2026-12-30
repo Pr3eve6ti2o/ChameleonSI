@@ -1,3 +1,7 @@
+# Modified from upstream YTDLnis (GPL-3.0, see
+# captcha/licenses/GPL-3.0-YTDLNIS.txt) in Bawa, last on 2026-12-02; see the
+# modified-files list in captcha/README.md. The rest of
+# this file is upstream code.
 from pathlib import Path
 
 from yt_dlp.postprocessor.ffmpeg import FFmpegPostProcessor

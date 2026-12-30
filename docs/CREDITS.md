@@ -58,6 +58,29 @@ Jupiter entry is the opposite case: Bawa uses the Jupiter swap *API*
 no licence file — so the client is not reused. GoPlus likewise has no
 licence file, which is one more reason it stays study-only.
 
+### Chain logos
+
+All 95 registry chains carry a real logo in the web wallet
+(`apps/web/src/assets/chains/`, one 96 px WebP each). Provenance per
+source, recorded in full in `apps/web/README.md`:
+
+| Source | Logos | Terms as recorded |
+| --- | --- | --- |
+| [trustwallet/assets](https://github.com/trustwallet/assets), pinned at commit `e8f61783ac6451fa8b7b1b4f72bf4a9607f6872e` | 67 | MIT licence, Copyright (c) 2019-2023 Trust Wallet |
+| DefiLlama chain icons | 22: Zora, Mode, Fraxtal, Berachain, Arbitrum Nova, Unichain, Ink, Abstract, Soneium, ApeChain, Immutable zkEVM, Fuse, X Layer, Taiko, Telos, Core, PulseChain, Chiliz, Flare, Hemi, BOB, dYdX | No licence stated by the source; the marks remain their owners' |
+| CoinGecko coin images | 5: Astar, Songbird, Velas, World Chain (Worldcoin mark), Celestia (TIA mark) | No licence stated by the source; the marks remain their owners' |
+| Tatum chain-logo CDN | 1: Flow EVM (SVG rendered to PNG, stored as WebP) | No licence stated by the source; the mark remains its owner's |
+
+The 28 DefiLlama/CoinGecko/Tatum logos are the chains with no Trust
+Wallet Assets directory at the pin or at HEAD when checked
+(2026-11-24); each was viewed by eye before bundling, and the
+per-chain source is recorded in the canonical dataset
+(`chains-expanded.ts` iconPath / iconUrl). This table records
+provenance only: it claims no licence for the 28, a logo's presence
+implies no endorsement, and every mark remains its owner's. The
+Flare source had a checkerboard baked into its corners; the bundled
+copy has those corners made transparent.
+
 ### Android wallet
 
 | Repo | What Bawa uses / learns | Licence |

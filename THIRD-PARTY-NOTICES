@@ -54,8 +54,11 @@ licence at the root is not read as covering it:
     captcha/guides/assets/. CC0 1.0 Universal; text in
     captcha/guides/fuckcaptcha/LICENSE. The guides are copied
     verbatim, including one embedded runnable Python solver.
-  The vendored files carry no licence headers of their own; the
-  licence texts above are reproduced in the tree beside them.
+  The vendored files carry no upstream licence headers of their own;
+  the licence texts above are reproduced in the tree beside them.
+  18 of the 32 vendored code files were edited in this repository
+  after import and are not verbatim upstream; each carries a dated
+  modification header, and captcha/README.md lists all 18 by path.
 - token-ui components vendored into apps/web/src/ui/ — MIT;
   provenance in apps/web/src/ui/NOTICE.md, licence text in
   apps/web/src/ui/LICENSE-token-ui.
@@ -80,9 +83,11 @@ licence at the root is not read as covering it:
   presence implies no endorsement. Provenance per source is in
   docs/CREDITS.md.
 
-Font notices ship in the published tree. The logo provenance audit
-is still open; until it lands, do not describe licensing as fully
-handled.
+Font notices ship in the published tree. Chain-logo provenance is
+recorded per source in docs/CREDITS.md (67 Trust Wallet Assets logos
+under MIT; 28 from DefiLlama, CoinGecko and Tatum with no licence
+stated by those sources). Do not describe logo licensing as fully
+handled: the 28 carry provenance, not a licence grant.
 
 Android wallet (apps/android) — added 2026-12-24
 -------------------------------------------------
