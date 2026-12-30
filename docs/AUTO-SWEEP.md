@@ -341,10 +341,12 @@ duties apply to that component.
 
 Module verification counted before merge; see the checks below.
 
-- **Compile — PASS.** solc-js 0.8.28, optimizer on, 0 errors,
-  0 warnings, both contract files. Creation bytecode:
-  `BawaForwarder` 1,842 B, `BawaForwarderFactory` 2,817 B,
-  `BawaTronForwarder` 1,743 B, `BawaTronForwarderFactory` 2,372 B.
+- **Compile — PASS.** solc-js 0.8.28, optimizer on (200 runs),
+  0 errors, 0 warnings, both contract files; artifacts in
+  `contracts/autosweep/artifacts/` refreshed 2026-12-30.
+  Creation bytecode: `BawaForwarder` 1,916 B,
+  `BawaForwarderFactory` 2,891 B, `BawaTronForwarder` 1,817 B,
+  `BawaTronForwarderFactory` 2,446 B.
 - **EVM behaviour — 24/24 PASS** on a local VM (no network, nothing
   broadcast, no real funds). Covered: zero destination reverts
   (forwarder and factory); `NativeReceived`/`SweptNative` logs;
