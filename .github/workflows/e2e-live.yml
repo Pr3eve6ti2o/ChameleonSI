@@ -1,13 +1,15 @@
 # Live-network E2E (Batch 8 E2E split, 2026-12-12).
 #
-# Explicit opt-in only: this workflow runs on workflow_dispatch and
+# Non-blocking only: this workflow runs on workflow_dispatch and a
+# weekly schedule (A-SC6 — manual-only meant it never ran), and
 # nothing else. It is NOT part of push/PR CI and never blocks a merge.
 # It runs the same Playwright specs and assertions as the mocked CI
 # job, but with E2E_LIVE=1, so no network fixture is installed and
 # every RPC, price and indexer request goes to the real endpoints.
 # That is the coverage that proves the wallet works against today's
 # live networks; it is also slow and can flake on a third-party
-# endpoint, which is exactly why it is manual. See docs/TESTING.md.
+# endpoint, which is exactly why it stays off push/PR. See
+# docs/TESTING.md.
 #
 # Failure screenshots contain no secret-bearing regions (the harness
 # masks the recovery-phrase and password fields); no tracing runs on
@@ -16,6 +18,8 @@ name: E2E live network (opt-in, non-blocking)
 
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '23 6 * * 0'
 
 permissions:
   contents: read

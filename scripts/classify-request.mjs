@@ -801,7 +801,24 @@ export function findRefusal(request) {
   // The separator class covers Unicode hyphens too (U+2010-U+2014,
   // U+2212): "main‑net" with a non-breaking hyphen must not evade it.
   const normalized = lower.replace(/\bmain[\s\-\u2010\u2011\u2012\u2013\u2014\u2212]+net\b/g, 'mainnet');
-  if (requested('mainnet', normalized)) return REFUSAL_MAINNET;
+  // A-BD10: the direction is mainnet-first (ADR-0003) and the shipped
+  // web wallet is a mainnet wallet, so naming mainnet in a request to
+  // BUILD that wallet ("mainnet web wallet") is not a request for
+  // mainnet use needing separate approval — the same wallet routes
+  // without the word. Deployment/use requests (deploy, launch,
+  // publish, production) keep the refusal: building is not approval
+  // to put a wallet into mainnet service.
+  const mainnetWebBuild =
+    hasWeb &&
+    word('wallet', lower) &&
+    !requested('deploy', request) &&
+    !requested('launch', request) &&
+    !requested('publish', request) &&
+    !requested('production', request) &&
+    !requested('use', request);
+  if (requested('mainnet', normalized) && !mainnetWebBuild) {
+    return REFUSAL_MAINNET;
+  }
 
   // 5. Staking or bridges. (Swaps were removed here by the B-5 fix:
   // the web wallet ships swaps, so they are no longer refused.)

@@ -28,6 +28,10 @@ describe('bigint-buffer security fork (Lane D)', () => {
   });
 
   it('decodes big-endian buffers', () => {
+    // A-SC23: a plain Uint8Array (not a Buffer) must decode too.
+    expect(toBigIntBE(new Uint8Array([0x01, 0x00]))).toBe(256n);
+    expect(toBigIntBE(new Uint8Array(0))).toBe(0n);
+    expect(toBigIntLE(new Uint8Array([0x00, 0x01]))).toBe(256n);
     expect(toBigIntBE(Buffer.from([0x01, 0x00]))).toBe(256n);
     expect(toBigIntBE(Buffer.from('00000000000f4240', 'hex'))).toBe(1000000n);
     expect(toBigIntBE(Buffer.alloc(8, 0xff))).toBe(18446744073709551615n);

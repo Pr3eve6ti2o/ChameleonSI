@@ -26,7 +26,10 @@ exports.toBigIntLE = toBigIntLE;
  * @returns A BigInt with the big-endian representation of buf.
  */
 function toBigIntBE(buf) {
-    const hex = buf.toString('hex');
+    // A-SC23: a plain Uint8Array ignores the 'hex' argument to
+    // toString() and yields "1,0", which BigInt() rejects; wrap like
+    // toBigIntLE does.
+    const hex = Buffer.from(buf).toString('hex');
     if (hex.length === 0) {
         return BigInt(0);
     }

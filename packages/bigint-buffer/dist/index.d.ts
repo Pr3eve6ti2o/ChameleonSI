@@ -4,13 +4,13 @@
  * @param buf The little-endian buffer to convert
  * @returns A BigInt with the little-endian representation of buf.
  */
-export declare function toBigIntLE(buf: Buffer): bigint;
+export declare function toBigIntLE(buf: Uint8Array): bigint;
 /**
  * Convert a big-endian buffer into a BigInt
  * @param buf The big-endian buffer to convert.
  * @returns A BigInt with the big-endian representation of buf.
  */
-export declare function toBigIntBE(buf: Buffer): bigint;
+export declare function toBigIntBE(buf: Uint8Array): bigint;
 /**
  * Convert a BigInt to a little-endian buffer.
  * @param num   The BigInt to convert.

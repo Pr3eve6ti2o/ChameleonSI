@@ -9,8 +9,14 @@ permissions:
 
 # Error-fix 2026-12-25: superseded pull-request runs cancel;
 # pushes (including main) always run to completion.
+# A-SC10: key the group by head ref, not event ref — a same-repo PR
+# fires both a push run (refs/heads/<branch>) and a pull_request run
+# (refs/pull/<n>/merge) for one commit, and ref-keyed groups let both
+# run to completion. Head-ref keying puts them in one group; the
+# pull_request run cancels the duplicate push run, while a push with
+# no PR (including main) still runs to completion.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -460,9 +466,10 @@ jobs:
   # the same specs and assertions with every non-local request
   # answered by e2e/network-fixtures.ts (route interception for RPC,
   # price and indexer traffic), so the job is bounded and cannot flake
-  # on a third-party endpoint. The live-network run is explicit
-  # opt-in only: .github/workflows/e2e-live.yml (workflow_dispatch,
-  # E2E_LIVE=1), never part of push/PR CI. See docs/TESTING.md.
+  # on a third-party endpoint. The live-network run is non-blocking
+  # only: .github/workflows/e2e-live.yml (workflow_dispatch + weekly
+  # schedule, E2E_LIVE=1), never part of push/PR CI. See
+  # docs/TESTING.md.
   e2e:
     name: E2E (mocked, deterministic)
     runs-on: ubuntu-24.04

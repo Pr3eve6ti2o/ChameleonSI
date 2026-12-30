@@ -229,6 +229,28 @@ test('generation itself still runs for the gated profile (generate-project, no n
     readFileSync(join(out, '.npmrc'), 'utf8'),
     'engine-strict=true\nignore-scripts=true\n',
   );
+  // A-BD2: the generated web project is standalone — local packages
+  // and the registry record are vendored in, and no manifest points
+  // outside the generated tree.
+  assert.ok(existsSync(join(out, 'packages', 'contracts', 'src', 'index.ts')));
+  assert.ok(existsSync(join(out, 'packages', 'bigint-buffer', 'dist', 'node.js')));
+  assert.ok(existsSync(join(out, 'registry', 'capabilities.json')));
+  const pkg = JSON.parse(readFileSync(join(out, 'package.json'), 'utf8'));
+  assert.equal(pkg.dependencies['@bawa/contracts'], 'file:./packages/contracts');
+  assert.equal(pkg.devDependencies['bigint-buffer'], 'file:./packages/bigint-buffer');
+  assert.equal(pkg.overrides['bigint-buffer'], 'file:./packages/bigint-buffer');
+  const lockText = readFileSync(join(out, 'package-lock.json'), 'utf8');
+  assert.equal(lockText.includes('../../packages/'), false);
+  assert.equal(
+    readFileSync(join(out, 'tsconfig.json'), 'utf8').includes('../../packages/'),
+    false,
+  );
+  assert.equal(
+    readFileSync(join(out, 'src', 'wallet', 'chains.test.ts'), 'utf8').includes(
+      '../../../../registry/',
+    ),
+    false,
+  );
 });
 
 test('palette-audit in a generated web-wallet audits the generated dist, not the repo dist (W-04)', (t) => {
