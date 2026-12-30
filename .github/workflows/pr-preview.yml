@@ -1,0 +1,53 @@
+# Pull-request preview builds (DEV-31).
+#
+# Every pull request gets a downloadable web build so a
+# reviewer can run the exact bundle the PR produces without
+# building it locally. The build is uploaded as a workflow
+# artefact only: nothing is deployed, no preview host is
+# involved, and no payer/provider keys are present, so the
+# preview bundle is a review artefact, never a publishable
+# site. Hosting a live preview URL stays an owner decision.
+name: PR preview build
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-preview-${{ github.head_ref }}
+  cancel-in-progress: true
+
+jobs:
+  preview-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # checkout@v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # setup-node@v7.2.0
+        with:
+          node-version: '22.23.4'
+          cache: 'npm'
+          cache-dependency-path: apps/web/package-lock.json
+
+      - name: Install web dependencies
+        working-directory: apps/web
+        run: npm ci --no-audit --no-fund
+
+      - name: Build preview bundle
+        working-directory: apps/web
+        run: npm run build
+
+      - name: Upload preview artefact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # upload-artifact@v7.0.2
+        with:
+          name: pr-preview-${{ github.event.pull_request.number }}-${{ github.sha }}
+          path: apps/web/dist
+          retention-days: 7
+          if-no-files-found: error
