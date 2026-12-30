@@ -23,9 +23,8 @@ with the web registry counts.
 - 29 EVM built-in chains plus custom networks; non-EVM from one mnemonic:
   BTC, SOL, UTXO family, Cosmos, TON, Tron, Sui, Aptos, XRP, NEAR,
   Stellar, Algorand, Polkadot, Cardano.
-- Stated limits carried from the source tree: ZEC and Tempo
-  receive-only; BTC
-  broadcast unproven; some swap/history legs depend on keyless public
+- Stated limits carried from the source tree: ZEC receive-only;
+  Tempo receive-only; BTC broadcast unproven; some swap/history legs depend on keyless public
   endpoints that can rate-limit or disappear.
 - No funded mainnet proof is claimed for this merge. Unit/lint/build
   gates are the evidence for the merge; device and funded checks remain
