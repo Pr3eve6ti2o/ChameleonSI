@@ -1,0 +1,116 @@
+Bundled dependency notices — Bawa web wallet
+
+The published web build bundles the production npm dependencies
+listed below (name, version, licence), derived from
+apps/web/package-lock.json by scripts/generate-bundled-notices.mjs.
+Hand-vendored pieces are recorded in THIRD-PARTY-NOTICES.txt
+beside this file; font licences in FONT-LICENSES.txt. Each
+package remains under its own licence; licence texts ship in
+the package tarballs named by the lockfile.
+
+104 bundled packages:
+
+@adraffy/ens-normalize@1.11.1 — MIT
+@bawa/contracts@0.1.0 — MIT
+@fontsource-variable/baloo-2@5.3.0 — OFL-1.1
+@fontsource-variable/noto-sans@5.2.10 — OFL-1.1
+@fontsource/inter@5.2.8 — OFL-1.1
+@fontsource/jetbrains-mono@5.3.0 — OFL-1.1
+@fontsource/noto-sans-sc@5.3.1 — OFL-1.1
+@noble/ciphers@1.3.0 — MIT
+@noble/curves@1.9.1 — MIT
+@noble/curves@1.9.8 — MIT
+@noble/curves@2.5.2 — MIT
+@noble/hashes@1.8.0 — MIT
+@noble/hashes@1.8.2 — MIT
+@noble/hashes@2.5.0 — MIT
+@noble/hashes@2.5.1 — MIT
+@noble/post-quantum@0.4.1 — MIT
+@paraswap/core@2.4.3 — MIT
+@protobufjs/aspromise@1.1.2 — BSD-3-Clause
+@protobufjs/base64@1.1.2 — BSD-3-Clause
+@protobufjs/codegen@2.0.5 — BSD-3-Clause
+@protobufjs/eventemitter@1.1.1 — BSD-3-Clause
+@protobufjs/fetch@1.1.1 — BSD-3-Clause
+@protobufjs/float@1.0.2 — BSD-3-Clause
+@protobufjs/path@1.1.2 — BSD-3-Clause
+@protobufjs/pool@1.1.0 — BSD-3-Clause
+@protobufjs/utf8@1.1.2 — BSD-3-Clause
+@radix-ui/primitive@1.1.3 — MIT
+@radix-ui/primitive@1.2.0 — MIT
+@radix-ui/react-checkbox@1.4.1 — MIT
+@radix-ui/react-collection@1.2.0 — MIT
+@radix-ui/react-compose-refs@1.1.2 — MIT
+@radix-ui/react-compose-refs@1.1.5 — MIT
+@radix-ui/react-compose-refs@1.1.7 — MIT
+@radix-ui/react-context@1.1.2 — MIT
+@radix-ui/react-context@1.3.0 — MIT
+@radix-ui/react-direction@1.2.0 — MIT
+@radix-ui/react-id@1.1.4 — MIT
+@radix-ui/react-label@2.1.8 — MIT
+@radix-ui/react-presence@1.1.11 — MIT
+@radix-ui/react-primitive@2.1.3 — MIT
+@radix-ui/react-primitive@2.1.4 — MIT
+@radix-ui/react-primitive@2.2.0 — MIT
+@radix-ui/react-roving-focus@1.2.1 — MIT
+@radix-ui/react-slot@1.2.3 — MIT
+@radix-ui/react-slot@1.2.4 — MIT
+@radix-ui/react-slot@1.5.0 — MIT
+@radix-ui/react-slot@1.5.3 — MIT
+@radix-ui/react-switch@1.2.6 — MIT
+@radix-ui/react-tabs@1.2.1 — MIT
+@radix-ui/react-use-callback-ref@1.1.5 — MIT
+@radix-ui/react-use-controllable-state@1.2.2 — MIT
+@radix-ui/react-use-controllable-state@1.3.0 — MIT
+@radix-ui/react-use-effect-event@0.0.2 — MIT
+@radix-ui/react-use-effect-event@0.0.5 — MIT
+@radix-ui/react-use-is-hydrated@0.1.3 — MIT
+@radix-ui/react-use-layout-effect@1.1.1 — MIT
+@radix-ui/react-use-layout-effect@1.1.4 — MIT
+@radix-ui/react-use-previous@1.1.1 — MIT
+@radix-ui/react-use-size@1.1.1 — MIT
+@radix-ui/react-use-size@1.1.5 — MIT
+@radix-ui/utils@0.0.5 — MIT
+@remix-run/route-pattern@0.22.1 — MIT
+@scure/base@1.2.6 — MIT
+@scure/bip32@1.7.0 — MIT
+@scure/bip39@1.6.0 — MIT
+@scure/bip39@2.5.0 — MIT
+@ston-fi/omniston-sdk@0.8.14 — MIT
+@trustwallet/wallet-core@4.11.2 — MIT
+@types/node@26.6.6 — MIT
+@types/react@19.2.14 — MIT
+@types/react-dom@19.2.3 — MIT
+@velora-dex/sdk@11.0.2 — MIT
+abitype@1.2.3 — MIT
+bigint-buffer@1.1.6 — Apache-2.0
+bufferutil@4.2.0 — MIT
+class-variance-authority@0.7.1 — Apache-2.0
+clsx@2.1.1 — MIT
+cookie-es@3.1.1 — MIT
+csstype@3.2.3 — MIT
+eventemitter3@5.0.1 — MIT
+isomorphic-ws@5.0.0 — MIT
+isows@1.0.7 — MIT
+json-rpc-2.0@1.7.1 — MIT
+jsqr@1.4.0 — Apache-2.0
+long@5.3.2 — Apache-2.0
+node-gyp-build@4.8.4 — MIT
+ox@0.16.9 — MIT
+protobufjs@7.6.6 — BSD-3-Clause
+qrcode.react@4.2.0 — ISC
+react@19.2.7 — MIT
+react-dom@19.2.7 — MIT
+react-router@8.5.3 — MIT
+rxjs@7.8.2 — Apache-2.0
+scheduler@0.27.0 — MIT
+tailwind-merge@3.7.3 — MIT
+tailwindcss@4.2.4 — MIT
+ts-essentials@10.2.1 — MIT
+tslib@2.9.1 — 0BSD
+tw-animate-css@1.4.0 — MIT
+typescript@5.9.3 — Apache-2.0
+undici-types@8.9.0 — MIT
+utf-8-validate@6.1.0 — MIT
+viem@2.58.15 — MIT
+ws@8.23.1 — MIT

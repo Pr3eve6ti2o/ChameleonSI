@@ -1,4 +1,11 @@
 {
+    "bawaFork": {
+        "advisory": "GHSA-3gc7-fjrx-p6mg",
+        "baseVersion": "1.1.5",
+        "note": "Pure-JS fork; native binding removed. See PATCH-NOTES.md. scripts/check-fork-upstream.mjs fails when upstream latest passes reviewedUpstreamVersion.",
+        "reviewedUpstreamVersion": "1.1.5",
+        "upstreamPackage": "bigint-buffer"
+    },
     "browser": {
         "./dist/node.js": "./dist/browser.js"
     },
