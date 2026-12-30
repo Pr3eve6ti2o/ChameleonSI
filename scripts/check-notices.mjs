@@ -54,6 +54,23 @@ check(
   'WDK template record is present',
   existsSync(join(root, 'templates/android/UPSTREAM.md')),
 );
+// A-SC30: the bundled-dependency list shipped in the published
+// site must match the production lockfile set.
+const { BUNDLED_NOTICES_PATH, expectedBundledNotices } = await import(
+  './generate-bundled-notices.mjs'
+);
+const bundledPath = join(root, BUNDLED_NOTICES_PATH);
+check('bundled notices ship in the published site', existsSync(bundledPath));
+if (existsSync(bundledPath)) {
+  check(
+    'bundled notices match the production lockfile',
+    readFileSync(bundledPath, 'utf8') === expectedBundledNotices(root),
+  );
+}
+check(
+  'notices point at the bundled-dependency list',
+  notices.includes('BUNDLED-NOTICES.txt'),
+);
 
 if (failures.length > 0) {
   console.error(`check-notices: ${failures.length} failure(s)`);

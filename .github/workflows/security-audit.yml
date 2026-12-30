@@ -70,6 +70,7 @@ jobs:
           node scripts/check-wallet-core-disposal.mjs
           node scripts/check-version-skew.mjs
           node scripts/check-captcha-licences.mjs
+          node scripts/check-fork-upstream.mjs
 
       - name: npm audit (root)
         id: npm-audit-root
