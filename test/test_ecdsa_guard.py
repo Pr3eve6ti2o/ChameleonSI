@@ -27,7 +27,6 @@ class TestEcdsaGuard(unittest.TestCase):
         # coincurve, and importing them fails outright if coincurve is
         # absent (verified first-hand on 2.14.1).
         import coincurve
-
         from bip_utils.ecc.secp256k1 import secp256k1_keys, secp256k1_point
 
         self.assertIs(secp256k1_keys.coincurve, coincurve)

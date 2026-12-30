@@ -26,8 +26,8 @@ from bip_utils import (
     Bip32Slip10Secp256k1,
     Bip39SeedGenerator,
     Bip44,
-    Bip44Coins,
     Bip44Changes,
+    Bip44Coins,
     Bip84,
     Bip84Coins,
 )

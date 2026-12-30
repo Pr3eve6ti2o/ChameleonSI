@@ -22,7 +22,6 @@ from unittest import mock
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "tools"))
 
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-
 from decrypt_seed import (
     _assert_trusted_output_dir,
     _publish_no_clobber,
@@ -476,7 +475,6 @@ class TestStaleTemporaryCleanup(unittest.TestCase):
     def _run_output(self, tmp, out_path):
         key = os.urandom(32)
         bundle_path = _write_bundle(_MNEMONIC_24.encode("utf-8"), key, tmp)
-        output_dir = os.path.dirname(out_path)
         argv = ["decrypt_seed.py", "--output", out_path, bundle_path]
         err = io.StringIO()
         with mock.patch.object(sys, "argv", argv):

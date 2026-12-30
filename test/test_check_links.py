@@ -7,7 +7,6 @@ targets against the fixture's own directory.
 """
 import importlib.util
 import os
-import sys
 import tempfile
 import unittest
 
