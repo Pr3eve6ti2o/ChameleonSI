@@ -17,6 +17,7 @@ const TOKEN = '0x4444444444444444444444444444444444444444';
 const RELAYER_KEY = '0x' + '0'.repeat(63) + '1';
 const RELAYER = privateKeyToAddress(RELAYER_KEY);
 const CHAIN = 84532;
+const INIT_HASH = '0x' + 'ab'.repeat(32);
 
 function rlpDecode(bytes, offset = 0) {
   const first = bytes[offset];
@@ -47,16 +48,20 @@ function rlpDecode(bytes, offset = 0) {
 
 function mockChain({
   boundDestination = DEST, factoryDeployed = true,
-  estimateError = null, receiptOverride = null,
+  estimateError = null, receiptOverride = null, tokenResidual = 0n,
 } = {}) {
   const native = new Map();
+  const confirmedNative = new Map();
   const token = new Map();
   const code = new Set(factoryDeployed ? [FACTORY] : []);
   const receipts = new Map();
   const broadcasts = [];
   let nonce = 0;
-  const predict = (saltHex) =>
-    bytesToHex(keccak256(concatBytes(hexToBytes(FACTORY), hexToBytes(saltHex))).slice(12));
+  // Real EIP-1014 CREATE2, so the relayer's default predict
+  // cross-check against local computation passes honestly.
+  const predict = (saltHex) => bytesToHex(keccak256(concatBytes(
+    new Uint8Array([0xff]), hexToBytes(FACTORY), hexToBytes(saltHex), hexToBytes(INIT_HASH),
+  )).slice(12));
   const sel = (sig) => bytesToHex(keccak256(new TextEncoder().encode(sig)).slice(0, 4));
 
   const fetchImpl = async (_url, options) => {
@@ -75,7 +80,10 @@ function mockChain({
     } else if (method === 'eth_getBalance') {
       const who = params[0].toLowerCase();
       const fallback = who === RELAYER.toLowerCase() ? 10n ** 18n : 0n;
-      result = '0x' + (native.get(who) ?? fallback).toString(16);
+      const atConfirmed = params[1] && params[1] !== 'latest'
+        && confirmedNative.has(who);
+      result = '0x' + ((atConfirmed ? confirmedNative.get(who) : native.get(who))
+        ?? fallback).toString(16);
     } else if (method === 'eth_blockNumber') {
       result = '0x1000';
     } else if (method === 'eth_getCode') {
@@ -126,7 +134,7 @@ function mockChain({
       } else if (data.startsWith(sel('sweepToken(address)'))
         || data.startsWith(sel('collect(address)'))) {
         const amount = token.get(to.toLowerCase()) ?? 0n;
-        token.set(to.toLowerCase(), 0n);
+        token.set(to.toLowerCase(), tokenResidual);
         token.set(DEST.toLowerCase(), (token.get(DEST.toLowerCase()) ?? 0n) + amount);
       } else throw new Error(`mock: unexpected tx to ${to} ${data.slice(0, 10)}`);
       receipts.set(hash, receiptOverride
@@ -138,7 +146,7 @@ function mockChain({
     } else throw new Error(`mock: unexpected method ${method}`);
     return { ok: true, status: 200, json: async () => ({ jsonrpc: '2.0', id: 1, result }) };
   };
-  return { fetchImpl, native, token, code, predict, broadcasts };
+  return { fetchImpl, native, confirmedNative, token, code, predict, broadcasts };
 }
 
 const API_KEY = 'test-api-key-0123456789';
@@ -149,6 +157,7 @@ function makeRelayer(chain, extraEnv = {}) {
     AUTOSWEEP_FACTORY: FACTORY,
     AUTOSWEEP_RELAYER_PRIVATE_KEY: RELAYER_KEY,
     AUTOSWEEP_API_KEY: API_KEY,
+    AUTOSWEEP_FORWARDER_INIT_CODE_HASH: INIT_HASH,
     ...extraEnv,
   });
   return new Relayer(config, { fetchImpl: chain.fetchImpl });
@@ -168,6 +177,7 @@ test('config refuses relayer == destination and unacknowledged mainnet', () => {
   assert.throws(() => loadConfig({
     AUTOSWEEP_DESTINATION: DEST, AUTOSWEEP_FACTORY: FACTORY,
     AUTOSWEEP_RELAYER_PRIVATE_KEY: RELAYER_KEY, AUTOSWEEP_API_KEY: API_KEY,
+    AUTOSWEEP_FORWARDER_INIT_CODE_HASH: INIT_HASH,
     AUTOSWEEP_RPC_1: 'https://example.invalid',
   }), /mainnet refused/);
   // Mixed-case address with one letter's case flipped: bad EIP-55.
@@ -190,7 +200,7 @@ test('config refuses missing/short API key, negative dust threshold, bad RPC URL
     ...base, AUTOSWEEP_API_KEY: API_KEY, AUTOSWEEP_MIN_SWEEP_WEI: '-1',
   }), /MIN_SWEEP_WEI/);
   assert.throws(() => loadConfig({
-    ...base, AUTOSWEEP_API_KEY: API_KEY, AUTOSWEEP_RPC_84532: 'not a url',
+    ...base, AUTOSWEEP_API_KEY: API_KEY, AUTOSWEEP_FORWARDER_INIT_CODE_HASH: INIT_HASH, AUTOSWEEP_RPC_84532: 'not a url',
   }), /must be an http/);
 });
 
@@ -318,7 +328,7 @@ test('predict cross-check against local CREATE2 when init-code hash configured',
     (await ok.predictAddress(CHAIN, 'order-predict')).toLowerCase(),
     predictCreate2Address(FACTORY, invoiceSalt('order-predict'), initHash).toLowerCase(),
   );
-  const bad = makeRelayer(mockChain(), { AUTOSWEEP_FORWARDER_INIT_CODE_HASH: initHash });
+  const bad = makeRelayer(mockChain(), { AUTOSWEEP_FORWARDER_INIT_CODE_HASH: '0x' + 'cd'.repeat(32) });
   await assert.rejects(() => bad.predictAddress(CHAIN, 'order-predict'), /local CREATE2/);
 });
 
@@ -406,4 +416,139 @@ test('out-of-gas receipt is retryable, a plain failure receipt is terminal', asy
     makeRelayer(failChain).send(CHAIN, FACTORY, deployData),
     (error) => error.revert === true && !error.oog,
   );
+});
+
+test('N-AS-02: unverified deposit prediction refuses by default', () => {
+  const base = {
+    AUTOSWEEP_DESTINATION: DEST, AUTOSWEEP_FACTORY: FACTORY,
+    AUTOSWEEP_RELAYER_PRIVATE_KEY: RELAYER_KEY, AUTOSWEEP_API_KEY: API_KEY,
+  };
+  assert.throws(() => loadConfig(base), /deposit-address verification is required/);
+  const optedOut = loadConfig({ ...base, AUTOSWEEP_ALLOW_UNVERIFIED_PREDICT: '1' });
+  assert.equal(optedOut.predictVerified, false);
+  // Creation code derives the hash from the destination; a hash
+  // that disagrees with it refuses.
+  const creationCode = '0x60006000';
+  const derived = bytesToHex(keccak256(concatBytes(
+    hexToBytes(creationCode),
+    hexToBytes('0x' + DEST.slice(2).padStart(64, '0')),
+  )));
+  const fromCode = loadConfig({ ...base, AUTOSWEEP_FORWARDER_CREATION_CODE: creationCode });
+  assert.equal(fromCode.forwarderInitCodeHash, derived);
+  assert.equal(fromCode.predictVerified, true);
+  assert.throws(() => loadConfig({
+    ...base,
+    AUTOSWEEP_FORWARDER_CREATION_CODE: creationCode,
+    AUTOSWEEP_FORWARDER_INIT_CODE_HASH: INIT_HASH,
+  }), /does not match creation code/);
+});
+
+test('N-AS-06: one unit of dust triggers no deploy by default', async () => {
+  const chain = mockChain();
+  const relayer = makeRelayer(chain);
+  assert.equal(relayer.config.minSweepWei, 1000000000000000n);
+  assert.equal(relayer.config.minSweepTokenUnits, 1000000n);
+  const nativeAddress = await relayer.predictAddress(CHAIN, 'dust-native');
+  chain.native.set(nativeAddress.toLowerCase(), 1n);
+  const [nativeResult] = await relayer.sweepAll([{ externalId: 'dust-native', chainId: CHAIN }]);
+  assert.equal(nativeResult.action, 'skip');
+  const tokenAddress = await relayer.predictAddress(CHAIN, 'dust-token');
+  chain.token.set(tokenAddress.toLowerCase(), 1n);
+  const [tokenResult] = await relayer.sweepAll([
+    { externalId: 'dust-token', chainId: CHAIN, token: TOKEN },
+  ]);
+  assert.equal(tokenResult.action, 'skip');
+  assert.equal(chain.broadcasts.length, 0, 'no paid deploy for dust');
+  // Explicit 0 opts out of the floor.
+  const optedOut = makeRelayer(chain, {
+    AUTOSWEEP_MIN_SWEEP_WEI: '0', AUTOSWEEP_MIN_SWEEP_TOKEN_UNITS: '0',
+  });
+  const [swept] = await optedOut.sweepAll([{ externalId: 'dust-native', chainId: CHAIN }]);
+  assert.equal(swept.action, 'swept');
+});
+
+test('N-AS-04: confirmations lag does not re-send collect for swept money', async () => {
+  const chain = mockChain();
+  const relayer = makeRelayer(chain, { AUTOSWEEP_CONFIRMATIONS: '12' });
+  const address = await relayer.predictAddress(CHAIN, 'order-confirmed');
+  // Confirmed (head-12) balance still shows the payment; the head
+  // balance is zero because collect already swept it.
+  chain.confirmedNative.set(address.toLowerCase(), 50000000000000000n);
+  chain.native.set(address.toLowerCase(), 0n);
+  const [result] = await relayer.sweepAll([{ externalId: 'order-confirmed', chainId: CHAIN }]);
+  assert.equal(result.action, 'skip-already-swept', JSON.stringify(result));
+  assert.equal(chain.broadcasts.length, 0, 'no repeat collect broadcast');
+  // Money still at the head sweeps normally.
+  chain.native.set(address.toLowerCase(), 50000000000000000n);
+  const [swept] = await relayer.sweepAll([{ externalId: 'order-confirmed', chainId: CHAIN }]);
+  assert.equal(swept.action, 'swept', JSON.stringify(swept));
+});
+
+test('N-AS-05: issued address mismatch refuses instead of stranding silently', async () => {
+  const chain = mockChain();
+  const relayer = makeRelayer(chain);
+  const issued = '0x3333333333333333333333333333333333333333';
+  await assert.rejects(
+    () => relayer.sweepInvoice({ externalId: 'order-issued', chainId: CHAIN, address: issued }),
+    (error) => error.code === 'CONFIG_CHANGED_STRANDED'
+      && /NOT swept by this configuration/.test(error.message),
+  );
+  const predicted = await relayer.predictAddress(CHAIN, 'order-issued');
+  const ok = await relayer.sweepInvoice({
+    externalId: 'order-issued', chainId: CHAIN, address: predicted,
+  });
+  assert.equal(ok.action, 'skip', 'matching issued address proceeds');
+});
+
+test('N-AS-07: a hung chain does not stall sweeps on other chains', async () => {
+  const chain = mockChain();
+  const okAddress = chain.predict(invoiceSalt('order-ok'));
+  chain.native.set(okAddress.toLowerCase(), 50000000000000000n);
+  let okBroadcastAt = null;
+  const started = Date.now();
+  const fetchImpl = async (url, options) => {
+    if (String(url).includes('hung.invalid')) {
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      throw new Error('hung chain RPC failure');
+    }
+    const response = await chain.fetchImpl(url, options);
+    const { method } = JSON.parse(options.body);
+    if (method === 'eth_sendRawTransaction' && okBroadcastAt === null) {
+      okBroadcastAt = Date.now() - started;
+    }
+    return response;
+  };
+  const relayer = makeRelayer({ fetchImpl }, {
+    AUTOSWEEP_RPC_84532: 'https://hung.invalid',
+    AUTOSWEEP_RPC_11155111: 'https://ok.invalid',
+  });
+  const results = await relayer.sweepAll([
+    { externalId: 'order-hung', chainId: 84532 },
+    { externalId: 'order-ok', chainId: 11155111 },
+  ]);
+  assert.equal(results[0].action, 'error', JSON.stringify(results[0]));
+  assert.equal(results[1].action, 'swept', JSON.stringify(results[1]));
+  assert.ok(okBroadcastAt !== null && okBroadcastAt < 300,
+    `healthy chain broadcast at ${okBroadcastAt}ms, before the hung chain failed at ~400ms`);
+});
+
+test('N-AS-08: rebasing residual dust is swept, a real partial is not', async () => {
+  const dustChain = mockChain({ tokenResidual: 2n });
+  const dustRelayer = makeRelayer(dustChain);
+  const dustAddress = await dustRelayer.predictAddress(CHAIN, 'order-rebase');
+  dustChain.token.set(dustAddress.toLowerCase(), 25000000n);
+  const [dustResult] = await dustRelayer.sweepAll([
+    { externalId: 'order-rebase', chainId: CHAIN, token: TOKEN },
+  ]);
+  assert.equal(dustResult.action, 'swept', JSON.stringify(dustResult));
+  assert.equal(dustResult.residual, '2');
+
+  const partialChain = mockChain({ tokenResidual: 20000000n });
+  const partialRelayer = makeRelayer(partialChain);
+  const partialAddress = await partialRelayer.predictAddress(CHAIN, 'order-partial');
+  partialChain.token.set(partialAddress.toLowerCase(), 25000000n);
+  const [partialResult] = await partialRelayer.sweepAll([
+    { externalId: 'order-partial', chainId: CHAIN, token: TOKEN },
+  ]);
+  assert.equal(partialResult.action, 'partial', JSON.stringify(partialResult));
 });

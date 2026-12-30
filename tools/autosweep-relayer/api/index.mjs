@@ -74,30 +74,41 @@ export default async function handler(req, res) {
     if (req.method === 'POST' && path === '/sweep') {
       return serialiseSweep(async () => {
       const invoices = Array.isArray(req.body?.invoices) ? req.body.invoices : [];
-      const results = [];
-      for (const invoice of invoices.slice(0, 64)) {
-        try {
-          if (isTronChainId(invoice.chainId) && !getTronRelayer()) {
-            throw new Error('Tron auto-sweep is not configured');
-          }
-          results.push(isTronChainId(invoice.chainId)
-            ? await getTronRelayer().sweepInvoice(invoice)
-            : await getRelayer().sweepInvoice(invoice));
-        } catch (error) {
-          results.push({
-            externalId: invoice.externalId, chainId: invoice.chainId,
-            action: 'error',
-            error: String(error.message ?? error),
-            revert: Boolean(error.revert),
-          });
-        }
-      }
-      for (const invoice of invoices.slice(64)) {
-        results.push({
+      // Chains concurrently: a hung chain must not stall sweeps
+      // on every other network. Input order is kept.
+      const batch = invoices.slice(0, 64);
+      const results = new Array(invoices.length);
+      invoices.slice(64).forEach((invoice, i) => {
+        results[64 + i] = {
           externalId: invoice.externalId, chainId: invoice.chainId,
           action: 'deferred', error: 'batch cap 64 reached; next run',
-        });
-      }
+        };
+      });
+      const evm = batch.map((invoice, i) => [invoice, i])
+        .filter(([invoice]) => !isTronChainId(invoice.chainId));
+      const tron = batch.map((invoice, i) => [invoice, i])
+        .filter(([invoice]) => isTronChainId(invoice.chainId));
+      await Promise.all([
+        (async () => {
+          const evmResults = await getRelayer().sweepAll(evm.map(([invoice]) => invoice));
+          evm.forEach(([, i], position) => { results[i] = evmResults[position]; });
+        })(),
+        (async () => {
+          for (const [invoice, i] of tron) {
+            try {
+              if (!getTronRelayer()) throw new Error('Tron auto-sweep is not configured');
+              results[i] = await getTronRelayer().sweepInvoice(invoice);
+            } catch (error) {
+              results[i] = {
+                externalId: invoice.externalId, chainId: invoice.chainId,
+                action: 'error',
+                error: String(error.message ?? error),
+                revert: Boolean(error.revert),
+              };
+            }
+          }
+        })(),
+      ]);
       return send(200, { results });
       });
     }

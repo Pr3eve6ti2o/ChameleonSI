@@ -6,7 +6,7 @@ pragma solidity ^0.8.24;
 /// forwarder pattern used by self-hosted payment gateways.
 /// Design behaviours: verifying a token sweep by the forwarder's resulting
 /// zero balance instead of trusting ERC-20 returndata, idempotent
-/// empty sweeps, a native-received event for log-based detection, and
+/// empty sweeps, a native-received event for external indexers, and
 /// reporting the pre-funded balance when a forwarder is deployed.
 /// UNAUDITED: testnet first, audit before mainnet value.
 ///
@@ -45,11 +45,12 @@ contract BawaForwarder {
         destination = destination_;
     }
 
-    /// @notice Emitting lets a relayer that pre-deploys forwarders detect
-    /// native payments from logs (including internal transfers) instead
-    /// of polling every predicted address. Payments sent before
-    /// deployment emit nothing; reconcile those from the balance and
-    /// the factory's deployment event.
+    /// @notice Emitting lets an external indexer that watches
+    /// pre-deployed forwarders detect native payments from logs
+    /// (including internal transfers). The bundled relayer does
+    /// not subscribe to this log; it polls balances. Payments sent
+    /// before deployment emit nothing; reconcile those from the
+    /// balance and the factory's deployment event.
     receive() external payable {
         emit NativeReceived(msg.sender, msg.value);
     }
@@ -108,11 +109,21 @@ contract BawaForwarder {
         // the funds here forever. Verify the effect instead — after a
         // successful transfer the forwarder must hold none of the
         // token. A token that moves nothing, or only part, reverts.
+        // One bounded exception: share-based rebasing tokens
+        // (stETH-like) report balance as shares converted at a rate,
+        // and transferring the full balance rounds the share amount
+        // down, leaving a few base units that no transfer can move
+        // (it converts to zero shares). Reverting on that residual
+        // would lock the whole balance here forever, so a residual
+        // of at most 2 base units, or at most one millionth of the
+        // amount swept, is accepted as dust: it stays in the
+        // forwarder and sweeps with the next payment.
         (bool ok, ) = token.call(
             abi.encodeWithSelector(IERC20Minimal.transfer.selector, destination, amount)
         );
         if (!ok) revert TransferFailed();
-        if (IERC20Minimal(token).balanceOf(address(this)) != 0) revert TransferFailed();
+        uint256 residual = IERC20Minimal(token).balanceOf(address(this));
+        if (residual > 2 && residual * 1_000_000 > amount) revert TransferFailed();
         _lock = 0;
         emit SweptToken(token, destination, amount);
         emit Swept(token, destination, amount);

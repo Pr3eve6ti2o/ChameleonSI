@@ -145,13 +145,18 @@ const TRON_NETWORKS = {
 };
 
 /**
- * Tron is opt-in: no AUTOSWEEP_TRON_* variables means no Tron
- * relayer. Partial configuration is a startup error, never a
- * silent half-configured sweep path.
+ * Tron is opt-in. It is enabled by its core variables
+ * (AUTOSWEEP_TRON_DESTINATION / AUTOSWEEP_TRON_FACTORY): setting
+ * either one makes the rest of the core configuration mandatory
+ * and partial configuration is a startup error, never a silent
+ * half-configured sweep path. Optional variables alone (API key,
+ * fee limit, disabled flag, timeouts, …) do NOT enable Tron and
+ * must never stop the whole relayer — an operator who set only
+ * AUTOSWEEP_TRON_API_KEY has not configured Tron at all.
  */
 export function loadTronConfig(env = process.env) {
-  const anySet = Object.keys(env).some((k) => k.startsWith('AUTOSWEEP_TRON_'));
-  if (!anySet) return null;
+  const coreSet = Boolean(env.AUTOSWEEP_TRON_DESTINATION || env.AUTOSWEEP_TRON_FACTORY);
+  if (!coreSet) return null;
   const network = env.AUTOSWEEP_TRON_NETWORK ?? 'nile';
   if (!TRON_NETWORKS[network]) throw new Error('AUTOSWEEP_TRON_NETWORK must be nile or mainnet');
   if (network === 'mainnet' && env.AUTOSWEEP_ACKNOWLEDGE_UNAUDITED_MAINNET !== '1') {
@@ -176,8 +181,15 @@ export function loadTronConfig(env = process.env) {
   if (creationCode && (!/^0x([0-9a-fA-F]{2})+$/.test(creationCode))) {
     throw new Error('AUTOSWEEP_TRON_FORWARDER_CREATION_CODE must be even-length hex');
   }
-  if (env.AUTOSWEEP_TRON_REQUIRE_CREATION_CODE === '1' && !creationCode) {
-    throw new Error('AUTOSWEEP_TRON_FORWARDER_CREATION_CODE is required (AUTOSWEEP_TRON_REQUIRE_CREATION_CODE=1): refusing unverified Tron prediction');
+  // Verified prediction is the default, not an opt-in: the
+  // init-code hash decides every address payers are told to pay,
+  // and nothing on-chain checks an operator-supplied hash against
+  // the factory before then. Recomputing it from the forwarder
+  // creation code + destination is the proof; running on a bare
+  // hash needs the explicit opt-out. (REQUIRE_CREATION_CODE=1 is
+  // the older spelling of the same demand and still refuses.)
+  if (!creationCode && env.AUTOSWEEP_TRON_ALLOW_UNVERIFIED_INIT_HASH !== '1') {
+    throw new Error('AUTOSWEEP_TRON_FORWARDER_CREATION_CODE is required so the Tron init-code hash is verified against the destination before any payer sees an address; AUTOSWEEP_TRON_ALLOW_UNVERIFIED_INIT_HASH=1 opts out and trusts the supplied hash unchecked');
   }
   let initCodeHash = env.AUTOSWEEP_TRON_FORWARDER_INIT_CODE_HASH ?? '';
   if (creationCode) {
@@ -211,9 +223,16 @@ export function loadTronConfig(env = process.env) {
   if (!/^(0|[1-9][0-9]*)$/.test(feeLimitRaw)) {
     throw new Error('AUTOSWEEP_TRON_FEE_LIMIT_SUN must be a non-negative integer (sun)');
   }
-  const minSweepSunRaw = env.AUTOSWEEP_TRON_MIN_SWEEP_SUN ?? '0';
+  // Dust floors default ON (1 TRX native, 1,000,000 token base
+  // units): one sun / one base unit must never trigger a paid
+  // deploy + collect. Setting a variable to 0 opts out.
+  const minSweepSunRaw = env.AUTOSWEEP_TRON_MIN_SWEEP_SUN ?? '1000000';
   if (!/^(0|[1-9][0-9]*)$/.test(minSweepSunRaw)) {
     throw new Error('AUTOSWEEP_TRON_MIN_SWEEP_SUN must be a non-negative integer (sun)');
+  }
+  const minSweepTokenUnitsRaw = env.AUTOSWEEP_TRON_MIN_SWEEP_TOKEN_UNITS ?? '1000000';
+  if (!/^(0|[1-9][0-9]*)$/.test(minSweepTokenUnitsRaw)) {
+    throw new Error('AUTOSWEEP_TRON_MIN_SWEEP_TOKEN_UNITS must be a non-negative integer (token base units)');
   }
   const apiUrl = (env.AUTOSWEEP_TRON_API_URL ?? TRON_NETWORKS[network]).replace(/\/$/, '');
   let parsed;
@@ -232,6 +251,7 @@ export function loadTronConfig(env = process.env) {
     relayer,
     feeLimitSun: Number(feeLimitRaw),
     minSweepSun: BigInt(minSweepSunRaw),
+    minSweepTokenUnits: BigInt(minSweepTokenUnitsRaw),
     creationCodeVerified: Boolean(creationCode),
     factoryCodeHash: factoryCodeHash.toLowerCase(),
     apiTimeoutMs: parseTimeoutMs(
@@ -248,6 +268,78 @@ export function loadTronConfig(env = process.env) {
 }
 
 const padHex20 = (hex20) => hex20.slice(2).toLowerCase().padStart(64, '0');
+
+/**
+ * Verify a TronGrid-built transaction before signing it. The
+ * relayer must never sign whatever 32-byte hash the API returns:
+ * a compromised or buggy endpoint could hand back a transaction
+ * that sends the relayer's TRX somewhere else, and the signature
+ * would authorise exactly that. Tron txID is sha256 of the
+ * serialised raw_data, so recompute it from raw_data_hex and
+ * require equality, then require the single contract call inside
+ * to be exactly the call that was asked for: same owner, same
+ * contract, same selector+parameter data, zero call value, and a
+ * fee limit no higher than configured. Anything unverifiable
+ * refuses — no signature is produced.
+ */
+export function verifyTronTransaction(tx, {
+  owner, contract, functionSelector, parameter = '', feeLimitSun,
+}) {
+  const refuse = (why) => {
+    throw new Error(`refusing to sign Tron transaction: ${why}`);
+  };
+  if (!tx || typeof tx.txID !== 'string' || !/^[0-9a-fA-F]{64}$/.test(tx.txID)) {
+    refuse('API returned no 32-byte txID');
+  }
+  if (typeof tx.raw_data_hex !== 'string'
+    || !/^([0-9a-fA-F]{2})+$/.test(tx.raw_data_hex)) {
+    refuse('API returned no raw_data_hex to recompute the txID from');
+  }
+  const recomputed = bytesToHex(sha256(hexToBytes(tx.raw_data_hex))).slice(2);
+  if (recomputed.toLowerCase() !== tx.txID.toLowerCase()) {
+    refuse('txID does not equal sha256(raw_data_hex); the hash does not describe this transaction');
+  }
+  const contracts = tx.raw_data?.contract;
+  if (!Array.isArray(contracts) || contracts.length !== 1) {
+    refuse('raw_data must contain exactly one contract call');
+  }
+  const [call] = contracts;
+  if (call.type && call.type !== 'TriggerSmartContract') {
+    refuse(`unexpected contract type ${call.type}`);
+  }
+  const value = call.parameter?.value;
+  if (!value) refuse('contract call has no parameter value');
+  const normaliseAddress = (raw) => {
+    if (typeof raw !== 'string') return null;
+    if (isTronAddress(raw)) return tronToHex20(raw).toLowerCase();
+    const clean = raw.replace(/^0x/i, '').toLowerCase();
+    // TronGrid hex form is 41 + 20 bytes; bare 20-byte hex too.
+    if (/^41[0-9a-f]{40}$/.test(clean)) return `0x${clean.slice(2)}`;
+    if (/^[0-9a-f]{40}$/.test(clean)) return `0x${clean}`;
+    return null;
+  };
+  if (normaliseAddress(value.owner_address) !== tronToHex20(owner).toLowerCase()) {
+    refuse('owner_address is not the relayer');
+  }
+  if (normaliseAddress(value.contract_address) !== tronToHex20(contract).toLowerCase()) {
+    refuse('contract_address is not the contract that was asked for');
+  }
+  const expectedData = (bytesToHex(
+    keccak256(new TextEncoder().encode(functionSelector)).slice(0, 4),
+  ).slice(2) + parameter).toLowerCase();
+  const actualData = String(value.data ?? '').replace(/^0x/i, '').toLowerCase();
+  if (actualData !== expectedData) {
+    refuse(`call data does not match ${functionSelector} with the requested parameter`);
+  }
+  if (Number(value.call_value ?? 0) !== 0) {
+    refuse('call_value is not zero; a sweep never sends TRX with the call');
+  }
+  const feeLimit = Number(tx.raw_data?.fee_limit ?? value.fee_limit ?? 0);
+  if (!Number.isFinite(feeLimit) || feeLimit < 0 || feeLimit > feeLimitSun) {
+    refuse(`fee_limit ${feeLimit} exceeds the configured ${feeLimitSun} sun`);
+  }
+  return tx.txID.toLowerCase();
+}
 
 export class TronRelayer {
   constructor(config, { fetchImpl = fetch, confirmDelayMs = 3000, confirmTries = 40 } = {}) {
@@ -438,6 +530,17 @@ export class TronRelayer {
       throw new Error(`Tron trigger ${functionSelector} failed: ${built.result?.message ?? 'no transaction'}`);
     }
     const tx = built.transaction;
+    // Never sign the API's hash on trust: recompute the txID
+    // from raw_data_hex and require the built call to be exactly
+    // the deploy/collect that was asked for (see
+    // verifyTronTransaction). A mismatch produces no signature.
+    verifyTronTransaction(tx, {
+      owner: this.config.relayer,
+      contract,
+      functionSelector,
+      parameter,
+      feeLimitSun: this.config.feeLimitSun,
+    });
     const { r, s, recovery } = signHash(this.config.privateKey, hexToBytes(tx.txID));
     const signature = r.toString(16).padStart(64, '0')
       + s.toString(16).padStart(64, '0')
@@ -480,7 +583,9 @@ export class TronRelayer {
    * zero balance sends nothing, an existing forwarder is not
    * redeployed, and destination binding is verified before gas.
    */
-  async sweepInvoice({ externalId, usage = 'invoice', token = null }) {
+  async sweepInvoice({
+    externalId, usage = 'invoice', token = null, address: expectedAddress = null,
+  }) {
     if (token !== null && (!isTronAddress(token) || isZeroOrBurnTronAddress(token))) {
       throw new Error(`token must be a TRC-20 address or null, got ${token}`);
     }
@@ -495,8 +600,24 @@ export class TronRelayer {
     }
     await this.verifyFactory();
     const address = this.predictAddress(externalId, usage);
+    // Stranded-funds guard, as on EVM: an issued address derived
+    // from a previous factory/destination/init-code hash must
+    // never be silently skipped because prediction moved.
+    if (expectedAddress && expectedAddress !== address) {
+      const error = new Error(
+        `issued Tron deposit address ${expectedAddress} does not match prediction ${address}: `
+        + 'factory, destination or init-code hash changed since it was issued; '
+        + 'funds at the issued address are NOT swept by this configuration — '
+        + 'restore the previous Tron configuration or sweep it manually',
+      );
+      error.code = 'CONFIG_CHANGED_STRANDED';
+      throw error;
+    }
     const balance = await this.balanceOf(address, token);
-    if (balance === 0n || (!token && balance < this.config.minSweepSun)) {
+    const dust = token
+      ? balance < (this.config.minSweepTokenUnits ?? 0n)
+      : balance < this.config.minSweepSun;
+    if (balance === 0n || dust) {
       return {
         externalId, chainId: `tron-${this.config.network}`, address,
         balance: balance.toString(), action: 'skip',
@@ -538,10 +659,17 @@ export class TronRelayer {
       throw error;
     }
     const after = await this.balanceOf(address, token);
+    // Share-based rebasing TRC-20s can leave a few base units of
+    // rounding residual; that is dust for the next payment, not
+    // a partial sweep to retry forever (contract accepts the
+    // same bounded residual instead of reverting).
+    const residualDust = token !== null && after > 0n
+      && (after <= 2n || after < (this.config.minSweepTokenUnits ?? 0n));
     return {
       externalId, chainId: `tron-${this.config.network}`, address,
       balance: balance.toString(), after: after.toString(),
-      action: after === 0n ? 'swept' : 'partial', txs,
+      ...(residualDust ? { residual: after.toString() } : {}),
+      action: after === 0n || residualDust ? 'swept' : 'partial', txs,
     };
   }
 

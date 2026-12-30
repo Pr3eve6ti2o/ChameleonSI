@@ -29,6 +29,11 @@ six EVM testnets by default, plus Tron Nile when configured.
    dedicated address per customer; native and token records for the
    same address schedule separately.
 2. The relayer polls balances on **all configured networks at once**
+   (chains dispatch concurrently under leased schedules, so one
+   hung chain stalls only its own records, never invoice creation
+   or other chains; payment detection is balance polling — the
+   relayer does not subscribe to the forwarder's `NativeReceived`
+   log)
    (six EVM testnets by default: Ethereum/Base/Arbitrum/Optimism
    Sepolia, Polygon Amoy, BNB Chain testnet; Tron Nile when
    configured). A funded balance schedules one sweep after the
@@ -61,8 +66,16 @@ AUTOSWEEP_RELAYER_PRIVATE_KEY=0x…  # gas-only key, small balance
 AUTOSWEEP_API_KEY=…                # required; relayer refuses to start without it (16+ chars, long random)
 AUTOSWEEP_FACTORY_BYTECODE=0x…     # only for deploy-factory
 # optional: AUTOSWEEP_RPC_84532=https://…  (per-chain RPC override)
-# optional: AUTOSWEEP_MIN_SWEEP_WEI=…     (native dust threshold)
-# optional: AUTOSWEEP_MIN_SWEEP_TOKEN_UNITS=…  (token dust, base units)
+AUTOSWEEP_FORWARDER_CREATION_CODE=0x…  # BawaForwarder creation
+#           bytecode from your compile; required by default so every
+#           deposit address is cross-checked against local CREATE2
+#           before a payer sees it (or set the init-code hash below;
+#           AUTOSWEEP_ALLOW_UNVERIFIED_PREDICT=1 opts out and trusts
+#           one RPC answer — not recommended)
+# optional: AUTOSWEEP_MIN_SWEEP_WEI=1000000000000000  (native dust
+#           floor, 0.001 coin by default; 0 disables)
+# optional: AUTOSWEEP_MIN_SWEEP_TOKEN_UNITS=1000000  (token dust
+#           floor in base units by default; 0 disables)
 # optional: AUTOSWEEP_MIN_WORTH_MICRO_USD=1000000  ($1 floor; records
 #           supply worthMicroUsd, missing price defers the sweep)
 # optional: AUTOSWEEP_COLLECT_DELAY_MS=3600000        (EVM window)
@@ -74,10 +87,11 @@ AUTOSWEEP_FACTORY_BYTECODE=0x…     # only for deploy-factory
 #           0 disables; AUTOSWEEP_TRON_API_TIMEOUT_MS overrides Tron)
 # optional: AUTOSWEEP_FACTORY_CODE_HASH=0x…  (keccak256 of deployed
 #           factory runtime code; mismatch refuses before any sweep)
-# optional: AUTOSWEEP_FORWARDER_INIT_CODE_HASH=0x…  (cross-checks
-#           factory predict() against local CREATE2)
+# optional: AUTOSWEEP_FORWARDER_INIT_CODE_HASH=0x…  (alternative to
+#           the creation code; both together must agree)
 # optional: AUTOSWEEP_PREDEPLOY_NATIVE=1  (deploy EVM native forwarders
-#           before showing the address; receive-event detection)
+#           before showing the address; detection stays balance
+#           polling, no log subscription)
 # optional: AUTOSWEEP_POLL_MS=30000, PORT=8787
 # optional: HOST=127.0.0.1  (bind address; localhost by default —
 #           set explicitly, e.g. HOST=0.0.0.0, only behind a
@@ -88,7 +102,9 @@ Mixed-case EVM addresses are EIP-55 checksum-checked at startup and
 a bad checksum refuses to start (all-lowercase/all-uppercase encode
 no checksum and pass as-is).
 
-Tron (opt-in; partial configuration refuses to start). Deploy
+Tron (opt-in via `AUTOSWEEP_TRON_DESTINATION`/`AUTOSWEEP_TRON_FACTORY`;
+optional Tron variables alone do not enable Tron and never stop
+the relayer; partial core configuration refuses to start). Deploy
 `contracts/autosweep/tron/BawaTronForwarder.sol`'s factory on Nile
 first with your Tron collection wallet as destination, stake TRX
 for energy on the relayer, and note the forwarder init-code hash
@@ -99,18 +115,23 @@ off-chain because TVM CREATE2 uses a `0x41` preimage byte):
 AUTOSWEEP_TRON_NETWORK=nile        # or mainnet (unaudited ack required)
 AUTOSWEEP_TRON_DESTINATION=T…      # Tron collection wallet (immutable)
 AUTOSWEEP_TRON_FACTORY=T…          # deployed Tron factory
-AUTOSWEEP_TRON_FORWARDER_INIT_CODE_HASH=0x…
+AUTOSWEEP_TRON_FORWARDER_CREATION_CODE=0x…  # required by default:
+#           the init-code hash is recomputed from creation code +
+#           destination and verified before any payer sees an
+#           address (AUTOSWEEP_TRON_ALLOW_UNVERIFIED_INIT_HASH=1
+#           opts out and trusts a supplied hash unchecked)
 AUTOSWEEP_TRON_API_KEY=…           # TronGrid key (recommended)
 # optional: AUTOSWEEP_TRON_RELAYER_PRIVATE_KEY=0x…  (defaults to the
 #           EVM gas key; stake energy on its Tron address)
 # optional: AUTOSWEEP_TRON_FEE_LIMIT_SUN=20000000
-# optional: AUTOSWEEP_TRON_MIN_SWEEP_SUN=…
+# optional: AUTOSWEEP_TRON_MIN_SWEEP_SUN=1000000  (1 TRX dust floor
+#           by default; 0 disables)
+# optional: AUTOSWEEP_TRON_MIN_SWEEP_TOKEN_UNITS=1000000  (token dust
+#           floor in base units by default; 0 disables)
 # optional: AUTOSWEEP_TRON_DISABLED=1  (no Tron deploy/sweep/energy)
-# optional: AUTOSWEEP_TRON_FORWARDER_CREATION_CODE=0x…  (recomputes
-#           the init-code hash from creation code + destination and
-#           refuses a mismatch; can replace the hash variable)
-# optional: AUTOSWEEP_TRON_REQUIRE_CREATION_CODE=1  (refuse to start
-#           without the creation-code predict proof above)
+# optional: AUTOSWEEP_TRON_FORWARDER_INIT_CODE_HASH=0x…  (only with
+#           the creation code, and must agree with it, or with the
+#           explicit unverified opt-out above)
 # optional: AUTOSWEEP_TRON_FACTORY_CODE_HASH=0x…  (keccak256 of
 #           deployed Tron factory bytecode; mismatch refuses)
 ```
@@ -121,7 +142,11 @@ with backoff) instead of burning TRX when staked energy cannot
 cover the call — including when the estimate or the energy check
 itself is unavailable: unknown energy is never treated as free.
 Zero/burn Tron destinations and factories are refused at startup,
-as on EVM. Prediction handed to a payer first verifies the factory
+as on EVM. Before signing, every TronGrid-built transaction is
+verified: its txID must equal sha256 of `raw_data_hex` and the
+built call must be exactly the deploy/collect asked for (owner,
+contract, selector+parameter, zero call value, fee limit within
+the cap) — the relayer never signs whatever hash the API returns. Prediction handed to a payer first verifies the factory
 is deployed and bound to the configured destination (plus the
 bytecode hash when configured); after a deploy, code must exist at
 the predicted address or the sweep stops with an init-code-hash

@@ -32,14 +32,19 @@ batched sweeps, and a compromised server cannot change where money goes.
 The contracts and planner here are original implementations of that
 architecture: verifying a token sweep by the forwarder's resulting zero
 balance instead of trusting ERC-20 returndata, idempotent empty sweeps
-and deployments, a native-received event for log-based detection,
+and deployments, a native-received event for external indexers
+(the bundled relayer polls balances and does not subscribe to it),
 reporting the pre-funded balance at deployment, one pending sweep per
 forwarder/token, and refusing burn addresses. Around the contracts,
 the scheduling layer aggregates payments over a window (EVM 60
-minutes, Tron 6 hours by default) before sweeping, judges dust by
-live worth (default floor $1; a missing price defers rather than
-misjudging a funded balance), leases due schedules before any RPC
-check so a hung chain cannot starve the batch, reconciles observed
+minutes, Tron 6 hours by default) before sweeping, applies dust
+floors by default (0.001 native coin / 1 TRX / 1,000,000 token
+base units, so one unit of dust never triggers a paid deploy;
+worth-based judgement with a missing price defers rather than
+misjudging a funded balance when configured), leases due
+schedules before any sweep RPC and dispatches chains
+concurrently so a hung chain cannot starve the batch or stall
+invoice creation, reconciles observed
 balances against active schedules so a missed schedule or late
 top-up never strands funds, blocks automatic retry after a
 terminally reverted sweep until an operator requeues it, and can
@@ -79,11 +84,13 @@ with the rest of Bawa.
    `collect(token)` — `collect(address(0))` for the native coin.
    (`sweepNative()`/`sweepToken(token)` remain as aliases.)
    Deployment is idempotent and its event reports any native balance
-   paid in before deployment. For native-coin invoices, pre-deploying
-   the forwarder before showing the address lets the relayer detect
-   payment from the `NativeReceived` log (including internal
-   transfers) instead of polling; token payments are visible from the
-   token's `Transfer` log either way.
+   paid in before deployment. Payment detection in the bundled
+   relayer is balance polling: it does not subscribe to the
+   forwarder's `NativeReceived` log (that event, including for
+   internal transfers, exists for external indexers that watch
+   pre-deployed forwarders) or to token `Transfer` logs.
+   Pre-deploying a native forwarder before showing the address is
+   an operator option; detection stays polling either way.
 4. Anyone may call the sweep functions; funds can only go to
    `destination`. The relayer key therefore only needs gas money. If the
    server is compromised, the attacker can waste that gas — nothing else.
@@ -245,14 +252,26 @@ duties apply to that component.
   likewise for an already-deployed forwarder). That is a consistency
   check, not proof of bytecode: verify the deployed factory code
   against `contracts/autosweep/BawaForwarder.sol` before funding it.
-  Optional proofs harden this: `AUTOSWEEP_FACTORY_CODE_HASH` /
-  `AUTOSWEEP_TRON_FACTORY_CODE_HASH` pin the deployed factory
-  bytecode hash, `AUTOSWEEP_FORWARDER_INIT_CODE_HASH` cross-checks
-  EVM `predict()` against local CREATE2, and
-  `AUTOSWEEP_TRON_FORWARDER_CREATION_CODE` recomputes the Tron
-  init-code hash from creation code + destination (with
-  `AUTOSWEEP_TRON_REQUIRE_CREATION_CODE=1` refusing unverified
-  Tron prediction). RPC and TronGrid calls are time-bounded
+  Deposit-address proof is required by default, not optional:
+  `AUTOSWEEP_FORWARDER_CREATION_CODE` (or
+  `AUTOSWEEP_FORWARDER_INIT_CODE_HASH`) cross-checks every EVM
+  `predict()` against local CREATE2 before a payer sees an
+  address, and `AUTOSWEEP_TRON_FORWARDER_CREATION_CODE`
+  recomputes the Tron init-code hash from creation code +
+  destination; running unverified needs an explicit opt-out
+  variable on either family. Optional
+  `AUTOSWEEP_FACTORY_CODE_HASH` /
+  `AUTOSWEEP_TRON_FACTORY_CODE_HASH` additionally pin the
+  deployed factory bytecode hash. Before signing, the Tron
+  relayer verifies each TronGrid-built transaction (txID equals
+  sha256 of `raw_data_hex`; owner, contract, call data, zero
+  call value and fee limit exactly as requested) and never signs
+  whatever hash the API returns. Records are stamped with the
+  factory/destination they were issued under: changing either
+  blocks them loudly (`blocked-config-changed`) instead of
+  stranding funds at issued addresses silently, and with
+  `AUTOSWEEP_CONFIRMATIONS` set an already-swept balance still
+  visible at the confirmed block never re-sends collect. RPC and TronGrid calls are time-bounded
   (`AUTOSWEEP_RPC_TIMEOUT_MS`, default 15 s), a disabled chain
   (including `tron-nile`) spends no gas/energy in stored or
   stateless mode, unknown Tron energy defers instead of burning
@@ -276,6 +295,11 @@ duties apply to that component.
   chain is refused at scheduling time.
 - Fee-on-transfer and rebasing tokens sweep whatever balance exists at
   sweep time; invoice matching must use received amounts, not sent ones.
+  Share-based rebasing tokens (stETH-like) can leave a few base
+  units of rounding residual that no transfer can move; the
+  forwarder accepts that bounded residual (at most 2 base units,
+  or one millionth of the amount) as dust for the next payment
+  instead of reverting and locking the whole balance.
 - A destination that is a contract must accept plain native transfers,
   or `sweepNative` reverts and funds wait in the forwarder.
 - Gas is a real cost per sweep. Batch, set a dust threshold, and prefer
@@ -349,8 +373,8 @@ Module verification counted before merge; see the checks below.
 - **Relayer — built, mock-chain end-to-end PASS.** The relayer in
   `tools/autosweep-relayer/` (predict → payment arrives → deploy →
   collect native and ERC-20 → destination, idempotent rerun, signer
-  recovery checked on every broadcast transaction) passes 24/24
-  `node --test` tests (Node 22) against mock EVM JSON-RPC and
+  recovery checked on every broadcast transaction) passes 56/56
+  `node --test` tests (counted 2026-12-30) against mock EVM JSON-RPC and
   TronGrid chains that parse/verify the real signed transactions,
   including factory/forwarder destination-binding refusal, required
   API key, concurrent-sweep nonce serialisation, batch-cap
