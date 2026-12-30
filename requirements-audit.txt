@@ -1,0 +1,11 @@
+# Weekly security-audit tools, group 1 (A-SC11): pip-audit, Bandit
+# and Ruff resolve together in one venv. Semgrep and mobsfscan
+# cannot share an environment (mobsfscan 1.2.0 pins
+# semgrep==1.172.0; the audit pin is semgrep==1.190.0), so they
+# have their own inputs: requirements-semgrep.txt and
+# requirements-mobsfscan.txt. Each .txt is compiled to a
+# hash-locked .lock (see the header of each .lock for the exact
+# command) and CI installs with --require-hashes only.
+pip-audit==2.10.1
+bandit==1.9.4
+ruff==0.17.4

@@ -26,9 +26,9 @@ export function decodePng(buffer: Buffer): {
     if (type === 'IHDR') {
       width = data.readUInt32BE(0);
       height = data.readUInt32BE(4);
-      bitDepth = data[8];
-      colorType = data[9];
-      if (data[12] !== 0) throw new Error('interlaced PNG not supported');
+      bitDepth = data.readUInt8(8);
+      colorType = data.readUInt8(9);
+      if (data.readUInt8(12) !== 0) throw new Error('interlaced PNG not supported');
     } else if (type === 'IDAT') {
       idat.push(Buffer.from(data));
     } else if (type === 'IEND') {
@@ -45,20 +45,20 @@ export function decodePng(buffer: Buffer): {
   const out = new Uint8ClampedArray(width * height * 4);
   let pos = 0;
   for (let y = 0; y < height; y++) {
-    const filter = raw[pos];
+    const filter = raw[pos] ?? -1;
     pos += 1;
     const row = raw.subarray(pos, pos + stride);
     pos += stride;
     const prev = y === 0 ? null : out.subarray((y - 1) * width * 4, y * width * 4);
     const recon = Buffer.alloc(stride);
     for (let i = 0; i < stride; i++) {
-      const a = i >= channels ? recon[i - channels] : 0;
-      const b = prev ? prev[Math.floor(i / channels) * 4 + (i % channels)] : 0;
+      const a = i >= channels ? (recon[i - channels] ?? 0) : 0;
+      const b = prev ? (prev[Math.floor(i / channels) * 4 + (i % channels)] ?? 0) : 0;
       const c =
         i >= channels && prev
-          ? prev[Math.floor((i - channels) / channels) * 4 + ((i - channels) % channels)]
+          ? (prev[Math.floor((i - channels) / channels) * 4 + ((i - channels) % channels)] ?? 0)
           : 0;
-      const value = row[i];
+      const value = row[i] ?? 0;
       if (filter === 0) recon[i] = value;
       else if (filter === 1) recon[i] = (value + a) & 0xff;
       else if (filter === 2) recon[i] = (value + b) & 0xff;
@@ -78,19 +78,19 @@ export function decodePng(buffer: Buffer): {
       const dst = (y * width + x) * 4;
       const src = x * channels;
       if (channels === 4) {
-        out[dst] = recon[src];
-        out[dst + 1] = recon[src + 1];
-        out[dst + 2] = recon[src + 2];
-        out[dst + 3] = recon[src + 3];
+        out[dst] = recon[src] ?? 0;
+        out[dst + 1] = recon[src + 1] ?? 0;
+        out[dst + 2] = recon[src + 2] ?? 0;
+        out[dst + 3] = recon[src + 3] ?? 0;
       } else if (channels === 3) {
-        out[dst] = recon[src];
-        out[dst + 1] = recon[src + 1];
-        out[dst + 2] = recon[src + 2];
+        out[dst] = recon[src] ?? 0;
+        out[dst + 1] = recon[src + 1] ?? 0;
+        out[dst + 2] = recon[src + 2] ?? 0;
         out[dst + 3] = 255;
       } else {
-        out[dst] = recon[src];
-        out[dst + 1] = recon[src];
-        out[dst + 2] = recon[src];
+        out[dst] = recon[src] ?? 0;
+        out[dst + 1] = recon[src] ?? 0;
+        out[dst + 2] = recon[src] ?? 0;
         out[dst + 3] = 255;
       }
     }

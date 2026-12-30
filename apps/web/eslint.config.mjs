@@ -27,6 +27,14 @@ export default tseslint.config(
     },
   },
   {
+    // GD-16: Playwright specs and config run in Node too; lint
+    // covers them now, so they get the same node globals.
+    files: ['e2e/**/*.ts', 'playwright.config.ts'],
+    languageOptions: {
+      globals: globals.node,
+    },
+  },
+  {
     // 1E-F29 (fix-audit-3 merge): offline.js is a plain browser script
     // served from public/ — without browser globals every `document` /
     // `window` read was a no-undef error. Same per-directory scoping

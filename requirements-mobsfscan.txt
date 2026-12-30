@@ -1,0 +1,6 @@
+# Weekly security-audit tools, group 3 (A-SC11): mobsfscan
+# alone; it pins semgrep==1.172.0, which conflicts with the
+# audit Semgrep pin (1.190.0) in a shared environment.
+# Compiled to requirements-mobsfscan.lock with hashes; CI
+# installs with --require-hashes into its own venv.
+mobsfscan==1.2.0

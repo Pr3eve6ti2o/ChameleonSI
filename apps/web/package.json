@@ -12,11 +12,11 @@
     "snapshot:clear-signing": "node scripts/generate-clear-signing-snapshot.mjs",
     "preview": "vite preview",
     "preview:e2e": "vite preview --base /",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.e2e.json",
     "test": "vitest run",
     "test:e2e": "playwright test",
     "test:e2e:live": "E2E_LIVE=1 playwright test",
-    "lint": "eslint src scripts vite.config.ts vitest.config.ts",
+    "lint": "eslint src scripts e2e vite.config.ts vitest.config.ts playwright.config.ts",
     "clean": "rm -rf dist"
   },
   "dependencies": {
@@ -57,6 +57,7 @@
     "@solana/web3.js": "1.99.0",
     "@tailwindcss/vite": "4.2.2",
     "@ton/core": "0.63.1",
+    "@types/node": "26.6.6",
     "@types/react": "19.2.14",
     "@types/react-dom": "19.2.3",
     "@vitejs/plugin-react": "6.0.1",

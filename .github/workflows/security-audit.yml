@@ -71,6 +71,7 @@ jobs:
           node scripts/check-version-skew.mjs
           node scripts/check-captcha-licences.mjs
           node scripts/check-fork-upstream.mjs
+          node scripts/check-captcha-vendor-pins.mjs
 
       - name: npm audit (root)
         id: npm-audit-root
@@ -94,30 +95,42 @@ jobs:
         with:
           python-version: '3.13.18'
 
-      - name: Install audit tools (pinned)
+      # A-SC11: hash-locked installs only. Three venvs because
+      # mobsfscan 1.2.0 pins semgrep==1.172.0, which cannot
+      # resolve with the audit Semgrep pin (1.190.0) in one
+      # environment — the previous single pip install line was
+      # unsatisfiable as written.
+      - name: Install audit tools (hash-locked)
         id: install-tools
         continue-on-error: true
-        run: python -m pip install pip-audit==2.10.1 bandit==1.9.4 ruff==0.17.4 semgrep==1.190.0 mobsfscan==1.2.0
+        run: |
+          set -eu
+          python -m venv "$RUNNER_TEMP/audit-venv"
+          "$RUNNER_TEMP/audit-venv/bin/python" -m pip install --require-hashes -r requirements-audit.lock
+          python -m venv "$RUNNER_TEMP/semgrep-venv"
+          "$RUNNER_TEMP/semgrep-venv/bin/python" -m pip install --require-hashes -r requirements-semgrep.lock
+          python -m venv "$RUNNER_TEMP/mobsfscan-venv"
+          "$RUNNER_TEMP/mobsfscan-venv/bin/python" -m pip install --require-hashes -r requirements-mobsfscan.lock
 
       - name: pip-audit
         id: pip-audit
         continue-on-error: true
-        run: pip-audit -r requirements.txt
+        run: $RUNNER_TEMP/audit-venv/bin/pip-audit -r requirements.txt
 
       - name: Bandit
         id: bandit
         continue-on-error: true
-        run: bandit -r tools test
+        run: $RUNNER_TEMP/audit-venv/bin/bandit -r tools test
 
       - name: Ruff (security rules)
         id: ruff
         continue-on-error: true
-        run: ruff check --select S tools test
+        run: $RUNNER_TEMP/audit-venv/bin/ruff check --select S tools test
 
       - name: Semgrep
         id: semgrep
         continue-on-error: true
-        run: semgrep scan --config p/javascript --config p/typescript --config p/python --config p/kotlin --config p/security-audit --config p/secrets
+        run: $RUNNER_TEMP/semgrep-venv/bin/semgrep scan --config p/javascript --config p/typescript --config p/python --config p/kotlin --config p/security-audit --config p/secrets
 
       # B73: MobSF static rules over the Android source (MASTG
       # mapping and first-run triage in
@@ -131,7 +144,7 @@ jobs:
       - name: mobsfscan (Android)
         id: mobsfscan
         continue-on-error: true
-        run: mobsfscan --type android --no-fail apps/android/app/src/main --json -o mobsfscan.json && test -s mobsfscan.json
+        run: $RUNNER_TEMP/mobsfscan-venv/bin/mobsfscan --type android --no-fail apps/android/app/src/main --json -o mobsfscan.json && test -s mobsfscan.json
 
       - name: Setup Go (for OSV-Scanner)
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # setup-go@v7.1.0
