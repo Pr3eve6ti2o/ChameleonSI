@@ -1,0 +1,65 @@
+# CodeQL analysis for the interpreted code (F133): the web wallet
+# and builder tooling (JavaScript/TypeScript), the Python tools,
+# and the GitHub Actions workflows themselves. The Android app has
+# its own workflow (codeql.yml, java-kotlin, manual build); this
+# one is separate so neither job's triggers or build steps leak
+# into the other. All three languages here use build-mode: none —
+# no compilation, no install scripts, nothing executed.
+# Action versions match codeql.yml, pinned to full commit SHAs per
+# repo policy.
+name: CodeQL (interpreted)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/web/**'
+      - 'scripts/**'
+      - 'tools/**'
+      - 'test/**'
+      - 'tests/**'
+      - 'packages/**'
+      - '.github/workflows/**'
+  pull_request:
+    paths:
+      - 'apps/web/**'
+      - 'scripts/**'
+      - 'tools/**'
+      - 'test/**'
+      - 'tests/**'
+      - 'packages/**'
+      - '.github/workflows/**'
+  workflow_dispatch:
+  schedule:
+    - cron: '23 4 * * 3'
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    name: Analyze (${{ matrix.language }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [javascript-typescript, python, actions]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # checkout@v7.0.1
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@6c5e0c29fc5fd9142d11e4ec66d615dd8aeeb0fc # codeql-action/init@v3
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+
+      - name: Perform CodeQL analysis
+        uses: github/codeql-action/analyze@6c5e0c29fc5fd9142d11e4ec66d615dd8aeeb0fc # codeql-action/analyze@v3
+        with:
+          category: '/language:${{ matrix.language }}'

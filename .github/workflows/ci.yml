@@ -308,6 +308,9 @@ jobs:
           test -f apps/android/AGENTS.md
           test -f registry/AGENTS.md
 
+      - name: Check committed MCP config against the allow-list (F140)
+        run: node scripts/check-mcp-config.mjs
+
   # Mandatory apps/web gates (repo-study Phase 3, item 26). The wallet
   # previously shipped with no CI gate at all; this job is required, so
   # main cannot go green without the wallet passing. Wire it as a
@@ -343,6 +346,12 @@ jobs:
       - name: Lockfile consistency check
         # 1E-F10: same ordering as the pin check (T44-F5).
         run: node scripts/check-lockfiles.mjs
+
+      - name: Dependency allow-list check (F127)
+        # Same pre-install ordering: a direct dependency that is not
+        # on scripts/dependency-allowlist.json is refused before its
+        # code is installed.
+        run: node scripts/check-dependency-allowlist.mjs
 
       - name: Install web dependencies
         working-directory: apps/web

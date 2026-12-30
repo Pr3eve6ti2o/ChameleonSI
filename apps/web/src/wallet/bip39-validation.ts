@@ -86,6 +86,27 @@ interface SplitMnemonic {
 
 const MNEMONIC_WORD_COUNTS = [24, 21, 18, 15, 12] as const;
 
+// GU-11: BIP-39 words are unique in their first four letters, so a
+// paste written in that shorthand — some wallets and steel backups
+// record only four letters per word — expands deterministically.
+// A token that is already a whole word stays itself (year, wave);
+// a four-letter token that is no word expands to the one word it
+// prefixes; anything else is left alone for validation to refuse.
+// Only mnemonic words expand, never a passphrase tail.
+const WORDLIST_SET = new Set(wordlist);
+const FOUR_LETTER_PREFIX = new Map<string, string>();
+for (const word of wordlist) {
+  if (word.length > 4) FOUR_LETTER_PREFIX.set(word.slice(0, 4), word);
+}
+
+function expandMnemonicWords(words: readonly string[]): string[] {
+  return words.map((raw) => {
+    const word = raw.toLowerCase();
+    if (WORDLIST_SET.has(word) || word.length !== 4) return word;
+    return FOUR_LETTER_PREFIX.get(word) ?? word;
+  });
+}
+
 export const IMPORT_PHRASE_HINT =
   'Enter a 12-, 15-, 18-, 21- or 24-word recovery phrase, with an extra word if your wallet uses one.';
 
@@ -107,7 +128,7 @@ export function splitMnemonicAndPassphrase(input: string): SplitMnemonic {
     (MNEMONIC_WORD_COUNTS as readonly number[]).includes(words.length)
   ) {
     const candidate = normalizeMnemonic(
-      words.map((word) => word.toLowerCase()).join(' '),
+      expandMnemonicWords(words).join(' '),
     );
     if (validateBip39Mnemonic(candidate)) {
       return { mnemonic: candidate, passphrase: '' };
@@ -137,10 +158,7 @@ export function splitMnemonicAndPassphrase(input: string): SplitMnemonic {
   for (const count of counts) {
     if (words.length < count) continue;
     const candidate = normalizeMnemonic(
-      words
-        .slice(0, count)
-        .map((word) => word.toLowerCase())
-        .join(' '),
+      expandMnemonicWords(words.slice(0, count)).join(' '),
     );
     if (validateBip39Mnemonic(candidate)) {
       valid.push({ count, mnemonic: candidate });
@@ -205,8 +223,6 @@ export interface ImportSchemeDetection {
   ambiguous: boolean;
 }
 
-const WORDLIST_SET = new Set(wordlist);
-
 /**
  * Rival schemes that share a mnemonic length and wordlist. 18/21
  * name no specific scheme — none is common — only the honest
@@ -238,9 +254,13 @@ function rivalCandidates(mnemonicWordCount: number): string[] {
 export function detectImportSchemes(input: string): ImportSchemeDetection {
   // Normalise first so ideographic-space / fullwidth pastes detect
   // the same as the plain form the splitter accepts.
-  const words = normalizeMnemonic(input).trim().split(/\s+/u)
-    .filter((w) => w.length > 0)
-    .map((w) => w.toLowerCase());
+  // GU-11 shorthand expands here too, so a four-letter paste gets
+  // the same candidates and the same confirmation gate as the
+  // whole-word paste — never a silent BIP-39 choice.
+  const words = expandMnemonicWords(
+    normalizeMnemonic(input).trim().split(/\s+/u)
+      .filter((w) => w.length > 0),
+  );
   const allInList = words.length > 0 && words.every((w) => WORDLIST_SET.has(w));
   const exactCount = (MNEMONIC_WORD_COUNTS as readonly number[]).includes(
     words.length,
@@ -306,7 +326,7 @@ export function parseImportPhrase(
     );
   }
   const candidate = normalizeMnemonic(
-    words.map((w) => w.toLowerCase()).join(' '),
+    expandMnemonicWords(words).join(' '),
   );
   if (!validateBip39Mnemonic(candidate)) {
     const detection = detectImportSchemes(phraseInput);

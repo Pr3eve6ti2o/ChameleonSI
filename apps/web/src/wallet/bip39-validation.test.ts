@@ -501,3 +501,75 @@ describe('B03 byte-exact passphrase field and B11 scheme detection', () => {
     expect(detection.candidates.join(' ')).toContain('Electrum');
   });
 });
+
+describe('GU-11 first-four-letters recovery words on paste', () => {
+  // BIP-39 words are unique in their first four letters, so a paste
+  // written in that shorthand (some wallets and steel backups record
+  // only four letters per word) expands deterministically. Words
+  // shorter than four letters are already whole.
+  const abbreviate = (mnemonic: string): string =>
+    mnemonic
+      .split(' ')
+      .map((word) => word.slice(0, 4))
+      .join(' ');
+
+  it.each(VALID_MNEMONICS)(
+    'restores the $wordCount-word vector from four-letter shorthand',
+    ({ mnemonic }) => {
+      expect(splitMnemonicAndPassphrase(abbreviate(mnemonic))).toEqual({
+        mnemonic,
+        passphrase: '',
+      });
+    },
+  );
+
+  it('accepts a mix of whole words and shorthand, any case', () => {
+    const mixed = MNEMONIC_12.split(' ')
+      .map((word, index) => (index % 2 === 0 ? word.slice(0, 4) : word))
+      .join(' ')
+      .toUpperCase();
+    expect(splitMnemonicAndPassphrase(mixed).mnemonic).toBe(MNEMONIC_12);
+  });
+
+  it('a four-letter whole word stays itself, not a longer word', () => {
+    // year/wave are complete BIP-39 words; expanding them as
+    // prefixes must not invent a different word.
+    const mnemonic =
+      'legal winner thank year wave sausage worth useful legal winner thank yellow';
+    expect(splitMnemonicAndPassphrase(abbreviate(mnemonic)).mnemonic).toBe(
+      mnemonic,
+    );
+  });
+
+  it('never expands the passphrase tail', () => {
+    const split = splitMnemonicAndPassphrase(
+      `${abbreviate(MNEMONIC_12)} aban`,
+    );
+    expect(split.mnemonic).toBe(MNEMONIC_12);
+    expect(split.passphrase).toBe('aban');
+  });
+
+  it('works with the separate passphrase field', () => {
+    expect(
+      parseImportPhrase(abbreviate(MNEMONIC_24), 'extra'),
+    ).toEqual({ mnemonic: MNEMONIC_24, passphrase: 'extra' });
+  });
+
+  it('scheme detection sees the shorthand reading and still gates it', () => {
+    const detection = detectImportSchemes(abbreviate(MNEMONIC_12));
+    expect(detection.bip39Valid).toBe(true);
+    expect(detection.candidates[0]).toBe('BIP-39');
+    expect(detection.ambiguous).toBe(true);
+  });
+
+  it('refuses shorthand with a bad checksum or a non-prefix token', () => {
+    expect(() =>
+      splitMnemonicAndPassphrase('aban '.repeat(12).trim()),
+    ).toThrow('not a valid recovery phrase');
+    expect(() =>
+      splitMnemonicAndPassphrase(
+        abbreviate(MNEMONIC_12).replace('abou', 'zzzz'),
+      ),
+    ).toThrow('not a valid recovery phrase');
+  });
+});
