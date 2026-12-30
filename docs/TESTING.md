@@ -271,6 +271,7 @@ planted canary makes the secret gates fail.
   date, main commit, gate figures and live bundle are not in the
   commit subjects — so the generator prints a draft and never
   edits the changelog.
+
 ## Local development tools (DEV-01, DEV-10, DEV-11, DEV-15, DEV-31)
 
 - **Devnet faucets (DEV-01).** `scripts/faucet-directory.json` maps
