@@ -55,6 +55,15 @@ local `file:` dependency.
  (61 of the 73 expanded chains export one; the original three — BTC, ETH
  and TRX — work the same way). Keys are validated before storage.
 - Import a TON public address for watch-only access.
+- Restore from a recovery phrase pasted in first-four-letters
+ shorthand (GU-11): BIP-39 words are unique in their first four
+ letters, so `aban aban … abou` expands to the whole words before
+ validation. Whole words and shorthand may mix; a passphrase tail
+ is never expanded, and scheme detection gates the shorthand
+ reading exactly like the whole-word one.
+- A parsed payment URI (BIP-21, Solana Pay) carries its amount in
+ canonical machine form (`0.5`, never `.5` or `0.500`), the same
+ form the URI builder emits (F131).
 - Derive the first five addresses per xpub-imported chain, at
  indices 0–4, in the browser. The engine is `@trustwallet/wallet-core`
  4.11.1, loaded as WASM. Derivation uses

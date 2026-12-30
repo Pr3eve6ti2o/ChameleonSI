@@ -252,8 +252,10 @@ dated observations: registry endpoints and browser CORS
 (`.github/workflows/endpoint-probe.yml`), external documentation
 links (`external-links.yml`), the full-history secret scan
 (`secret-history.yml`), the pinned security-audit toolchain
-(`security-audit.yml`) and CodeQL analysis of the Android app
-(`codeql.yml` at the repo root — GitHub runs only root workflows,
+(`security-audit.yml`) and CodeQL analysis (`codeql.yml` for the
+Android app, `codeql-interpreted.yml` for JavaScript/TypeScript,
+Python and the Actions workflows themselves, all build-mode none
+for the interpreted languages — GitHub runs only root workflows,
 so a workflow nested under `apps/android/.github/` never runs in
 this monorepo; that nested copy is for an extracted Android repo). A builder shipping from this guide keeps
 those schedules, or records the dated result of running each check
