@@ -5,7 +5,8 @@
       "@eslint/js",
       "cross-spawn",
       "eslint",
-      "globals"
+      "globals",
+      "markdownlint-cli2"
     ],
     "apps/web/package.json": [
       "@bawa/contracts",
@@ -30,6 +31,7 @@
       "@tailwindcss/vite",
       "@ton/core",
       "@trustwallet/wallet-core",
+      "@types/node",
       "@types/react",
       "@types/react-dom",
       "@velora-dex/sdk",

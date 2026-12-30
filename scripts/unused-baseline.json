@@ -1,7 +1,8 @@
 {
   "unusedDependencies": {
     "apps/web/package.json: @types/react": "Implicit types: tsc resolves React types from @types/react without an import specifier naming the package.",
-    "apps/web/package.json: @types/react-dom": "Implicit types: tsc resolves ReactDOM types from @types/react-dom without an import specifier naming the package."
+    "apps/web/package.json: @types/react-dom": "Implicit types: tsc resolves ReactDOM types from @types/react-dom without an import specifier naming the package.",
+    "apps/web/package.json: @types/node": "Implicit types: the e2e tsconfig (GD-16) resolves Node types from @types/node without an import specifier naming the package."
   },
   "deadFiles": {
     "apps/web/src/screens/payment-status-dot.tsx": "Documented payer-page status dot (docs/CREATE-THIS-SPEC.md, docs/WALLET-INVENTORY.md) with no importer in the tree. Removing it or wiring it back in is a UI/docs decision, recorded here instead of deleted silently."
