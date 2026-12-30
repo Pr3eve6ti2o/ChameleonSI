@@ -41,7 +41,9 @@ The practical consequence is small and strict: a pull request that reformats fil
 
 ## Local setup and checks
 
-To match CI, use Node.js 22 and Python 3.13. Before running the checks, install the Node dependencies with `npm ci` in `tools/hdwallet-gen` (CI uses `npm ci`, not `npm install`), and the Python dependencies with `python3 -m pip install -r requirements.txt` in a virtual environment. Run the checks below from the repository root.
+To match CI, use Node.js 22 and Python 3.13. The one-command setup is `npm run setup` from the repository root: it runs the environment doctor (`scripts/doctor.mjs`, also available alone as `npm run doctor`) against the `engines` range in `package.json` and `.nvmrc`, refuses to install on an unsupported Node major, then runs `npm ci` in the root, `apps/web` and `tools/hdwallet-gen` trees (CI uses `npm ci`, not `npm install`). `node scripts/doctor.mjs --setup --dry-run` prints that plan without executing it. Install the Python dependencies separately with `python3 -m pip install -r requirements.txt` in a virtual environment. A devcontainer (`.devcontainer/devcontainer.json`, Node 22 image plus the Python 3.13 feature) runs the same setup on creation for editors that support it. Run the checks below from the repository root.
+
+For fast feedback before committing, `npm run pre-commit` checks the staged files only: forbidden paths (the "Never commit" list below), the secret scan, JSON parsing, `node --check` on staged scripts, and the workflow/fixture/devcontainer checkers when those surfaces are staged. `node scripts/pre-commit.mjs --install` installs it as the git pre-commit hook; it refuses to overwrite a hook it did not write, and CI remains the full gate either way.
 
 Before opening a pull request:
 
