@@ -380,6 +380,19 @@ export function machineAmountText(amount: string): string | null {
   return trimmedFraction === '' ? wholePart : `${wholePart}.${trimmedFraction}`;
 }
 
+/**
+ * F131: a parsed amount leaves the parser in canonical machine
+ * form ("0.5", never ".5" / "0.500" / "007"), the same form
+ * buildPaymentUri emits, so a prefilled Send amount and a rebuilt
+ * URI always agree byte for byte. Value is unchanged.
+ */
+function canonicalParsedAmount(
+  amount: string | undefined,
+): string | undefined {
+  if (amount === undefined) return undefined;
+  return machineAmountText(amount) ?? amount;
+}
+
 export function buildPaymentUri(request: PaymentRequest): PaymentUriResult {
   const { chain, address, tokenContract, tokenDecimals, label, message, reference, devnet } = request;
   // A1: a grouped display amount ("1,000.5") must never reach a URI
@@ -732,7 +745,7 @@ export function parsePaymentUri(
     if ((label?.length ?? 0) > 500 || (message?.length ?? 0) > 500) {
       return fail('Payment label is too long.');
     }
-    return { ok: true, request: { chain, address, amount, label, message, reference: message } };
+    return { ok: true, request: { chain, address, amount: canonicalParsedAmount(amount), label, message, reference: message } };
   }
 
   // Solana Pay: solana:<recipient>[?amount=&label=&message=&memo=]
@@ -805,7 +818,7 @@ export function parsePaymentUri(
           request: {
             chain: 'sol',
             address,
-            amount,
+            amount: canonicalParsedAmount(amount),
             tokenContract: token.contract,
             tokenDecimals: token.decimals,
             ...solMeta,
@@ -833,7 +846,7 @@ export function parsePaymentUri(
         request: {
           chain: 'sol',
           address,
-          amount: unknownAmount,
+          amount: canonicalParsedAmount(unknownAmount),
           tokenContract: mint.normalized,
           ...solMeta,
         },
@@ -849,7 +862,7 @@ export function parsePaymentUri(
         return fail('Invalid Solana Pay amount.');
       }
     }
-    return { ok: true, request: { chain: 'sol', address, amount, ...solMeta } };
+    return { ok: true, request: { chain: 'sol', address, amount: canonicalParsedAmount(amount), ...solMeta } };
   }
 
   // EIP-681: ethereum:[pay-]<target>@<chainId>[/<function>]?<params>
