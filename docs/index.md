@@ -91,6 +91,7 @@ Read in number order when new; each guide links its prerequisites, so starting i
 | [Wallet UI templates](WALLET-UI-TEMPLATES.md) | Screen templates from verified repositories, with licences. |
 | [Android UI templates](WALLET-UI-TEMPLATES-ANDROID.md) | Android screen templates, with licences and reuse warnings. |
 | [Android UI resources](ANDROID-UI-RESOURCES.md) | Design kits, templates and icons, with licences. |
+| [Android release signing](ANDROID-RELEASE-SIGNING.md) | Owner-held release key plan; current APK test-only until it ships. |
 | [Accessibility review](accessibility-review.md) | Accessibility review material; GUI verification outstanding. |
 | [Preview screenshots](preview/README.md) | Index of the preview captures used by the guides and README. |
 | [Wallet reference map](wallet-reference-map.md) | Reference-wallet research, transcribed with repo-verified facts. |

@@ -12,7 +12,11 @@ perfect-android-wallet skill were updated with it and the older
 files they replace were removed. The APK saved at
 `Bawa-Wallet-0.10.88.apk` in this folder was rebuilt from this
 renamed source: internal package `com.bawa.wallet`, app label
-**Bawa wallet**, version 0.10.88 (code 110). It is a full custody wallet: create/import on device,
+**Bawa wallet**, version 0.10.88 (code 110). **Test-only:** this APK is a
+debug build signed with the public pinned debug key, not a release; the
+owner-held release signing plan is in
+[`docs/ANDROID-RELEASE-SIGNING.md`](../../docs/ANDROID-RELEASE-SIGNING.md).
+It is a full custody wallet: create/import on device,
 vault, send, swap, history, prices, NFTs, approvals, watch-only, and
 mini features. The web wallet (`apps/web`, 95 chains) is a separate app;
 Android chain counts below are this app's own and must not be conflated
