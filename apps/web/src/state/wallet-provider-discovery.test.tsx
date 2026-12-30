@@ -34,6 +34,25 @@ vi.mock('../wallet/chains', async (importOriginal) => {
   };
 });
 
+// BR-05: the candidate probe now reads token balances too. Stub
+// that leg to an empty (zero) result so the probe stays off the
+// network in jsdom; the native balance/history stubs above carry
+// the discovery behaviour under test.
+vi.mock('../wallet/adapters/token-balances', async (importOriginal) => {
+  const actual =
+    await importOriginal<
+      typeof import('../wallet/adapters/token-balances')
+    >();
+  return {
+    ...actual,
+    fetchTokenBalances: vi.fn(async () => []),
+    fetchTokenBalance: vi.fn(async () => ({
+      status: 'unavailable' as const,
+      reason: 'stub',
+    })),
+  };
+});
+
 // Standard public BIP-39 test vector — disposable test data, never a real secret.
 const TEST_MNEMONIC =
   'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about';

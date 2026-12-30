@@ -2375,7 +2375,9 @@ describe('dashboard screen', () => {
       await act(async () => {
         nftTab?.click();
       });
-      expect(mounted.div.textContent).toContain('You do not hold these NFTs — shown from a watch address');
+      // BH-07: display collection hidden by default.
+      expect(mounted.div.textContent).not.toContain('You do not hold these NFTs — shown from a watch address');
+      expect(mounted.div.textContent).toContain('Display items removed.');
       const tokensTab = [...mounted.div.querySelectorAll('button')].find(
         (candidate) => candidate.textContent === 'Tokens',
       ) as HTMLButtonElement | undefined;

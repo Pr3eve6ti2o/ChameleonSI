@@ -1429,9 +1429,11 @@ describe('asset list screen', () => {
       await act(async () => {
         nftTab?.click();
       });
-      // Batch 6: this mock wallet has no addresses, so the NFT tab
-      // shows the labelled display section and says nothing was checked.
-      expect(mounted.div.textContent).toContain('You do not hold these NFTs — shown from a watch address');
+      // BH-07: the third-party display collection is hidden by
+      // default; the NFT tab offers the existing Restore control
+      // instead of showing other people's NFTs unasked.
+      expect(mounted.div.textContent).not.toContain('You do not hold these NFTs — shown from a watch address');
+      expect(mounted.div.textContent).toContain('Display items removed.');
       expect(mounted.div.textContent).toContain('No wallet yet.');
       expect(mounted.div.textContent).not.toContain('Bitcoin');
       const tokensTab = [...mounted.div.querySelectorAll('button')].find(
