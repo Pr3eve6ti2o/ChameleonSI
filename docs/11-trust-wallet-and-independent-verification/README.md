@@ -1,6 +1,6 @@
 ---
 title: Trust Wallet Core and Independent Verification
-description: Use Trust Wallet Core 4.11.1 as the reference engine and bip-utils as the independent verifier; publish fixtures, compare public outputs, and keep every release gate blocked until it has its own evidence.
+description: Use Trust Wallet Core 4.11.2 as the reference engine and bip-utils as the independent verifier; publish fixtures, compare public outputs, and keep every release gate blocked until it has its own evidence.
 last-updated: 2026-12-01
 ---
 
@@ -48,7 +48,7 @@ Mark the checks listed as not run above `blocked-unverified`.
 
 ## Who this chapter is for
 
-This chapter is for a reader who verifies Bawa — using Trust Wallet Core 4.11.1 as the reference engine and bip_utils as the independent verifier, publishing fixtures, comparing public outputs, and keeping every release gate blocked until it has its own evidence. After reading it you will be able to explain why Bawa uses an independent verifier, state what should be compared, read the Trust Wallet registry without collapsing identifiers, run the differential fixtures, and work the verification, negative-testing and CI checklists.
+This chapter is for a reader who verifies Bawa — using Trust Wallet Core 4.11.2 as the reference engine and bip_utils as the independent verifier, publishing fixtures, comparing public outputs, and keeping every release gate blocked until it has its own evidence. After reading it you will be able to explain why Bawa uses an independent verifier, state what should be compared, read the Trust Wallet registry without collapsing identifiers, run the differential fixtures, and work the verification, negative-testing and CI checklists.
 
 **Prerequisites.** Read docs/01 (derivation) and docs/02 (per-chain paths) first. The verification record above is dated 2026-11-08 against `754721cd`, partially verified, with the currency notes stating what has changed since — the body is a dated record except where a 2026-11-28, 2026-12-01, 2026-12-02, 2026-12-04 or 2026-12-05 update is marked inline. Checks listed as not run are `blocked-unverified`, not passed.
 
@@ -56,7 +56,7 @@ This chapter is for a reader who verifies Bawa — using Trust Wallet Core 4.11.
 
 ## Terminology
 
-- **Reference engine:** Trust Wallet Core 4.11.1 — the implementation Bawa trusts for keys, derivation, addresses and signing. It is the engine under test, not the verifier.
+- **Reference engine:** Trust Wallet Core 4.11.2 — the implementation Bawa trusts for keys, derivation, addresses and signing. It is the engine under test, not the verifier.
 - **Independent verifier:** bip_utils 2.14.1 — a separate implementation used to check the reference engine's outputs against the same published vectors. Agreement between two independent implementations is evidence; agreement with itself is not.
 - **Differential fixture:** a published test vector (mnemonic, seed, path, expected address or key) run through both implementations and compared. A fixture that only one side ran is not a differential check.
 - **Anchor:** a published, independently known value (an address, a key, a test-vector output) that a derivation must reproduce exactly.
@@ -86,7 +86,7 @@ References:
 
 > Every entry below is a source the wallet or its tooling actually imports or runs. Free / paid is stated per entry; all of them are free open-source libraries except where noted, and none of them is a keyed or paid service.
 
-**Trust Wallet Core 4.11.1 — the derivation and signing engine.** What it is: Trust Wallet's cross-platform wallet-crypto library, used here as WebAssembly in the browser (`loadCore`, `apps/web/src/wallet/core.ts`) and as Node WASM in the CLI tools. How the wallet uses it: the mnemonic (`HDWallet.createWithMnemonic` / `createWithEntropy`, `Mnemonic.isValid`), all 95 chains' addresses (`getAddressForCoin`, `CoinTypeExt.deriveAddressFromPublicKey`, `CoinTypeExt.validate`), xpub derivation (`HDWallet.getPublicKeyFromExtended`) and offline signing (`AnySigner.sign`). The app never implements cryptography itself. Pin: tag `4.9.3`, commit `7a21615fad32edd8dc0b040d845de3973cde2c5a`, published 2026-11-11 (recorded in docs/12). Direct links: <https://github.com/trustwallet/wallet-core>, <https://trustwallet.github.io/docc/documentation/walletcore/hdwallet/>.
+**Trust Wallet Core 4.11.1 — the derivation and signing engine.** What it is: Trust Wallet's cross-platform wallet-crypto library, used here as WebAssembly in the browser (`loadCore`, `apps/web/src/wallet/core.ts`) and as Node WASM in the CLI tools. How the wallet uses it: the mnemonic (`HDWallet.createWithMnemonic` / `createWithEntropy`, `Mnemonic.isValid`), all 95 chains' addresses (`getAddressForCoin`, `CoinTypeExt.deriveAddressFromPublicKey`, `CoinTypeExt.validate`), xpub derivation (`HDWallet.getPublicKeyFromExtended`) and offline signing (`AnySigner.sign`). The app never implements cryptography itself. Pin: `4.11.2` in `apps/web/package.json` and `tools/hdwallet-gen/package.json` (the manifests are the pin of record; 4.9.3 was the first qualified pin). Direct links: <https://github.com/trustwallet/wallet-core>, <https://trustwallet.github.io/docc/documentation/walletcore/hdwallet/>.
 
 - Free: MIT licence, no fee, no paid tier, no key. Re-pin and re-verify whenever the pin moves.
 
@@ -94,7 +94,7 @@ References:
 
 - Free: MIT licence, no fee, no paid tier.
 
-**@scure/bip39 2.4.0 — BIP-39 validation and test vectors only.** What it is: a small focused BIP-39 implementation. How the wallet uses it: validation, test vectors and docs examples only (`apps/web/src/wallet/bip39-validation.ts`); Trust Wallet Core WASM (current pin 4.11.1) remains the production mnemonic engine and is not replaced. Direct link: <https://github.com/paulmillr/scure-bip39>.
+**@scure/bip39 2.5.0 — BIP-39 validation and test vectors only.** What it is: a small focused BIP-39 implementation. How the wallet uses it: validation, test vectors and docs examples only (`apps/web/src/wallet/bip39-validation.ts`); Trust Wallet Core WASM (current pin 4.11.2) remains the production mnemonic engine and is not replaced. Direct link: <https://github.com/paulmillr/scure-bip39>.
 
 - Free: MIT licence, no fee, no paid tier.
 
@@ -377,7 +377,7 @@ For the standards and paths covered by Bawa’s differential tests, require Wall
 
 ### Use the reference engine and independent verifier
 
-Use Trust Wallet Core 4.11.1, packaged as `@trustwallet/wallet-core`, as Bawa’s reference engine for wallet cryptography, including wallet creation and import, receiving-address derivation and custom derivation paths. R08 qualified 4.9.3 on 2026-11-12 and E02 applied it on 2026-11-13, establishing 4.9.3 as the repository pin. The 4.9.2 GitHub prerelease is the former reference engine, not the current pin; the former pin 4.9.1 is superseded (Doc 4 section 21 M-21). Consult the [Wallet Core repository](https://github.com/trustwallet/wallet-core) and the [HDWallet API](https://trustwallet.github.io/docc/documentation/walletcore/hdwallet/) (link checked live on 8 November 2026). The developer.trustwallet.com deep links redirect to the marketing homepage; the docs home returns HTTP 302 when redirects are not followed and redirects to the Trust Wallet marketing homepage, not documentation (re-verified live 2026-12-01: still HTTP 302 to https://trustwallet.com/). Link it only as the vendor's home page, not as documentation.
+Use Trust Wallet Core 4.11.2, packaged as `@trustwallet/wallet-core`, as Bawa’s reference engine for wallet cryptography, including wallet creation and import, receiving-address derivation and custom derivation paths. R08 qualified 4.9.3 on 2026-11-12 and E02 applied it on 2026-11-13, establishing 4.9.3 as the repository pin. The 4.9.2 GitHub prerelease is the former reference engine, not the current pin; the former pin 4.9.1 is superseded (Doc 4 section 21 M-21). Consult the [Wallet Core repository](https://github.com/trustwallet/wallet-core) and the [HDWallet API](https://trustwallet.github.io/docc/documentation/walletcore/hdwallet/) (link checked live on 8 November 2026). The developer.trustwallet.com deep links redirect to the marketing homepage; the docs home returns HTTP 302 when redirects are not followed and redirects to the Trust Wallet marketing homepage, not documentation (re-verified live 2026-12-01: still HTTP 302 to https://trustwallet.com/). Link it only as the vendor's home page, not as documentation.
 
 Report source checks as “source-verified against the Trust Wallet Core 4.9.2 tag” only when the check was made against that tag. Reserve “device-proven” for results supported by a device run.
 
@@ -583,7 +583,7 @@ Restore the baseline between independent cases. Redelivery is normal; duplicate 
 
 In this subsection you will learn the CI discipline — reproducible checks, build verification, one record per release gate, and how to record Bawa's differential check accurately.
 
-Use the repository pin, Trust Wallet Core **4.11.1**, in CI (first pinned 4.9.3 on 2026-11-13, E02; current pin landed 2026-12-16, DECISIONS §182). Trust Wallet Core **4.9.2** (tag commit `17e3cd4df5d53f061ade3bbdc07d196f5ed5a8e3`, published 2026-11-06, npm registry response 200) is the version the D21 EIP-1559 demonstration ran on; it is a GitHub prerelease, not the pin, and it does not supersede the current pin. The 4.9.3 qualification run is complete (Doc 4 section 21 M-21, R08; applied by E02).
+Use the repository pin, Trust Wallet Core **4.11.2**, in CI (first pinned 4.9.3 on 2026-11-13, E02; current pin landed 2026-12-16, DECISIONS §182). Trust Wallet Core **4.9.2** (tag commit `17e3cd4df5d53f061ade3bbdc07d196f5ed5a8e3`, published 2026-11-06, npm registry response 200) is the version the D21 EIP-1559 demonstration ran on; it is a GitHub prerelease, not the pin, and it does not supersede the current pin. The 4.9.3 qualification run is complete (Doc 4 section 21 M-21, R08; applied by E02).
 
 The live EIP-1559 signing proof was demonstrated on Core 4.9.2 for the construction/signing demonstration scope (D21, 2026-11-08) and re-run on 4.9.3 (D31); in-browser offline signing is implemented (`apps/web/src/wallet/send.ts` signers; devnet TON sends ran on `panel-rebuild/devnet-temp`); mainnet broadcast is implemented for EVM chains via the single Send tap (DECISIONS.md §73), the first live mainnet send succeeded 2026-11-29, and the non-EVM Send adapters do not broadcast (STON.fi swap orders broadcast to TON mainnet when the unverified paths are enabled). Do not carry that demonstration forward as proof of the in-browser flow.
 

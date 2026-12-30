@@ -9,15 +9,16 @@ permissions:
 
 # Error-fix 2026-12-25: superseded pull-request runs cancel;
 # pushes (including main) always run to completion.
-# A-SC10: key the group by head ref, not event ref — a same-repo PR
-# fires both a push run (refs/heads/<branch>) and a pull_request run
-# (refs/pull/<n>/merge) for one commit, and ref-keyed groups let both
-# run to completion. Head-ref keying puts them in one group; the
-# pull_request run cancels the duplicate push run, while a push with
-# no PR (including main) still runs to completion.
+# A-SC10: key the group by head SHA. A same-repo PR fires both a
+# push run and a pull_request run (whose github.sha is the merge
+# commit, so use pull_request.head.sha) for one commit, and a branch
+# push of a commit already on main duplicates the main run; SHA
+# keying puts all of those in one group. Main is never cancelled:
+# a duplicate arriving after main still runs (the safe residual),
+# while any non-main duplicate cancels the earlier non-main run.
 concurrency:
-  group: ci-${{ github.head_ref || github.ref_name }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ci-${{ github.event.pull_request.head.sha || github.sha }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   node-tests:
@@ -256,6 +257,9 @@ jobs:
       - name: Check internal documentation links
         run: python tools/check-links.py
 
+      - name: Check no new large tracked binaries (A-SC34)
+        run: node scripts/check-large-files.mjs
+
       - name: Check current-doc path citations
         # Iteration 29: current instruction docs must not gain
         # machine-absolute paths beyond the allowlisted
@@ -347,7 +351,7 @@ jobs:
         # table/list style in the big guides — and is not linted in CI.
         # A lane that substantially rewrites a grandfathered file adds
         # it to this list.
-        run: ./node_modules/.bin/markdownlint-cli2 "README.md" "CHANGELOG.md" "AGENTS.md" "CONTRIBUTING.md" "docs/CREATE-THIS-SPEC.md" "docs/TESTING.md" "docs/CREATE-EXAMPLE-WALLET.md" "docs/BUILD-WITH-PROMPTS.md" "docs/CAPABILITY-MAP.md" "docs/SEND-FLOW.md" "docs/index.md" "docs/inventory.md" "docs/DOCUMENTATION.md" "docs/STYLE-GUIDE.md" "docs/templates/*.md" "docs/android-wallet/ANDROID-GUIDE.md" "apps/web/README.md" "apps/web/AGENTS.md" "apps/android/README.md" "apps/android/ARCHITECTURE.md" "apps/android/AGENTS.md" "registry/AGENTS.md" "docs/DECISIONS.md" "docs/FREE-PAID-GUIDE.md" "docs/ANDROID-UI-RESOURCES.md" "templates/android/ui-resources/README.md"
+        run: ./node_modules/.bin/markdownlint-cli2 "README.md" "CHANGELOG.md" "AGENTS.md" "CONTRIBUTING.md" "docs/CREATE-THIS-SPEC.md" "docs/TESTING.md" "docs/CREATE-EXAMPLE-WALLET.md" "docs/BUILD-WITH-PROMPTS.md" "docs/CAPABILITY-MAP.md" "docs/SEND-FLOW.md" "docs/index.md" "docs/inventory.md" "docs/DOCUMENTATION.md" "docs/STYLE-GUIDE.md" "docs/templates/*.md" "docs/android-wallet/ANDROID-GUIDE.md" "apps/web/README.md" "apps/web/AGENTS.md" "apps/android/README.md" "apps/android/ARCHITECTURE.md" "apps/android/AGENTS.md" "registry/AGENTS.md" "docs/DECISIONS.md" "docs/FREE-PAID-GUIDE.md" "docs/ANDROID-UI-RESOURCES.md" "PRIVACY.md" "docs/REPOSITORY-OPERATIONS.md" "templates/android/ui-resources/README.md"
 
       - name: Lint prose (Vale, pinned v3.12.0)
         # Pinned Vale binary (bughunt fix-phase Lane D (docs), 2026-11-29).
@@ -760,7 +764,7 @@ jobs:
             tools/hdwallet-gen/package-lock.json
 
       - name: Setup JDK 17
-        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # setup-java@v4
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # setup-java@v6.3.0
         with:
           distribution: 'temurin'
           java-version: '17'
@@ -792,7 +796,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # checkout@v7.0.1
 
       - name: Setup JDK 17
-        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # setup-java@v4
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # setup-java@v6.3.0
         with:
           distribution: 'temurin'
           java-version: '17'

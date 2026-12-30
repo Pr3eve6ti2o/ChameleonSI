@@ -961,7 +961,7 @@ npm install
 
 Do not skip this second installation. The root `check` and `test` scripts delegate to `tools/hdwallet-gen`; success at the root does not, by itself, demonstrate that dependencies at that package boundary are installed.
 
-The tooling package declares `@trustwallet/wallet-core` at version `4.11.1` (first pinned 4.9.3 on 2026-11-13, E02; current pin landed 2026-12-16, DECISIONS §182); the release pin is 4.11.1 (see Version pins above).
+The tooling package declares `@trustwallet/wallet-core` at version `4.11.2` (first pinned 4.9.3 on 2026-11-13, E02; see the manifests for the current pin); the release pin is 4.11.2 (see Version pins above).
 
 ```bash
 cd tools/hdwallet-gen
@@ -1050,7 +1050,7 @@ Keep recovery material out of the checkout and installation reports. `CONTRIBUTI
 
 ## Dependency lockfile discipline
 
-**The lockfile release gate is met for the root and `tools/hdwallet-gen`.** A root `package-lock.json` exists, and `tools/hdwallet-gen/package-lock.json` pins @trustwallet/wallet-core to 4.11.1; no Android-app lockfile is evidenced. The 4.8.4 pin at e3b65fb832db287fdc8d54794980dd0b3456cc12 is the historical record — the current pin is 4.9.3.
+**The lockfile release gate is met for the root and `tools/hdwallet-gen`.** A root `package-lock.json` exists, and `tools/hdwallet-gen/package-lock.json` pins @trustwallet/wallet-core to 4.11.2; no Android-app lockfile is evidenced. The 4.8.4 pin at e3b65fb832db287fdc8d54794980dd0b3456cc12 is the historical record for the Android AAR — the current web/tools pin is 4.11.2.
 
 A lockfile records the resolved dependency tree: exact package versions, including dependencies of dependencies, and integrity hashes. Version ranges in `package.json` alone can resolve differently on later installs. Without a lockfile, unchanged Bawa code can receive packages that were never part of the tested build.
 

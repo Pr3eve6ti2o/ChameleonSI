@@ -9,6 +9,7 @@ updates:
       minor-and-patch:
         update-types: ["minor", "patch"]
     target-branch: main
+    labels: ["dependencies"]
     # B42 release-age cooldown: let a fresh release age before
     # a version-update PR proposes it (supply-chain soak time).
     cooldown:
@@ -26,6 +27,7 @@ updates:
       minor-and-patch:
         update-types: ["minor", "patch"]
     target-branch: main
+    labels: ["dependencies"]
     # B42 release-age cooldown: let a fresh release age before
     # a version-update PR proposes it (supply-chain soak time).
     cooldown:
@@ -51,6 +53,7 @@ updates:
       minor-and-patch:
         update-types: ["minor", "patch"]
     target-branch: main
+    labels: ["dependencies"]
     # B42 release-age cooldown: let a fresh release age before
     # a version-update PR proposes it (supply-chain soak time).
     cooldown:
@@ -79,6 +82,7 @@ updates:
       minor-and-patch:
         update-types: ["minor", "patch"]
     target-branch: main
+    labels: ["dependencies"]
     # B42 release-age cooldown: let a fresh release age before
     # a version-update PR proposes it (supply-chain soak time).
     cooldown:
@@ -96,6 +100,7 @@ updates:
       minor-and-patch:
         update-types: ["minor", "patch"]
     target-branch: main
+    labels: ["dependencies"]
     # B42 release-age cooldown: let a fresh release age before
     # a version-update PR proposes it (supply-chain soak time).
     cooldown:
@@ -118,6 +123,7 @@ updates:
       minor-and-patch:
         update-types: ["minor", "patch"]
     target-branch: main
+    labels: ["dependencies"]
     # B42 release-age cooldown: let a fresh release age before
     # a version-update PR proposes it (supply-chain soak time).
     cooldown:
@@ -135,6 +141,7 @@ updates:
       minor-and-patch:
         update-types: ["minor", "patch"]
     target-branch: main
+    labels: ["dependencies"]
     # B42 release-age cooldown: let a fresh release age before
     # a version-update PR proposes it (supply-chain soak time).
     cooldown:

@@ -1,6 +1,6 @@
 # `scripts/`
 
-Build, test and validation entry points for the repo: the wallet builder pipeline, the registry validator, the doc/AI-entry generators, and the gates CI runs. 78 tracked files: this README, 59 build/gate/generator scripts, 8 test files, 2 files under `generate-templates/`, and 8 JSON data files (`secret-history-baseline.json`, `dependency-allowlist.json`, `mcp-allowlist.json`, `unused-baseline.json`, `mock-scenarios.json`, `preview-config.json`, `test-vector-pack.json`, `faucet-directory.json`).
+Build, test and validation entry points for the repo: the wallet builder pipeline, the registry validator, the doc/AI-entry generators, and the gates CI runs. 79 tracked files: this README, 60 build/gate/generator scripts, 8 test files, 2 files under `generate-templates/`, and 8 JSON data files (`secret-history-baseline.json`, `dependency-allowlist.json`, `mcp-allowlist.json`, `unused-baseline.json`, `mock-scenarios.json`, `preview-config.json`, `test-vector-pack.json`, `faucet-directory.json`).
 
 Builder pipeline:
 
@@ -23,6 +23,7 @@ Gates and checks (see `docs/DOCUMENTATION.md` and `CONTRIBUTING.md` for the conv
 - `check-live-prices.mjs`, `check-lockfiles.mjs`, `check-pinned-dependencies.js` — price-feed, lockfile and pinned-dependency checks.
 - `check-notices.mjs`, `check-captcha-licences.mjs` — third-party notices shipped; vendored captcha licence texts present and recorded.
 - `check-docs-drift.mjs` — scripts, workflows and `npm run` references stay documented (DEV-35).
+- `check-large-files.mjs` — no new tracked binary over 5 MiB without an allow-list entry (A-SC34).
 - `check-dependency-allowlist.mjs` — direct dependencies stay on the reviewed allow-list in `dependency-allowlist.json` (F127).
 - `check-mcp-config.mjs` — committed MCP servers stay on the allow-list in `mcp-allowlist.json`, pinned and non-signing (F140).
 - `check-security-txt.mjs` — deployed `security.txt` fields and expiry horizon (OPS-17).

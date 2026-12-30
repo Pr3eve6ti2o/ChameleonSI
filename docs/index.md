@@ -26,6 +26,8 @@ Agents and readers in a hurry: read [AGENTS.md](../AGENTS.md) (repository rules)
 | [Wallet inventory](WALLET-INVENTORY.md) | The counted state of the live web wallet, traced to files. |
 | [Free or Paid guide](FREE-PAID-GUIDE.md) | Free and Paid paths side by side, with the per-chain decision table. |
 | [Capability map](CAPABILITY-MAP.md) | Per-operation status: implemented, tested, documented, or not implemented. |
+| [Repository operations](REPOSITORY-OPERATIONS.md) | Hosting, branch protection, versions, Dependabot and large-binary status, honestly labelled. |
+| [Privacy](../PRIVACY.md) | What leaves the device, to whom, and what is not claimed. |
 | [Guide map (Docs 01–16)](README.md) | The sixteen numbered sections, one line each, with reading order. |
 
 ## Guide — Docs 01–16

@@ -91,7 +91,7 @@ Older rules below that contradict this section are superseded; they stay as the 
 - **web3.js: DO NOT USE.** Sunset, archived 2025-03-04/05. Migration pointer is ethers.js or viem. (EXTERNAL-TOOLS-RESEARCH-NOTES.md:60-62)
 - **@hdwallet/core is research-only, not production-ready, and not used by the runtime.** (docs/IMPLEMENTATION.md:102-106)
 - **OneKey O-SSL licence gate: study and reference only by default.** Read LICENSE.md and confirm permitted reuse before copying any OneKey code. (docs/wallet-reference-map.md L192)
-- **Kudelski audit caveat: one published review only (2023-09-15, v2.0), PDF NOT vendored.** It is not an audit of the shipped WASM binary (current pin 4.11.1). Do not cite it as covering the shipped artifact, and check security advisories for the current pin before production. (docs/wallet-reference-map.md L77)
+- **Kudelski audit caveat: one published review only (2023-09-15, v2.0), PDF NOT vendored.** It is not an audit of the shipped WASM binary (current pin 4.11.2). Do not cite it as covering the shipped artifact, and check security advisories for the current pin before production. (docs/wallet-reference-map.md L77)
 - **One engine: initWasm() singleton; a rejection does not poison the cache; every chain goes through it.** (docs/wallet-reference-map.md)
 - **Wallet Core API sequence: HDWallet.create, wallet.mnemonic(), HDWallet.createWithMnemonic, getAddressForCoin / getKeyForCoin / getKey.** (docs/wallet-reference-map.md)
 - **Compare APIs and protobuf schemas with the vendored pin (4.11.1) before adopting anything from master.** (docs/wallet-reference-map.md)
