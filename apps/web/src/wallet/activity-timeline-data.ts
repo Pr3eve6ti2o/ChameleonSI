@@ -1,5 +1,5 @@
 // GENERATED — do not hand-edit. Regenerate with: node scripts/generate-activity-timeline.mjs
-// Source: git history at 770c57ccab221422bd69e4c9a7009f7121fdf8f5 (through 2026-12-29). Days are calendar days (author date);
+// Source: git history at d1364361b047260e71eddf6534b3f9c577cc9e96 (through 2026-12-30). Days are calendar days (author date);
 // merges count as commits but carry no file/line counts (git reports no diff for them).
 export type ActivityTimelineLabel = { label: string; commits: number };
 export type ActivityTimelineDay = {
@@ -12,8 +12,8 @@ export type ActivityTimelineDay = {
 };
 export type ActivityTimeline = { generatedFrom: string; generatedAt: string; days: ActivityTimelineDay[] };
 export const ACTIVITY_TIMELINE: ActivityTimeline = {
-  "generatedFrom": "770c57ccab221422bd69e4c9a7009f7121fdf8f5",
-  "generatedAt": "2026-12-29",
+  "generatedFrom": "d1364361b047260e71eddf6534b3f9c577cc9e96",
+  "generatedAt": "2026-12-30",
   "days": [
     {
       "date": "2026-10-05",
@@ -1165,6 +1165,23 @@ export const ACTIVITY_TIMELINE: ActivityTimeline = {
         {
           "label": "Swap",
           "commits": 3
+        }
+      ]
+    },
+    {
+      "date": "2026-12-30",
+      "commits": 2,
+      "filesChanged": 26,
+      "insertions": 896,
+      "deletions": 68,
+      "labels": [
+        {
+          "label": "Documentation",
+          "commits": 1
+        },
+        {
+          "label": "fix(findings-lane-j): BR-24 W-08 BR-07 BR-11…",
+          "commits": 1
         }
       ]
     }
