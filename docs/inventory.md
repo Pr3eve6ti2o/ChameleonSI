@@ -93,6 +93,7 @@ How to use this inventory: each row names one file, its owner, the date of the l
 | `docs/README.md` | Pr3eve6ti2o | 2026-12-05 | Documentation map. |
 | `docs/README-FULL.md` | Pr3eve6ti2o | 2026-12-06 | Preserved README, 1,333 lines / 89,170 bytes at docs-refresh-3 (2026-12-05; was 1,333 lines / 89,229 bytes at the docs-refresh-2 rebase onto cafe6cf0 (2026-12-04; was 1,333 lines / 89,029 bytes at the docs-refresh-2 first pass, 2026-12-04; was 1,329 lines / 86,738 bytes at the Lane G merge, 2026-12-03; was 1,327 lines / 85,390 bytes at the fix-audit-3 merge; was 1,326 lines / 83,940 bytes at main `4f9b33d9`; was 1,318 lines; 1,308 at the 2026-11-14 preservation; the currency note at the top is updated as the tree moves; updated by docs-refresh-2, 2026-12-04, and by fix-audit-3 Lane F, 2026-12-02, audit-redo finding 1F-F15, and by fix-audit-3 Lane B, 2026-12-02, C-H02/C-H04/C-M50). |
 | `docs/CAPABILITY-MAP.md` | Pr3eve6ti2o | 2026-12-10 | Capability map: implementation status per capability, with dated gate re-pins. |
+| `docs/CAPABILITY-MATRIX.md` | Pr3eve6ti2o | 2026-12-30 | Generated per-chain capability matrix from registry/capabilities.json (DEV-19); do not hand-edit. |
 | `docs/ANDROID-MASVS-MAPPING.md` | Pr3eve6ti2o | 2026-12-27 | Android MASVS control mapping. |
 | `docs/AUDIT-SHOULD-DO-2026-12-26.md` | Pr3eve6ti2o | 2026-12-27 | Audit should-do notes for builders. |
 | `docs/DECODE-BEFORE-SIGN.md` | Pr3eve6ti2o | 2026-12-27 | Decode-before-sign rule per chain family. |

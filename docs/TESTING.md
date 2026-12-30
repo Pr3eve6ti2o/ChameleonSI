@@ -75,7 +75,8 @@ Required automated negative/security coverage — this is not a list of passing 
 - truncated recovery artifacts — **no automated coverage**;
 - symlinked secret paths — **no automated coverage**;
 - unexpected existing outputs — **no automated coverage**;
-- missing.env — **no automated coverage**.
+- missing.env — **no automated coverage**;
+- secure-randomness and key-storage settings — **covered** (`tests/security-settings.test.mjs`: Math.random survives only as retry jitter and broadcast nonces, local record ids come from `crypto.getRandomValues`, PBKDF2 stays at 600,000 iterations with a 16-byte salt, AES-GCM-256 with a 12-byte IV, and no code path stores the raw vault key).
 
 Implemented guards are not automated tests: `tools/hdwallet-gen/derive.js:156–165` enforces `MAX_INDEX 2147483647`, and `tools/hdwallet-gen/extended-key.js:261` rejects private extended keys (`validateAccountKey`); `tools/hdwallet-gen/derive-daemon.js:67` sets the same `MAX_INDEX`, and `:136,167–171` reject over-long lines ("request too large") and malformed JSON ("bad json").
 
