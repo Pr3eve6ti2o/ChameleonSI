@@ -39,6 +39,14 @@ Gates and checks (see `docs/DOCUMENTATION.md` and `CONTRIBUTING.md` for the conv
 - `report-unused.mjs` — unused-dependency and dead-code report for the root and web packages; `--check` gates against `unused-baseline.json` (DEV-21).
 - `lockfile-digest.mjs` — package-level review digest of lockfile changes against a git ref (DEV-38).
 - `build-hashes.mjs` — deterministic SHA-256 manifest of a built directory, with `--verify` (F134).
+- `check-workflows.mjs` — GitHub Actions hygiene: SHA-pinned actions, read-only permissions, pinned runners, job timeouts (GD-20).
+- `check-fixtures.mjs` — E2E manifest against the spec files on disk, mocked-by-default network fixtures, fixture-oracle vectors shape (DEV-12).
+- `check-devcontainer.mjs` — the devcontainer matches the Node/Python pins and runs the repo setup (GD-24).
+
+Local setup:
+
+- `doctor.mjs` — environment doctor against `engines`/`.nvmrc` and the committed lockfiles; `--setup` is the one-command install (`npm run setup`), `--dry-run` prints the plan (GD-25).
+- `pre-commit.mjs` — fast staged-file checks (forbidden paths, secret scan, JSON/syntax, scoped checkers); `--install` writes the git hook, only when asked (DEV-23).
 
 Generators:
 
