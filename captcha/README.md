@@ -7,12 +7,16 @@ has permission to test — the target is set with `CAPTCHA_URL` and must
 also be allowlisted by origin with `CAPTCHA_ALLOWLIST` (DA-158); with
 no allowlist it refuses every target.
 
-The vendored files are third-party code, copied verbatim with their licences
+The vendored files are third-party code, copied with their licences
 and credits below. They are reference material and a runnable experiment —
 not Bawa code, and not a claim that any particular site's challenge is solved.
-One exception: `vendors/trawl/packages/tiers/src/solvers/cloudflareCapture.ts`
+Most are verbatim upstream, but 18 of the 32 vendored code files were
+edited in this repository after the 2026-11-17 import, so the set as a
+whole is not verbatim. The best-known edit is
+`vendors/trawl/packages/tiers/src/solvers/cloudflareCapture.ts`, which
 carries a DA-158 security removal — the token-injection `deliver` method was
-deleted, so it is no longer verbatim upstream.
+deleted. Every edited file is named in the modified-files list under
+Credits below and carries a dated modification header of its own.
 
 ## Running it
 
@@ -140,9 +144,33 @@ P22 stays blocked from here. Its live options remain: retry on
 - **FuckCaptcha** (referred to as @fcukcaptcha) — https://github.com/vsmutok/FuckCaptcha (commit 410c4cab). Field guides to 37 CAPTCHA types, imported as documentation under `guides/fuckcaptcha/`. Licence: **CC0 1.0 Universal** (see `guides/fuckcaptcha/LICENSE`).
 
 The three vendored codebases are copyleft licences. The vendored files carry no
-licence headers; the licence texts are reproduced in `licenses/`. Bawa itself
-is MIT-licensed; this folder is third-party material kept separate
+upstream licence headers; the licence texts are reproduced in `licenses/`.
+Bawa itself is MIT-licensed; this folder is third-party material kept separate
 under its own licences, included on the owner's explicit instruction.
+
+Modified files: 18 of the 32 vendored code files differ from the
+2026-11-17 import and are not verbatim upstream. Each carries a dated
+modification header naming its upstream and licence; the other 14
+vendored code files are unedited copies. The modified files are:
+
+- `vendors/super-video-downloader/app/src/main/java/com/myAllVideoBrowser/ui/main/home/browser/BrowserFragment.kt`
+- `vendors/super-video-downloader/app/src/main/java/com/myAllVideoBrowser/ui/main/home/browser/CustomWebChromeClient.kt`
+- `vendors/super-video-downloader/app/src/main/java/com/myAllVideoBrowser/ui/main/home/browser/CustomWebViewClient.kt`
+- `vendors/super-video-downloader/app/src/main/java/com/myAllVideoBrowser/ui/main/home/browser/webTab/WebTab.kt`
+- `vendors/super-video-downloader/app/src/main/java/com/myAllVideoBrowser/ui/main/home/browser/webTab/WebTabFactory.kt`
+- `vendors/super-video-downloader/app/src/main/java/com/myAllVideoBrowser/ui/main/home/browser/webTab/WebTabFragment.kt`
+- `vendors/super-video-downloader/app/src/main/java/com/myAllVideoBrowser/util/CookieUtils.kt`
+- `vendors/trawl/packages/tiers/src/solvers/cloudflareCapture.ts`
+- `vendors/trawl/packages/tiers/src/utils/challengeWait.ts`
+- `vendors/trawl/packages/tiers/src/utils/detect.ts`
+- `vendors/ytdlnis/app/src/main/assets/yt_dlp_plugins/burnsubs/yt_dlp_plugins/postprocessor/burnsubs.py`
+- `vendors/ytdlnis/app/src/main/assets/yt_dlp_plugins/compatiblerecoder/yt_dlp_plugins/postprocessor/compatiblerecoder.py`
+- `vendors/ytdlnis/app/src/main/assets/yt_dlp_plugins/lyrics/yt_dlp_plugins/postprocessor/lyrics.py`
+- `vendors/ytdlnis/app/src/main/assets/yt_dlp_plugins/sectionmerge/yt_dlp_plugins/postprocessor/sectionmerge.py`
+- `vendors/ytdlnis/app/src/main/java/com/deniscerri/ytdl/core/RuntimeManager.kt`
+- `vendors/ytdlnis/app/src/main/java/com/deniscerri/ytdl/core/packages/PackageBase.kt`
+- `vendors/ytdlnis/app/src/main/java/com/deniscerri/ytdl/database/viewmodel/CookieViewModel.kt`
+- `vendors/ytdlnis/app/src/main/java/com/deniscerri/ytdl/ui/more/cookies/WebViewActivity.kt`
 
 ## Notes and limits
 

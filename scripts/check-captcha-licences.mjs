@@ -5,8 +5,9 @@
 // every vendored set is counted, its licence text is
 // present and identifies itself, the root notices name
 // each set, the package declares that its licence is in
-// the README (not the root MIT), and the one modified
-// vendored file carries its modification notice. A new
+// the README (not the root MIT), and every modified
+// vendored file carries its dated modification notice
+// and is named in the README modified-files list. A new
 // vendored file, a dropped licence text or a silent edit
 // to a verbatim copy fails here until the record is
 // updated in the same change. It makes no legal claim
@@ -124,18 +125,50 @@ if (pkg.private !== true) {
   failures.push('captcha/package.json must stay private');
 }
 
-// The one modified vendored file carries a prominent
-// modification notice (AGPL section 5(a) shape): what
-// was removed, and that the rest is upstream.
-const modified = read(
+// Every vendored code file edited in this repository
+// after the 2026-11-17 import carries a prominent dated
+// modification notice (GPL/AGPL section 5(a) shape) and
+// is named in the README modified-files list. The list
+// is the record: an edit to a file not on it, or a
+// dropped header, fails here until the record is
+// updated in the same change.
+const MODIFIED = [
+  'captcha/vendors/super-video-downloader/app/src/main/java/com/myAllVideoBrowser/ui/main/home/browser/BrowserFragment.kt',
+  'captcha/vendors/super-video-downloader/app/src/main/java/com/myAllVideoBrowser/ui/main/home/browser/CustomWebChromeClient.kt',
+  'captcha/vendors/super-video-downloader/app/src/main/java/com/myAllVideoBrowser/ui/main/home/browser/CustomWebViewClient.kt',
+  'captcha/vendors/super-video-downloader/app/src/main/java/com/myAllVideoBrowser/ui/main/home/browser/webTab/WebTab.kt',
+  'captcha/vendors/super-video-downloader/app/src/main/java/com/myAllVideoBrowser/ui/main/home/browser/webTab/WebTabFactory.kt',
+  'captcha/vendors/super-video-downloader/app/src/main/java/com/myAllVideoBrowser/ui/main/home/browser/webTab/WebTabFragment.kt',
+  'captcha/vendors/super-video-downloader/app/src/main/java/com/myAllVideoBrowser/util/CookieUtils.kt',
+  'captcha/vendors/trawl/packages/tiers/src/solvers/cloudflareCapture.ts',
+  'captcha/vendors/trawl/packages/tiers/src/utils/challengeWait.ts',
+  'captcha/vendors/trawl/packages/tiers/src/utils/detect.ts',
+  'captcha/vendors/ytdlnis/app/src/main/assets/yt_dlp_plugins/burnsubs/yt_dlp_plugins/postprocessor/burnsubs.py',
+  'captcha/vendors/ytdlnis/app/src/main/assets/yt_dlp_plugins/compatiblerecoder/yt_dlp_plugins/postprocessor/compatiblerecoder.py',
+  'captcha/vendors/ytdlnis/app/src/main/assets/yt_dlp_plugins/lyrics/yt_dlp_plugins/postprocessor/lyrics.py',
+  'captcha/vendors/ytdlnis/app/src/main/assets/yt_dlp_plugins/sectionmerge/yt_dlp_plugins/postprocessor/sectionmerge.py',
+  'captcha/vendors/ytdlnis/app/src/main/java/com/deniscerri/ytdl/core/RuntimeManager.kt',
+  'captcha/vendors/ytdlnis/app/src/main/java/com/deniscerri/ytdl/core/packages/PackageBase.kt',
+  'captcha/vendors/ytdlnis/app/src/main/java/com/deniscerri/ytdl/database/viewmodel/CookieViewModel.kt',
+  'captcha/vendors/ytdlnis/app/src/main/java/com/deniscerri/ytdl/ui/more/cookies/WebViewActivity.kt',
+];
+const captchaReadme = read('captcha/README.md');
+for (const path of MODIFIED) {
+  const head = read(path).split('\n').slice(0, 8).join('\n');
+  if (!head.includes('Modified from upstream')) {
+    failures.push(`${path} has lost its modification notice header`);
+  }
+  if (!/last on \d{4}-\d{2}-\d{2}/.test(head)) {
+    failures.push(`${path} modification notice carries no date`);
+  }
+  if (!captchaReadme.includes(path.replace('captcha/', ''))) {
+    failures.push(`captcha/README.md modified-files list omits ${path}`);
+  }
+}
+const cloudflare = read(
   'captcha/vendors/trawl/packages/tiers/src/solvers/cloudflareCapture.ts',
 );
-if (!modified.startsWith('// Modified from upstream trawl')) {
-  failures.push(
-    'cloudflareCapture.ts has lost its modification notice header',
-  );
-}
-if (!modified.includes('DA-158')) {
+if (!cloudflare.includes('DA-158')) {
   failures.push('cloudflareCapture.ts modification notice must name DA-158');
 }
 
