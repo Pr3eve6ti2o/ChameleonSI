@@ -41,9 +41,19 @@ npm test
 ```
 
 `build` runs `copy-wasm` (serves `wallet-core.wasm` from `public/`),
-`tsc --noEmit`, `vite build` and the palette audit; `test` runs
+`tsc --noEmit`, `vite build`, the build-version stamp
+(`dist/build-version.json`: package version and source commit, no
+timestamp — DEV-32) and the palette audit; `test` runs
 `vitest run`. Also available: `npm run preview`, `npm run typecheck` and
 `npm run clean`.
+
+Build-time `VITE_` variables are documented in `.env.example` and
+classified in `scripts/preview-config.json` (DEV-37): production keys
+and identifiers, and preview-only flags for unfinished or unverified
+paths that must stay unset in a production build.
+`scripts/check-preview-config.mjs` fails CI when a referenced variable
+is unclassified or undocumented, or when a tracked env file sets a
+preview-only variable.
 
 The stack is React 19, react-router 7, Vite 8, Tailwind 4, TypeScript 5.9
 and Vitest 4. Keep the repository checkout intact: `@bawa/contracts` is a

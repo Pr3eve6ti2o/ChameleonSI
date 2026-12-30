@@ -1,6 +1,6 @@
 # `scripts/`
 
-Build, test and validation entry points for the repo: the wallet builder pipeline, the registry validator, the doc/AI-entry generators, and the gates CI runs. 58 tracked files: this README, 43 build/gate/generator scripts, 8 test files, 2 files under `generate-templates/`, and 4 JSON files (`secret-history-baseline.json`, `dependency-allowlist.json`, `mcp-allowlist.json`, `unused-baseline.json`).
+Build, test and validation entry points for the repo: the wallet builder pipeline, the registry validator, the doc/AI-entry generators, and the gates CI runs. 65 tracked files: this README, 47 build/gate/generator scripts, 8 test files, 2 files under `generate-templates/`, and 7 JSON data files (`secret-history-baseline.json`, `dependency-allowlist.json`, `mcp-allowlist.json`, `unused-baseline.json`, `mock-scenarios.json`, `preview-config.json`, `test-vector-pack.json`).
 
 Builder pipeline:
 
@@ -30,6 +30,10 @@ Gates and checks (see `docs/DOCUMENTATION.md` and `CONTRIBUTING.md` for the conv
 - `check-ci-tool-installs.mjs` — every CI tool install is hash-locked or checksum-verified (A-SC11).
 - `check-captcha-vendor-pins.mjs` — captcha vendored files match their SHA-256 pins in `captcha/vendors-manifest.json` (A-SC21).
 - `check-android-allowlist.mjs`, `check-version-skew.mjs`, `check-wallet-core-disposal.mjs` — Android manifest allowlist, qualified pin set, Wallet Core disposal.
+- `check-mock-scenarios.mjs` — every mocked-network host in the E2E fixture is catalogued in `mock-scenarios.json` with priced/unpriced price profiles (DEV-08/DEV-09).
+- `check-preview-config.mjs` — every build-time `VITE_` variable is classified in `preview-config.json` and documented in `apps/web/.env.example`; preview-only flags stay unset in tracked env files (DEV-37).
+- `check-test-vector-pack.mjs` — derivation/parser vector files pinned by SHA-256 in `test-vector-pack.json`; a vector edit needs a manifest update in the same change (F129).
+- `build-version-stamp.mjs` — writes `dist/build-version.json` (package version + commit, no timestamp) during the web build (DEV-32).
 - `publish-gate.mjs` — the fail-closed publish gate.
 - `verify-token-bitget.mjs` — Bitget token verification.
 - `report-unused.mjs` — unused-dependency and dead-code report for the root and web packages; `--check` gates against `unused-baseline.json` (DEV-21).
