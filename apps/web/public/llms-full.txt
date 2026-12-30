@@ -533,6 +533,7 @@ New docs start from `docs/templates/` — one per quadrant. Each template carrie
 | CI tool installs | `node scripts/check-ci-tool-installs.mjs` | Every workflow tool install is hash-locked (`pip --require-hashes`, lockfile npm) or checksum-verified (A-SC11). |
 | Captcha vendor pins | `node scripts/check-captcha-vendor-pins.mjs` | Vendored captcha files match their SHA-256 pins and upstream records in `captcha/vendors-manifest.json` (A-SC21). |
 | Agent-entry files | `docs-checks` named-files step | `AGENTS.md`, `CLAUDE.md`, `apps/web/AGENTS.md`, `apps/android/AGENTS.md`, `registry/AGENTS.md` all exist. |
+| Python lint (GD-19) | `ruff check tools test` in the PR `python-tests` job (config `ruff.toml`) | General Python defects (E9/F/W/I) fail the PR; Ruff is installed hash-locked from `requirements-audit.lock`. The weekly audit's `ruff check --select S` security run is separate. |
 
 Run Vale and markdownlint locally before pushing: `vale docs/ README.md AGENTS.md CONTRIBUTING.md` and `./node_modules/.bin/markdownlint-cli2 "**/*.md"` after a root `npm ci`. Both must be clean — a red docs job is a red build.
 

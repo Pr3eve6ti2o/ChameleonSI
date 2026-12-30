@@ -11,6 +11,19 @@ How to read this file: entries are dated but not strictly ordered within [Unrele
 
 ## [Unreleased]
 
+- Findings Lane X (2026-12-30, branch
+  `fix/findings-lane-x-safe-docs-builder-features`, branch-only):
+  stricter TypeScript flags beyond `strict` — the subset the tree
+  already satisfies (GD-17, partly; remaining flags and probed
+  error counts in `docs/TESTING.md`); general Python lint
+  (`ruff.toml`, E9/F/W/I) in the PR `python-tests` job, hash-locked
+  install (GD-19); coverage report with a changed-file view
+  (DEV-22, partly — no coverage provider dependency added);
+  automated changelog draft generator (DEV-33, partly — entries
+  stay hand-finished); test-suite timing and flaky-test report
+  from JUnit XML (DEV-36). No UI, Android, auto-sweep or route
+  change.
+
 - Findings Lane T (2026-12-30, branch
   `fix/findings-lane-t-safe-docs-ci-builder`, branch-only):
   secret-history scan now covers gh-pages as well as main

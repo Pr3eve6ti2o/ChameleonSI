@@ -45,7 +45,11 @@ npm test
 (`dist/build-version.json`: package version and source commit, no
 timestamp — DEV-32) and the palette audit; `test` runs
 `vitest run`. Also available: `npm run preview`, `npm run typecheck` and
-`npm run clean`.
+`npm run clean`. Type-checking runs under `strict` plus the GD-17
+stricter-flag subset in `tsconfig.json` (fallthrough, implicit
+returns, unchecked side-effect imports, verbatim module syntax,
+unreachable code and unused labels); the flags not yet enabled and
+their probed error counts are recorded in `docs/TESTING.md`.
 
 Build-time `VITE_` variables are documented in `.env.example` and
 classified in `scripts/preview-config.json` (DEV-37): production keys
