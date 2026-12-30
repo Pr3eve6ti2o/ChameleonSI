@@ -1,5 +1,5 @@
 // GENERATED — do not hand-edit. Regenerate with: node scripts/generate-activity-timeline.mjs
-// Source: git history at 91a126df41795f423ae43840c6db65898fd5914c (through 2026-12-30). Days are calendar days (author date);
+// Source: git history at a5fe089209ba159c249bb4d020c025608597ad52 (through 2026-12-30). Days are calendar days (author date);
 // merges count as commits but carry no file/line counts (git reports no diff for them).
 export type ActivityTimelineLabel = { label: string; commits: number };
 export type ActivityTimelineDay = {
@@ -12,7 +12,7 @@ export type ActivityTimelineDay = {
 };
 export type ActivityTimeline = { generatedFrom: string; generatedAt: string; days: ActivityTimelineDay[] };
 export const ACTIVITY_TIMELINE: ActivityTimeline = {
-  "generatedFrom": "91a126df41795f423ae43840c6db65898fd5914c",
+  "generatedFrom": "a5fe089209ba159c249bb4d020c025608597ad52",
   "generatedAt": "2026-12-30",
   "days": [
     {
@@ -1170,10 +1170,10 @@ export const ACTIVITY_TIMELINE: ActivityTimeline = {
     },
     {
       "date": "2026-12-30",
-      "commits": 25,
-      "filesChanged": 149,
-      "insertions": 11004,
-      "deletions": 293,
+      "commits": 26,
+      "filesChanged": 150,
+      "insertions": 11016,
+      "deletions": 302,
       "labels": [
         {
           "label": "Documentation",
