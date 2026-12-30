@@ -258,7 +258,9 @@ describe('stale data', () => {
     // 28 history verified) in the present tense, while the
     // export had moved to 191 / 56 / 94 / 34 (190 RPCs since
     // the Sui fullnode second RPC was removed and the export
-    // regenerated 2026-12-27). The Android
+    // regenerated 2026-12-27; 191 RPCs since findings lane J
+    // added a third Velas RPC host and the export was
+    // regenerated 2026-12-30). The Android
     // bundled-copy figures (87 chains, 174 RPCs) are scoped
     // as bundled-copy figures and stay.
     const chains = JSON.parse(read('registry/chains.json'));
@@ -268,7 +270,7 @@ describe('stale data', () => {
       0,
     );
     assert.equal(chains.chainCount, 95);
-    assert.equal(rpcs, 190);
+    assert.equal(rpcs, 191);
     assert.equal(chains.testnets.length, 56);
     assert.equal(tokens.tokenCount, 23);
     const stale = [
@@ -295,7 +297,7 @@ describe('stale data', () => {
         path === 'ai/profiles/web-wallet.md' ||
         path === 'ai/request-routing.md'
       ) {
-        assert.ok(text.includes('190 RPCs'), `${path} must name 190 RPCs`);
+        assert.ok(text.includes('191 RPCs'), `${path} must name 191 RPCs`);
         assert.ok(
           text.includes('56 testnets'),
           `${path} must name 56 testnets`,

@@ -12,7 +12,7 @@ default, the rest reachable via Networks and Add Token), 94
 balance-verified, 34 history-verified, 33 payable, 69
 offline-signing chains, EVM Send broadcast plus STON.fi TON swap
 broadcast, 56 devnet chains,
-registry export 95 chains / 190 RPC endpoints / 56 testnets / 23
+registry export 95 chains / 191 RPC endpoints / 56 testnets / 23
 tokens. NFT lookup is wired on 40 chains (38 checked on 2026-12-14 in the
 2026-12-15 live check; the count drops when a source does not
 answer). The web wallet has one combined alphabetical chain list
@@ -661,7 +661,7 @@ passing on every core upgrade.
 - What the Step 1 export (`registry/chains.json` + `registry/tokens.json`) contains, how it is generated, and the rule that no Android lane may hand-write chain data.
 - The Android toolchain, the data layer, on-device derivation, and the test counts — plus the one policy tension still unresolved.
 
-**Update (2026-12-27, superseding the 2026-12-24 merge note):** the live export in `registry/` is 95 chains, 190 RPC endpoints, 56 testnets, 23 tokens (`registry/chains.json` coverage; `registry/tokens.json` 23), and it is the web wallet's source. The Android app does not bundle that export: since the 2026-12-24 merge `apps/android` is the full Bawa Android wallet with its own chain set (29 EVM built-ins plus custom networks and its non-EVM set; `apps/android/README.md`). The stale bundled copy the earlier note described (87 chains, 174 RPCs, 4 testnets, 22 tokens, in `apps/android/app/src/main/assets/registry/`) was starter-era state and is history now; there is no bundled copy to sync, and every "95 / 190 / 56 / 23" claim in this section describes `registry/` and the web wallet, not Android app data.
+**Update (2026-12-27, counts re-read 2026-12-30, superseding the 2026-12-24 merge note):** the live export in `registry/` is 95 chains, 191 RPC endpoints, 56 testnets, 23 tokens (`registry/chains.json` coverage; `registry/tokens.json` 23), and it is the web wallet's source. The Android app does not bundle that export: since the 2026-12-24 merge `apps/android` is the full Bawa Android wallet with its own chain set (29 EVM built-ins plus custom networks and its non-EVM set; `apps/android/README.md`). The stale bundled copy the earlier note described (87 chains, 174 RPCs, 4 testnets, 22 tokens, in `apps/android/app/src/main/assets/registry/`) was starter-era state and is history now; there is no bundled copy to sync, and every "95 / 191 / 56 / 23" claim in this section describes `registry/` and the web wallet, not Android app data.
 
 **The registry exists; it is incomplete, not absent.** `registry/
 capabilities.json` (v4) already enumerates all 95 chain ids in
