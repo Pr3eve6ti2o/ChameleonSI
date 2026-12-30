@@ -311,6 +311,16 @@ jobs:
         # visible without blocking docs work.
         run: node scripts/check-guide-citations.mjs
 
+      - name: Check generated capability matrix freshness
+        # DEV-19: docs/CAPABILITY-MATRIX.md is generated from
+        # registry/capabilities.json; --check fails when stale.
+        run: node scripts/generate-capability-matrix.mjs --check
+
+      - name: Check unused-dependency and dead-code report baseline
+        # DEV-21: candidates must be recorded with a reason in
+        # scripts/unused-baseline.json; stale entries fail too.
+        run: node scripts/report-unused.mjs --check
+
       - name: Lint Markdown
         # Scoped to the live docs (see docs/DOCUMENTATION.md): the rest of
         # the tree is grandfathered — 3,420 pre-existing issues, mostly

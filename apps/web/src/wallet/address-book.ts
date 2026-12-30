@@ -17,7 +17,7 @@
 // user's to fix (edit/delete on the screen).
 
 import type { ChainId } from '../engine/boundary';
-import { cleanDisplayText, isRecord } from './guards';
+import { cleanDisplayText, isRecord, secureRandomId } from './guards';
 import { isValidKaspaAddress } from '../engine/kaspa-address';
 import { isValidProvenanceAddress } from '../engine/provenance-address';
 import { isValidStarknetAddress } from '../engine/starknet-derive';
@@ -225,7 +225,7 @@ export function writeAddressBook(
 
 /** Stable-enough id for a user-created entry (never a secret). */
 export function newAddressBookId(): string {
-  return Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+  return secureRandomId();
 }
 
 /** Short form for option labels and list rows; the full address is

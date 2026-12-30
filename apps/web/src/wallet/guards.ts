@@ -100,6 +100,25 @@ export {
 } from '../ui/components/display-text';
 export { hasUnsafeUrlChars, isSafeHttpsUrl } from '../ui/components/safe-url';
 
+/**
+ * Unpredictable local id (W-securityBestPractices): 128 bits from
+ * crypto.getRandomValues, hex. For user-created local records
+ * (address-book entries, price alerts) — never a secret, but an id
+ * another origin or script could guess is an id it could collide
+ * with, and Math.random ids are guessable. Throws when no secure
+ * randomness exists, like the payment-id generator: never fall back
+ * to a predictable source.
+ */
+export function secureRandomId(): string {
+  const getRandomValues = globalThis.crypto?.getRandomValues;
+  if (typeof getRandomValues !== 'function') {
+    throw new Error('secure randomness unavailable');
+  }
+  const bytes = new Uint8Array(16);
+  getRandomValues.call(globalThis.crypto, bytes);
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
 export function isPlainObject(value: unknown): value is Record<string, unknown> {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
   try {
