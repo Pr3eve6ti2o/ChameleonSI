@@ -235,6 +235,8 @@ Agents and readers in a hurry: read [AGENTS.md](../AGENTS.md) (repository rules)
 | [Wallet inventory](WALLET-INVENTORY.md) | The counted state of the live web wallet, traced to files. |
 | [Free or Paid guide](FREE-PAID-GUIDE.md) | Free and Paid paths side by side, with the per-chain decision table. |
 | [Capability map](CAPABILITY-MAP.md) | Per-operation status: implemented, tested, documented, or not implemented. |
+| [Repository operations](REPOSITORY-OPERATIONS.md) | Hosting, branch protection, versions, Dependabot and large-binary status, honestly labelled. |
+| [Privacy](../PRIVACY.md) | What leaves the device, to whom, and what is not claimed. |
 | [Guide map (Docs 01–16)](README.md) | The sixteen numbered sections, one line each, with reading order. |
 
 ## Guide — Docs 01–16
@@ -300,6 +302,7 @@ Read in number order when new; each guide links its prerequisites, so starting i
 | [Wallet UI templates](WALLET-UI-TEMPLATES.md) | Screen templates from verified repositories, with licences. |
 | [Android UI templates](WALLET-UI-TEMPLATES-ANDROID.md) | Android screen templates, with licences and reuse warnings. |
 | [Android UI resources](ANDROID-UI-RESOURCES.md) | Design kits, templates and icons, with licences. |
+| [Android release signing](ANDROID-RELEASE-SIGNING.md) | Owner-held release key plan; current APK test-only until it ships. |
 | [Accessibility review](accessibility-review.md) | Accessibility review material; GUI verification outstanding. |
 | [Preview screenshots](preview/README.md) | Index of the preview captures used by the guides and README. |
 | [Wallet reference map](wallet-reference-map.md) | Reference-wallet research, transcribed with repo-verified facts. |

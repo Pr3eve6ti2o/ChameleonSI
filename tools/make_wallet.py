@@ -18,6 +18,7 @@ import os
 import re
 import secrets
 import shutil
+import socket
 import stat
 import subprocess
 import sys
@@ -989,7 +990,26 @@ def _resolve_node() -> str:
     return resolved
 
 
+def _require_offline_if_asked() -> None:
+    # A-TL2: seed generation belongs on an offline machine. With
+    # BAWA_REQUIRE_OFFLINE=1, refuse when an internet route answers.
+    # Best-effort probe, not a proof; see tools/check-offline.py.
+    if os.environ.get("BAWA_REQUIRE_OFFLINE") != "1":
+        return
+    for host in ("1.1.1.1", "8.8.8.8", "9.9.9.9"):
+        try:
+            with socket.create_connection((host, 443), timeout=2):
+                raise SystemExit(
+                    "BAWA_REQUIRE_OFFLINE=1 but this machine can reach "
+                    "the internet; disconnect it before generating "
+                    "seed material"
+                )
+        except OSError:
+            continue
+
+
 def main() -> None:
+    _require_offline_if_asked()
     force = "--force" in sys.argv or "--regenerate" in sys.argv
     raw_secrets = resolve_secrets_dir()
     if os.path.islink(raw_secrets):
@@ -1086,8 +1106,19 @@ def main() -> None:
         for i in range(len(data_key)):
             data_key[i] = 0
 
+    # A-TL3: the default backup directory lives outside the repo
+    # tree, so recovery material is never one `git add -A` away from
+    # a commit. BAWA_BACKUP_DIR still overrides; the .gitignore entry
+    # for seed-backup/ stays as defence in depth.
+    default_backup = os.path.join(
+        os.environ.get(
+            "XDG_DATA_HOME", os.path.join(os.path.expanduser("~"), ".local", "share")
+        ),
+        "bawa",
+        "seed-backup",
+    )
     raw_bundle = os.path.expanduser(
-        os.environ.get("BAWA_BACKUP_DIR", os.path.join(BASE, "seed-backup"))
+        os.environ.get("BAWA_BACKUP_DIR", default_backup)
     )
     if os.path.islink(raw_bundle):
         raise SystemExit("refusing symlinked backup directory")

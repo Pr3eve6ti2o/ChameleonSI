@@ -228,7 +228,7 @@ In this section you will find the ten-item checklist to complete before the firs
  After confirming, check these locations and conditions:
 
  - **Secrets directory:** the directory set by `BAWA_SECRETS_DIR`, or `secrets/` at the repository root, has mode `0700`. It contains the seed bundle, `seed.enc.json`, at `0600`. Symlinked paths are refused.
- - **Backup directory:** the directory set by `BAWA_BACKUP_DIR`, or `seed-backup/` at the repository root, has mode `0700`. It contains a `0600` copy of `seed.enc.json`, plus `decrypt_seed.py` and `RECOVERY.md`; the latter is copied from `docs/RECOVERY.md` to the backup directory's top level.
+ - **Backup directory:** the directory set by `BAWA_BACKUP_DIR`, or `~/.local/share/bawa/seed-backup/` outside the repository tree (A-TL3), has mode `0700`. It contains a `0600` copy of `seed.enc.json`, plus `decrypt_seed.py` and `RECOVERY.md`; the latter is copied from `docs/RECOVERY.md` to the backup directory's top level.
  - **Public environment file:** the file set by `BAWA_ENV_FILE`, or the repository-root `.env`, is written atomically with mode 0600. The four public wallet values from step 4 are updated; all other lines from the existing file, or from `.env.example` when the target file does not exist, are preserved.
 
  For completion, check for the message below **plus** all four public values, the seed bundle’s artefact path with mode `0600` and the backup bundle path:
@@ -445,7 +445,7 @@ In this section you will find the sources for the testnet guides, the Wallet Cor
 - [Wasabi Testnet guide](https://docs.wasabiwallet.io/using-wasabi/Testnet.html).
 - [BitPay testnet wallet guide](https://support.bitpay.com/hc/en-us/articles/360015463612-How-to-Create-a-Testnet-Wallet) — returned `403` to an automated check on 8 November 2026; existence confirmed via the Zendesk public API. Keep this dated check note with the link.
 - [Trust Wallet Core HDWallet API](https://github.com/trustwallet/wallet-core/blob/master/src/HDWallet.h).
-- Derivation and oracle sources the wallet is built from (Lane C, 2026-11-24 — full entries in docs/11): Trust Wallet Core WASM (the mnemonic, derivation and signing engine; current pin 4.11.1, Lane C entry written at 4.9.3); `tools/hdwallet-gen` (the repo's offline generation and watch-only derivation tools, current pin 4.11.1); bip_utils 2.14.1 (current pin; 2.12.3 at the Lane C entry) (independent verification only, `requirements.txt`); @scure/bip39 2.4.0 (validation and test vectors only); bip39 3.1.2 (devDependency test oracle only).
+- Derivation and oracle sources the wallet is built from (Lane C, 2026-11-24 — full entries in docs/11): Trust Wallet Core WASM (the mnemonic, derivation and signing engine; current pin 4.11.2, Lane C entry written at 4.9.3); `tools/hdwallet-gen` (the repo's offline generation and watch-only derivation tools, current pin 4.11.2); bip_utils 2.14.1 (current pin; 2.12.3 at the Lane C entry) (independent verification only, `requirements.txt`); @scure/bip39 2.4.0 (validation and test vectors only); bip39 3.1.2 (devDependency test oracle only).
 
 
 ## 14. Wallet templates (Phase 8, 2026-12-01)

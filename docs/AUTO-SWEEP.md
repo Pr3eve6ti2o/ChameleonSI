@@ -79,11 +79,12 @@ with the rest of Bawa.
    `collect(token)` — `collect(address(0))` for the native coin.
    (`sweepNative()`/`sweepToken(token)` remain as aliases.)
    Deployment is idempotent and its event reports any native balance
-   paid in before deployment. For native-coin invoices, pre-deploying
-   the forwarder before showing the address lets the relayer detect
-   payment from the `NativeReceived` log (including internal
-   transfers) instead of polling; token payments are visible from the
-   token's `Transfer` log either way.
+   paid in before deployment. Detection is by balance polling (step 3):
+   the relayer does not subscribe to `NativeReceived` or token
+   `Transfer` logs, so pre-deploying the forwarder does not change how
+   a payment is detected — it only removes the deploy step at sweep
+   time. (Corrected 2026-12-30: an earlier draft claimed log-based
+   detection the relayer does not implement.)
 4. Anyone may call the sweep functions; funds can only go to
    `destination`. The relayer key therefore only needs gas money. If the
    server is compromised, the attacker can waste that gas — nothing else.

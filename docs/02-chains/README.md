@@ -310,7 +310,7 @@ Use `m/44'/195'/0'/0/i`; `195` is the TRON coin type. The account public root is
 
 For the same key, TRON and Ethereum use the same secp256k1 point. Expand the compressed public key to 65 bytes (`0x04 || X || Y`). Hash `X||Y` only with Keccak-256—not NIST SHA3-256, not the compressed point, not the `0x04` marker, and not hex text—to get a 32-byte digest. The last 20 bytes are `H`, also the Ethereum address payload for the same key.
 
-**WASM trap (Trust Wallet Core, current pin 4.11.1; first proven on 4.9.3):** passing a 33-byte compressed secp256k1 key to `deriveAddressFromPublicKey` for TRON aborts the WASM runtime (uncatchable `RuntimeError: Aborted(...)`) — always expand to the 65-byte uncompressed form first. Proven by `apps/web/src/wallet/core.test.ts` ("proves the TRX 33-byte abort and the 65-byte rule on raw WASM"). Keys obtained from an extended key via `getPublicKeyFromExtended` are already 65 bytes for TRON, so `derive.js`, `derive-daemon.js`, `compare.js` and `generate.js` are safe.
+**WASM trap (Trust Wallet Core, current pin 4.11.2; first proven on 4.9.3):** passing a 33-byte compressed secp256k1 key to `deriveAddressFromPublicKey` for TRON aborts the WASM runtime (uncatchable `RuntimeError: Aborted(...)`) — always expand to the 65-byte uncompressed form first. Proven by `apps/web/src/wallet/core.test.ts` ("proves the TRX 33-byte abort and the 65-byte rule on raw WASM"). Keys obtained from an extended key via `getPublicKeyFromExtended` are already 65 bytes for TRON, so `derive.js`, `derive-daemon.js`, `compare.js` and `generate.js` are safe.
 
 For TRON encoding, prepend `0x41` to get `P = 0x41 || H` (21 bytes). Append the first 4 bytes of `SHA-256(SHA-256(P))` to get 25 bytes. Base58-encode those bytes to get a 34-character address beginning with `T`.
 
@@ -414,7 +414,7 @@ Solana uses coin type `501` (SLIP-0044), Ed25519 keys and an account model: addr
 
 The Wallet Core registry lists two wallet path forms:
 
-Wallet Core registry paths (current pin 4.11.1): m/44'/501'/0' and m/44'/501'/0'/0'. Bawa uses `m/44'/501'/0'` (account 0).
+Wallet Core registry paths (current pin 4.11.2): m/44'/501'/0' and m/44'/501'/0'/0'. Bawa uses `m/44'/501'/0'` (account 0).
 
 Do not treat these paths as interchangeable. SLIP-0010 Ed25519 uses hardened-only child derivation; the extra `/0'` is another derivation step. Use your target wallet’s exact policy, including account numbering and import behaviour. Verify your results with published test material and known expected addresses for that wallet and path.
 
@@ -490,7 +490,7 @@ In this section you will find the one-table summary of every chain in this chapt
 | ETH/EVM | Supported — send live (signed + broadcast since 2026-11-29) | 60 | secp256k1 | Account | `m/44'/60'/0'/0/i`, BIP-44 | 20-byte hex with `0x` | Watch-only ETH derivation on exactly the shown route |
 | TRX | Supported — send constructed + signed offline, broadcast disabled (non-EVM) | 195 | secp256k1 | Account | `m/44'/195'/0'/0/i`, BIP-44 | Base58Check `T…` (hex begins `41`) | Watch-only derivation on exactly the shown route |
 | TON | Supported — full adapter (balance, history, send) | 607 | Ed25519 | Smart-contract wallet account | `ton_path` via `CoinTypeExt.derivationPath(CoinType.ton)` | Raw `<workchain>:<account-id-hex>`, or friendly Base64/Base64url (workchain 0 without the test-only flag: `EQ…` bounceable, `UQ…` non-bounceable) | Generates one deposit address per wallet; no xpub; no watch-only child derivation |
-| SOL | Wired (adapter + balance + offline signing) | 501 | Ed25519 | Account | Wallet Core registry path (current pin 4.11.1): m/44'/501'/0'. | Base58-encoded public key (no fixed textual prefix) | Derivation, balance, history and offline signing (native SOL + SPL); broadcast disabled |
+| SOL | Wired (adapter + balance + offline signing) | 501 | Ed25519 | Account | Wallet Core registry path (current pin 4.11.2): m/44'/501'/0'. | Base58-encoded public key (no fixed textual prefix) | Derivation, balance, history and offline signing (native SOL + SPL); broadcast disabled |
 | ADA | Derive-only | 1815 | Ed25519 with Cardano's extended-key scheme | Extended-UTXO | Payment `m/1852'/1815'/0'/0/0`; staking `m/1852'/1815'/0'/2/0` (CIP-1852) | Shelley Bech32 `addr1…` mainnet / `addr_test1…` testnet; reward `stake1…` / `stake_test1…` (CIP-19) | CIP-1852 derivation via Wallet Core 4.11.1; receive works; no balance/history/send adapter |
 
 The BTC/ETH/TRX entries are the derive tools' COMPLETE chain and path set. An ETH-shaped address does not establish support for another EVM network. `i` is a non-hardened address index; in SOL references, `x'` is a hardened account index.
