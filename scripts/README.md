@@ -1,6 +1,7 @@
 # `scripts/`
 
 Build, test and validation entry points for the repo: the wallet builder pipeline, the registry validator, the doc/AI-entry generators, and the gates CI runs. 68 tracked files: this README, 50 build/gate/generator scripts, 8 test files, 2 files under `generate-templates/`, and 7 JSON data files (`secret-history-baseline.json`, `dependency-allowlist.json`, `mcp-allowlist.json`, `unused-baseline.json`, `mock-scenarios.json`, `preview-config.json`, `test-vector-pack.json`).
+Build, test and validation entry points for the repo: the wallet builder pipeline, the registry validator, the doc/AI-entry generators, and the gates CI runs. 70 tracked files: this README, 51 build/gate/generator scripts, 8 test files, 2 files under `generate-templates/`, and 8 JSON data files (`secret-history-baseline.json`, `dependency-allowlist.json`, `mcp-allowlist.json`, `unused-baseline.json`, `mock-scenarios.json`, `preview-config.json`, `test-vector-pack.json`, `faucet-directory.json`).
 
 Builder pipeline:
 
@@ -49,6 +50,10 @@ Local setup:
 - `pre-commit.mjs` — fast staged-file checks (forbidden paths, secret scan, JSON/syntax, scoped checkers); `--install` writes the git hook, only when asked (DEV-23).
 - `coverage-report.mjs` — coverage report with a changed-file view: Node built-in coverage table or Istanbul `coverage-final.json` in, changed source files missing from coverage named, `--min-line` gate (DEV-22; `npm run coverage:changed`).
 - `test-timing-report.mjs` — slowest tests, latest-run failures and flaky tests (pass + fail across runs) from JUnit XML reports (DEV-36; `npm run test:timing`).
+- `check-faucet-directory.mjs` — devnet faucet directory in `faucet-directory.json` bound to the registry testnets; `--chain <id>` looks one network up (DEV-01).
+- `rpc-fault-proxy.mjs` — loopback RPC fault-injection proxy for local development: delay, HTTP 500/429, malformed JSON, JSON-RPC error or dropped connection, deterministically every Nth request (DEV-10).
+- `fixture-tool.mjs` — fixture sanitisation (keys, Bearer tokens and URL query secrets redacted), validation and loopback replay of recorded RPC exchanges (DEV-11).
+- `support-bundle.mjs` — privacy-safe support bundle export: allow-listed versions, manifest hashes and environment presence only, never values or wallet data (DEV-15).
 
 Generators:
 

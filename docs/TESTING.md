@@ -271,3 +271,33 @@ planted canary makes the secret gates fail.
   date, main commit, gate figures and live bundle are not in the
   commit subjects — so the generator prints a draft and never
   edits the changelog.
+## Local development tools (DEV-01, DEV-10, DEV-11, DEV-15, DEV-31)
+
+- **Devnet faucets (DEV-01).** `scripts/faucet-directory.json` maps
+  registry testnet ids to the faucets recorded in
+  `docs/FREE-INFRASTRUCTURE.md` section 5.1; native-asset entries pay
+  gas, `usdc` entries do not. Look one network up with
+  `node scripts/check-faucet-directory.mjs --chain eth`. The same
+  script without arguments is the docs-checks CI gate; a testnet with
+  no entry has no faucet recorded in the source document.
+- **RPC fault injection (DEV-10).** `scripts/rpc-fault-proxy.mjs`
+  proxies one upstream endpoint on loopback and injects a
+  deterministic fault (`delay`, `http-500`, `http-429`, `malformed`,
+  `rpc-error`, `drop`), optionally every Nth request, so failover and
+  error handling are tested without a live provider.
+- **Fixture sanitisation and replay (DEV-11).**
+  `scripts/fixture-tool.mjs sanitise` redacts keys, Bearer tokens and
+  URL query secrets from a recorded exchange, `check` refuses a
+  fixture that was never sanitised, and `replay` serves exact
+  method-plus-params matches on loopback and errors on anything
+  unrecorded.
+- **Support bundle (DEV-15).** `scripts/support-bundle.mjs` exports
+  allow-listed diagnostics only: runtime and package versions,
+  manifest hashes, the git commit and environment presence. It never
+  emits an environment value or wallet data, and refuses a bundle
+  that would.
+- **Pull-request preview builds (DEV-31).**
+  `.github/workflows/pr-preview.yml` builds the web bundle on every
+  pull request and uploads it as a seven-day workflow artefact with
+  read-only permissions. Nothing is deployed and no provider keys are
+  present; a hosted preview URL stays an owner decision.
