@@ -152,10 +152,95 @@ export function applySweepResult(record, result, nowMs, options = {}) {
   if (result.action === 'skip-disabled') {
     return updated;
   }
+  if (result.action === 'skip-already-swept') {
+    // Confirmed balance still shows money the head balance proves
+    // was already collected (AUTOSWEEP_CONFIRMATIONS lag). This
+    // is a completed sweep, not a waiting one: invoices stay
+    // terminal, deposits keep watching. No collect was re-sent.
+    const txs = [...(record.txs ?? []), ...(result.txs ?? [])];
+    if (record.usage === 'deposit') {
+      return { ...updated, status: 'waiting', dueAtMs: null, txs, lastError: null };
+    }
+    return { ...updated, status: 'swept', dueAtMs: null, txs, lastError: null };
+  }
+  if (result.action === 'blocked-config-changed') {
+    // Factory/destination changed since the address was issued:
+    // terminal until the operator restores the previous
+    // configuration and requeues. Never a silent waiting loop
+    // while funds sit at the issued address.
+    return {
+      ...updated, status: 'failed', dueAtMs: null,
+      lastError: result.error ?? 'factory or destination changed since this address was issued',
+    };
+  }
   if (result.action === 'skip') {
     return { ...updated, status: 'waiting', dueAtMs: null };
   }
   return updated;
+}
+
+/**
+ * Lease due schedules before any RPC check: each due record is
+ * stamped with a lease expiry and a lease id, in input order, up
+ * to the batch cap. Leasing is what lets the stored run dispatch
+ * chains concurrently — a record under a live lease is claimed
+ * by exactly one dispatch, and a hung chain's leases simply
+ * expire for the next run instead of starving every other chain
+ * behind it. Records not due, terminal, or under a live lease
+ * are returned untouched and unleased.
+ */
+export function leaseRecords(records, nowMs, { leaseMs = 5 * 60 * 1000, limit = 64 } = {}) {
+  let leased = 0;
+  const out = records.map((record) => {
+    const due = record.status === 'scheduled'
+      && record.dueAtMs != null && record.dueAtMs <= nowMs;
+    const underLease = record.leasedUntilMs != null && record.leasedUntilMs > nowMs;
+    if (!due || underLease || leased >= limit) return record;
+    leased += 1;
+    return {
+      ...record,
+      leasedUntilMs: nowMs + leaseMs,
+      leaseId: `${nowMs}-${leased}`,
+      updatedAtMs: nowMs,
+    };
+  });
+  return {
+    records: out,
+    leased: out.filter((r, i) => r !== records[i]),
+  };
+}
+
+/** Release a record's lease (dispatch finished, any outcome). */
+export function releaseLease(record) {
+  if (record.leasedUntilMs == null && record.leaseId == null) return record;
+  const { leasedUntilMs, leaseId, ...rest } = record;
+  void leasedUntilMs; void leaseId;
+  return rest;
+}
+
+/**
+ * Merge a finished sweep run back into current state. The sweep
+ * runs without holding the request queue (a hung chain must not
+ * stall invoice creation), so invoices created, jobs added or
+ * chains toggled while it ran exist only in `current`. Swept
+ * records win by key; everything else in `current` is kept.
+ */
+export function mergeSweptState(current, swept) {
+  const sweptByKey = new Map(swept.invoices.map((r) => [recordKey(r), r]));
+  const seen = new Set();
+  const invoices = current.invoices.map((record) => {
+    const key = recordKey(record);
+    seen.add(key);
+    return sweptByKey.get(key) ?? record;
+  });
+  for (const record of swept.invoices) {
+    if (!seen.has(recordKey(record))) invoices.push(record);
+  }
+  return {
+    ...current,
+    invoices,
+    reconcileCursor: swept.reconcileCursor ?? current.reconcileCursor,
+  };
 }
 
 export function requeueRecord(record, nowMs) {

@@ -6,7 +6,10 @@ import {
   ensureRecord,
   expediteRecords,
   gasLimitForEstimate,
+  leaseRecords,
+  mergeSweptState,
   observeBalance,
+  releaseLease,
   requeueRecord,
 } from '../src/schedule.mjs';
 
@@ -126,4 +129,67 @@ test('energy defer and skip-no-gas back off, skip-disabled keeps schedule', () =
   const disabled = applySweepResult(due, { action: 'skip-disabled' }, NOW);
   assert.equal(disabled.status, 'scheduled');
   assert.equal(disabled.dueAtMs, NOW);
+});
+
+test('N-AS-07: due schedules lease before dispatch, cap and live leases defer', () => {
+  const due = (id) => record({
+    externalId: id, status: 'scheduled', dueAtMs: NOW,
+  });
+  const records = [
+    due('a'), due('b'),
+    record({ externalId: 'future', status: 'scheduled', dueAtMs: NOW + 60_000 }),
+    record({ externalId: 'waiting' }),
+    { ...due('leased'), leasedUntilMs: NOW + 60_000, leaseId: 'other' },
+  ];
+  const { records: out, leased } = leaseRecords(records, NOW, { limit: 1 });
+  assert.equal(leased.length, 1, 'batch cap leases one');
+  assert.equal(leased[0].externalId, 'a');
+  assert.ok(leased[0].leasedUntilMs > NOW);
+  assert.equal(out[1].leasedUntilMs, undefined, 'beyond cap stays unleased');
+  assert.equal(out[2].leasedUntilMs, undefined, 'not due stays unleased');
+  assert.equal(out[4].leaseId, 'other', 'live lease is not stolen');
+  const released = releaseLease(leased[0]);
+  assert.equal(released.leasedUntilMs, undefined);
+  assert.equal(released.leaseId, undefined);
+  // Expired lease can be reclaimed.
+  const expired = leaseRecords(
+    [{ ...due('old'), leasedUntilMs: NOW - 1, leaseId: 'stale' }], NOW, {},
+  );
+  assert.equal(expired.leased.length, 1);
+  assert.notEqual(expired.leased[0].leaseId, 'stale');
+});
+
+test('N-AS-07: sweep merge keeps invoices created while the sweep ran', () => {
+  const sweptRecord = record({ status: 'swept', dueAtMs: null });
+  const createdDuring = record({ externalId: 'order-new', address: TOKEN });
+  const merged = mergeSweptState(
+    { invoices: [record(), createdDuring], manualRefreshJobs: [{ key: 'j' }], disabledChains: [1] },
+    { invoices: [sweptRecord], manualRefreshJobs: [], disabledChains: [], reconcileCursor: 3 },
+  );
+  assert.equal(merged.invoices.length, 2);
+  assert.equal(merged.invoices[0].status, 'swept', 'swept record wins by key');
+  assert.equal(merged.invoices[1].externalId, 'order-new', 'concurrent creation kept');
+  assert.equal(merged.manualRefreshJobs.length, 1);
+  assert.deepEqual(merged.disabledChains, [1]);
+});
+
+test('N-AS-04/05: already-swept stays terminal, config change blocks', () => {
+  const already = applySweepResult(
+    record({ status: 'scheduled', dueAtMs: NOW }),
+    { action: 'skip-already-swept' }, NOW,
+  );
+  assert.equal(already.status, 'swept');
+  const deposit = applySweepResult(
+    record({ usage: 'deposit', status: 'scheduled', dueAtMs: NOW }),
+    { action: 'skip-already-swept' }, NOW,
+  );
+  assert.equal(deposit.status, 'waiting');
+  const blocked = applySweepResult(
+    record({ status: 'scheduled', dueAtMs: NOW }),
+    { action: 'blocked-config-changed', error: 'factory changed' }, NOW,
+  );
+  assert.equal(blocked.status, 'failed');
+  assert.equal(blocked.lastError, 'factory changed');
+  assert.equal(requeueRecord(blocked, NOW).status, 'scheduled',
+    'operator can requeue after restoring the previous configuration');
 });

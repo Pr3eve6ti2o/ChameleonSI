@@ -18,7 +18,7 @@
 //   Pro or a VPS.
 import { timingSafeEqual } from 'node:crypto';
 import {
-  bytesToHex, hexToBytes, keccak256, privateKeyToAddress, signTransaction,
+  bytesToHex, concatBytes, hexToBytes, keccak256, privateKeyToAddress, signTransaction,
 } from './crypto.mjs';
 import { gasLimitForEstimate, isRevertError } from './schedule.mjs';
 import { parseTimeoutMs, withFetchTimeout } from './fetch-timeout.mjs';
@@ -132,7 +132,11 @@ export function loadConfig(env = process.env) {
   if (apiKey.length < 16) {
     throw new Error('AUTOSWEEP_API_KEY is required (at least 16 characters; use a long random value)');
   }
-  const minSweepWeiRaw = env.AUTOSWEEP_MIN_SWEEP_WEI ?? '0';
+  // Dust floors default ON: one wei / one token base unit must
+  // never trigger a paid deploy + collect. 0.001 native coin and
+  // 1,000,000 token base units (1 whole 6-decimal stablecoin) are
+  // the defaults; setting a variable to 0 explicitly opts out.
+  const minSweepWeiRaw = env.AUTOSWEEP_MIN_SWEEP_WEI ?? '1000000000000000';
   if (!/^(0|[1-9][0-9]*)$/.test(minSweepWeiRaw)) {
     throw new Error('AUTOSWEEP_MIN_SWEEP_WEI must be a non-negative integer (wei)');
   }
@@ -144,9 +148,37 @@ export function loadConfig(env = process.env) {
   if (factoryCodeHash && !/^0x[0-9a-fA-F]{64}$/.test(factoryCodeHash)) {
     throw new Error('AUTOSWEEP_FACTORY_CODE_HASH must be 32 bytes hex (keccak256 of deployed factory runtime code)');
   }
-  const forwarderInitCodeHash = env.AUTOSWEEP_FORWARDER_INIT_CODE_HASH ?? '';
+  // Deposit-address proof, required by default: the address shown
+  // to a payer must not rest on one RPC answer. Supplying the
+  // forwarder creation code lets the relayer derive the init-code
+  // hash from the configured destination and cross-check every
+  // factory predict() against local CREATE2; supplying the hash
+  // directly does the same. Both together must agree. The only
+  // way to run without the proof is the explicit opt-out below —
+  // a lying or broken RPC could otherwise hand payers an address
+  // no forwarder can ever occupy, stranding their payment.
+  const forwarderCreationCode = env.AUTOSWEEP_FORWARDER_CREATION_CODE ?? '';
+  if (forwarderCreationCode && !/^0x([0-9a-fA-F]{2})+$/.test(forwarderCreationCode)) {
+    throw new Error('AUTOSWEEP_FORWARDER_CREATION_CODE must be even-length hex');
+  }
+  let forwarderInitCodeHash = env.AUTOSWEEP_FORWARDER_INIT_CODE_HASH ?? '';
   if (forwarderInitCodeHash && !/^0x[0-9a-fA-F]{64}$/.test(forwarderInitCodeHash)) {
     throw new Error('AUTOSWEEP_FORWARDER_INIT_CODE_HASH must be 32 bytes hex');
+  }
+  if (forwarderCreationCode) {
+    const derived = bytesToHex(keccak256(concatBytes(
+      hexToBytes(forwarderCreationCode),
+      hexToBytes('0x' + destination.slice(2).toLowerCase().padStart(64, '0')),
+    )));
+    if (forwarderInitCodeHash
+      && forwarderInitCodeHash.toLowerCase() !== derived.toLowerCase()) {
+      throw new Error('AUTOSWEEP_FORWARDER_INIT_CODE_HASH does not match creation code + destination; refusing unverified deposit addresses');
+    }
+    forwarderInitCodeHash = derived;
+  }
+  const allowUnverifiedPredict = env.AUTOSWEEP_ALLOW_UNVERIFIED_PREDICT === '1';
+  if (!forwarderInitCodeHash && !allowUnverifiedPredict) {
+    throw new Error('deposit-address verification is required: set AUTOSWEEP_FORWARDER_CREATION_CODE (BawaForwarder creation bytecode from your compile) or AUTOSWEEP_FORWARDER_INIT_CODE_HASH so predict() is cross-checked against local CREATE2 before any payer sees an address; AUTOSWEEP_ALLOW_UNVERIFIED_PREDICT=1 opts out and trusts one RPC answer');
   }
   const rpcTimeoutMs = parseTimeoutMs('AUTOSWEEP_RPC_TIMEOUT_MS', env.AUTOSWEEP_RPC_TIMEOUT_MS);
   const checkRpc = (chainId, rpc) => {
@@ -207,7 +239,7 @@ export function loadConfig(env = process.env) {
     apiKey,
     minSweepWei: BigInt(minSweepWeiRaw),
     minSweepTokenUnits: nonNegativeInt(
-      'AUTOSWEEP_MIN_SWEEP_TOKEN_UNITS', env.AUTOSWEEP_MIN_SWEEP_TOKEN_UNITS ?? '0',
+      'AUTOSWEEP_MIN_SWEEP_TOKEN_UNITS', env.AUTOSWEEP_MIN_SWEEP_TOKEN_UNITS ?? '1000000',
     ),
     minWorthMicroUsd: nonNegativeInt(
       'AUTOSWEEP_MIN_WORTH_MICRO_USD', env.AUTOSWEEP_MIN_WORTH_MICRO_USD ?? '0',
@@ -215,6 +247,7 @@ export function loadConfig(env = process.env) {
     factoryBytecode,
     factoryCodeHash: factoryCodeHash.toLowerCase(),
     forwarderInitCodeHash: forwarderInitCodeHash.toLowerCase(),
+    predictVerified: Boolean(forwarderInitCodeHash),
     rpcTimeoutMs,
     disabledChains,
     collectDelayMs,
@@ -363,9 +396,10 @@ export class Relayer {
       throw new Error(`predict() on chain ${chainId} returned no address; is the factory deployed there?`);
     }
     const predicted = '0x' + result.slice(-40);
-    // Optional predict consistency proof: with the forwarder
-    // init-code hash configured, the factory's answer must equal
-    // the local CREATE2 computation for this salt.
+    // Predict consistency proof (required by default at config
+    // load): the factory's answer must equal the local CREATE2
+    // computation for this salt, so one RPC answer alone never
+    // decides the address a payer is told to pay.
     if (this.config.forwarderInitCodeHash) {
       const local = predictCreate2Address(
         this.config.factory, usageSalt(usage, externalId), this.config.forwarderInitCodeHash,
@@ -411,12 +445,15 @@ export class Relayer {
 
   /**
    * Deploy the forwarder now (idempotent). Used to pre-deploy EVM
-   * native forwarders before the address is shown, so native
-   * payments are detected from the receive event log; token and
-   * Tron forwarders deploy at sweep time. Returns the address, the
-   * deploy transaction (null if already deployed) and any native
-   * balance paid in before deployment, which the caller schedules
-   * for immediate collection.
+   * native forwarders before the address is shown when the
+   * operator opts in. Payment detection in this relayer is
+   * balance polling either way — it does not subscribe to the
+   * forwarder's NativeReceived log (that event exists for
+   * external indexers); token and Tron forwarders deploy at
+   * sweep time. Returns the address, the deploy transaction
+   * (null if already deployed) and any native balance paid in
+   * before deployment, which the caller schedules for immediate
+   * collection.
    */
   async ensureDeployed(chainId, externalId, usage = 'invoice') {
     if (!this.isChainEnabled(chainId)) {
@@ -599,11 +636,31 @@ export class Relayer {
    * forwarder sweeps as a no-op on-chain, and a zero balance here
    * sends nothing at all.
    */
-  async sweepInvoice({ externalId, chainId, token = null, usage = 'invoice' }) {
+  async sweepInvoice({
+    externalId, chainId, token = null, usage = 'invoice', address: expectedAddress = null,
+  }) {
     if (token !== null && !isEvmAddress(token)) {
       throw new Error(`token must be an ERC-20 address or null, got ${token}`);
     }
     const address = await this.predictAddress(chainId, externalId, usage);
+    // Stranded-funds guard: an address already issued to a payer
+    // was derived from the factory/destination configured then.
+    // If the operator has since changed either, prediction now
+    // lands elsewhere and sweeping the new address would silently
+    // leave money at the issued one. Refuse loudly instead; the
+    // fix is restoring the previous factory/destination (or
+    // sweeping the issued address manually), never a silent skip.
+    if (expectedAddress
+      && expectedAddress.toLowerCase() !== address.toLowerCase()) {
+      const error = new Error(
+        `issued deposit address ${expectedAddress} does not match prediction ${address} `
+        + `on chain ${chainId}: factory or destination changed since it was issued; `
+        + 'funds at the issued address are NOT swept by this configuration — '
+        + 'restore the previous AUTOSWEEP_FACTORY/AUTOSWEEP_DESTINATION or sweep it manually',
+      );
+      error.code = 'CONFIG_CHANGED_STRANDED';
+      throw error;
+    }
     if (!this.isChainEnabled(chainId)) {
       // Disabled chain: no deploy, no sweep, no gas. The schedule
       // is kept; the merchant can sweep manually (manualArgs).
@@ -621,6 +678,23 @@ export class Relayer {
       : balance < this.config.minSweepWei;
     if (balance === 0n || dust) {
       return { externalId, chainId: Number(chainId), address, balance: balance.toString(), action: 'skip' };
+    }
+    // Confirmations idempotency: with AUTOSWEEP_CONFIRMATIONS set
+    // the confirmed (head-N) balance still shows money a collect
+    // already swept at the head, for N more blocks. Re-sending
+    // collect for it burns gas on a no-op every poll. The head
+    // balance is the existence check: nothing there means already
+    // swept (or swept in a block that may reorg out — then the
+    // balance returns and reconciliation reschedules). A smaller
+    // head balance still sweeps: collect moves whatever is there.
+    if ((this.config.confirmations ?? 0) > 0) {
+      const latest = await this.balanceOf(chainId, address, token);
+      if (latest === 0n) {
+        return {
+          externalId, chainId: Number(chainId), address,
+          balance: balance.toString(), action: 'skip-already-swept',
+        };
+      }
     }
     if ((await this.relayerBalance(chainId)) === 0n) {
       return {
@@ -644,51 +718,74 @@ export class Relayer {
     const sweepData = selector('collect(address)') + padAddress(token ?? ZERO);
     txs.push((await this.send(chainId, address, sweepData)).hash);
     const after = await this.balanceOf(chainId, address, token);
+    // Share-based rebasing tokens (stETH-like) can leave a few
+    // base units behind: balance is shares converted at a rate,
+    // and transferring the full balance rounds the share amount
+    // down. That residual is dust, not a partial sweep — calling
+    // it partial would re-send collect forever. It stays in the
+    // forwarder and sweeps with the next payment. The contract
+    // accepts the same bounded residual instead of reverting.
+    const residualDust = token !== null && after > 0n
+      && (after <= 2n || after < (this.config.minSweepTokenUnits ?? 0n));
     return {
       externalId, chainId: Number(chainId), address,
       balance: balance.toString(), after: after.toString(),
-      action: after === 0n ? 'swept' : 'partial', txs,
+      ...(residualDust ? { residual: after.toString() } : {}),
+      action: after === 0n || residualDust ? 'swept' : 'partial', txs,
     };
   }
 
   /**
-   * Sweep a batch across all configured networks. One failure never
-   * blocks the rest. Batches are capped at 64 per run (gas/time
-   * bound); anything beyond the cap is reported as deferred, never
-   * silently dropped, so callers can rotate or retry the remainder.
+   * Sweep a batch across all configured networks. Chains run
+   * concurrently — one hung chain (RPC timeouts stacking up)
+   * must not stall sweeps on every other network — while items
+   * on the same chain stay sequential so nonce order is never
+   * raced. One failure never blocks the rest. Batches are capped
+   * at 64 per run (gas/time bound); anything beyond the cap is
+   * reported as deferred, never silently dropped, so callers can
+   * rotate or retry the remainder. Results keep input order.
    */
   async sweepAll(invoices, { deadlineMs = null } = {}) {
-    const results = [];
+    const results = new Array(invoices.length);
     const started = Date.now();
-    for (const [index, invoice] of invoices.entries()) {
+    const byChain = new Map();
+    invoices.forEach((invoice, index) => {
       if (index >= 64) {
-        results.push({
+        results[index] = {
           externalId: invoice.externalId, chainId: Number(invoice.chainId),
           action: 'deferred', error: 'batch cap 64 reached; next run',
-        });
-        continue;
+        };
+        return;
       }
-      // Cooperative time budget, checked between items: at least
-      // one item always runs, the remainder defers to the next run
-      // instead of holding the poll loop hostage on a hung chain.
-      if (index > 0 && deadlineMs !== null && Date.now() - started > deadlineMs) {
-        results.push({
-          externalId: invoice.externalId, chainId: Number(invoice.chainId),
-          action: 'deferred', error: 'time budget reached; next run',
-        });
-        continue;
+      const key = String(invoice.chainId);
+      if (!byChain.has(key)) byChain.set(key, []);
+      byChain.get(key).push([index, invoice]);
+    });
+    await Promise.all([...byChain.values()].map(async (items) => {
+      for (const [position, [index, invoice]] of items.entries()) {
+        // Cooperative time budget, checked between items on this
+        // chain: at least one item per chain always runs, the
+        // remainder defers to the next run instead of holding
+        // the poll loop hostage on a hung chain.
+        if (position > 0 && deadlineMs !== null && Date.now() - started > deadlineMs) {
+          results[index] = {
+            externalId: invoice.externalId, chainId: Number(invoice.chainId),
+            action: 'deferred', error: 'time budget reached; next run',
+          };
+          continue;
+        }
+        try {
+          results[index] = await this.sweepInvoice(invoice);
+        } catch (error) {
+          results[index] = {
+            externalId: invoice.externalId, chainId: Number(invoice.chainId),
+            action: 'error',
+            error: String(error.message ?? error),
+            revert: Boolean(error.revert) || isRevertError(error),
+          };
+        }
       }
-      try {
-        results.push(await this.sweepInvoice(invoice));
-      } catch (error) {
-        results.push({
-          externalId: invoice.externalId, chainId: Number(invoice.chainId),
-          action: 'error',
-          error: String(error.message ?? error),
-          revert: Boolean(error.revert) || isRevertError(error),
-        });
-      }
-    }
+    }));
     return results;
   }
 }

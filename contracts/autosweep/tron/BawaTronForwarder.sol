@@ -91,11 +91,18 @@ contract BawaTronForwarder {
         // After a successful transfer the forwarder must hold none
         // of the token; a token that moves nothing, or only part,
         // reverts and the balance stays here for investigation.
+        // One bounded exception, as on EVM: share-based rebasing
+        // tokens round the share amount down on a full-balance
+        // transfer, leaving a few base units no transfer can move.
+        // A residual of at most 2 base units, or at most one
+        // millionth of the amount swept, is accepted as dust for
+        // the next payment instead of locking the balance forever.
         (bool ok, ) = token.call(
             abi.encodeWithSelector(ITRC20Minimal.transfer.selector, destination, amount)
         );
         if (!ok) revert TransferFailed();
-        if (ITRC20Minimal(token).balanceOf(address(this)) != 0) {
+        uint256 residual = ITRC20Minimal(token).balanceOf(address(this));
+        if (residual > 2 && residual * 1_000_000 > amount) {
             revert TransferFailed();
         }
         _lock = 0;

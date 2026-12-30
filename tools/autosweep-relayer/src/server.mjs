@@ -16,8 +16,11 @@ import {
   applySweepResult,
   ensureRecord,
   expediteRecords,
+  leaseRecords,
+  mergeSweptState,
   observeBalance,
   recordKey,
+  releaseLease,
   requeueRecord,
 } from './schedule.mjs';
 import { TronRelayer, isTronAddress, isZeroOrBurnTronAddress, loadTronConfig } from './tron.mjs';
@@ -73,11 +76,11 @@ async function predictFor(chainId, externalId, usage) {
   return relayer.predictAddress(chainId, externalId, usage);
 }
 
-async function balanceFor(record) {
+async function balanceFor(record, { confirmed = true } = {}) {
   if (record.family === 'tron') {
     return tronRelayer.balanceOf(record.address, record.token);
   }
-  return relayer.balanceOf(record.chainId, record.address, record.token, { confirmed: true });
+  return relayer.balanceOf(record.chainId, record.address, record.token, { confirmed });
 }
 
 async function sweepRecord(record, state = null) {
@@ -88,6 +91,7 @@ async function sweepRecord(record, state = null) {
     }
     return tronRelayer.sweepInvoice({
       externalId: record.externalId, usage: record.usage, token: record.token,
+      address: record.address,
     });
   }
   return relayer.sweepInvoice({
@@ -95,7 +99,36 @@ async function sweepRecord(record, state = null) {
     chainId: record.chainId,
     usage: record.usage,
     token: record.token,
+    address: record.address,
   });
+}
+
+/**
+ * Records are stamped with the factory/destination they were
+ * issued under. If the operator later changes either, prediction
+ * moves and funds at issued addresses would strand silently —
+ * so a mismatch is an explicit blocked state with instructions,
+ * never a quiet skip. Legacy records without a stamp are caught
+ * by the issued-address check inside sweepInvoice.
+ */
+function recordConfigMismatch(record) {
+  if (!record.factory && !record.destination) return null;
+  const current = record.family === 'tron'
+    ? (tronConfig ? { factory: tronConfig.factory, destination: tronConfig.destination } : null)
+    : { factory: config.factory, destination: config.destination };
+  if (!current) {
+    return `record was issued under Tron factory ${record.factory} but Tron is no longer configured; funds at ${record.address} are NOT swept — restore the Tron configuration or sweep manually`;
+  }
+  const same = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
+  if ((record.factory && !same(record.factory, current.factory))
+    || (record.destination && !same(record.destination, current.destination))) {
+    return `factory or destination changed since ${record.address} was issued `
+      + `(issued under factory ${record.factory}, destination ${record.destination}; `
+      + `now factory ${current.factory}, destination ${current.destination}); `
+      + 'funds at the issued address are NOT swept by this configuration — '
+      + 'restore the previous configuration and requeue, or sweep it manually';
+  }
+  return null;
 }
 
 function findRecord(state, { externalId, chainId, usage = 'invoice', token = null }) {
@@ -118,7 +151,10 @@ async function runStoredSweep(state, nowMs = Date.now()) {
         (r) => r.address.toLowerCase() === job.address.toLowerCase(),
       );
       for (const record of records) {
-        const balance = await balanceFor(record);
+        // Head balance, not confirmed: with confirmations set, a
+        // confirmed read still shows already-swept money and
+        // would reschedule a collect for it.
+        const balance = await balanceFor(record, { confirmed: false });
         record.lastBalance = balance.toString();
         if (balance > 0n && (record.status === 'waiting' || record.status === 'swept')) {
           record.status = 'scheduled';
@@ -146,9 +182,10 @@ async function runStoredSweep(state, nowMs = Date.now()) {
     const cursor = (state.reconcileCursor ?? 0) % swept.length;
     const window = [...swept.slice(cursor), ...swept.slice(0, cursor)].slice(0, 32);
     state.reconcileCursor = (cursor + window.length) % swept.length;
-    for (const record of window) {
+    // Concurrent reads: one hung chain must not stall the window.
+    await Promise.all(window.map(async (record) => {
       try {
-        const balance = await balanceFor(record);
+        const balance = await balanceFor(record, { confirmed: false });
         record.lastBalance = balance.toString();
         if (balance > 0n) {
           record.status = 'scheduled';
@@ -156,76 +193,135 @@ async function runStoredSweep(state, nowMs = Date.now()) {
           record.reconcileDue = true;
         }
       } catch { /* next round retries; balance truth is re-read then */ }
+    }));
+  }
+
+  // Phase 1: observe balances, chains concurrently (sequential
+  // within a chain). One hung chain stalls only its own records;
+  // its RPC calls are time-bounded and its schedules stay put.
+  const started = Date.now();
+  const dueIndexes = [];
+  const byChain = new Map();
+  state.invoices.forEach((record, index) => {
+    const key = String(record.chainId);
+    if (!byChain.has(key)) byChain.set(key, []);
+    byChain.get(key).push(index);
+  });
+  await Promise.all([...byChain.values()].map(async (indexes) => {
+    for (const i of indexes) {
+      const record = state.invoices[i];
+      const mismatch = recordConfigMismatch(record);
+      if (mismatch && record.status !== 'swept') {
+        state.invoices[i] = applySweepResult(record, {
+          action: 'blocked-config-changed', error: mismatch,
+        }, nowMs);
+        results.push({
+          externalId: record.externalId, chainId: record.chainId,
+          address: record.address, action: 'blocked-config-changed', error: mismatch,
+        });
+        continue;
+      }
+      if (record.status === 'swept' || record.status === 'failed') {
+        if (record.status === 'failed') {
+          results.push({
+            externalId: record.externalId, chainId: record.chainId,
+            action: 'blocked-failed', error: record.lastError ?? 'sweep failed; requeue manually',
+          });
+        }
+        continue;
+      }
+      let balance;
+      try {
+        balance = await balanceFor(record);
+      } catch (error) {
+        // Balance refresh failure defers; it never deletes a schedule.
+        const deferred = applySweepResult(record, {
+          action: 'error', error: String(error.message ?? error),
+        }, nowMs);
+        state.invoices[i] = deferred;
+        results.push({
+          externalId: record.externalId, chainId: record.chainId,
+          action: 'defer', error: deferred.lastError,
+        });
+        continue;
+      }
+      record.lastBalance = balance.toString();
+      const observed = observeBalance(record, balance, nowMs, {
+        delayMs: record.family === 'tron' ? config.tronCollectDelayMs : config.collectDelayMs,
+        autoCollectEnabled: chainEnabled(state, record.chainId),
+        minWorthMicroUsd: config.minWorthMicroUsd,
+        worthMicroUsd: record.worthMicroUsd != null ? BigInt(record.worthMicroUsd) : null,
+        priceAvailable: record.worthMicroUsd != null,
+      });
+      state.invoices[i] = observed.record;
+      if (observed.action !== 'due') {
+        results.push({
+          externalId: record.externalId, chainId: record.chainId,
+          address: record.address, balance: balance.toString(),
+          action: observed.action, dueAtMs: observed.record.dueAtMs,
+        });
+        continue;
+      }
+      dueIndexes.push(i);
+    }
+  }));
+
+  // Phase 2: lease due schedules before any sweep RPC, capped at
+  // 64 per run. Leased records are claimed by this dispatch;
+  // due records beyond the cap (or under a live lease from a
+  // crashed run) defer explicitly, never silently.
+  const { records: leasedRecords, leased } = leaseRecords(state.invoices, nowMs, { limit: 64 });
+  state.invoices = leasedRecords;
+  const leasedKeys = new Set(leased.map((r) => recordKey(r)));
+  for (const i of dueIndexes) {
+    const record = state.invoices[i];
+    if (!leasedKeys.has(recordKey(record))) {
+      results.push({
+        externalId: record.externalId, chainId: record.chainId,
+        action: 'deferred', error: 'batch cap or live lease; next run',
+      });
     }
   }
 
-  let sweptCount = 0;
-  const started = Date.now();
-  for (let i = 0; i < state.invoices.length; i++) {
-    const record = state.invoices[i];
-    if (record.status === 'swept' || record.status === 'failed') {
-      if (record.status === 'failed') {
-        results.push({
-          externalId: record.externalId, chainId: record.chainId,
-          action: 'blocked-failed', error: record.lastError ?? 'sweep failed; requeue manually',
-        });
-      }
-      continue;
-    }
-    let balance;
-    try {
-      balance = await balanceFor(record);
-    } catch (error) {
-      // Balance refresh failure defers; it never deletes a schedule.
-      const deferred = applySweepResult(record, {
-        action: 'error', error: String(error.message ?? error),
-      }, nowMs);
-      state.invoices[i] = deferred;
-      results.push({
-        externalId: record.externalId, chainId: record.chainId,
-        action: 'defer', error: deferred.lastError,
-      });
-      continue;
-    }
-    record.lastBalance = balance.toString();
-    const observed = observeBalance(record, balance, nowMs, {
-      delayMs: record.family === 'tron' ? config.tronCollectDelayMs : config.collectDelayMs,
-      autoCollectEnabled: chainEnabled(state, record.chainId),
-      minWorthMicroUsd: config.minWorthMicroUsd,
-      worthMicroUsd: record.worthMicroUsd != null ? BigInt(record.worthMicroUsd) : null,
-      priceAvailable: record.worthMicroUsd != null,
-    });
-    state.invoices[i] = observed.record;
-    if (observed.action !== 'due') {
-      results.push({
-        externalId: record.externalId, chainId: record.chainId,
-        address: record.address, balance: balance.toString(),
-        action: observed.action, dueAtMs: observed.record.dueAtMs,
-      });
-      continue;
-    }
-    if (sweptCount >= 64 || (sweptCount > 0 && Date.now() - started > 40_000)) {
-      results.push({
-        externalId: record.externalId, chainId: record.chainId,
-        action: 'deferred', error: 'batch cap or time budget reached; next run',
-      });
-      continue;
-    }
-    sweptCount += 1;
-    let result;
-    try {
-      result = await sweepRecord(observed.record, state);
-    } catch (error) {
-      result = {
-        externalId: record.externalId, chainId: record.chainId,
-        action: 'error',
-        error: String(error.message ?? error),
-        revert: Boolean(error.revert),
-      };
-    }
-    state.invoices[i] = applySweepResult(observed.record, result, nowMs);
-    results.push(result);
+  // Phase 3: dispatch leased sweeps, chains concurrently,
+  // sequential within a chain (nonce order). A hung chain burns
+  // its own time budget and defers its remainder; other chains
+  // sweep meanwhile. Leases are released on every outcome.
+  const dispatchByChain = new Map();
+  for (const record of leased) {
+    const key = String(record.chainId);
+    if (!dispatchByChain.has(key)) dispatchByChain.set(key, []);
+    dispatchByChain.get(key).push(record);
   }
+  await Promise.all([...dispatchByChain.values()].map(async (records) => {
+    for (const [position, leasedRecord] of records.entries()) {
+      const index = state.invoices.findIndex((r) => recordKey(r) === recordKey(leasedRecord));
+      if (position > 0 && Date.now() - started > 40_000) {
+        state.invoices[index] = releaseLease(state.invoices[index]);
+        results.push({
+          externalId: leasedRecord.externalId, chainId: leasedRecord.chainId,
+          action: 'deferred', error: 'time budget reached; next run',
+        });
+        continue;
+      }
+      let result;
+      try {
+        result = await sweepRecord(leasedRecord, state);
+      } catch (error) {
+        result = {
+          externalId: leasedRecord.externalId, chainId: leasedRecord.chainId,
+          action: error.code === 'CONFIG_CHANGED_STRANDED'
+            ? 'blocked-config-changed' : 'error',
+          error: String(error.message ?? error),
+          revert: Boolean(error.revert),
+        };
+      }
+      state.invoices[index] = releaseLease(
+        applySweepResult(leasedRecord, result, nowMs),
+      );
+      results.push(result);
+    }
+  }));
   return results;
 }
 
@@ -274,41 +370,70 @@ async function handleInner(method, rawPath, body, headers) {
     if (worthMicroUsd !== null && !/^(0|[1-9][0-9]*)$/.test(String(worthMicroUsd))) {
       return { status: 400, body: { error: 'worthMicroUsd must be a non-negative integer string' } };
     }
-    const state = loadState();
-    const existing = findRecord(state, { externalId, chainId, usage, token });
-    if (existing) {
+    // Prediction (and optional pre-deploy) happen outside the
+    // state lock and outside the sweep queue: a hung chain must
+    // not stall invoice creation on other chains, and a long
+    // sweep must not stall creation at all. Only the short
+    // load-insert-save is serialised.
+    const existingReply = () => withStateLock(() => {
+      const state = loadState();
+      const existing = findRecord(state, { externalId, chainId, usage, token });
+      if (!existing) return null;
+      const mismatch = recordConfigMismatch(existing);
+      if (mismatch) return { status: 409, body: { error: mismatch, record: existing } };
       if (worthMicroUsd !== null) {
         existing.worthMicroUsd = String(worthMicroUsd);
         saveState(state);
       }
       return { status: 200, body: existing };
-    }
+    });
+    const replay = await existingReply();
+    if (replay) return replay;
     const address = await predictFor(chainId, externalId, usage);
     const nowMs = Date.now();
-    const { record, records } = ensureRecord(state.invoices, {
-      externalId,
-      chainId: tron ? chainId : Number(chainId),
-      family: tron ? 'tron' : 'evm',
-      usage,
-      token,
-      address,
-      worthMicroUsd: worthMicroUsd === null ? null : String(worthMicroUsd),
-    }, nowMs);
-    state.invoices = records;
-    // EVM native forwarders pre-deploy before the address is shown
-    // (receive-event detection), when the operator opts in.
+    let deployed = null;
+    // EVM native forwarders pre-deploy before the address is
+    // shown, when the operator opts in. Detection is balance
+    // polling either way; this relayer does not subscribe to
+    // the forwarder's NativeReceived log.
     if (!tron && token === null && (predeploy || config.predeployNative)
-      && chainEnabled(state, chainId)) {
-      const deployed = await relayer.ensureDeployed(chainId, externalId, usage);
-      record.deployed = true;
-      if (BigInt(deployed.initialNativeBalance) > 0n) {
-        record.status = 'scheduled';
-        record.dueAtMs = nowMs;
-        record.reconcileDue = true;
-      }
+      && chainEnabled(loadState(), chainId)) {
+      deployed = await relayer.ensureDeployed(chainId, externalId, usage);
     }
-    saveState(state);
-    return { status: 201, body: record };
+    return withStateLock(() => {
+      const state = loadState();
+      const existing = findRecord(state, { externalId, chainId, usage, token });
+      if (existing) {
+        const mismatch = recordConfigMismatch(existing);
+        if (mismatch) return { status: 409, body: { error: mismatch, record: existing } };
+        return { status: 200, body: existing };
+      }
+      const { record, records } = ensureRecord(state.invoices, {
+        externalId,
+        chainId: tron ? chainId : Number(chainId),
+        family: tron ? 'tron' : 'evm',
+        usage,
+        token,
+        address,
+        // Stamp the issuing configuration so a later factory or
+        // destination change blocks loudly instead of stranding
+        // funds at this address silently.
+        factory: tron ? tronConfig.factory : config.factory,
+        destination: tron ? tronConfig.destination : config.destination,
+        worthMicroUsd: worthMicroUsd === null ? null : String(worthMicroUsd),
+      }, nowMs);
+      state.invoices = records;
+      if (deployed) {
+        record.deployed = true;
+        if (BigInt(deployed.initialNativeBalance) > 0n) {
+          record.status = 'scheduled';
+          record.dueAtMs = nowMs;
+          record.reconcileDue = true;
+        }
+      }
+      saveState(state);
+      return { status: 201, body: record };
+    });
   }
 
   if (method === 'GET' && path === '/invoices') {
@@ -464,30 +589,45 @@ async function handleInner(method, rawPath, body, headers) {
         tronRelayer.setEnabled(!(state.disabledChains ?? []).includes(`tron-${tronConfig.network}`)
           && !tronConfig.disabled);
       }
-      const results = [];
-      for (const invoice of supplied.slice(0, 64)) {
-        try {
-          if (isTronChainId(invoice.chainId) && !tronRelayer) {
-            throw new Error('Tron auto-sweep is not configured');
-          }
-          results.push(isTronChainId(invoice.chainId)
-            ? await tronRelayer.sweepInvoice(invoice)
-            : await relayer.sweepInvoice(invoice));
-        } catch (error) {
-          results.push({
-            externalId: invoice.externalId, chainId: invoice.chainId,
-            action: 'error',
-            error: String(error.message ?? error),
-            revert: Boolean(error.revert),
-          });
-        }
-      }
-      for (const invoice of supplied.slice(64)) {
-        results.push({
+      // Chains concurrently (EVM batch internally per-chain
+      // parallel, Tron sequential on its one chain, the two
+      // families in parallel): a hung chain must not stall
+      // sweeps on every other network. Input order is kept.
+      const batch = supplied.slice(0, 64);
+      const results = new Array(supplied.length);
+      supplied.slice(64).forEach((invoice, i) => {
+        results[64 + i] = {
           externalId: invoice.externalId, chainId: invoice.chainId,
           action: 'deferred', error: 'batch cap 64 reached; next run',
-        });
-      }
+        };
+      });
+      const evmIndexes = batch
+        .map((invoice, i) => [invoice, i])
+        .filter(([invoice]) => !isTronChainId(invoice.chainId));
+      const tronIndexes = batch
+        .map((invoice, i) => [invoice, i])
+        .filter(([invoice]) => isTronChainId(invoice.chainId));
+      await Promise.all([
+        (async () => {
+          const evmResults = await relayer.sweepAll(evmIndexes.map(([invoice]) => invoice));
+          evmIndexes.forEach(([, i], position) => { results[i] = evmResults[position]; });
+        })(),
+        (async () => {
+          for (const [invoice, i] of tronIndexes) {
+            try {
+              if (!tronRelayer) throw new Error('Tron auto-sweep is not configured');
+              results[i] = await tronRelayer.sweepInvoice(invoice);
+            } catch (error) {
+              results[i] = {
+                externalId: invoice.externalId, chainId: invoice.chainId,
+                action: 'error',
+                error: String(error.message ?? error),
+                revert: Boolean(error.revert),
+              };
+            }
+          }
+        })(),
+      ]);
       return { status: 200, body: { results } };
     }
     const state = loadState();
@@ -496,21 +636,50 @@ async function handleInner(method, rawPath, body, headers) {
       if (!isTronChainId(chainId)) relayer.setChainEnabled(chainId, false);
     }
     const results = await runStoredSweep(state);
-    saveState(state);
+    // The sweep did not hold the request queue, so invoices may
+    // have been created (or chains toggled) while it ran: merge
+    // swept records into current state instead of overwriting it.
+    await withStateLock(() => {
+      saveState(mergeSweptState(loadState(), state));
+    });
     return { status: 200, body: { results } };
   }
 
   return { status: 404, body: { error: 'not found' } };
 }
 
-// Requests are serialised: the poll loop, a manual /sweep and an
-// invoice creation must never interleave state-file writes or sweep
-// the same invoice twice in parallel.
-let queue = Promise.resolve();
-export function handle(method, path, body, headers) {
-  const run = queue.then(() => handleInner(method, path, body, headers));
-  queue = run.catch(() => {});
+// Concurrency, split by what actually needs serialising:
+// - Sweeps serialise with each other (poll loop vs manual /sweep
+//   must never sweep the same invoice twice in parallel), but a
+//   sweep — including one stuck on a hung chain — never blocks
+//   invoice creation, health or reads.
+// - Short state-file mutations serialise through withStateLock;
+//   invoice prediction runs outside it, and a finished sweep
+//   merges into current state (mergeSweptState) instead of
+//   overwriting records created while it ran.
+// - Remaining operator mutations (requeue/chains/manual-refresh)
+//   keep a small serial queue of their own.
+let sweepQueue = Promise.resolve();
+let operatorQueue = Promise.resolve();
+let stateQueue = Promise.resolve();
+function withStateLock(fn) {
+  const run = stateQueue.then(fn);
+  stateQueue = run.catch(() => {});
   return run;
+}
+export function handle(method, path, body, headers) {
+  const pathname = new URL(path, 'http://x').pathname;
+  if (method === 'POST' && pathname === '/sweep') {
+    const run = sweepQueue.then(() => handleInner(method, path, body, headers));
+    sweepQueue = run.catch(() => {});
+    return run;
+  }
+  if (method === 'POST' && pathname !== '/invoices') {
+    const run = operatorQueue.then(() => handleInner(method, path, body, headers));
+    operatorQueue = run.catch(() => {});
+    return run;
+  }
+  return handleInner(method, path, body, headers);
 }
 
 /**
