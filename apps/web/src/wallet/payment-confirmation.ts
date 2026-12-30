@@ -24,12 +24,12 @@
 // carries no blockNumber, verified live 2026-12-03 on three included
 // transactions — and walletsolidity/getnowblock for the solidified
 // block) and TON (TonAPI: the transaction by hash plus
-// masterchain-head). TON caps at `included`: the single-transaction
-// view cannot observe the outgoing-message outcome the TON policy
-// needs for `confirmed` (delivery is only visible in the
-// destination's next transaction), and the inclusion anchor is not
-// observed either (the shard block's min_ref_mc_seqno is a lower
-// bound, not the anchor, so it is not used as one). A bounced,
+// masterchain-head, plus TonCenter v3 for the including
+// masterchain block). A-M7: the counted row is the recipient
+// account's transaction, so a successful in_msg that carried
+// value to that account is delivery, and v3's mc_block_seqno
+// is the anchor — together they can reach `confirmed`. When
+// either is unobserved the verdict caps at `included`. A bounced,
 // failed or aborted TON transaction is still detected, and an
 // included one is `included`, never `unavailable`. A TRX or TON
 // transaction the indexer does not know is `unknown`, never
@@ -490,6 +490,47 @@ async function fetchEvmChainView(
     } catch {
       // Unbound verdict; finality assessment proceeds.
     }
+    // BR-11: a native payment from a contract wallet moves
+    // value in an internal call — the top-level value/recipient
+    // above names the wallet contract, so binding on it alone
+    // would refuse the honest payment for ever. Trace the call
+    // tree (best-effort: many public RPCs disable debug_) and
+    // add every successful value-bearing internal CALL.
+    try {
+      const traceRaw = await client.request({
+        method: 'debug_traceTransaction',
+        params: [hash, { tracer: 'callTracer' }],
+      });
+      let budget = 500;
+      const walk = (node: unknown, depth: number): void => {
+        if (budget <= 0 || depth > 32 || !isRecord(node)) return;
+        budget -= 1;
+        const value = parseHexBigInt(node.value);
+        if (
+          depth > 0 &&
+          node.type === 'CALL' &&
+          node.error === undefined &&
+          typeof node.to === 'string' &&
+          value !== null &&
+          value > 0n
+        ) {
+          transfers.push({
+            recipient: node.to,
+            amountBaseUnits: value.toString(),
+            tokenContract: null,
+          });
+        }
+        if (Array.isArray(node.calls)) {
+          for (const child of node.calls.slice(0, 100)) {
+            walk(child, depth + 1);
+          }
+        }
+      };
+      walk(traceRaw, 0);
+    } catch {
+      // Trace unavailable: binding falls back to the top-level
+      // transfer and logs, exactly as before.
+    }
     if (Array.isArray(receiptRaw.logs)) {
       for (const log of receiptRaw.logs.slice(0, 100)) {
         if (!isRecord(log) || !Array.isArray(log.topics)) continue;
@@ -548,6 +589,7 @@ async function fetchEvmChainView(
 
 const TRONGRID_API = 'https://api.trongrid.io';
 const TONAPI_API = 'https://tonapi.io';
+const TONCENTER_V3_API = 'https://toncenter.com/api/v3';
 
 /** A TRX transaction the indexer does not know: included never. */
 function tronNotIncluded(hash: string): PaymentChainView {
@@ -692,6 +734,53 @@ function normalizeTonTxid(hash: string): string | null {
 /** TonAPI shard-block id: "(workchain,shard,seqno)". */
 const TON_BLOCK_PATTERN = /^\(-?\d+,-?\d+,\d+\)$/;
 
+/** Hex hash to the base64 form TonCenter v3 keys on. */
+function hexToBase64(hex: string): string {
+  const bytes = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < bytes.length; i += 1) {
+    bytes[i] = Number.parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+  }
+  let binary = '';
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary);
+}
+
+/**
+ * A-M7: the masterchain seqno that anchored this transaction,
+ * from TonCenter v3 (`mc_block_seqno`, probed live 2026-12-30:
+ * GET /api/v3/transactions?hash=<base64> returns the row with
+ * its including masterchain block). Null when v3 does not
+ * answer or does not name this hash — the verdict then stays
+ * `included`, fail-closed, exactly as before.
+ */
+async function fetchTonAnchorSeqno(
+  hex: string,
+  fetchJsonImpl: (url: string, init?: RequestInit) => Promise<unknown>,
+): Promise<number | null> {
+  try {
+    const raw = await fetchJsonImpl(
+      `${TONCENTER_V3_API}/transactions?hash=${encodeURIComponent(hexToBase64(hex))}`,
+    );
+    if (!isRecord(raw) || !Array.isArray(raw.transactions)) return null;
+    for (const row of raw.transactions.slice(0, 10)) {
+      if (!isRecord(row) || typeof row.hash !== 'string') continue;
+      let rowHex: string | null = null;
+      try {
+        rowHex = base64ToHex(row.hash).toLowerCase();
+      } catch {
+        rowHex = null;
+      }
+      if (rowHex !== hex) continue;
+      return isNonNegativeInteger(row.mc_block_seqno)
+        ? row.mc_block_seqno
+        : null;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * TON chain view from TonAPI (keyless): the transaction by hash plus
  * the masterchain head. The shard block id comes from the
@@ -774,7 +863,41 @@ async function fetchTonChainView(
       outMessageOutcome = 'failed';
     } else if (outMsgs.some((m) => isRecord(m) && m.bounced === true)) {
       outMessageOutcome = 'bounced';
+    } else {
+      // A-M7: this is the RECIPIENT account's transaction (the
+      // history row the watcher counted). A successful,
+      // non-aborted transaction whose in_msg carried value to
+      // this account and was not itself a bounce is delivery:
+      // the value stayed at the recipient. Without this the
+      // outcome stayed null forever and no TON payment could
+      // ever reach Paid.
+      const inMsg = isRecord(txRaw.in_msg) ? txRaw.in_msg : null;
+      const account = isRecord(txRaw.account) ? txRaw.account : null;
+      const destination =
+        inMsg !== null && isRecord(inMsg.destination)
+          ? inMsg.destination
+          : null;
+      const value = inMsg?.value;
+      if (
+        inMsg !== null &&
+        inMsg.bounced !== true &&
+        typeof value === 'number' &&
+        Number.isSafeInteger(value) &&
+        value > 0 &&
+        account !== null &&
+        typeof account.address === 'string' &&
+        destination !== null &&
+        typeof destination.address === 'string' &&
+        destination.address.toLowerCase() ===
+          account.address.toLowerCase()
+      ) {
+        outMessageOutcome = 'delivered';
+      }
     }
+    const inclusionAnchorSeqno =
+      outMessageOutcome === 'delivered'
+        ? await fetchTonAnchorSeqno(hex, fetchJsonImpl)
+        : null;
     return {
       status: 'ok',
       kind: 'ton',
@@ -782,7 +905,7 @@ async function fetchTonChainView(
         txid: hex,
         included: true,
         shardBlockId: txRaw.block,
-        inclusionAnchorSeqno: null,
+        inclusionAnchorSeqno,
         currentMasterchainSeqno,
         outMessageOutcome,
         dataAvailable: true,

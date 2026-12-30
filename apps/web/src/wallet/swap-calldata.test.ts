@@ -331,7 +331,26 @@ describe('captured provider payloads (2026-12-24, live APIs, test address)', () 
         fromAmountBaseUnits: FROM_AMOUNT,
         toAmountBaseUnits: '158177699',
         recipient: RECIPIENT,
+        // A-T2: src token is the native sentinel, dest is USDC.
+        fromToken: '0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE',
+        toToken: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
       }),
     ).toBe(true);
+    // A substituted destination token field is refused even
+    // though the reviewed USDC word still appears later in the
+    // payload (word 12) as a decoy.
+    const stranger = data.replace(
+      '000000000000000000000000a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
+      '0000000000000000000000001111111111111111111111111111111111111111',
+    );
+    expect(
+      isBoundSwapCalldata(stranger, {
+        fromAmountBaseUnits: FROM_AMOUNT,
+        toAmountBaseUnits: '158177699',
+        recipient: RECIPIENT,
+        fromToken: '0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE',
+        toToken: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
+      }),
+    ).toBe(false);
   });
 });

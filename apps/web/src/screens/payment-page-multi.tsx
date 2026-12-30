@@ -94,6 +94,8 @@ import {
   groupExactAmountText,
   paymentBreakdownText,
   mergeIncomingTxs,
+  stampObservedNewTransfers,
+  type ObservedNewBaseline,
   withTransferIds,
   isPaymentWatchUnavailable,
   multiPriceBaseUnits,
@@ -776,6 +778,8 @@ export function MultiPayerPage({
   // done for this run, deepFoundRef holds the incoming transfers it
   // found so later shallow polls merge them in instead of re-scanning.
   const deepDoneRef = useRef(false);
+  // N-WB4: first-check baseline for observed-new stamping.
+  const observedNewBaselineRef = useRef<ObservedNewBaseline | null>(null);
   const deepFoundRef = useRef<AdapterTx[]>([]);
   // A25: bounded deep-scan retry (see single page).
   const deepAttemptsRef = useRef(0);
@@ -1060,6 +1064,13 @@ export function MultiPayerPage({
         // names the staleness instead of reverting to Waiting with
         // the full-amount QR back (see single page).
         if (succeeded) {
+          const stamped = stampObservedNewTransfers(
+            observedNewBaselineRef.current,
+            nextIncoming,
+            Date.now(),
+          );
+          observedNewBaselineRef.current = stamped.baseline;
+          nextIncoming = stamped.rows;
           setIncoming(nextIncoming);
           // Iter17: a late success clears the deadline error.
           setWatchError(null);
@@ -1485,6 +1496,7 @@ export function MultiPayerPage({
   // B2: a new selection starts a fresh deep scan.
   useEffect(() => {
     deepDoneRef.current = false;
+    observedNewBaselineRef.current = null;
     deepFoundRef.current = [];
     deepAttemptsRef.current = 0;
     deepRetryAtRef.current = 0;
@@ -1569,6 +1581,7 @@ export function MultiPayerPage({
     // B2: a manual check re-runs the deep scan, so a payment that
     // landed after the first scan is found on the wider window too.
     deepDoneRef.current = false;
+    observedNewBaselineRef.current = null;
     deepFoundRef.current = [];
     deepAttemptsRef.current = 0;
     deepRetryAtRef.current = 0;
@@ -1624,6 +1637,7 @@ export function MultiPayerPage({
     setVerdicts(new Map());
     verdictsRef.current = new Map();
     deepDoneRef.current = false;
+    observedNewBaselineRef.current = null;
     deepFoundRef.current = [];
     deepAttemptsRef.current = 0;
     deepRetryAtRef.current = 0;

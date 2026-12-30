@@ -589,6 +589,10 @@ export async function buildVeloraSwapTx(
       toAmountBaseUnits: input.quote.toAmountBaseUnits,
       toAmountMinBaseUnits: input.quote.toAmountMinBaseUnits,
       recipient: input.toAddress,
+      // A-T2: the Augustus src/dest token fields must be the
+      // reviewed tokens, not provider-substituted ones.
+      fromToken: veloraTokenAddress(input.fromToken),
+      toToken: veloraTokenAddress(input.toToken),
     })
   ) {
     return { status: 'unavailable', reason: UNAVAILABLE_MESSAGE };

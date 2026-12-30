@@ -58,6 +58,7 @@ function evmClient(opts: {
   txTo?: string;
   txValue?: string;
   logs?: unknown[];
+  trace?: unknown;
 }): EvmRpcClient {
   // `??` would swallow an explicit `receipt: null` (mempool-only),
   // so the default applies only when the key is absent.
@@ -89,6 +90,10 @@ function evmClient(opts: {
           to: opts.txTo ?? '0x742d35Cc6634C0532925a3b844Bc454e4438f44e',
           value: opts.txValue ?? '0x0',
         };
+      }
+      if (args.method === 'debug_traceTransaction') {
+        if (opts.trace === undefined) throw new Error('debug disabled');
+        return opts.trace;
       }
       if (args.method === 'eth_blockNumber') return hex(tip);
       if (args.method === 'eth_getBlockByNumber') {
@@ -174,6 +179,38 @@ describe('EVM chain view (ETH rule: finalised + 12)', () => {
     expect(verdict.recipient).toBe(recipient);
     expect(verdict.amountBaseUnits).toBe('5000000000');
     expect(verdict.tokenContract).toBeNull();
+  });
+
+  it('BR-11: binds a contract-wallet payment through its internal call', async () => {
+    const recipient = '0x742d35Cc6634C0532925a3b844Bc454e4438f44e';
+    const safe = '0x1111111111111111111111111111111111111111';
+    const view = await fetchPaymentChainView('eth', EVM_HASH, {
+      evmClient: evmClient({
+        // Top-level call goes to the Safe with value; the
+        // merchant is paid by the internal call.
+        txTo: safe,
+        txValue: `0x${(5000000000n).toString(16)}`,
+        trace: {
+          type: 'CALL',
+          to: safe,
+          value: `0x${(5000000000n).toString(16)}`,
+          calls: [
+            {
+              type: 'CALL',
+              to: recipient,
+              value: `0x${(5000000000n).toString(16)}`,
+            },
+          ],
+        },
+      }),
+    });
+    const verdict = assessPaymentTx(
+      'eth',
+      tx({ recipient, tokenContract: null }),
+      view,
+    );
+    expect(verdict.settlementEligible).toBe(true);
+    expect(verdict.recipient).toBe(recipient);
   });
 
   it('does not settle when the chain view shows a different recipient (A-H3)', async () => {
@@ -351,6 +388,8 @@ function tonFetch(opts: {
   success?: boolean;
   aborted?: boolean;
   bounced?: boolean;
+  delivered?: boolean;
+  anchorSeqno?: number | null;
   headSeqno?: number;
   throwOn?: string;
 }): (url: string) => Promise<unknown> {
@@ -371,6 +410,28 @@ function tonFetch(opts: {
         block: '(0,8000000000000000,40391966)',
         success,
         aborted,
+        ...(opts.delivered
+          ? {
+              account: {
+                address:
+                  '0:08a386701030a10ae224e490666a6b80ad0a9712f4d7898065e760ae0503ad4e',
+              },
+              in_msg: {
+                msg_type: 'int_msg',
+                bounced: false,
+                bounce: true,
+                value: 1000000000,
+                destination: {
+                  address:
+                    '0:08a386701030a10ae224e490666a6b80ad0a9712f4d7898065e760ae0503ad4e',
+                },
+                source: {
+                  address:
+                    '0:1111111111111111111111111111111111111111111111111111111111111111',
+                },
+              },
+            }
+          : {}),
         out_msgs: [
           {
             msg_type: 'int_msg',
@@ -384,6 +445,14 @@ function tonFetch(opts: {
     }
     if (url.includes('/v2/blockchain/masterchain-head')) {
       return { seqno: headSeqno };
+    }
+    if (url.includes('toncenter.com/api/v3/transactions')) {
+      if (opts.anchorSeqno === null) return { transactions: [] };
+      return {
+        transactions: [
+          { hash: TON_HASH_B64, mc_block_seqno: opts.anchorSeqno ?? 199 },
+        ],
+      };
     }
     throw new Error(`unexpected url ${url}`);
   };
@@ -450,7 +519,7 @@ describe('TRX chain view (solidified)', () => {
 });
 
 describe('TON chain view (masterchain anchor)', () => {
-  it('is included, never confirmed: the single-transaction view cannot observe delivery', async () => {
+  it('is included when delivery is not observed (no in_msg on the recipient transaction)', async () => {
     // The TON policy needs an outgoing-message outcome of
     // 'delivered' to confirm, and that is only visible in the
     // destination's next transaction — so a fully included TON
@@ -459,6 +528,25 @@ describe('TON chain view (masterchain anchor)', () => {
       fetchJsonImpl: tonFetch({}),
     });
     expect(view.status).toBe('ok');
+    const verdict = assessPaymentTx('ton', tx({ hash: TON_HASH }), view);
+    expect(verdict.state).toBe('included');
+    expect(verdict.settlementEligible).toBe(false);
+  });
+
+  it('A-M7: confirms a delivered recipient transaction anchored in the masterchain', async () => {
+    const view = await fetchPaymentChainView('ton', TON_HASH, {
+      fetchJsonImpl: tonFetch({ delivered: true }),
+    });
+    expect(view.status).toBe('ok');
+    const verdict = assessPaymentTx('ton', tx({ hash: TON_HASH }), view);
+    expect(verdict.state).toBe('confirmed');
+    expect(verdict.settlementEligible).toBe(true);
+  });
+
+  it('A-M7: delivered but unanchored stays included (fail-closed)', async () => {
+    const view = await fetchPaymentChainView('ton', TON_HASH, {
+      fetchJsonImpl: tonFetch({ delivered: true, anchorSeqno: null }),
+    });
     const verdict = assessPaymentTx('ton', tx({ hash: TON_HASH }), view);
     expect(verdict.state).toBe('included');
     expect(verdict.settlementEligible).toBe(false);

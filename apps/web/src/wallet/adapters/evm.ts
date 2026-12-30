@@ -416,6 +416,86 @@ function historyToken(
   return decimals <= 255 ? { symbol, decimals } : undefined;
 }
 
+/**
+ * BR-11: Blockscout v2 internal transactions for an address.
+ * A native payment from a contract wallet (Safe, account
+ * abstraction) moves value in an internal call, never as the
+ * top-level transaction value, so the transactions list alone
+ * never shows it and the payer page waited forever. Items are
+ * {transaction_hash, from/to: {hash}, value, timestamp,
+ * success, type}; only successful value-bearing calls count.
+ * Strict like the tx list: a malformed item fails the page.
+ */
+export function parseBlockscoutV2InternalTransfers(
+  raw: unknown,
+  opts: BlockscoutV2ParseOpts,
+): AdapterTx[] | null {
+  if (!isRecord(raw) || !Array.isArray(raw['items'])) return null;
+  if (raw['items'].length > HISTORY_PAGE_MAX) return null;
+  const txs: AdapterTx[] = [];
+  for (const item of raw['items']) {
+    if (!isRecord(item)) return null;
+    const hash =
+      typeof item['transaction_hash'] === 'string'
+        ? item['transaction_hash']
+        : null;
+    const value = typeof item['value'] === 'string' ? item['value'] : null;
+    if (hash === null || !isHistoryAmount(value)) return null;
+    const from = isRecord(item['from']) ? item['from'] : null;
+    const to = isRecord(item['to']) ? item['to'] : null;
+    if (from === null || typeof from['hash'] !== 'string') return null;
+    const toRaw =
+      to !== null && typeof to['hash'] === 'string' ? to['hash'] : '';
+    if (value === '0') continue;
+    txs.push(
+      blockscoutV2Tx(
+        hash,
+        from['hash'],
+        toRaw,
+        value,
+        historyTimestampMs(item['timestamp']),
+        item['success'] === false,
+        opts,
+        undefined,
+        null,
+      ),
+    );
+  }
+  return txs;
+}
+
+/**
+ * BR-11: merge internal transfers into a history page, newest
+ * first, dropping a row that duplicates a top-level transfer
+ * (same hash, sender, recipient and value — one movement the
+ * indexer reported twice must not count twice).
+ */
+export function mergeInternalTransfers(
+  primary: readonly AdapterTx[],
+  internal: readonly AdapterTx[],
+  limit: number,
+): AdapterTx[] {
+  const seen = new Set(
+    primary.map(
+      (tx) =>
+        `${tx.hash.toLowerCase()}|${(tx.counterparty ?? '').toLowerCase()}|${(tx.recipient ?? '').toLowerCase()}|${tx.amountBaseUnits}`,
+    ),
+  );
+  const extra = internal.filter((tx) => {
+    const key = `${tx.hash.toLowerCase()}|${(tx.counterparty ?? '').toLowerCase()}|${(tx.recipient ?? '').toLowerCase()}|${tx.amountBaseUnits}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  // No new movement: the primary page is returned untouched
+  // (its source order is the contract other screens rely on).
+  if (extra.length === 0) return [...primary];
+  return [...primary, ...extra]
+    .slice()
+    .sort((a, b) => (b.timestamp ?? 0) - (a.timestamp ?? 0))
+    .slice(0, Math.max(limit, primary.length));
+}
+
 export function parseBlockscoutV2TxList(
   raw: unknown,
   opts: BlockscoutV2ParseOpts,
@@ -1102,14 +1182,31 @@ export function createEvmAdapter(
         address: normalized,
         explorerBase: historyExplorerBase,
       });
-      return txs === null
-        ? null
-        : {
-            status: 'ok',
-            data: txs,
-            source: 'blockscout-v2',
-            fetchedAt: Date.now(),
-          };
+      if (txs === null) return null;
+      // BR-11: merge internal transfers (contract-wallet native
+      // payments). A failed internal read keeps the primary page
+      // rather than failing history whole.
+      const internalRaw = await readV2Page(
+        `${blockscoutV2Base}/addresses/${normalized}/internal-transactions?items_count=${limit}`,
+      );
+      const internal =
+        internalRaw === null || internalRaw === V2_NOT_FOUND
+          ? null
+          : parseBlockscoutV2InternalTransfers(internalRaw, {
+              chain: config.chain,
+              networkId,
+              address: normalized,
+              explorerBase: historyExplorerBase,
+            });
+      return {
+        status: 'ok',
+        data:
+          internal === null
+            ? txs
+            : mergeInternalTransfers(txs, internal, limit),
+        source: 'blockscout-v2',
+        fetchedAt: Date.now(),
+      };
     }
     if (contract === undefined) return null;
     const found: AdapterTx[] = [];
@@ -1682,9 +1779,9 @@ export function createEvmAdapter(
     // The primary Etherscan-compatible read, extracted so the v2
     // fallback below can run when it errors — a primary 'ok' (rows
     // or an empty list) is never second-guessed.
-    const fetchEtherscanCompatible = async (): Promise<
-      AdapterResult<AdapterTx[]>
-    > => {
+    const fetchEtherscanCompatible = async (
+      readAction: 'txlist' | 'tokentx' | 'txlistinternal' = action,
+    ): Promise<AdapterResult<AdapterTx[]>> => {
       // A history base URL may already carry a query string (Linea's
       // Etherscan V2 base carries ?chainid=59144): join with '&' then,
       // '?' otherwise. A second '?' would make the whole query one
@@ -1692,9 +1789,11 @@ export function createEvmAdapter(
       const separator = historyBaseUrl.includes('?') ? '&' : '?';
       const operation = action === 'tokentx' ? 'getTokenHistory' : 'getHistory';
       const contractParam =
-        contract !== undefined ? `&contractaddress=${contract}` : '';
+        readAction === 'tokentx' && contract !== undefined
+          ? `&contractaddress=${contract}`
+          : '';
       const url =
-        `${historyBaseUrl}${separator}module=account&action=${action}` +
+        `${historyBaseUrl}${separator}module=account&action=${readAction}` +
         `&address=${normalized}${contractParam}&page=1&offset=${limit}&sort=desc`;
       // Merge lane (2026-11-24): Etherscan V2's keyless tier allows 1
       // request per 5 s per IP, and answers NOTOK "Missing/Invalid API
@@ -1719,6 +1818,10 @@ export function createEvmAdapter(
         // 'Missing/Invalid API Key' } inside the 5 s window. (isRecord
         // narrows `raw` first — it is still `unknown` here.)
         const quotaHit =
+          // BR-11: the internal-transfers read never quota-retries;
+          // it is an enrichment, and a 6 s wait on every history
+          // read would stall the payer poll.
+          readAction !== 'txlistinternal' &&
           historySource === 'etherscan-v2' &&
           attempt === 1 &&
           isRecord(raw) &&
@@ -1808,6 +1911,23 @@ export function createEvmAdapter(
       return { status: 'ok', data: txs, source: historySource, fetchedAt: Date.now() };
     };
     const primary = await fetchEtherscanCompatible();
+    if (primary.status === 'ok' && action === 'txlist') {
+      // BR-11: native payments from contract wallets arrive as
+      // internal transfers; txlist alone never shows them. A
+      // failed internal read keeps the primary page.
+      const internal = await fetchEtherscanCompatible('txlistinternal');
+      if (internal.status === 'ok' && internal.data.length > 0) {
+        return {
+          ...primary,
+          data: mergeInternalTransfers(
+            primary.data,
+            internal.data.filter((tx) => tx.amountBaseUnits !== '0'),
+            limit,
+          ),
+        };
+      }
+      return primary;
+    }
     if (primary.status !== 'error') return primary;
     // Item 2 ("does not retry a terminal 404"): a terminal primary
     // error is the indexer's settled answer, not a reason to try

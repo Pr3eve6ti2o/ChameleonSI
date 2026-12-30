@@ -73,6 +73,8 @@ import {
   paymentBreakdownText,
   safeExplorerUrl,
   mergeIncomingTxs,
+  stampObservedNewTransfers,
+  type ObservedNewBaseline,
   withTransferIds,
   knownPaymentToken,
   isPaymentWatchUnavailable,
@@ -485,6 +487,8 @@ function PayerPage({
   // for this run, deepFoundRef holds the incoming transfers it found
   // so later shallow polls merge them in instead of re-scanning.
   const deepDoneRef = useRef(false);
+  // N-WB4: first-check baseline for observed-new stamping.
+  const observedNewBaselineRef = useRef<ObservedNewBaseline | null>(null);
   const deepFoundRef = useRef<AdapterTx[]>([]);
   // A25: a failed deep scan retries on later polls (bounded:
   // 4 attempts, backing off), instead of marking the run done
@@ -760,6 +764,13 @@ function PayerPage({
       // QR returned — an invitation to pay again. The watch error
       // below names the staleness instead of demoting the state.
       if (succeeded) {
+        const stamped = stampObservedNewTransfers(
+          observedNewBaselineRef.current,
+          nextIncoming,
+          Date.now(),
+        );
+        observedNewBaselineRef.current = stamped.baseline;
+        nextIncoming = stamped.rows;
         setIncoming(nextIncoming);
         // Iter17: a late success clears the deadline error.
         setWatchError(null);

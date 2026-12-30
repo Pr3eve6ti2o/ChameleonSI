@@ -17,6 +17,11 @@
          which threw SecurityException and crashed the phrase-reveal
          screens — caught by B16OnboardingTest, not a flake. -->
     <uses-permission android:name="android.permission.DETECT_SCREEN_CAPTURE" />
+    <!-- W-08: lets the wallet hide other apps' overlay windows
+         over its own (API 31+, Window.setHideOverlayWindows) —
+         tapjacking defence for a signing wallet. Normal
+         permission, no prompt. -->
+    <uses-permission android:name="android.permission.HIDE_OVERLAY_WINDOWS" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <!-- S6-2: device trust probes for the presence of known
          root-manager packages only (DeviceTrustProbe). Android

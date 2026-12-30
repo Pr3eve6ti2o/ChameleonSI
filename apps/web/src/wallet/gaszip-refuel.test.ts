@@ -429,6 +429,24 @@ describe('buildGasZipDepositTx (Lane 3, refuel execution)', () => {
     });
   });
 
+  it('A-T2: refuses a deposit to the sender/recipient own address or drain calldata', () => {
+    expect(
+      buildGasZipDepositTx(QUOTE, '5000000000000000', {
+        fromAddress: QUOTE.depositTo,
+      }).ok,
+    ).toBe(false);
+    expect(
+      buildGasZipDepositTx(
+        { ...QUOTE, depositData: '0xa9059cbb000000000000000000000000742d35cc6634c0532925a3b844bc454e4438f44e' },
+        '5000000000000000',
+      ).ok,
+    ).toBe(false);
+    expect(
+      buildGasZipDepositTx({ ...QUOTE, depositData: '0x' }, '5000000000000000')
+        .ok,
+    ).toBe(false);
+  });
+
   it('refuses a zero deposit amount', () => {
     expect(
       buildGasZipDepositTx({ ...QUOTE, depositValueHex: '0x0' }, '0'),

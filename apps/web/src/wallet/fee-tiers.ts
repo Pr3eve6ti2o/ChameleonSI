@@ -254,6 +254,29 @@ export function deriveFeeTiers(
 }
 
 /**
+ * BR-24: the standard tier's total fee for a gas limit, as a
+ * decimal string — the estimate a swap review shows when the
+ * provider quote carries no gas price, instead of no number at
+ * all. Null when the tier data cannot price it (never a fake 0).
+ */
+export function standardTierFeeEstimate(
+  base: FeeTierBase,
+  gasLimit: bigint,
+  ceilingWei: bigint = MAX_FEE_PER_GAS_WEI,
+): string | null {
+  try {
+    const tiers = deriveFeeTiers(base, gasLimit, ceilingWei);
+    const standard =
+      tiers.find((tier) => tier.id === 'standard') ?? tiers[1] ?? null;
+    return standard === null || standard.feeBaseUnits === '0'
+      ? null
+      : standard.feeBaseUnits;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * UTXO fee tiers (L-35): the mempool's three rates, as reported —
  * no multipliers, no derivation. The rates are the tiers: fast is
  * the next-block rate, standard the half-hour rate, slow the hour

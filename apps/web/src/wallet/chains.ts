@@ -1604,7 +1604,17 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     coinTypeName: 'ethereum',
     ...evmChainFacts(106),
     pathFor: expandedPathFor(EVM_PATH),
-    rpcEndpoints: ['https://evmexplorer.velas.com/rpc', 'https://106.rpc.thirdweb.com'],
+    // BR-16 (2026-12-30 probe): both hosts above answer
+    // eth_chainId but state reads fail at the shared Velas
+    // gateway (connection refused upstream) and the explorer
+    // balance API 503s. explorer.velas.com/rpc is the third
+    // official host; it shares the gateway today, so this is
+    // redundancy for recovery, not a claim Velas reads work.
+    rpcEndpoints: [
+      'https://evmexplorer.velas.com/rpc',
+      'https://explorer.velas.com/rpc',
+      'https://106.rpc.thirdweb.com',
+    ],
     // Batch 1 (2026-12-13, probed live): both RPCs above fail state
     // reads (hang >15 s / upstream -32603) while the explorer
     // balance API answers fast — see balanceExplorerBase above.

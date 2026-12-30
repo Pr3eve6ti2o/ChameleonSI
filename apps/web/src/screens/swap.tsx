@@ -193,7 +193,11 @@ import {
   createTransactionIntent,
   type SigningIntent,
 } from '../wallet/signing-intent';
-import { deriveFeeTiers, maxFeePerGasCeilingWei } from '../wallet/fee-tiers';
+import {
+  deriveFeeTiers,
+  maxFeePerGasCeilingWei,
+  standardTierFeeEstimate,
+} from '../wallet/fee-tiers';
 import { ensureAdapters } from '../state/ensure-adapters';
 import { recordPendingBroadcast } from '../state/pending-broadcasts';
 import { beginTxLifecycleToast } from '../wallet/tx-lifecycle-toast';
@@ -722,6 +726,9 @@ type SwapExecutionState =
       /** B18: delegated-account (EIP-7702) warning, when the
           sender or recipient carries delegation code. */
       delegationWarning?: string;
+      /** BR-24: standard-tier network-fee estimate shown when
+          the provider quote carries no gas price. */
+      estimatedNetworkFeeBaseUnits?: string | null;
     }
   | {
       status: 'approving';
@@ -2316,7 +2323,10 @@ export function SwapScreen() {
       });
       return;
     }
-    const deposit = buildGasZipDepositTx(quote, quotedAmount);
+    const deposit = buildGasZipDepositTx(quote, quotedAmount, {
+      fromAddress: refuelFromAddress ?? undefined,
+      toAddress: refuelToAddress,
+    });
     if (!deposit.ok) {
       setRefuelExecuteState({ status: 'error', reason: deposit.reason });
       return;
@@ -3120,6 +3130,30 @@ export function SwapScreen() {
       return warnings.length > 0 ? warnings.join(' ') : undefined;
     })();
     if (requestId.current !== id) return;
+    // BR-24: a quote with no gas price used to review with no
+    // fee number at all. Price the standard tier live (the
+    // same tier execution signs with) and show it as an
+    // estimate; a failed read leaves the honest text.
+    const estimatedNetworkFeeBaseUnits =
+      exec.gasPriceBaseUnits !== null
+        ? null
+        : await (async (): Promise<string | null> => {
+            try {
+              await ensureAdapters();
+              const adapter = getAdapterForMode(fromChain, devnetEnabled);
+              if (adapter?.estimateFeeTiers === undefined) return null;
+              const tiers = await adapter.estimateFeeTiers();
+              if (tiers.status !== 'ok') return null;
+              return standardTierFeeEstimate(
+                tiers.data,
+                BigInt(exec.gasLimitBaseUnits),
+                maxFeePerGasCeilingWei(fromChain),
+              );
+            } catch {
+              return null;
+            }
+          })();
+    if (requestId.current !== id) return;
     if (fromToken.kind === 'native') {
       setExecState({
         status: 'review',
@@ -3128,6 +3162,7 @@ export function SwapScreen() {
         toAmountMinBaseUnits: executableMinBaseUnits,
         allowance: { kind: 'native' },
         delegationWarning,
+        estimatedNetworkFeeBaseUnits,
       });
       return;
     }
@@ -3138,6 +3173,7 @@ export function SwapScreen() {
       toAmountMinBaseUnits: executableMinBaseUnits,
       allowance: { kind: 'checking' },
       delegationWarning,
+      estimatedNetworkFeeBaseUnits,
     });
     const allowance = await fetchErc20Allowance({
       chain: fromChain,
@@ -3154,6 +3190,7 @@ export function SwapScreen() {
         toAmountMinBaseUnits: executableMinBaseUnits,
         allowance: { kind: 'unavailable' },
         delegationWarning,
+        estimatedNetworkFeeBaseUnits,
       });
       return;
     }
@@ -3172,6 +3209,7 @@ export function SwapScreen() {
             allowanceBaseUnits: allowance.allowanceBaseUnits,
           },
       delegationWarning,
+      estimatedNetworkFeeBaseUnits,
     });
   }
 
@@ -5072,7 +5110,13 @@ export function SwapScreen() {
                       CHAIN_DECIMALS[fromChain],
                       fromConfig.symbol,
                     )
-                  : 'Filled from live network fees when you swap.'}
+                  : execState.estimatedNetworkFeeBaseUnits != null
+                    ? `About ${formatNativeWithSymbolCapped(
+                        execState.estimatedNetworkFeeBaseUnits,
+                        CHAIN_DECIMALS[fromChain],
+                        fromConfig.symbol,
+                      )} (estimate; the fee is set when you swap)`
+                    : 'Filled from live network fees when you swap.'}
               </QuoteRow>
               <QuoteRow label="Slippage tolerance">
                 {formatSlippagePct(slippagePct)}%

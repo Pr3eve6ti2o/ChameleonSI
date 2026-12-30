@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   deriveFeeTiers,
+  standardTierFeeEstimate,
   feeRoseMaterially,
   maxFeePerGasCeilingWei,
   deriveUtxoFeeTiers,
@@ -16,6 +17,18 @@ describe('deriveFeeTiers', () => {
     maxFeePerGasWei: '58575359000',
     maxPriorityFeePerGasWei: '4709',
   };
+
+  it('BR-24: standardTierFeeEstimate prices the standard tier, null on bad data', () => {
+    expect(standardTierFeeEstimate(base, 21000n)).toBe(
+      (87863038500n * 21000n).toString(),
+    );
+    expect(
+      standardTierFeeEstimate(
+        { maxFeePerGasWei: '0', maxPriorityFeePerGasWei: '0' },
+        21000n,
+      ),
+    ).toBeNull();
+  });
 
   it('derives Slow / Standard / Fast at x1 / x1.5 / x2 with priority /10 / /5 / /2', () => {
     const tiers = deriveFeeTiers(base, 21000n);

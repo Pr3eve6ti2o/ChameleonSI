@@ -349,18 +349,14 @@ export async function signPaymentLinkForVault(
 //   - first-seen links (signed or legacy unsigned with no pin)
 //     behave exactly as before — the honest limit is that a
 //     first-seen stripped link cannot be detected on that device.
-// Identity scopes are BOTH the merchant name (when present) AND
-// every recipient address, each pinned separately (H1 fix,
-// 2026-12-24 reverify): pinning only the name let a stripped link
-// omit the name and fall into a different, unpinned recipient
-// scope, bypassing the downgrade stop; pinning only the recipient
-// set let an added/removed address change the scope. Checking
-// every scope a link carries means omitting the name, renaming,
-// respacing, or adding/removing one of several recipients still
-// hits a pin. Names are folded (NFKC, case, spacing/punctuation,
-// common Cyrillic/Greek homoglyphs) so visual variants share a
-// scope; exotic homoglyphs outside the fold table remain a named
-// residual. Only hashes of scopes are stored, with the kid and
+// Identity scopes are the recipient addresses, each pinned
+// separately (H1 fix, 2026-12-24 reverify; BR-07 removed the
+// merchant-name scope — a name is unauthenticated display text
+// that honest shops can share and an attacker can poison).
+// Checking every recipient scope a link carries means omitting
+// the name, renaming, or adding/removing one of several
+// recipients still hits a pin for a known recipient. Only
+// hashes of scopes are stored, with the kid and
 // first-seen time; no name or address is persisted. Pins are
 // never evicted to make room: when the cap is full a new merchant
 // simply stays unpinned (first-seen limit) instead of silently
@@ -443,16 +439,21 @@ export function foldPaymentRecipient(value: string): string {
 }
 
 /**
- * Every hashed identity scope a link carries: the folded
- * merchant name (when present) plus one scope per distinct
- * recipient address. Empty when the link names neither.
+ * Every hashed identity scope a link carries: one scope per
+ * distinct recipient address. BR-07: the merchant name is NOT a
+ * scope. A name is unauthenticated display text — two honest
+ * shops can share one, and an attacker link carrying a victim
+ * shop's name pinned that name to the attacker's key, after
+ * which the genuine shop hard-stopped on that device. The
+ * recipient address is the identity a payment actually pays,
+ * so it is the only scope that can block. Name pins stored by
+ * older builds simply never match a recipient scope again.
+ * Empty when the link names no recipient.
  */
 export function paymentIdentityScopes(
   params: URLSearchParams,
 ): string[] {
   const scopes = new Set<string>();
-  const name = foldPaymentMerchantName(params.get('name') ?? '');
-  if (name !== '') scopes.add(`name:${name}`);
   params.forEach((value, key) => {
     if (key === 'to' || key === 'aevm' || key.startsWith('a_')) {
       const recipient = foldPaymentRecipient(value);
@@ -719,10 +720,10 @@ export function parsePaymentIdentityRecord(
 }
 
 /**
- * Pin a payer-confirmed published record: its name and every
- * recipient scope pin to its kid, first-pin-wins, all-or-nothing
+ * Pin a payer-confirmed published record: every recipient
+ * scope pins to its kid, first-pin-wins, all-or-nothing
  * (same rules as a first-seen signed link). After this, an
- * unsigned link claiming that name/recipient is a downgrade and
+ * unsigned link paying a pinned recipient is a downgrade and
  * a different signing key is an identity change — including on
  * first sight of a link, which TOFU alone cannot cover.
  */
@@ -732,7 +733,6 @@ export function rememberPublishedPaymentIdentity(
   nowMs: number = Date.now(),
 ): boolean {
   const params = new URLSearchParams();
-  params.set('name', record.name);
   for (const recipient of record.recipients) {
     params.append('to', recipient);
   }

@@ -102,6 +102,10 @@ export interface SwapCalldataExpectation {
   toAmountBaseUnits?: string;
   /** Reviewed recipient; checked only when it is an EVM address. */
   recipient?: string;
+  /** A-T2: reviewed source token contract (native sentinel allowed). */
+  fromToken?: string;
+  /** A-T2: reviewed destination token contract (native sentinel allowed). */
+  toToken?: string;
 }
 
 function isHexData(value: unknown): value is string {
@@ -159,10 +163,28 @@ export const SWAP_CALLDATA_RECEIVED_HEAD_WORDS = 16;
  * ABI, so these positions do not move between routes.
  */
 const KNOWN_METHOD_FIELDS: Readonly<
-  Record<string, { recipientWord: number; minReceivedWord: number }>
+  Record<
+    string,
+    {
+      recipientWord: number;
+      minReceivedWord: number;
+      fromTokenWord?: number;
+      toTokenWord?: number;
+      fromAmountWord?: number;
+    }
+  >
 > = {
   '736eac0b': { recipientWord: 3, minReceivedWord: 4 },
-  '876a02f6': { recipientWord: 9, minReceivedWord: 6 },
+  // Captured Augustus payload: word 3 srcToken, word 4
+  // destToken, word 5 fromAmount, word 6 minDestAmount,
+  // word 9 beneficiary (A-T2 field decode).
+  '876a02f6': {
+    recipientWord: 9,
+    minReceivedWord: 6,
+    fromTokenWord: 3,
+    toTokenWord: 4,
+    fromAmountWord: 5,
+  },
 };
 
 /**
@@ -311,6 +333,42 @@ export function isBoundSwapCalldata(
         .join('');
       if (!body.includes(recipientHex)) return false;
     }
+  }
+  // A-T2: bind the reviewed tokens. For a known method the
+  // src/dest token fields themselves must match (and the
+  // source-amount field must be the reviewed amount, not a
+  // decoy word); for other selectors both token words must
+  // appear in the head region.
+  const tokenWord = (token: string | undefined): string | null =>
+    token !== undefined && /^0x[0-9a-fA-F]{40}$/.test(token)
+      ? token.slice(2).toLowerCase().padStart(64, '0')
+      : null;
+  const knownFields = KNOWN_METHOD_FIELDS[body.slice(0, 8)];
+  const known =
+    knownFields !== undefined &&
+    head.length >
+      Math.max(knownFields.recipientWord, knownFields.minReceivedWord)
+      ? knownFields
+      : undefined;
+  for (const [token, wordIndex] of [
+    [expected.fromToken, known?.fromTokenWord],
+    [expected.toToken, known?.toTokenWord],
+  ] as const) {
+    if (token === undefined) continue;
+    const word = tokenWord(token);
+    if (word === null) return false;
+    if (wordIndex !== undefined) {
+      if (head[wordIndex] !== word) return false;
+    } else if (!head.includes(word)) {
+      return false;
+    }
+  }
+  if (
+    known?.fromAmountWord !== undefined &&
+    fromWord !== null &&
+    head[known.fromAmountWord] !== fromWord
+  ) {
+    return false;
   }
   return true;
 }
