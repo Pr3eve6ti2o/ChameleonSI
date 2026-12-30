@@ -1,6 +1,6 @@
 # `scripts/`
 
-Build, test and validation entry points for the repo: the wallet builder pipeline, the registry validator, the doc/AI-entry generators, and the gates CI runs. 56 tracked files: this README, 41 build/gate/generator scripts, 8 test files, 2 files under `generate-templates/`, and 4 JSON files (`secret-history-baseline.json`, `dependency-allowlist.json`, `mcp-allowlist.json`, `unused-baseline.json`).
+Build, test and validation entry points for the repo: the wallet builder pipeline, the registry validator, the doc/AI-entry generators, and the gates CI runs. 58 tracked files: this README, 43 build/gate/generator scripts, 8 test files, 2 files under `generate-templates/`, and 4 JSON files (`secret-history-baseline.json`, `dependency-allowlist.json`, `mcp-allowlist.json`, `unused-baseline.json`).
 
 Builder pipeline:
 
@@ -13,7 +13,7 @@ Gates and checks (see `docs/DOCUMENTATION.md` and `CONTRIBUTING.md` for the conv
 - `validate-registry.mjs` — registry JSON against schemas + cross-checks; prints `OK: 10 files, 158 entries validated`.
 - `quality-gates.mjs` — the web quality gates.
 - `check-wallet-cycles.mjs` — import-graph cycles + layer rules for `apps/web/src`.
-- `secret-scan.mjs` — no secrets in the staged diff; `secret-scan-history.mjs` — the same over history, against `secret-history-baseline.json`.
+- `secret-scan.mjs` — no secrets in the staged diff; `secret-scan-history.mjs` — the same over history (main plus gh-pages, A-SC3), against `secret-history-baseline.json`.
 - `check-live-claim.mjs` — no present-tense live-build claim carries a stale build hash, and the README keeps its unpinned live claim.
 - `check-guide-citations.mjs` — `file:line` citations in the spec resolve and are in range; drifted/absent counts warn.
 - `check-doc-manifest.mjs` — ADR/toolchain claims match `apps/web/package.json`.
@@ -27,6 +27,8 @@ Gates and checks (see `docs/DOCUMENTATION.md` and `CONTRIBUTING.md` for the conv
 - `check-mcp-config.mjs` — committed MCP servers stay on the allow-list in `mcp-allowlist.json`, pinned and non-signing (F140).
 - `check-security-txt.mjs` — deployed `security.txt` fields and expiry horizon (OPS-17).
 - `check-fork-upstream.mjs` — vendored bigint-buffer fork re-review when upstream moves (A-SC22; weekly audit, `--offline` for manifest only).
+- `check-ci-tool-installs.mjs` — every CI tool install is hash-locked or checksum-verified (A-SC11).
+- `check-captcha-vendor-pins.mjs` — captcha vendored files match their SHA-256 pins in `captcha/vendors-manifest.json` (A-SC21).
 - `check-android-allowlist.mjs`, `check-version-skew.mjs`, `check-wallet-core-disposal.mjs` — Android manifest allowlist, qualified pin set, Wallet Core disposal.
 - `publish-gate.mjs` — the fail-closed publish gate.
 - `verify-token-bitget.mjs` — Bitget token verification.

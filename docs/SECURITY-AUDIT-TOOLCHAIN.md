@@ -76,7 +76,7 @@ would have found, and you cannot prove the fix changed anything.
 |---|---|---|---|
 | `npm audit` | Bundled with Node 22 toolchain | — | `cd tools/hdwallet-gen && npm audit --omit=dev`; `cd apps/web && npm audit` |
 | OSV-Scanner | **v2.7.1** (upstream CHANGELOG, top entry; GitHub API was rate-limited for the shared egress IP so the tag was not API-verified) | Apache-2.0 | `go install github.com/google/osv-scanner/v2/cmd/osv-scanner@v2.7.1` (needs Go >= 1.27; VM Go is 1.22.2 — use the release binary or a newer Go) or the release binary; `osv-scanner --lockfile tools/hdwallet-gen/package-lock.json --lockfile apps/web/package-lock.json --lockfile requirements.txt` (requirements.txt is a supported lockfile input) |
-| `pip-audit` | **2.10.1** (PyPI) | Apache-2.0 | `pip install pip-audit==2.10.1`; `pip-audit -r requirements.txt` |
+| `pip-audit` | **2.10.1** (PyPI) | Apache-2.0 | `pip install --require-hashes -r requirements-audit.lock` (A-SC11); `pip-audit -r requirements.txt` |
 | OWASP Dependency-Check (Gradle) | **13.0.0** (Repology newest 2026-08-11 + independent Sept 2026 skill; confirm on the Gradle Plugin Portal at first use) | Apache-2.0 | Plugin `org.owasp.dependencycheck` version `13.0.0`; `./gradlew dependencyCheckAnalyze --no-configuration-cache` (config-cache-incompatible). Needs an NVD API key for sane DB sync times. |
 
 Optional (account required, not the baseline):
@@ -123,12 +123,12 @@ a security verdict.
 
 | Tool | Pin (verified 2026-11-12) | Licence | Run |
 |---|---|---|---|
-| Semgrep | **1.185.0** (PyPI) | Engine LGPL-2.1; rules under Semgrep Rules Licence | `pip install semgrep==1.185.0`; `semgrep scan --config p/javascript --config p/typescript --config p/python --config p/kotlin --config p/security-audit --config p/secrets`. Weekly releases — re-pin at each run. Default is local-only; code is not uploaded. |
+| Semgrep | **1.190.0** (PyPI) | Engine LGPL-2.1; rules under Semgrep Rules Licence | `pip install --require-hashes -r requirements-semgrep.lock` (own venv: mobsfscan pins semgrep==1.172.0, so the two cannot share an environment); `semgrep scan --config p/javascript --config p/typescript --config p/python --config p/kotlin --config p/security-audit --config p/secrets`. Weekly releases — re-pin at each run. Default is local-only; code is not uploaded. |
 | ESLint | **10.14.0** (npm) | MIT | Flat `eslint.config.mjs` files exist at the root and in `apps/web`. Node 22 supported. |
 | `eslint-plugin-security` | **4.2.1** (npm) | MIT | Cheap tripwire only. Benchmarked recall 11/40 (27.5%) at 4.0.1, 0/6 SQL injection, ~1:1 true:false positives at 2.1.1. Never present it as the audit. |
 | CodeQL | `github/codeql-action` **v4.39.1** (bundles CLI **2.27.3**; versions checked 31 Oct 2026) | GitHub | GitHub Actions code scanning. Strongest for taint tracking. Verify GitHub Advanced Security availability for this repo first; private repos need GHAS. CLI fallback: download the CLI release and run `codeql database create` + `codeql database analyze` locally. |
-| Bandit (Python) | **1.9.4** (PyPI) | Apache-2.0 | `pip install bandit==1.9.4`; `bandit -r tools test` |
-| Ruff (Python) | **0.17.4** (PyPI) | MIT | `pip install ruff==0.17.4`; `ruff check --select S tools test`. Default `ruff check` does NOT enable the security rules — `--select S` (flake8-bandit) is mandatory for audit use. Ruff-S is a subset of Bandit; Bandit is the authority, Ruff-S the fast CI gate. |
+| Bandit (Python) | **1.9.4** (PyPI) | Apache-2.0 | `pip install --require-hashes -r requirements-audit.lock`; `bandit -r tools test` |
+| Ruff (Python) | **0.17.4** (PyPI) | MIT | `pip install --require-hashes -r requirements-audit.lock`; `ruff check --select S tools test`. Default `ruff check` does NOT enable the security rules — `--select S` (flake8-bandit) is mandatory for audit use. Ruff-S is a subset of Bandit; Bandit is the authority, Ruff-S the fast CI gate. |
 | Android Lint | Ships with AGP **8.2.2** (no separate pin) | Apache-2.0 | `./gradlew :app:lint` |
 | MobSF (Android) | **4.6.4** (PyPI, 31 Oct 2026) | GPL-3.0 | `pip install mobsf==4.6.4` or Docker `opensecurity/mobile-security-framework-mobsf:4.6.4`. Scans the built APK (static). Dynamic analysis needs a rooted emulator (docs: up to API 30) or a physical device (v4.6.2+); our target is API 33–35, so treat dynamic analysis as LIMITED and static as the usable part. MobSF itself had CVEs at <= 4.4.6 — pin >= 4.6.4. |
 | detekt (Kotlin) | **1.23.8** (stable line) | Apache-2.0 | Code smells / complexity ONLY — not a security scanner, do not present it as one. Optional. Do NOT use 2.0.0-alpha.6: it needs Kotlin 2.4 / Gradle 9 / AGP 9 / JDK 25 and is incompatible with this repo (Kotlin 1.9.22 / AGP 8.2.2 / JDK 17). |
@@ -368,11 +368,15 @@ npm --prefix tools/hdwallet-gen audit --omit=dev
 npm --prefix apps/web audit
 # Python deps + SAST (in a venv)
 python3 -m venv /tmp/audit-venv && /tmp/audit-venv/bin/pip install \
-  pip-audit==2.10.1 bandit==1.9.4 ruff==0.17.4 semgrep==1.185.0
+  --require-hashes -r requirements-audit.lock
+python3 -m venv /tmp/semgrep-venv && /tmp/semgrep-venv/bin/pip install \
+  --require-hashes -r requirements-semgrep.lock
+python3 -m venv /tmp/mobsfscan-venv && /tmp/mobsfscan-venv/bin/pip install \
+  --require-hashes -r requirements-mobsfscan.lock
 /tmp/audit-venv/bin/pip-audit -r requirements.txt
 /tmp/audit-venv/bin/bandit -r tools test
 /tmp/audit-venv/bin/ruff check --select S tools test
-/tmp/audit-venv/bin/semgrep scan --config p/javascript \
+/tmp/semgrep-venv/bin/semgrep scan --config p/javascript \
   --config p/typescript --config p/python --config p/kotlin \
   --config p/security-audit --config p/secrets
 # Android (needs JDK 17 + Android SDK at

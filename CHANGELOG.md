@@ -11,6 +11,18 @@ How to read this file: entries are dated but not strictly ordered within [Unrele
 
 ## [Unreleased]
 
+- Findings Lane T (2026-12-30, branch
+  `fix/findings-lane-t-safe-docs-ci-builder`, branch-only):
+  secret-history scan now covers gh-pages as well as main
+  (A-SC3); CI tool installs are hash-locked — audit tools in
+  three venvs from `requirements-*.lock`, markdownlint from the
+  root lockfile, enforced by `check-ci-tool-installs.mjs`
+  (A-SC11); captcha vendored code pinned by upstream commit and
+  per-file SHA-256 in `captcha/vendors-manifest.json` (A-SC21);
+  Playwright specs type-checked and linted (GD-16);
+  `.gitattributes` added (GD-26). No UI, Android, auto-sweep or
+  route change.
+
 - Android wallet update to 0.10.88 (2026-12-29, branch
   `chore/android-0.10.88`): `apps/android` replaced with the
   supplied 0.10.88 / versionCode 110 codebase, renamed to Bawa
