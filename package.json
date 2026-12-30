@@ -13,6 +13,9 @@
     "lint": "eslint scripts tools",
     "pre-commit": "node scripts/pre-commit.mjs",
     "setup": "node scripts/doctor.mjs --setup",
+    "coverage:changed": "node scripts/coverage-report.mjs",
+    "test:timing": "node scripts/test-timing-report.mjs",
+    "changelog:generate": "node scripts/generate-changelog.mjs",
     "test": "npm --prefix tools/hdwallet-gen test"
   },
   "license": "MIT",

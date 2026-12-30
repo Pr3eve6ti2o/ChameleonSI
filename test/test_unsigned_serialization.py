@@ -1709,7 +1709,7 @@ class TestTonBocFixture(unittest.TestCase):
         acc_hash = reader2.load_uint(256)
         self.assertEqual("%064x" % acc_hash, TON_ACCOUNT_HASH)
         lt = reader2.load_uint(64)
-        prev_hash = reader2.load_uint(256)
+        reader2.load_uint(256)  # prev_hash: read to advance, not asserted
         prev_lt = reader2.load_uint(64)
         now = reader2.load_uint(32)
         self.assertEqual(lt, 42954571000001)

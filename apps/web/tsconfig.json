@@ -18,6 +18,18 @@
     "declaration": false,
     "sourceMap": true,
     "noUncheckedIndexedAccess": true,
+    // GD-17: stricter flags beyond `strict`, the subset the tree
+    // already satisfies (probed 2026-12-30: 0 errors). Not yet
+    // enabled, with their probed error counts recorded in
+    // docs/TESTING.md: exactOptionalPropertyTypes (233),
+    // noPropertyAccessFromIndexSignature (1,395) and
+    // noImplicitOverride (2, both in screens/).
+    "noFallthroughCasesInSwitch": true,
+    "noImplicitReturns": true,
+    "noUncheckedSideEffectImports": true,
+    "verbatimModuleSyntax": true,
+    "allowUnreachableCode": false,
+    "allowUnusedLabels": false,
     "noEmit": true,
     "jsx": "react-jsx",
     "baseUrl": ".",

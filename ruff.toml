@@ -1,0 +1,24 @@
+# GD-19: general Python lint on pull requests.
+#
+# Before this file, Ruff ran only in the weekly security audit
+# with `--select S` (security rules) over tools/ and test/, so
+# ordinary defects — unused imports, redefined names, unsorted
+# import blocks — were found by hand or not at all. The PR
+# python-tests job now also runs `ruff check tools test` with
+# this configuration; the weekly `--select S` run is unchanged
+# (a CLI --select replaces the configured selection).
+#
+# The selection is deliberately the defect-finding baseline, not
+# a style programme: E9 (syntax/runtime errors), F (pyflakes),
+# W (pycodestyle warnings) and I (import sorting). Line length
+# (E501, 69 existing hits) and the wider UP/SIM/B families are
+# not gated here; widening the selection is a separate change
+# with its own cleanup, recorded in docs/TESTING.md.
+target-version = "py311"
+
+# Vendored captcha code is pinned by hash (A-SC21) and the
+# Android tree has its own toolchain; neither is linted here.
+extend-exclude = ["captcha", "apps/android"]
+
+[lint]
+select = ["E9", "F", "W", "I"]

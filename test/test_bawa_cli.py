@@ -1,13 +1,11 @@
-import unittest
-from unittest import mock
+import json
+import os
 import subprocess
 import sys
-import os
-import json
 import tempfile
+import unittest
 from pathlib import Path
 from unittest import mock
-
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))

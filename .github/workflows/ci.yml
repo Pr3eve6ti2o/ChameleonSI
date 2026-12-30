@@ -160,6 +160,15 @@ jobs:
       - name: Install Python reference-test dependencies
         run: python -m pip install --require-hashes -r requirements.lock  # A087: hash-locked install
 
+      - name: Lint Python tools and tests (GD-19)
+        # General lint (ruff.toml: E9/F/W/I) on every PR, not just
+        # the weekly security audit's Ruff --select S run. Ruff
+        # comes from the same hash-locked audit lock (A-SC11).
+        run: |
+          python -m venv "$RUNNER_TEMP/lint-venv"
+          "$RUNNER_TEMP/lint-venv/bin/pip" install --require-hashes -r requirements-audit.lock
+          "$RUNNER_TEMP/lint-venv/bin/ruff" check tools test
+
       - name: Run independent bip_utils reference test
         run: set -o pipefail; python test/differential_test.py 2>&1 | tee differential_test.log
 

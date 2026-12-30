@@ -16,7 +16,6 @@ from unittest import mock
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "tools"))
 
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-
 from make_wallet import (
     BASE,
     _archive_existing,
