@@ -135,6 +135,16 @@ describe('decimalToBaseUnits', () => {
     expect(decimalToBaseUnits('\u0661\u066c\u0660\u0660\u0660', 6)).toBe('1000000000');
   });
 
+  it('accepts unambiguous locale forms: leading decimal comma, apostrophe grouping (F106)', () => {
+    expect(decimalToBaseUnits(',123456', 6)).toBe('123456');
+    expect(decimalToBaseUnits("1'234.56", 6)).toBe('1234560000');
+    expect(decimalToBaseUnits("1'234,56", 6)).toBe('1234560000');
+    expect(decimalToBaseUnits("12'345'678", 6)).toBe('12345678000000');
+    expect(decimalToBaseUnits("1'23", 6)).toBeNull();
+    expect(decimalToBaseUnits("0'123", 6)).toBeNull();
+    expect(normaliseDecimalAmountText("1'234,50")).toBe('1234.50');
+  });
+
   it('refuses mixed comma forms instead of guessing', () => {
     expect(decimalToBaseUnits('1.000,5', 6)).toBeNull();
     expect(decimalToBaseUnits('12,34,567', 6)).toBeNull();

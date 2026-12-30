@@ -305,13 +305,21 @@ export function foldAmountDigits(value: string): string {
  * Three digits after the comma stays thousands grouping
  * (1,000), and mixed forms (1.000,5, 12,34,567) are still
  * refused, never guessed — stripping the comma would silently
- * turn 0,5 into 5.
+ * turn 0,5 into 5. F106: two more unambiguous locale forms are
+ * accepted without weakening that refusal — a leading decimal
+ * comma with any number of fractional digits (,123456; there is
+ * no grouping reading of it), and apostrophe thousands grouping
+ * (1'234.56, 1'234,56 — the Swiss form, where the apostrophe is
+ * never a decimal mark, so the decimal mark stays unambiguous).
  */
 export function canonicalDecimalAmountText(amount: string): string | null {
   const trimmed = foldAmountDigits(amount.trim()).replace(/^\+/, '');
   if (/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(trimmed)) return trimmed;
   if (/^\d+,\d{1,2}$/.test(trimmed)) return trimmed.replace(',', '.');
-  if (/^,\d{1,2}$/.test(trimmed)) return '0.' + trimmed.slice(1);
+  if (/^,\d+$/.test(trimmed)) return '0.' + trimmed.slice(1);
+  if (/^[1-9]\d{0,2}(?:'\d{3})+(?:[.,]\d*)?$/.test(trimmed)) {
+    return trimmed.replace(/'/g, '').replace(',', '.');
+  }
   const grouped =
     /^\d{1,3}(?:,\d{3})+(?:\.\d*)?$/.test(trimmed) ||
     /^\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?:\.\d*)?$/.test(trimmed);

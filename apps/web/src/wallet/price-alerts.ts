@@ -40,7 +40,7 @@
 // market has already moved away from.
 
 import type { ChainId } from '../engine/boundary';
-import { cleanDisplayText, isRecord } from './guards';
+import { cleanDisplayText, isRecord, secureRandomId } from './guards';
 import { SUPPORTED_CHAINS, chainConfig } from './chains';
 import { isFreshQuote, type PriceEntry } from './prices';
 import { tokenKey } from './tokens';
@@ -253,7 +253,7 @@ export function writePriceAlerts(
 
 /** Stable-enough id for a user-created alert (never a secret). */
 export function newPriceAlertId(): string {
-  return Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+  return secureRandomId();
 }
 
 /** Identity key: one alert per asset + direction — the same asset
