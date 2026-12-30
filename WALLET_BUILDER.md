@@ -162,13 +162,16 @@ The workflow's limits are stated in its own last paragraph on purpose: the build
 ## Capability section (generated from `chains.ts`)
 
 <!-- BEGIN GENERATED: capabilities from apps/web/src/wallet/chains.ts.
-     Generated from chains.ts at f8e5eee253f29d64f1af739763abf78e3f408962 — this short line is the
+     Generated from chains.ts at 2e334e4abc78d8918db4febcf3e4e47296ffcb68 — this short line is the
      drift-check marker (CI greps the first line containing the word
      for generated output and extracts the hash after "from chains.ts
      at"); keep it the only such line, and put re-verification history
      below it, never on it, so the extraction stays unambiguous.
      Regenerate when chains.ts changes; the CI drift check fails otherwise.
      Re-verification history:
+     Re-checked 2026-12-30 (findings lane J): chains.ts change since
+     previous marker added a third official Velas RPC host for
+     redundancy; Velas is not in the 22-chain curated table, rows stand.
      Re-checked 2026-12-27 (CI drift): chains.ts change since
      previous marker removed a Sui expanded-chain RPC endpoint;
      Sui is not in the 22-chain curated table, rows stand.
@@ -253,9 +256,9 @@ Payment pages (`/pay`) and the per-phrase API key are specified in `docs/CREATE-
 
 Payment trust rules to build in (the example wallet implements each one):
 
-- **Signed links and identity pins:** sign each payment link (Ed25519, `sig`+`pk`+`kid`) so any edit is detected, and pin the first verified merchant key per merchant name and recipient on the payer device. A later unsigned link, or one signed by a different key, stops with a clear message. Give the payer a recovery path on that stop screen: an explicit "Forget saved merchant key" action that clears the pin for that merchant so a checked key change can be accepted and re-pinned, plus a reset for the whole pin store.
+- **Signed links and identity pins:** sign each payment link (Ed25519, `sig`+`pk`+`kid`) so any edit is detected, and pin the first verified merchant key per recipient address on the payer device; the merchant name is display text only and is never a pin scope, so two honest shops sharing a name never block each other. A later unsigned link, or one signed by a different key, stops with a clear message. Give the payer a recovery path on that stop screen: an explicit "Forget saved merchant key" action that clears the pin for that merchant so a checked key change can be accepted and re-pinned, plus a reset for the whole pin store.
 - **Link expiry:** signed payment links never expire. Legacy unsigned links expire 30 minutes after issue and when the payer navigates back; the payer page shows that expiry plainly, and a confirmed payment that lands after expiry stays visible as late.
-- **One transfer, one invoice:** every link carries its creation time; transfers from before that time (beyond a two-minute clock-skew margin) belong to earlier invoices and never complete a new one. A hashed transfer with no timestamp can be shown as detected/settling and completes only once its time is known. When an invoice completes, record its completing transfer hash against that invoice; the same hash never completes a second invoice. Balance-detected payments stay at Detected until a confirmed transfer proves them.
+- **One transfer, one invoice:** every link carries its creation time; transfers from before that time (beyond a two-minute clock-skew margin) belong to earlier invoices and never complete a new one; a transfer the payer page itself watches arrive while it is open counts even when the merchant clock runs fast, because the page observed it land after opening. A hashed transfer with no timestamp can be shown as detected/settling and completes only once its time is known. When an invoice completes, record its completing transfer hash against that invoice; the same hash never completes a second invoice. Balance-detected payments stay at Detected until a confirmed transfer proves them.
 - **Confirmation verdicts are required:** the status core always receives the per-transfer confirmation verdicts (an empty set while fetching), and fails closed to Settling until a settlement-eligible verdict lands. A verdict binds recipient, received amount and token as well as the hash. A payment that arrives after expiry is shown as late and stays on the page; the merchant return fires only for an on-time confirmed payment.
 - **Fresh addresses:** issue each invoice a fresh address from a durable monotonic counter, probing on-chain use before issuing. Counters live on the creating device, so the create flow guides merchants to create links from one device to keep addresses unique across links.
 - **Strict payment URIs:** parse BIP-21, Solana Pay, EIP-681 and TON URIs strictly — refuse unknown parameters, duplicate singleton keys and `req-` required-parameter keys instead of dropping them. Carry Solana Pay `reference` keys (repeatable), `memo`, `label` and `message` through to the review screen for reconciliation. An EIP-681 URI without `@chain_id` is flagged chain-ambiguous so Send confirms the chain name and id with the payer before prefilling.
