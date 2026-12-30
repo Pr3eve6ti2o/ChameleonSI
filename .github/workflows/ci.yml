@@ -364,6 +364,15 @@ jobs:
       - name: Check committed MCP config against the allow-list (F140)
         run: node scripts/check-mcp-config.mjs
 
+      - name: Check mock scenario catalog and price profiles (DEV-08/DEV-09)
+        run: node scripts/check-mock-scenarios.mjs
+
+      - name: Check preview-only feature configuration (DEV-37)
+        run: node scripts/check-preview-config.mjs
+
+      - name: Check test-vector pack pins (F129)
+        run: node scripts/check-test-vector-pack.mjs
+
   # Mandatory apps/web gates (repo-study Phase 3, item 26). The wallet
   # previously shipped with no CI gate at all; this job is required, so
   # main cannot go green without the wallet passing. Wire it as a
