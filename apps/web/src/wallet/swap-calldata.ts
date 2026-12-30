@@ -50,6 +50,16 @@
 // disclosed; the guard refuses payloads that cannot be the
 // reviewed swap, it does not certify the ones it passes.
 
+/** True when calldata carries a forbidden selector at any offset. */
+export function hasForbiddenSwapSelector(data: string): boolean {
+  if (!isHexData(data)) return true;
+  const body = data.slice(2).toLowerCase();
+  for (const selector of FORBIDDEN_SELECTORS) {
+    if (body.includes(selector)) return true;
+  }
+  return false;
+}
+
 /** ERC-20 / permit selectors a swap-router call must never carry. */
 const FORBIDDEN_SELECTORS: ReadonlySet<string> = new Set([
   '095ea7b3', // approve(address,uint256)
@@ -199,6 +209,20 @@ export function isBoundSwapCalldata(
   data: unknown,
   expected: SwapCalldataExpectation = {},
 ): boolean {
+  // A-T1: shape alone never accepts. At least one reviewed
+  // fact (amount, minimum, recipient or token) must be named
+  // and bound below; a caller with nothing reviewed gets a
+  // refusal, not a pass.
+  if (
+    expected.fromAmountBaseUnits === undefined &&
+    expected.toAmountMinBaseUnits === undefined &&
+    expected.toAmountBaseUnits === undefined &&
+    expected.recipient === undefined &&
+    expected.fromToken === undefined &&
+    expected.toToken === undefined
+  ) {
+    return false;
+  }
   if (!isHexData(data)) return false;
   const body = data.slice(2).toLowerCase();
   // Selector + at least one full argument word. Empty and
@@ -359,7 +383,11 @@ export function isBoundSwapCalldata(
     if (word === null) return false;
     if (wordIndex !== undefined) {
       if (head[wordIndex] !== word) return false;
-    } else if (!head.includes(word)) {
+    } else if (
+      !head.some((candidate, index) => candidate === word && !usedIndexes.has(index))
+    ) {
+      // A-T1: the token word must be its own argument word,
+      // not the amount/minimum word doing double duty.
       return false;
     }
   }

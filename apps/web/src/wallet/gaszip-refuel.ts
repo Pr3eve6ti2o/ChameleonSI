@@ -56,6 +56,7 @@
 // authorisation as the Send screen's one-tap send.
 import { chainConfig, SUPPORTED_CHAINS } from './chains';
 import { isRecord, ownValue, readBoundedBodyJson } from './guards';
+import { hasForbiddenSwapSelector } from './swap-calldata';
 import {
   unverifiedPathDisabledReason,
   unverifiedPathsEnabled,
@@ -151,11 +152,15 @@ export function buildGasZipDepositTx(
       };
     }
   }
-  const depositBody = quote.depositData.slice(2).toLowerCase();
-  for (const selector of ['095ea7b3', 'a9059cbb', '23b872dd', 'a22cb465']) {
-    if (depositBody.includes(selector)) {
-      return { ok: false, reason: 'The refuel quote has no valid deposit calldata.' };
-    }
+  // A-T2: the full forbidden-selector set the swap guard
+  // uses (approve/transfer/permit/multicall/burn shapes at
+  // any nesting offset), not a four-selector subset. The
+  // deposit address itself rotates per chain and cannot be
+  // pinned; value, self-deposit and calldata shape are the
+  // bindings available, and the path stays behind the
+  // unverified-paths gate above.
+  if (hasForbiddenSwapSelector(quote.depositData)) {
+    return { ok: false, reason: 'The refuel quote has no valid deposit calldata.' };
   }
   let quotedValue: bigint;
   let enteredValue: bigint;

@@ -88,7 +88,7 @@ function evmClient(opts: {
       if (args.method === 'eth_getTransactionByHash') {
         return {
           to: opts.txTo ?? '0x742d35Cc6634C0532925a3b844Bc454e4438f44e',
-          value: opts.txValue ?? '0x0',
+          value: opts.txValue ?? `0x${(5000000000n).toString(16)}`,
         };
       }
       if (args.method === 'debug_traceTransaction') {
@@ -130,7 +130,15 @@ function btcFetch(opts: {
     }
     if (url.endsWith(`/tx/${BTC_HASH}`)) {
       return confirmed
-        ? { status: { confirmed: true, block_height: blockHeight, block_hash: blockHash } }
+        ? {
+            status: { confirmed: true, block_height: blockHeight, block_hash: blockHash },
+            vout: [
+              {
+                scriptpubkey_address: '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa',
+                value: 5000000000,
+              },
+            ],
+          }
         : { status: { confirmed: false } };
     }
     if (url.endsWith('/blocks/tip/height')) return tip;
@@ -160,6 +168,14 @@ describe('EVM chain view (ETH rule: finalised + 12)', () => {
     expect(verdict.state).toBe('confirmed');
     expect(verdict.settlementEligible).toBe(true);
     expect(verdict.confirmations).toBe(16);
+  });
+
+  it('A-H3: finality alone never settles an unbound transfer', async () => {
+    const view = await fetchPaymentChainView('eth', EVM_HASH, {
+      evmClient: evmClient({ txValue: '0x0' }),
+    });
+    const verdict = assessPaymentTx('eth', tx(), view);
+    expect(verdict.settlementEligible).toBe(false);
   });
 
   it('binds the verdict to the native transfer the chain view decoded (A-H3)', async () => {

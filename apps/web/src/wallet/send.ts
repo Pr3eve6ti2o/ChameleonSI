@@ -990,10 +990,18 @@ export async function estimateEvmSendGas(input: {
       data: input.data,
     });
     if (estimated.status === 'ok') {
-      const margined =
+      const marginedRaw =
         (BigInt(estimated.data.gasLimitBaseUnits) *
           EVM_GAS_ESTIMATE_MARGIN_NUMERATOR) /
         EVM_GAS_ESTIMATE_MARGIN_DENOMINATOR;
+      // W-02: never sign below the 21,000 intrinsic gas of a
+      // plain transfer — a low estimate from a broken RPC
+      // must not underfund the transaction into an
+      // out-of-gas revert.
+      const margined =
+        marginedRaw < EVM_NATIVE_GAS_LIMIT
+          ? EVM_NATIVE_GAS_LIMIT
+          : marginedRaw;
       if (margined > EVM_GAS_LIMIT_CAP) {
         return {
           ok: false,

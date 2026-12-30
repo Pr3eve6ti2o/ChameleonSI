@@ -386,6 +386,34 @@ describe('probeCandidateAddress (H3 fail-closed outcomes)', () => {
   const zero = { status: 'ok', data: { valueBaseUnits: '0' } };
   const empty = { status: 'ok', data: [] };
 
+  it('BR-05: a token-only balance reads as used; token read failure is unknown', async () => {
+    const withTokens = (tokenBalances: unknown) => ({
+      ...adapter(zero, empty),
+      getTokenBalances: async () => tokenBalances as never,
+    });
+    expect(
+      await probeCandidateAddress(
+        withTokens([{ status: 'ok', data: { valueBaseUnits: '7' } }]),
+        'a',
+      ),
+    ).toBe('used');
+    expect(
+      await probeCandidateAddress(
+        withTokens([{ status: 'ok', data: { valueBaseUnits: '0' } }]),
+        'a',
+      ),
+    ).toBe('unused');
+    expect(
+      await probeCandidateAddress(withTokens([{ status: 'error' }]), 'a'),
+    ).toBe('unknown');
+    expect(
+      await probeCandidateAddress(
+        withTokens([{ status: 'unavailable' }]),
+        'a',
+      ),
+    ).toBe('unverifiable');
+  });
+
   it('distinguishes used / unused / unknown / unverifiable', async () => {
     expect(await probeCandidateAddress(adapter(zero, empty), 'a')).toBe('unused');
     expect(

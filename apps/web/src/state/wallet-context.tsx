@@ -2220,6 +2220,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       adapter: ReturnType<
         Awaited<ReturnType<typeof loadAdapters>>['resolveAdapter']
       >,
+      chain: ChainId,
       address: string,
     ) =>
       probeCandidateAddress(
@@ -2232,6 +2233,32 @@ export function WalletProvider({ children }: { children: ReactNode }) {
                 historyLimiter.current.run(() =>
                   adapter.getHistory(candidate, limit),
                 ),
+              // BR-05: token balances on the candidate chain
+              // (default + custom tokens), so a token-only
+              // payment to a reused address reads as used.
+              // Devnet has no mainnet token leg.
+              getTokenBalances: devnetEnabledRef.current
+                ? undefined
+                : async (candidate: string) => {
+                    const tokens = [
+                      ...DEFAULT_TOKENS,
+                      ...current.current.customTokens,
+                    ].filter((token) => token.chain === chain);
+                    if (tokens.length === 0) return [];
+                    const { fetchTokenBalances } = await import(
+                      '../wallet/adapters/token-balances'
+                    );
+                    return refreshLimiter.current.run(() =>
+                      fetchTokenBalances({
+                        chain,
+                        tokens: tokens.map((token) => ({
+                          contract: token.contract,
+                          decimals: token.decimals,
+                        })),
+                        ownerAddress: candidate,
+                      }),
+                    );
+                  },
             },
         address,
       ),
@@ -5011,7 +5038,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         candidateRecorded = true;
       }
       const { resolveAdapter } = await loadAdapters();
-      const probe = await probeCandidate(resolveAdapter(chain), address);
+      const probe = await probeCandidate(resolveAdapter(chain), chain, address);
       if (probe === 'used') {
         if (attempt >= RECEIVE_DISCOVERY_GAP_LIMIT) {
           await rollback();
@@ -5319,6 +5346,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
           if (address === null || address === undefined) return;
           const probe = await probeCandidate(
             resolveAdapter(chain),
+            chain,
             address,
           );
           if (probe === 'used') usedChains.push(chain);
@@ -5601,7 +5629,62 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     if (isPassphraseUsed() && !passphrase) {
       throw new Error('This wallet uses a passphrase. Enter it to unlock.');
     }
+    // A-M5: capture the stored ETH address for the selected
+    // account before unlocking. A wrong passphrase derives a
+    // different wallet silently; comparing the derived ETH
+    // address against the stored one catches it, and a
+    // mismatch relocks instead of deriving (and persisting)
+    // the wrong wallet's addresses over the stored record.
+    const selection = current.current.vaultAccount;
+    const persistedBefore = passphrase
+      ? readPersistedVaultAddresses(
+          devnetEnabledRef.current
+            ? VAULT_ADDRESSES_KEY_DEVNET
+            : VAULT_ADDRESSES_KEY,
+        )
+      : null;
+    const storedEthAddress =
+      persistedBefore !== null &&
+      persistedBefore.account === selection.account &&
+      persistedBefore.index === selection.index
+        ? persistedBefore.addresses.eth[0]
+        : undefined;
     await vault.unlock(password, passphrase);
+    if (passphrase && storedEthAddress !== undefined) {
+      try {
+        const core = await loadVaultCore();
+        let derivedEthAddress: string | undefined;
+        await vault.withMnemonicAsync(async (mnemonic) => {
+          derivedEthAddress = devnetEnabledRef.current
+            ? await core.deriveDevnetAddressAt(
+                mnemonic,
+                vault.getSessionPassphrase(),
+                'eth',
+                selection.account,
+                selection.index,
+              )
+            : await core.deriveAddressAt(
+                mnemonic,
+                vault.getSessionPassphrase(),
+                'eth',
+                selection.account,
+                selection.index,
+              );
+        });
+        if (
+          derivedEthAddress === undefined ||
+          derivedEthAddress.toLowerCase() !== storedEthAddress.toLowerCase()
+        ) {
+          vault.lock();
+          throw new Error(
+            'That passphrase does not match this wallet. Check it and try again.',
+          );
+        }
+      } catch (error: unknown) {
+        if (!vault.isLocked()) vault.lock();
+        throw error;
+      }
+    }
     sessionStartedAtRef.current = Date.now();
     // Iter70: ask the browser not to evict Bawa storage, once
     // per profile (see storage-persistence.ts). Never blocks

@@ -414,6 +414,18 @@ export interface CandidateProbeAdapter {
     address: string,
     limit: number,
   ): Promise<{ status: string; data?: readonly unknown[] }>;
+  /**
+   * BR-05: token balances for the candidate (default +
+   * custom tokens on its chain). A token-only payment leaves
+   * the native balance at zero and may not appear in native
+   * history, so without this leg a used address read unused.
+   * Absent = no token leg for this chain.
+   */
+  getTokenBalances?(
+    address: string,
+  ): Promise<
+    readonly { status: string; data?: { valueBaseUnits: string } }[]
+  >;
 }
 
 /**
@@ -514,10 +526,51 @@ export async function probeCandidateAddress(
   } catch {
     historyState = 'unknown';
   }
-  if (balanceState === 'unknown' || historyState === 'unknown') {
+  // BR-05: token-balance leg. Any non-zero token balance is
+  // definitive use; a failed token read is 'unknown' and an
+  // unavailable one 'unverifiable', exactly like the native
+  // legs — never silently treated as zero.
+  let tokenState: 'zero' | 'unknown' | 'unverifiable' = 'zero';
+  if (adapter.getTokenBalances !== undefined) {
+    try {
+      const tokenBalances = await withProbeTimeout(
+        adapter.getTokenBalances(address),
+        timeoutMs,
+      );
+      for (const tokenBalance of tokenBalances) {
+        if (tokenBalance.status === 'ok') {
+          if (
+            tokenBalance.data !== undefined &&
+            /^\d+$/.test(tokenBalance.data.valueBaseUnits)
+          ) {
+            if (BigInt(tokenBalance.data.valueBaseUnits) > 0n) {
+              return 'used';
+            }
+          } else if (tokenState === 'zero') {
+            tokenState = 'unknown';
+          }
+        } else if (tokenBalance.status === 'unavailable') {
+          if (tokenState === 'zero') tokenState = 'unverifiable';
+        } else {
+          tokenState = 'unknown';
+        }
+      }
+    } catch {
+      tokenState = 'unknown';
+    }
+  }
+  if (
+    balanceState === 'unknown' ||
+    historyState === 'unknown' ||
+    tokenState === 'unknown'
+  ) {
     return 'unknown';
   }
-  if (balanceState === 'unverifiable' || historyState === 'unverifiable') {
+  if (
+    balanceState === 'unverifiable' ||
+    historyState === 'unverifiable' ||
+    tokenState === 'unverifiable'
+  ) {
     return 'unverifiable';
   }
   return 'unused';

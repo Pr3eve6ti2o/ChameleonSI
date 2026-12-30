@@ -15,6 +15,11 @@ const TO_MIN = '166163059';
 const GOOD = `0x736eac0b${word(RECIPIENT)}${word(BigInt(FROM_AMOUNT))}`;
 
 describe('isBoundSwapCalldata', () => {
+  it('A-T1: shape alone never accepts — no reviewed fact, no pass', () => {
+    expect(isBoundSwapCalldata(`${GOOD}${word(BigInt(TO_MIN))}`)).toBe(false);
+    expect(isBoundSwapCalldata(`${GOOD}${word(BigInt(TO_MIN))}`, {})).toBe(false);
+  });
+
   it('N-WB1: fresh calldata carrying a higher minimum binds to the fresh minimum, not the reviewed one', () => {
     const reviewedMin = '166163059';
     const freshMin = '170000000';

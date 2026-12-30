@@ -117,6 +117,8 @@ describe('display items (watch address)', () => {
       },
     };
     expect(readDisplayPrefs(storage).watch).toEqual(DEFAULT_DISPLAY_WATCH);
+    // BH-07: third-party display collection hidden until opt-in.
+    expect(readDisplayPrefs(storage).hidden).toBe(true);
     writeDisplayPrefs(storage, {
       watch: { kind: 'evm', address: '0x' + 'a'.repeat(40) },
       removedIds: ['display:x'],

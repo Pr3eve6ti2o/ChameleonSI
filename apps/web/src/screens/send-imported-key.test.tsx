@@ -233,10 +233,9 @@ describe('SendImportedKeyScreen', () => {
       setValue(amount, '0.001');
     });
     await click(buttonByText(container, 'Review send'));
-    const password = container.querySelector('#pk-password') as HTMLInputElement;
-    await act(async () => setValue(password, PASSWORD));
-    await click(buttonByText(container, 'Sign and send'));
+    // A-T8: blocked at review, before the password field.
     await waitForText(container, 'This send would revert');
+    expect(container.querySelector('#pk-password')).toBeNull();
     expect(broadcastSigned).not.toHaveBeenCalled();
     expect(container.textContent).toContain('Nothing was signed');
   });

@@ -3013,10 +3013,19 @@ describe('SwapScreen one page (Batch C)', () => {
         value: '0x0',
         // A031: calldata carries the reviewed source amount
         // (10 USDC = 10000000 base units) and the minimum.
-        data: LIFI_OK_FIXTURE.transactionRequest.data.replace(
-          '16345785d8a0000'.padStart(64, '0'),
-          (10000000).toString(16).padStart(64, '0'),
-        ),
+        // A-T1: the sender word becomes the reviewed USDC
+        // contract word (same word count as the capture).
+        data: LIFI_OK_FIXTURE.transactionRequest.data
+          .replace(
+            '16345785d8a0000'.padStart(64, '0'),
+            (10000000).toString(16).padStart(64, '0'),
+          )
+          .replace(
+            FROM.slice(2).toLowerCase().padStart(64, '0'),
+            DEFAULT_TOKENS.find(
+              (t) => t.chain === 'eth' && t.symbol === 'USDC',
+            )!.contract.slice(2).toLowerCase().padStart(64, '0'),
+          ),
       },
     });
     const mounted = await mountScreen();

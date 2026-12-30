@@ -349,9 +349,9 @@ export interface PaymentPageParams extends PaymentPageOptions {
    * are an earlier payment to a reused address, never this
    * invoice's payment. `null` = unknown age: a legacy link issued
    * before iat existed. Unknown age is stated, never repaired
-   * with a synthetic parse-time timestamp — such a link keeps
-   * completing on a confirmed payment, with a warning and no
-   * auto-redirect (see derivePaymentStatus). A crafted link can
+   * with a synthetic parse-time timestamp — such a link never
+   * completes: it stays Detected with no paid return (see
+   * derivePaymentStatus, A-H1). A crafted link can
    * backdate iat; a self-contained link cannot prove its own age
    * (no server, no signature), so this stops honest reuse and
    * second invoices, not forgery.
@@ -1409,19 +1409,15 @@ export interface PaymentStatusResult {
    * instead of silently staying on Waiting. */
   failedTxs: PaymentIncomingTx[];
   /**
-   * P3: true when the link carries no usable creation time
-   * (legacy link without iat, or a caller-supplied invalid
-   * createdAtMs). Age-based filtering is impossible, so an
-   * earlier payment to a reused address cannot be told apart
-   * from this invoice's payment. The payment still completes
-   * once confirmed; the page warns and never auto-redirects.
-   * Known residual (decision-gated, error-fix 2026-12-25): the
-   * clean payer UI shows no unknown-age warning, and the
-   * pruned-receipt endpoint sweep means an ancient transfer
-   * counted by a no-iat link can now reach Paid/overpaid
-   * instead of sticking at Detected. Restoring a warning or
-   * sunsetting unsigned links is the owner's call — no UI
-   * change here without a preview verdict.
+   * P3/A-H1: true when the link carries no usable creation
+   * time (legacy link without iat, or a caller-supplied
+   * invalid createdAtMs). Age-based filtering is impossible,
+   * so an earlier payment to a reused address cannot be told
+   * apart from this invoice's payment: such a link never
+   * reaches completed/overpaid and never auto-redirects or
+   * returns the payer as paid — it stays Detected (settling)
+   * for merchant verification. Code-side only; no warning
+   * text is added to the payer UI.
    */
   unknownAge: boolean;
   /**
@@ -1625,11 +1621,17 @@ export function derivePaymentStatus(
   const isEarlierTx = (tx: PaymentIncomingTx): boolean =>
     // N-WB4: a transfer seen arriving while the page was open
     // cannot predate the link the payer is paying, whatever a
-    // fast merchant clock stamped as iat.
+    // fast merchant clock stamped as iat. Any other transfer
+    // timestamped before creation — even inside the old
+    // two-minute skew margin, and up to and beyond 60 minutes
+    // before — is detected (earlierTxs) but never counted: it
+    // may be an earlier invoice's payment to a reused address,
+    // and only observation while the page is open proves this
+    // invoice's payment arrived after the link was opened.
     tx.observedNew !== true &&
     !unknownAge &&
     tx.timestamp !== null &&
-    tx.timestamp < (params.createdAtMs as number) - PAYMENT_IAT_SKEW_MS;
+    tx.timestamp < (params.createdAtMs as number);
   // A26: a zero-amount row moved no money. It must not join the
   // payment set (a pending 0-value transfer vetoed Paid forever),
   // nor read as an earlier/failed payment.
@@ -1809,9 +1811,13 @@ export function derivePaymentStatus(
   const balanceDetected = counted.some(isBalanceDetected);
   const allConfirmed =
     paymentSet.length > 0 &&
-    // Lane B: a hash-less balance-watch row is not confirmation
-    // on an unknown-age link (see isEarlierTx note above).
-    !(unknownAge && paymentSet.some((tx) => tx.hash === '')) &&
+    // A-H1/A-H4/BH-05 (code-side, no warning UI): a link with
+    // no creation time can never prove a transfer belongs to
+    // this invoice rather than an earlier payment to a reused
+    // address, so it never reaches Paid/Overpaid and never
+    // returns the payer as paid. The payment stays Detected
+    // (settling) for the merchant to verify on-chain.
+    !unknownAge &&
     // A001: a hashed row with no timestamp cannot be placed
     // against this link's creation time, so it can be detected
     // and counted toward settling/partial, never confirmed.
@@ -1872,8 +1878,8 @@ export function derivePaymentStatus(
     compareBaseUnits(received, effectiveExpected) >= 0;
   // P3: auto-redirect is a paid return, so it needs a confirmed
   // success state (completed/overpaid already require
-  // allConfirmed) on a known-age link. Unknown-age completions
-  // keep completing, with the warning, and stay on the page.
+  // allConfirmed) on a known-age link. Unknown-age links
+  // never complete at all (A-H1).
   const autoRedirectAllowed =
     !unknownAge &&
     // A003: a late payment stays on the page with its late

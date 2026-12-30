@@ -719,7 +719,7 @@ export const EXPANDED_CHAINS: ExpandedChainFacts[] = [
     networkId: "eip155:2020",
     assetId: "eip155:2020/slip44:60",
     evmChainId: 2020,
-    rpcEndpoints: ["https://api.roninchain.com/rpc", "https://2020.rpc.thirdweb.com"],
+    rpcEndpoints: ["https://ronin.gateway.tenderly.co", "https://api.roninchain.com/rpc"],
     rpcEvidence: ["tip block 64026522, timestamp ~probe time (-13s clock skew), 2 txs — freshness sweep 2026-11-24", "eth_getBlockByNumber unavailable at freshness check ({\"message\":\"the method eth_getBlockByNumber does not exist/is not available\",\"code\":-32601}); eth_chainId + eth_blockNumber verified in initial probe 2026-11-24"],
     explorerBaseUrl: "https://explorer.roninchain.com",
     explorerTxUrlPattern: "https://explorer.roninchain.com/tx/{hash}",

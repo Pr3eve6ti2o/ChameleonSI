@@ -9,9 +9,23 @@ import {
   buildErc20AllowanceData,
   buildErc20ApproveData,
   fetchErc20Allowance,
-  normalizeSwapExecution,
+  normalizeSwapExecution as normalizeSwapExecutionRaw,
   waitForSwapConfirmation,
+  type SwapExecutionExpectation,
 } from './swap-execution';
+
+// A-T1: execution now requires the reviewed amount, minimum
+// and recipient. The wrapper supplies the review the fixtures
+// were built for; the raw import proves omission refuses.
+const REVIEWED: SwapExecutionExpectation = {
+  fromAmountBaseUnits: '100000000000000000',
+  toAmountMinBaseUnits: '166163059',
+  recipient: '0x742d35Cc6634C0532925a3b844Bc454e4438f44e',
+};
+const normalizeSwapExecution = (
+  request: Parameters<typeof normalizeSwapExecutionRaw>[0],
+  expected?: SwapExecutionExpectation,
+) => normalizeSwapExecutionRaw(request, { ...REVIEWED, ...expected });
 
 const SPENDER = '0x6a000f20005980200259b80c5102003040001068';
 const OWNER = '0x742d35Cc6634C0532925a3b844Bc454e4438f44e';
@@ -21,7 +35,7 @@ describe('normalizeSwapExecution', () => {
   const request = {
     to: '0x1231DEB6f5749EF6cE6943a275A1D3E7486F4EaE',
     valueBaseUnits: '100000000000000000',
-    data: '0x736eac0b0000000000000000000000000000000000000000000000000000000000000000',
+    data: '0x736eac0b000000000000000000000000742d35cc6634c0532925a3b844bc454e4438f44e000000000000000000000000000000000000000000000000016345785d8a00000000000000000000000000000000000000000000000000000000000009e77273',
     gasLimitBaseUnits: '215013',
     gasPriceBaseUnits: '100579361',
     chainId: 1,
@@ -30,6 +44,13 @@ describe('normalizeSwapExecution', () => {
 
   it('normalises a provider transaction for the signer', () => {
     expect(normalizeSwapExecution(request)).toEqual(request);
+  });
+
+  it('A-T1: refuses with no reviewed amount/minimum/recipient (no shape-only accept)', () => {
+    expect(normalizeSwapExecutionRaw(request)).toBeNull();
+    expect(
+      normalizeSwapExecutionRaw(request, { recipient: OWNER }),
+    ).toBeNull();
   });
 
   it('keeps a null gas price for the screen to fill from live fees', () => {
@@ -228,7 +249,7 @@ describe('unbounded execution fields (iter49)', () => {
   const request = {
     to: '0x1231DEB6f5749EF6cE6943a275A1D3E7486F4EaE',
     valueBaseUnits: '100000000000000000',
-    data: '0x736eac0b0000000000000000000000000000000000000000000000000000000000000000',
+    data: '0x736eac0b000000000000000000000000742d35cc6634c0532925a3b844bc454e4438f44e000000000000000000000000000000000000000000000000016345785d8a00000000000000000000000000000000000000000000000000000000000009e77273',
     gasLimitBaseUnits: '215013',
     gasPriceBaseUnits: '100579361',
     chainId: 1,
@@ -275,7 +296,7 @@ describe('A037/B18/A038 fee cap, 7702 refusal, simulation', () => {
   const request = {
     to: '0x1231DEB6f5749EF6cE6943a275A1D3E7486F4EaE',
     valueBaseUnits: '0',
-    data: '0x736eac0b0000000000000000000000000000000000000000000000000000000000000001',
+    data: '0x736eac0b000000000000000000000000742d35cc6634c0532925a3b844bc454e4438f44e000000000000000000000000000000000000000000000000016345785d8a00000000000000000000000000000000000000000000000000000000000009e77273',
     gasLimitBaseUnits: '200000',
     gasPriceBaseUnits: '100000000000',
     chainId: 1,

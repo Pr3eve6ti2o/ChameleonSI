@@ -248,6 +248,8 @@ function parseExecutionRequest(
     toAmountBaseUnits: string;
     toAmountMinBaseUnits: string;
     recipient: string;
+    /** A-T1: ERC-20 from-token contract, when the source is a token. */
+    fromToken?: string;
     /** ERC-20 from-token: approvalAddress must be named and pinned. */
     requireApprovalAddress: boolean;
   },
@@ -269,6 +271,13 @@ function parseExecutionRequest(
       toAmountBaseUnits: bound.toAmountBaseUnits,
       toAmountMinBaseUnits: bound.toAmountMinBaseUnits,
       recipient: bound.recipient,
+      // A-T1/N-WB2: bind the reviewed source token in the
+      // calldata itself (presence in the head region), not
+      // only in the provider's action block. Destination
+      // token is not bound here: bridge facets may not carry
+      // it as an EVM word, and refusing those routes would
+      // silently reduce coverage.
+      fromToken: bound.fromToken,
     })
   ) {
     return null;
@@ -455,6 +464,9 @@ function parseQuote(
         toAmountBaseUnits: toAmount,
         toAmountMinBaseUnits: toAmountMin,
         recipient: bound.recipient,
+        fromToken: bound.requireApprovalAddress
+          ? bound.fromTokenAddress
+          : undefined,
         requireApprovalAddress: bound.requireApprovalAddress,
       },
     ),

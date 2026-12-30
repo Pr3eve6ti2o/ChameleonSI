@@ -67,6 +67,10 @@ export interface SwapExecutionExpectation {
   toAmountMinBaseUnits?: string;
   /** Reviewed recipient (calldata presence re-check, EVM only). */
   recipient?: string;
+  /** A-T1: reviewed source token contract (ERC-20 from-token). */
+  fromToken?: string;
+  /** A-T2: reviewed destination token contract (Velora field decode). */
+  toToken?: string;
   /**
    * A037: the reviewed maximum network fee (gasPrice x
    * gasLimit, wei). A fresh transaction whose maximum fee
@@ -173,10 +177,18 @@ export function normalizeSwapExecution(
   // stranger-paying payload never reaches the signer, whatever
   // the quote parser allowed.
   if (
+    // A-T1: the reviewed amount, minimum and recipient are
+    // mandatory — a provider transaction with no review to
+    // bind against is refused, never shape-accepted.
+    expected?.fromAmountBaseUnits === undefined ||
+    expected?.toAmountMinBaseUnits === undefined ||
+    expected?.recipient === undefined ||
     !isBoundSwapCalldata(data, {
-      fromAmountBaseUnits: expected?.fromAmountBaseUnits,
-      toAmountMinBaseUnits: expected?.toAmountMinBaseUnits,
-      recipient: expected?.recipient,
+      fromAmountBaseUnits: expected.fromAmountBaseUnits,
+      toAmountMinBaseUnits: expected.toAmountMinBaseUnits,
+      recipient: expected.recipient,
+      fromToken: expected.fromToken,
+      toToken: expected.toToken,
     })
   ) {
     return null;
