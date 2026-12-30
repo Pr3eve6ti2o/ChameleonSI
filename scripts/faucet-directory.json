@@ -1,0 +1,204 @@
+{
+  "chains": {
+    "arb": [
+      {
+        "asset": "native",
+        "name": "Alchemy faucets",
+        "requirement": "Wallet holds at least 0.001 ETH on Ethereum mainnet, with mainnet activity and a low testnet balance",
+        "url": "https://www.alchemy.com/docs/faucets"
+      },
+      {
+        "asset": "native",
+        "name": "Chainlink faucets",
+        "requirement": "Connect a wallet and log in with GitHub for human verification",
+        "url": "https://faucets.chain.link/sepolia"
+      },
+      {
+        "asset": "usdc",
+        "name": "Circle faucet",
+        "requirement": "No account, reCAPTCHA only",
+        "url": "https://faucet.circle.com"
+      }
+    ],
+    "avax": [
+      {
+        "asset": "native",
+        "name": "Chainlink faucets",
+        "requirement": "Connect a wallet and log in with GitHub for human verification",
+        "url": "https://faucets.chain.link/sepolia"
+      },
+      {
+        "asset": "usdc",
+        "name": "Circle faucet",
+        "requirement": "No account, reCAPTCHA only",
+        "url": "https://faucet.circle.com"
+      }
+    ],
+    "base": [
+      {
+        "asset": "native",
+        "name": "Alchemy faucets",
+        "requirement": "Wallet holds at least 0.001 ETH on Ethereum mainnet, with mainnet activity and a low testnet balance",
+        "url": "https://www.alchemy.com/docs/faucets"
+      },
+      {
+        "asset": "native",
+        "name": "Chainlink faucets",
+        "requirement": "Connect a wallet and log in with GitHub for human verification",
+        "url": "https://faucets.chain.link/sepolia"
+      },
+      {
+        "asset": "usdc",
+        "name": "Circle faucet",
+        "requirement": "No account, reCAPTCHA only",
+        "url": "https://faucet.circle.com"
+      }
+    ],
+    "eth": [
+      {
+        "asset": "native",
+        "name": "Alchemy faucets",
+        "requirement": "Wallet holds at least 0.001 ETH on Ethereum mainnet, with mainnet activity and a low testnet balance",
+        "url": "https://www.alchemy.com/docs/faucets"
+      },
+      {
+        "asset": "native",
+        "name": "Chainlink faucets",
+        "requirement": "Connect a wallet and log in with GitHub for human verification",
+        "url": "https://faucets.chain.link/sepolia"
+      },
+      {
+        "asset": "native",
+        "name": "Google Cloud Web3 faucet",
+        "requirement": "Google account required; a 0.001 ETH mainnet balance check may apply when flagged",
+        "url": "https://cloud.google.com/application/web3/faucet/ethereum/sepolia"
+      },
+      {
+        "asset": "native",
+        "name": "Sepolia PoW faucet",
+        "requirement": "None; mine in the browser tab",
+        "url": "https://sepolia-faucet.pk910.de/"
+      },
+      {
+        "asset": "native",
+        "name": "QuickNode faucet",
+        "requirement": "Small mainnet balance on the claiming wallet",
+        "url": "https://faucet.quicknode.com/drip"
+      },
+      {
+        "asset": "usdc",
+        "name": "Circle faucet",
+        "requirement": "No account, reCAPTCHA only",
+        "url": "https://faucet.circle.com"
+      }
+    ],
+    "ink": [
+      {
+        "asset": "native",
+        "name": "Alchemy faucets",
+        "requirement": "Wallet holds at least 0.001 ETH on Ethereum mainnet, with mainnet activity and a low testnet balance",
+        "url": "https://www.alchemy.com/docs/faucets"
+      }
+    ],
+    "matic": [
+      {
+        "asset": "native",
+        "name": "Alchemy faucets",
+        "requirement": "Wallet holds at least 0.001 ETH on Ethereum mainnet, with mainnet activity and a low testnet balance",
+        "url": "https://www.alchemy.com/docs/faucets"
+      },
+      {
+        "asset": "usdc",
+        "name": "Circle faucet",
+        "requirement": "No account, reCAPTCHA only",
+        "url": "https://faucet.circle.com"
+      }
+    ],
+    "monad": [
+      {
+        "asset": "native",
+        "name": "Alchemy faucets",
+        "requirement": "Wallet holds at least 0.001 ETH on Ethereum mainnet, with mainnet activity and a low testnet balance",
+        "url": "https://www.alchemy.com/docs/faucets"
+      }
+    ],
+    "op": [
+      {
+        "asset": "native",
+        "name": "Alchemy faucets",
+        "requirement": "Wallet holds at least 0.001 ETH on Ethereum mainnet, with mainnet activity and a low testnet balance",
+        "url": "https://www.alchemy.com/docs/faucets"
+      },
+      {
+        "asset": "native",
+        "name": "Chainlink faucets",
+        "requirement": "Connect a wallet and log in with GitHub for human verification",
+        "url": "https://faucets.chain.link/sepolia"
+      },
+      {
+        "asset": "usdc",
+        "name": "Circle faucet",
+        "requirement": "No account, reCAPTCHA only",
+        "url": "https://faucet.circle.com"
+      }
+    ],
+    "sol": [
+      {
+        "asset": "native",
+        "name": "Alchemy faucets",
+        "requirement": "Wallet holds at least 0.001 ETH on Ethereum mainnet, with mainnet activity and a low testnet balance",
+        "url": "https://www.alchemy.com/docs/faucets"
+      },
+      {
+        "asset": "usdc",
+        "name": "Circle faucet",
+        "requirement": "No account, reCAPTCHA only",
+        "url": "https://faucet.circle.com"
+      }
+    ],
+    "soneium": [
+      {
+        "asset": "native",
+        "name": "Alchemy faucets",
+        "requirement": "Wallet holds at least 0.001 ETH on Ethereum mainnet, with mainnet activity and a low testnet balance",
+        "url": "https://www.alchemy.com/docs/faucets"
+      }
+    ],
+    "unichain": [
+      {
+        "asset": "native",
+        "name": "Alchemy faucets",
+        "requirement": "Wallet holds at least 0.001 ETH on Ethereum mainnet, with mainnet activity and a low testnet balance",
+        "url": "https://www.alchemy.com/docs/faucets"
+      }
+    ],
+    "worldchain": [
+      {
+        "asset": "native",
+        "name": "Alchemy faucets",
+        "requirement": "Wallet holds at least 0.001 ETH on Ethereum mainnet, with mainnet activity and a low testnet balance",
+        "url": "https://www.alchemy.com/docs/faucets"
+      }
+    ],
+    "zksync": [
+      {
+        "asset": "native",
+        "name": "Alchemy faucets",
+        "requirement": "Wallet holds at least 0.001 ETH on Ethereum mainnet, with mainnet activity and a low testnet balance",
+        "url": "https://www.alchemy.com/docs/faucets"
+      }
+    ]
+  },
+  "generic": [
+    {
+      "asset": "native",
+      "name": "thirdweb faucet",
+      "requirement": "Connect a wallet and sign in to thirdweb",
+      "scope": "500+ EVM testnets per docs/FREE-INFRASTRUCTURE.md; reached from the Faucet section on a testnet chain page, so it is not mapped to individual registry ids here",
+      "url": "https://thirdweb.com"
+    }
+  ],
+  "note": "asset native means the chain gas token; asset usdc means test stablecoin only, which does not pay gas. A registry testnet with no entry here has no faucet recorded in the source document, not proof that none exists.",
+  "source": "docs/FREE-INFRASTRUCTURE.md section 5.1 (checked 2026-12-07 figures); only networks named there are mapped to registry testnet ids",
+  "version": 1
+}
