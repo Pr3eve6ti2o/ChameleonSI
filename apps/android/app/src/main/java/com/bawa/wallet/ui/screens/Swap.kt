@@ -650,7 +650,6 @@ fun SwapScreen(
     var nativeMaxFailed by remember { mutableStateOf(false) }
     // B17: first-use scam gate (once ever) + Defense calldata toggle.
     var gatePassed by remember { mutableStateOf(app.prefs.getBoolean(com.bawa.wallet.send.DefenseSettings.KEY_GATE_SWAP, false)) }
-    val calldataOn = app.prefs.getBoolean(com.bawa.wallet.send.DefenseSettings.KEY_CALLDATA, true)
     // B15/B18: quote freshness (30 s state machine) + the user's
     // own price-impact ceiling from Settings.
     var quoteAtMillis by remember { mutableStateOf(0L) }
@@ -1191,8 +1190,8 @@ fun SwapScreen(
                                 to.key.contract ?: "0x0000000000000000000000000000000000000000",
                                 fetchChain.chainId,
                             )
-                            // Defense System: the calldata check runs only when toggled on.
-                            if (calldataOn) app.swapService.verifyCalldata(candidate, owner)
+                            // A-T1: the calldata check always runs.
+                            if (crossRequest == null) app.swapService.verifySameChain(candidate, owner)
                         }
                         true
                     } catch (e: Exception) {
@@ -2036,13 +2035,7 @@ fun SwapScreen(
                 } else {
                     null
             }
-            val defenseText = stringResource(
-                if (calldataOn) {
-                    R.string.swap_defense_calldata_on
-                } else {
-                    R.string.swap_defense_calldata_off
-                },
-            )
+            val defenseText = stringResource(R.string.swap_defense_calldata_on)
             val approvalText = if (from.contract != null) {
                     val spender = q.approvalAddress
                     // B18: name the spender from the bundled policy —
@@ -2386,7 +2379,7 @@ fun SwapScreen(
                         }
                         status = context.getString(R.string.swap_swapping)
                         val intent = app.swapService.swapIntent(
-                            chain, q, owner, verify = calldataOn,
+                            chain, q, owner,
                             crossRequest = crossRequest,
                         )
                         val hash = app.swapService.executeIntent(chain, intent, vm.currentSigner())

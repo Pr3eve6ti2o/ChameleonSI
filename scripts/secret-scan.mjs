@@ -1607,6 +1607,20 @@ export const secretAllowlist = [
     pattern: 2,
     line: 'mnemonic: com.bawa.wallet.engine.SeedMaterial,',
   },
+  // fix47 Android (2026-12-30): a Kotlin parameter type annotation
+  // (seed: ByteArray) in SolanaTx.kt and a runtime passphrase value
+  // passed through PassphraseForm.forStorage in WalletViewModel.kt.
+  // Neither line holds a literal secret; exact trimmed lines only.
+  {
+    file: 'apps/android/app/src/main/java/com/bawa/wallet/nonevm/SolanaTx.kt',
+    pattern: 2,
+    line: 'seed: ByteArray,',
+  },
+  {
+    file: 'apps/android/app/src/main/java/com/bawa/wallet/ui/WalletViewModel.kt',
+    pattern: 2,
+    line: 'passphrase = com.bawa.wallet.engine.PassphraseForm',
+  },
 ];
 
 const displayPath = file => JSON.stringify(file).slice(1, -1);

@@ -28,9 +28,18 @@ object NonEvmSigner {
         recipient: String,
         lamports: Long,
         recentBlockhash: String,
+        memo: String? = null,
+        references: List<String> = emptyList(),
     ): String {
         val key = KeyEngine.solPrivateKeyBytes(mnemonic, accountIndex)
         try {
+            // N-AT-03: a payment with a memo or references is
+            // compiled locally so both are in the signed message.
+            if (memo != null || references.isNotEmpty()) {
+                return java.util.Base64.getEncoder().encodeToString(
+                    SolanaPayTransfer.sign(key, recipient, lamports, recentBlockhash, memo, references),
+                )
+            }
             val input = Solana.SigningInput.newBuilder()
                 .setPrivateKey(ByteString.copyFrom(key))
                 .setRecentBlockhash(recentBlockhash)
@@ -290,6 +299,7 @@ object NonEvmSigner {
         amountBaseUnits: java.math.BigInteger,
         accountNumber: Long,
         sequence: Long,
+        memo: String = "",
     ): CosmosPlan {
         val priv = KeyEngine.utxoPrivateKeyBytes(mnemonic, accountIndex, chain.coin, chain.pathPrefix)
         try {
@@ -323,7 +333,7 @@ object NonEvmSigner {
                 .setSequence(sequence)
                 .setFee(fee)
                 .addMessages(message)
-                .setMemo("")
+                .setMemo(memo)
                 .setSigningMode(Cosmos.SigningMode.Protobuf)
                 // The broadcast mode the app posts with
                 // (BROADCAST_MODE_SYNC) — the envelope below
@@ -409,6 +419,7 @@ object NonEvmSigner {
         amountNano: java.math.BigInteger,
         sequenceNumber: Long,
         expireAt: Long,
+        comment: String = "",
     ): TonPlan {
         val priv = KeyEngine.tonPrivateKeyBytes(mnemonic, accountIndex)
         val pub = KeyEngine.tonPublicKeyBytes(mnemonic, accountIndex)
@@ -419,6 +430,7 @@ object NonEvmSigner {
                 .setAmount(ByteString.copyFrom(amountBytes))
                 .setMode(com.bawa.wallet.nonevm.TonChains.SEND_MODE)
                 .setBounceable(com.bawa.wallet.nonevm.TonAddress.isBounceable(toAddress))
+                .setComment(comment)
                 .build()
             val input = wallet.core.jni.proto.TheOpenNetwork.SigningInput.newBuilder()
                 .setPrivateKey(ByteString.copyFrom(priv))

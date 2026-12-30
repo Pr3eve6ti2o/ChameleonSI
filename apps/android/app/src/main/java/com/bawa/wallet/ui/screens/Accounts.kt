@@ -959,6 +959,9 @@ fun AccountsContent(
                     } else {
                         stringResource(R.string.accounts_watch_row_desc, watch.name)
                     }
+                    val xpubNote = watch.xpub?.let {
+                        stringResource(R.string.accounts_watch_address_zero_only)
+                    }
                     Row(
                         // Wave38: glyphs/avatar/check align with the first line at large font.
                         verticalAlignment = if (LocalDensity.current.fontScale > 1.15f) Alignment.Top else Alignment.CenterVertically,
@@ -989,7 +992,8 @@ fun AccountsContent(
                                 )
                                 .semantics(mergeDescendants = true) {
                                     selected = isWatching
-                                    contentDescription = watchRowDesc
+                                    contentDescription =
+                                        listOfNotNull(watchRowDesc, xpubNote).joinToString(". ")
                                     // Wave32: rename semantics action.
                                     customActions = listOf(
                                         CustomAccessibilityAction(renameLabel) {
@@ -1048,6 +1052,14 @@ fun AccountsContent(
                                     maxLines = Int.MAX_VALUE,
                                     overflow = TextOverflow.Ellipsis,
                                 )
+                                xpubNote?.let {
+                                    Text(
+                                        it,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = Int.MAX_VALUE,
+                                    )
+                                }
                                 watch.ensName?.takeIf { it != watch.name }?.let {
                                     Text(
                                         it,
@@ -1535,6 +1547,7 @@ fun WatchAddFormContent(
         onValueChange = onInputChange,
         label = stringResource(R.string.accounts_address_or_ens),
         singleLine = true,
+        description = stringResource(R.string.accounts_watch_xpub_hint),
         modifier = Modifier.fillMaxWidth().testTag("watch-address"),
     )
     HouseField(

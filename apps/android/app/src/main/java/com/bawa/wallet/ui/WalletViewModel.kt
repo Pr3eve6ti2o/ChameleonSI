@@ -527,6 +527,7 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
     var preservedNonEvmDraftKey: String? = null
     var preservedNonEvmRecipient: String = ""
     var preservedNonEvmAmount: String = ""
+    var preservedNonEvmMemo: String = ""
     var preservedNonEvmSendKey: String? = null
     var preservedNonEvmSwapKey: String? = null
     var preservedSolSwapAmount: String = ""
@@ -546,6 +547,7 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
         preservedSendAmount = null
         preservedNonEvmRecipient = ""
         preservedNonEvmAmount = ""
+        preservedNonEvmMemo = ""
         preservedNonEvmDraftKey = null
         preservedNonEvmSendKey = null
     }
@@ -568,10 +570,18 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
             ""
         }
 
-    fun preserveNonEvmDraft(item: NonEvmUi, recipient: String, amount: String) {
+    fun preservedNonEvmMemoFor(item: NonEvmUi): String =
+        if (preservedNonEvmDraftKey == nonEvmDraftKey(item)) {
+            preservedNonEvmMemo
+        } else {
+            ""
+        }
+
+    fun preserveNonEvmDraft(item: NonEvmUi, recipient: String, amount: String, memo: String = "") {
         preservedNonEvmDraftKey = nonEvmDraftKey(item)
         preservedNonEvmRecipient = recipient
         preservedNonEvmAmount = amount
+        preservedNonEvmMemo = memo
     }
 
     private val _address = MutableStateFlow<String?>(null)
@@ -2136,6 +2146,9 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
         // is a different word and a different wallet). Empty
         // is the plain wallet, as before.
         passphrase: String = "",
+        // A-H5: keep the extra word as typed, to reopen a wallet
+        // made with an earlier Android version (see PassphraseForm).
+        olderExtraWordForm: Boolean = false,
     ): Boolean {
         _lifecycleError.value = null
         val backupState =
@@ -2151,7 +2164,8 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
                     // phrases are already canonical (identity).
                     MnemonicDiagnoser.normalize(mnemonic),
                     origin = origin, backupState = backupState,
-                    passphrase = passphrase,
+                    passphrase = com.bawa.wallet.engine.PassphraseForm
+                        .forStorage(passphrase, olderExtraWordForm),
                     // BUGFIX B4b (DSGN-295): the quiz pass that
                     // produced a VERIFIED record is timestamped
                     // into the payload at creation.
@@ -2170,16 +2184,29 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
             if (recoveryReplacePending) {
                 runCatching { app.vaultFile.delete() }
                 recoveryReplacePending = false
+                // N-AK-10: the old wallet's password-off setting
+                // and its wrapped password must not carry over
+                // to the replacement wallet.
+                runCatching {
+                    app.prefs.edit()
+                        .remove(PASSWORD_WRAP_IV).remove(PASSWORD_WRAP_CT)
+                        .putBoolean(PASSWORD_UNLOCK_PREF, true).commit()
+                }
+                _passwordUnlockRequired.value = true
             }
             if (deviceCipher != null) {
                 Vault.createWithDeviceCipher(
                     app.vaultFile, password, secrets.toPayload(), deviceCipher,
-                )
+                ).also {
+                    com.bawa.wallet.vault.AndroidKeystoreProvider.commitStrongBoxMigration()
+                }
             } else {
+                com.bawa.wallet.vault.AndroidKeystoreProvider.discardPendingStrongBoxKey()
                 Vault.create(app.vaultFile, password, secrets.toPayload(), null)
             }
         } catch (e: Throwable) {
             password.fill('\u0000')
+            com.bawa.wallet.vault.AndroidKeystoreProvider.discardPendingStrongBoxKey()
             android.util.Log.w(
                 "WalletVM", "wallet creation failed: ${e.javaClass.simpleName}",
             )
@@ -2265,7 +2292,24 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
             relockAfterFailure(e)
             return false
         }
+        if (ok) checkDeviceKeyAfterUnlock(loaded)
         return if (ok) afterUnlock() else false
+    }
+
+    /** A key killed by a new enrolment: drop its wrap (the password
+     *  just opened the vault). An older PIN-capable key: offer the
+     *  update. Keystore faults change nothing. */
+    private fun checkDeviceKeyAfterUnlock(loaded: com.bawa.wallet.vault.Vault) {
+        if (loaded.deviceWrapIv() == null) return
+        val provider = com.bawa.wallet.vault.AndroidKeystoreProvider
+        if (runCatching { provider.isCurrentKeyInvalidated() }.getOrDefault(false)) {
+            // Delete the dead key only once its blob is gone.
+            if (loaded.clearDeviceWrap()) {
+                runCatching { provider.deleteCurrentKeyIfDead() }
+            }
+        } else if (runCatching { provider.currentKeyAllowsDeviceCredential() }.getOrDefault(false)) {
+            _deviceResealPending.value = true
+        }
     }
 
     fun unlockWithDeviceCipher(cipher: javax.crypto.Cipher): Boolean {
@@ -2278,7 +2322,10 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
             relockAfterFailure(e)
             return false
         }
-        if (ok && loaded.deviceWrapNeedsReseal) {
+        val oldKey = runCatching {
+            com.bawa.wallet.vault.AndroidKeystoreProvider.currentKeyAllowsDeviceCredential()
+        }.getOrDefault(false)
+        if (ok && (loaded.deviceWrapNeedsReseal || oldKey)) {
             _deviceResealPending.value = true
         }
         return if (ok) afterUnlock() else false
@@ -2293,6 +2340,7 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
         origin: com.bawa.wallet.vault.WalletOrigin,
         backupDeferred: Boolean = false,
         passphrase: String = "",
+        olderExtraWordForm: Boolean = false,
         onResult: (Boolean) -> Unit,
     ) {
         if (_lifecycleBusy.value) {
@@ -2302,7 +2350,10 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
         _lifecycleBusy.value = true
         viewModelScope.launch {
             val ok = withContext(Dispatchers.IO) {
-                createWallet(mnemonic, password, deviceCipher, origin, backupDeferred, passphrase)
+                createWallet(
+                    mnemonic, password, deviceCipher, origin, backupDeferred, passphrase,
+                    olderExtraWordForm,
+                )
             }
             _lifecycleBusy.value = false
             onResult(ok)
@@ -2555,6 +2606,7 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
         preservedNonEvmDraftKey = null
         preservedNonEvmRecipient = ""
         preservedNonEvmAmount = ""
+        preservedNonEvmMemo = ""
         preservedNonEvmSendKey = null
         preservedNonEvmSwapKey = null
         preservedSolSwapAmount = ""
@@ -4170,6 +4222,12 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
      */
     fun hasExtraWord(): Boolean =
         runCatching { secrets().passphrase.isNotEmpty() }.getOrDefault(false)
+
+    /** A-H5: this wallet's extra word is stored in the older,
+     *  non-standard Android form, so other wallets show other addresses. */
+    fun usesOlderExtraWordForm(): Boolean =
+        runCatching { com.bawa.wallet.engine.PassphraseForm.differs(secrets().passphrase) }
+            .getOrDefault(false)
 
     /**
      * RECHECK F3 (RSRCH-053): the encrypted backup file text
@@ -7477,7 +7535,13 @@ for (leg in legs) {
     }
 
     /** Sends SOL from the selected account; reports (signature or error). */
-    fun solSend(toAddress: String, lamports: Long, onResult: (Result<String>) -> Unit) {
+    fun solSend(
+        toAddress: String,
+        lamports: Long,
+        memo: String? = null,
+        references: List<String> = emptyList(),
+        onResult: (Result<String>) -> Unit,
+    ) {
         viewModelScope.launch {
             onResult(
                 runCatching {
@@ -7496,6 +7560,7 @@ for (leg in legs) {
                     val blockhash = app.solService.latestBlockhash()
                     val encoded = com.bawa.wallet.nonevm.NonEvmSigner.signSolTransfer(
                         secrets().seedMaterial(), _accountIndex.value, toAddress, lamports, blockhash,
+                        memo, references,
                     )
                     val signature = app.solService.sendTransaction(encoded)
                     app.solService.awaitSignature(signature)
@@ -7794,6 +7859,7 @@ for (leg in legs) {
         fromAddress: String,
         toAddress: String,
         amountBaseUnits: java.math.BigInteger,
+        memo: String = "",
     ): Triple<Long, String, String> {
         requireSignable("send")
         val chain = com.bawa.wallet.nonevm.CosmosChains.byKind(kind)
@@ -7823,7 +7889,7 @@ for (leg in legs) {
         val plan = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
             com.bawa.wallet.nonevm.NonEvmSigner.signCosmosTransfer(
                 secrets().seedMaterial(), _accountIndex.value, chain, fromAddress, toAddress,
-                amountBaseUnits, account.accountNumber, account.sequence,
+                amountBaseUnits, account.accountNumber, account.sequence, memo,
             )
         }
         val ownAddresses = runCatching {
@@ -8272,6 +8338,7 @@ for (leg in legs) {
         fromAddress: String,
         toAddress: String,
         amountNano: java.math.BigInteger,
+        comment: String = "",
     ): Triple<Long, String, String> {
         requireSignable("send")
         val chain = com.bawa.wallet.nonevm.TonChains.byKind(kind)
@@ -8300,7 +8367,7 @@ for (leg in legs) {
         val plan = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
             com.bawa.wallet.nonevm.NonEvmSigner.signTonTransfer(
                 secrets().seedMaterial(), _accountIndex.value, toAddress,
-                amountNano, sequence, expireAt,
+                amountNano, sequence, expireAt, comment,
             )
         }
         val feeNano = service.estimateFee(fromAddress, plan.signedBocBase64)

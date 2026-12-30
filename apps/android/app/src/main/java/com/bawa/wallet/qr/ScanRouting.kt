@@ -78,6 +78,7 @@ sealed interface ScanRoute {
         val amountLocked: Boolean = amountText != null,
         val label: String? = null,
         val message: String? = null,
+        val memo: String? = null,
     ) : ScanRoute
 
     /** http/https — the route exists so the UI can refuse it by name. */
@@ -146,6 +147,7 @@ object ScanRouting {
                         amountText = link.amountText,
                         label = link.label,
                         message = link.message,
+                        memo = link.memo,
                     )
                     is PaymentLinks.Parsed.Fail -> ScanRoute.Unsupported(link.reason)
                     null -> classifyEvmOrBare(text, tokenLookup)
@@ -418,6 +420,11 @@ object ScanRouting {
                 return ScanRoute.Unsupported("Invalid Solana amount.")
             }
         }
+        PaymentLinks.unsupportedParam("SOL", params.keys)?.let { return ScanRoute.Unsupported(it) }
+        val memo = params["memo"]?.firstOrNull()?.takeIf { it.isNotBlank() }
+        memo?.let { value ->
+            PaymentLinks.memoProblem("SOL", value)?.let { return ScanRoute.Unsupported(it) }
+        }
         val references = params["reference"].orEmpty()
         if (references.size > 4) {
             return ScanRoute.Unsupported("Too many references (max 4).")
@@ -432,7 +439,7 @@ object ScanRouting {
             amountText = amountText?.trim(),
             splToken = splToken,
             references = references,
-            memo = params["memo"]?.firstOrNull(),
+            memo = memo,
         )
     }
 

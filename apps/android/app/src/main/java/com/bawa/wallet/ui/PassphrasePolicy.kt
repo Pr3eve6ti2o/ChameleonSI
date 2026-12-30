@@ -51,6 +51,15 @@ object PassphrasePolicy {
      * "Word", "word" and "word " as three different wallets,
      * so the confirm compares exactly what will be derived.
      */
+    const val OLDER_FORM_TITLE: String = "Use the older Android form of this word"
+    const val OLDER_FORM_BODY: String =
+        "Leave this off unless an earlier version of this Android app " +
+            "showed different addresses for this word."
+    const val OLDER_FORM_REVEAL_LINE: String =
+        "Your extra word is stored in an older Android form. To restore these " +
+            "addresses in this app, turn on the older form when you import. " +
+            "Other wallets will show different addresses."
+
     fun confirmOk(passphrase: String, confirm: String): Boolean =
         passphrase.isEmpty() || passphrase == confirm
 }

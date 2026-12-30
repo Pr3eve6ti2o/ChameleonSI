@@ -99,6 +99,10 @@ fun NonEvmScreen(
     // shown read-only in the UTXO send form.
     importedLabel: String? = null,
     importedMessage: String? = null,
+    // N-AT-03/05: the link's memo (and Solana Pay references),
+    // signed into the payment exactly as imported.
+    importedMemo: String? = null,
+    importedReferences: List<String> = emptyList(),
     initialMode: NonEvmInitialMode = NonEvmInitialMode.DETAIL,
     onBack: () -> Unit,
 ) {
@@ -525,12 +529,12 @@ fun NonEvmScreen(
         if (item.kind == "SPL") {
             SplSendRoute(vm, item) { sending = false }
         } else if (item.kind == "SOL") {
-            SolSendForm(vm, item, initialRecipient, initialAmountText, importedLocked) { sending = false }
+            SolSendForm(vm, item, initialRecipient, initialAmountText, importedLocked, importedMemo, importedReferences) { sending = false }
         } else if (item.kind == "TON") {
             // R2: TON has its own send form (TonSendForm
             // below) — its fee is estimated per message;
             // confirmations poll vm.tonConfirmations.
-            TonSendForm(vm, item, initialRecipient, initialAmountText, importedLocked) { sending = false }
+            TonSendForm(vm, item, initialRecipient, initialAmountText, importedLocked, importedMemo) { sending = false }
         } else if (item.kind == "TRX") {
             // R3: Tron has its own send form (TronSendForm
             // below) — its fee is computed from the signed
@@ -584,7 +588,7 @@ fun NonEvmScreen(
             // send form (CosmosSendForm below) — never the
             // UTXO form (their amounts are BigInteger-scale
             // and their signing is WalletCore Cosmos proto).
-            CosmosSendForm(vm, item, initialRecipient, initialAmountText, importedLocked) { sending = false }
+            CosmosSendForm(vm, item, initialRecipient, initialAmountText, importedLocked, importedMemo) { sending = false }
         } else {
             // R7: BTC + the five UTXO chains share the one
             // generalised send form (UtxoSendForm below).
@@ -1640,6 +1644,8 @@ private fun SolSendForm(
     initialRecipient: String? = null,
     initialAmountText: String? = null,
     importedLocked: Boolean = false,
+    importedMemo: String? = null,
+    importedReferences: List<String> = emptyList(),
     onDone: () -> Unit,
 ) {
     // BH-004: draft restored from in-memory VM state
@@ -1687,6 +1693,10 @@ private fun SolSendForm(
     val lamports = remember(amount) {
         com.bawa.wallet.ui.parseAmount(amount, 9)?.let { runCatching { com.bawa.wallet.chains.Hex.exactLong(it) }.getOrNull() }
     }
+    // N-AT-03: they belong to the imported payment only; they
+    // go with the lock when the import is discarded.
+    val payMemo = if (lockActive) importedMemo else null
+    val payReferences = if (lockActive) importedReferences else emptyList()
     // D3 (§24): CTA pinned (HouseFormScaffold).
     HouseFormScaffold(
         content = {
@@ -1760,6 +1770,15 @@ private fun SolSendForm(
         description = stringResource(R.string.nonevm_balance_only, formatTokenAmount(item.balanceRaw, 9, "SOL")),
         modifier = Modifier.fillMaxWidth().testTag("nonevm-amount"),
     )
+    payMemo?.let {
+        Spacer(Modifier.height(Spacing.sm))
+        Text(
+            stringResource(R.string.nonevm_memo_from_link, it),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.testTag("nonevm-imported-memo"),
+        )
+    }
     message?.let {
         Spacer(Modifier.height(Spacing.sm))
         HouseBanner(text = it, tone = HouseBannerTone.CAUTION)
@@ -1783,6 +1802,10 @@ private fun SolSendForm(
                 stringResource(R.string.send_recipient),
                 reviewTo, valueMono = true,
             )
+            payMemo?.let { HouseInfoRow(stringResource(R.string.nonevm_memo), it, valueMono = true) }
+            payReferences.forEach {
+                HouseInfoRow(stringResource(R.string.nonevm_payment_reference), it, valueMono = true)
+            }
             HouseInfoRow(
                 stringResource(R.string.nonevm_amount),
                 formatTokenAmount(
@@ -1814,7 +1837,7 @@ private fun SolSendForm(
         if (snapshot != null && !busy) {
             busy = true
             message = null
-            vm.solSend(snapshot.first, snapshot.second) { result ->
+            vm.solSend(snapshot.first, snapshot.second, payMemo, payReferences) { result ->
                 busy = false
                 result.fold(
                     onSuccess = { sig ->
@@ -2182,6 +2205,7 @@ private fun CosmosSendForm(
     initialRecipient: String? = null,
     initialAmountText: String? = null,
     importedLocked: Boolean = false,
+    importedMemo: String? = null,
     onDone: () -> Unit,
 ) {
     val chain = com.bawa.wallet.nonevm.CosmosChains.byKind(item.kind)
@@ -2208,6 +2232,11 @@ private fun CosmosSendForm(
     var amount by remember {
         mutableStateOf(
             initialAmountText ?: vm.preservedNonEvmAmountFor(item),
+        )
+    }
+    var memo by remember {
+        mutableStateOf(
+            importedMemo ?: if (importedLocked) "" else vm.preservedNonEvmMemoFor(item),
         )
     }
     var busy by remember { mutableStateOf(false) }
@@ -2245,11 +2274,16 @@ private fun CosmosSendForm(
     // at any moment re-unlocks onto this same form with
     // recipient + amount intact. A locked scanned import
     // never writes (it is not the user's draft).
-    LaunchedEffect(to, amount, lockActive) {
-        if (!lockActive) vm.preserveNonEvmDraft(item, to, amount)
+    LaunchedEffect(to, amount, memo, lockActive) {
+        if (!lockActive) vm.preserveNonEvmDraft(item, to, amount, memo)
     }
     val recipientLocked = lockActive && initialRecipient != null
     val amountLocked = lockActive && initialAmountText != null
+    // N-AT-05: a linked memo is signed byte for byte; a typed
+    // one is trimmed. Review and signer both read [sendMemo].
+    val memoLocked = lockActive && importedMemo != null
+    val sendMemo = if (memoLocked) memo else memo.trim()
+    val memoProblem = com.bawa.wallet.qr.PaymentLinks.memoProblem(item.kind, sendMemo)
     val scope = rememberCoroutineScope()
     val context = androidx.compose.ui.platform.LocalContext.current
     val amountBase = remember(amount) {
@@ -2270,7 +2304,7 @@ private fun CosmosSendForm(
             // Wave35: status line explicit ink.
             color = MaterialTheme.colorScheme.onSurface,
         )
-        HouseTextButton(label = stringResource(R.string.nonevm_start_manual_send), testTag = "nonevm-start-manual", enabled = !busy, onClick = { lockActive = false; to = ""; amount = ""; prepared = null })
+        HouseTextButton(label = stringResource(R.string.nonevm_start_manual_send), testTag = "nonevm-start-manual", enabled = !busy, onClick = { lockActive = false; to = ""; amount = ""; memo = ""; prepared = null })
     }
     SendRecipientField(
         value = to, onValueChange = { to = it; prepared = null; broadcastTxid = null; confirmationsLine = null; broadcastConfirmations = null },
@@ -2287,6 +2321,20 @@ private fun CosmosSendForm(
         description = stringResource(R.string.nonevm_balance_only, formatTokenAmount(item.balanceRaw, item.decimals, item.symbol)),
         modifier = Modifier.fillMaxWidth().testTag("nonevm-amount"),
     )
+    Spacer(Modifier.height(Spacing.sm))
+    HouseField(
+        value = memo, onValueChange = { memo = it; prepared = null; broadcastTxid = null; confirmationsLine = null; broadcastConfirmations = null },
+        label = stringResource(R.string.nonevm_memo_optional),
+        readOnly = memoLocked,
+        enabled = !busy,
+        singleLine = true,
+        description = stringResource(R.string.nonevm_memo_detail_exact),
+        modifier = Modifier.fillMaxWidth().testTag("nonevm-memo"),
+    )
+    memoProblem?.let {
+        Spacer(Modifier.height(Spacing.sm))
+        HouseBanner(text = it, tone = HouseBannerTone.CAUTION)
+    }
     message?.let {
         Spacer(Modifier.height(Spacing.sm))
         HouseBanner(text = it, tone = HouseBannerTone.CAUTION)
@@ -2330,6 +2378,7 @@ private fun CosmosSendForm(
         // for every chain family; figures verbatim.
         HouseGroupCard {
         HouseInfoRow(stringResource(R.string.send_recipient), to.trim(), valueMono = true)
+        if (sendMemo.isNotEmpty()) HouseInfoRow(stringResource(R.string.nonevm_memo), sendMemo, valueMono = true)
         HouseInfoRow(stringResource(R.string.nonevm_amount), "${formatTokenAmount(amountBase ?: java.math.BigInteger.ZERO, item.decimals, item.symbol)}", valueMono = true)
         HouseInfoRow(stringResource(R.string.nonevm_network_fee), "${formatTokenAmount(java.math.BigInteger.valueOf(plan.first), item.decimals, item.symbol)}", valueMono = true)
         HouseInfoRow(
@@ -2355,14 +2404,14 @@ private fun CosmosSendForm(
                 Spacer(Modifier.height(Spacing.xs))
             }
         }
-        MoneyPrimaryButton(label = stringResource(R.string.send_next), blockerLabel = null, enabled = !busy && com.bawa.wallet.nonevm.CosmosAddress.isValid(item.kind, to.trim()) && amountBase != null &&
+        MoneyPrimaryButton(label = stringResource(R.string.send_next), blockerLabel = null, enabled = !busy && memoProblem == null && com.bawa.wallet.nonevm.CosmosAddress.isValid(item.kind, to.trim()) && amountBase != null &&
                 (amountBase ?: java.math.BigInteger.ZERO).signum() > 0 &&
                 (amountBase ?: item.balanceRaw) < item.balanceRaw, working = busy, onClick = {
                 val amt = amountBase ?: return@MoneyPrimaryButton
                 busy = true
                 message = null
                 scope.launch {
-                    runCatching { vm.cosmosPrepare(item.kind, item.address, to.trim(), amt) }.fold(
+                    runCatching { vm.cosmosPrepare(item.kind, item.address, to.trim(), amt, sendMemo) }.fold(
                         onSuccess = { prepared = it },
                         // QA-002 family (recorded extension):
                         // the prepare failure speaks through
@@ -2442,6 +2491,7 @@ private fun TonSendForm(
     initialRecipient: String? = null,
     initialAmountText: String? = null,
     importedLocked: Boolean = false,
+    importedMemo: String? = null,
     onDone: () -> Unit,
 ) {
     // BH-004: draft restored from in-memory VM state
@@ -2454,6 +2504,11 @@ private fun TonSendForm(
     var amount by remember {
         mutableStateOf(
             initialAmountText ?: vm.preservedNonEvmAmountFor(item),
+        )
+    }
+    var memo by remember {
+        mutableStateOf(
+            importedMemo ?: if (importedLocked) "" else vm.preservedNonEvmMemoFor(item),
         )
     }
     var busy by remember { mutableStateOf(false) }
@@ -2486,11 +2541,16 @@ private fun TonSendForm(
     // at any moment re-unlocks onto this same form with
     // recipient + amount intact. A locked scanned import
     // never writes (it is not the user's draft).
-    LaunchedEffect(to, amount, lockActive) {
-        if (!lockActive) vm.preserveNonEvmDraft(item, to, amount)
+    LaunchedEffect(to, amount, memo, lockActive) {
+        if (!lockActive) vm.preserveNonEvmDraft(item, to, amount, memo)
     }
     val recipientLocked = lockActive && initialRecipient != null
     val amountLocked = lockActive && initialAmountText != null
+    // N-AT-05: a linked memo is signed byte for byte; a typed
+    // one is trimmed. Review and signer both read [sendMemo].
+    val memoLocked = lockActive && importedMemo != null
+    val sendMemo = if (memoLocked) memo else memo.trim()
+    val memoProblem = com.bawa.wallet.qr.PaymentLinks.memoProblem("TON", sendMemo)
     val scope = rememberCoroutineScope()
     val context = androidx.compose.ui.platform.LocalContext.current
     val amountBase = remember(amount) {
@@ -2511,7 +2571,7 @@ private fun TonSendForm(
             // Wave35: status line explicit ink.
             color = MaterialTheme.colorScheme.onSurface,
         )
-        HouseTextButton(label = stringResource(R.string.nonevm_start_manual_send), testTag = "nonevm-start-manual", enabled = !busy, onClick = { lockActive = false; to = ""; amount = ""; prepared = null })
+        HouseTextButton(label = stringResource(R.string.nonevm_start_manual_send), testTag = "nonevm-start-manual", enabled = !busy, onClick = { lockActive = false; to = ""; amount = ""; memo = ""; prepared = null })
     }
     SendRecipientField(
         value = to, onValueChange = { to = it; prepared = null; broadcastTxid = null; broadcastConfirmations = null },
@@ -2528,6 +2588,20 @@ private fun TonSendForm(
         description = stringResource(R.string.nonevm_balance_only, formatTokenAmount(item.balanceRaw, item.decimals, item.symbol)),
         modifier = Modifier.fillMaxWidth().testTag("nonevm-amount"),
     )
+    Spacer(Modifier.height(Spacing.sm))
+    HouseField(
+        value = memo, onValueChange = { memo = it; prepared = null; broadcastTxid = null; broadcastConfirmations = null },
+        label = stringResource(R.string.nonevm_comment_optional),
+        readOnly = memoLocked,
+        enabled = !busy,
+        singleLine = true,
+        description = stringResource(R.string.nonevm_memo_detail_exact),
+        modifier = Modifier.fillMaxWidth().testTag("nonevm-memo"),
+    )
+    memoProblem?.let {
+        Spacer(Modifier.height(Spacing.sm))
+        HouseBanner(text = it, tone = HouseBannerTone.CAUTION)
+    }
     message?.let {
         Spacer(Modifier.height(Spacing.sm))
         HouseBanner(text = it, tone = HouseBannerTone.CAUTION)
@@ -2572,6 +2646,7 @@ private fun TonSendForm(
         // for every chain family; figures verbatim.
         HouseGroupCard {
         HouseInfoRow(stringResource(R.string.send_recipient), to.trim(), valueMono = true)
+        if (sendMemo.isNotEmpty()) HouseInfoRow(stringResource(R.string.nonevm_comment), sendMemo, valueMono = true)
         HouseInfoRow(stringResource(R.string.nonevm_amount), "${formatTokenAmount(amountBase ?: java.math.BigInteger.ZERO, item.decimals, item.symbol)}", valueMono = true)
         HouseInfoRow(stringResource(R.string.nonevm_network_fee), "${formatTokenAmount(java.math.BigInteger.valueOf(plan.first), item.decimals, item.symbol)}", valueMono = true)
         Text(stringResource(R.string.nonevm_ton_first_send), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -2598,14 +2673,14 @@ private fun TonSendForm(
                 Spacer(Modifier.height(Spacing.xs))
             }
         }
-        MoneyPrimaryButton(label = stringResource(R.string.send_next), blockerLabel = null, enabled = !busy && com.bawa.wallet.nonevm.TonAddress.isValid(to.trim()) && amountBase != null &&
+        MoneyPrimaryButton(label = stringResource(R.string.send_next), blockerLabel = null, enabled = !busy && memoProblem == null && com.bawa.wallet.nonevm.TonAddress.isValid(to.trim()) && amountBase != null &&
                 (amountBase ?: java.math.BigInteger.ZERO).signum() > 0 &&
                 (amountBase ?: item.balanceRaw) < item.balanceRaw, working = busy, onClick = {
                 val amt = amountBase ?: return@MoneyPrimaryButton
                 busy = true
                 message = null
                 scope.launch {
-                    runCatching { vm.tonPrepare(item.kind, item.address, to.trim(), amt) }.fold(
+                    runCatching { vm.tonPrepare(item.kind, item.address, to.trim(), amt, sendMemo) }.fold(
                         onSuccess = { prepared = it },
                         // QA-002 family (recorded extension):
                         // the prepare failure speaks through

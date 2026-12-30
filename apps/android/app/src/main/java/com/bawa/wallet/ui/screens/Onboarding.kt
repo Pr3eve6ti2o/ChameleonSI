@@ -393,6 +393,7 @@ fun OnboardingScreen(
     // restoration. Reset whenever a fresh create/import
     // journey starts from Welcome.
     var extraWord by remember { mutableStateOf("") }
+    var olderExtraWordForm by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     // GP-C (§3.2): the watch stage's form state — held here,
     // above the step switch, in rememberSaveable like the
@@ -440,6 +441,7 @@ fun OnboardingScreen(
         imported = ""
         mnemonic = ""
         extraWord = ""
+        olderExtraWordForm = false
         error = null
         backupDeferred = false
         step = OnboardStage.WELCOME
@@ -581,6 +583,7 @@ fun OnboardingScreen(
                                 if (created != null) {
                                     createPath = true
                                     extraWord = ""
+                                    olderExtraWordForm = false
                                     mnemonic = created
                                     step = OnboardStage.BACKUP_INTRO
                                 }
@@ -591,6 +594,7 @@ fun OnboardingScreen(
                                 // journey was backed out of.
                                 createPath = false
                                 extraWord = ""
+                                olderExtraWordForm = false
                                 step = OnboardStage.IMPORT
                             },
                             onWatch = { step = OnboardStage.WATCH },
@@ -891,6 +895,17 @@ fun OnboardingScreen(
                         onConfirmChange = {},
                         error = null,
                     )
+                    // A-H5: only words whose two forms differ
+                    // (accents and other non-plain characters).
+                    if (com.bawa.wallet.engine.PassphraseForm.differs(extraWord)) {
+                        DefenseToggleRow(
+                            title = PassphrasePolicy.OLDER_FORM_TITLE,
+                            subtitle = PassphrasePolicy.OLDER_FORM_BODY,
+                            checked = olderExtraWordForm,
+                            tag = "import-older-extra-word",
+                            divider = false,
+                        ) { on -> olderExtraWordForm = on }
+                    }
                 }
                 Spacer(Modifier.height(Spacing.md))
                 // Step 4: warning verbatim, pinned just above
@@ -957,6 +972,7 @@ fun OnboardingScreen(
                             },
                             backupDeferred = backupDeferred,
                             passphrase = if (createPath) "" else extraWord,
+                            olderExtraWordForm = !createPath && olderExtraWordForm,
                         ) { }
                     },
                     onBack = {

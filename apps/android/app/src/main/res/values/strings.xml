@@ -827,6 +827,11 @@
     <string name="nonevm_memo_optional">Memo (optional)</string>
     <string name="nonevm_memo_detail">Only when the recipient asks for one — exchanges often require it. At most 28 characters. A wrong or missing memo can lose the payment.</string>
     <string name="nonevm_memo">Memo</string>
+    <string name="nonevm_comment">Comment</string>
+    <string name="nonevm_comment_optional">Comment / memo (optional)</string>
+    <string name="nonevm_memo_detail_exact">Only when the recipient asks for one — exchanges often require it. A wrong or missing memo can lose the payment.</string>
+    <string name="nonevm_memo_from_link">Memo from the link: %1$s</string>
+    <string name="nonevm_payment_reference">Payment reference</string>
     <string name="nonevm_tron_no_burn">No TRX burned — your bandwidth allowance covers this transfer.</string>
     <string name="nonevm_confirmed">Confirmed</string>
     <string name="nonevm_confirming">Confirming…</string>
@@ -1176,6 +1181,8 @@
     <string name="accounts_total_details_title">Total assets</string>
     <string name="accounts_account_name">Account name</string>
     <string name="accounts_address_or_ens">Address or ENS</string>
+    <string name="accounts_watch_xpub_hint">To watch an extended public key (xpub), use your Ethereum one, not a Bitcoin one.</string>
+    <string name="accounts_watch_address_zero_only">The balance shown covers address 0 only.</string>
     <string name="accounts_label_optional">Label (optional)</string>
     <string name="accounts_enter_address">Enter address</string>
     <string name="activity_approximately">approximately</string>

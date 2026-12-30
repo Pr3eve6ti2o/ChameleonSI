@@ -138,6 +138,8 @@ private sealed interface Destination {
         // RECHECK F3: BIP-21 label/message context.
         val label: String? = null,
         val message: String? = null,
+        val memo: String? = null,
+        val references: List<String> = emptyList(),
     ) : Destination
 }
 
@@ -150,6 +152,8 @@ private data class ScannedNonEvmImport(
     val amountText: String?,
     val label: String? = null,
     val message: String? = null,
+    val memo: String? = null,
+    val references: List<String> = emptyList(),
 )
 
 /** Navigation depth for the shared-axis direction: tabs are 0, everything above them 1. */
@@ -167,6 +171,7 @@ fun AppRoot(
     // BUGFIX B4b (OP-DEVICE-CIPHER): authenticated wrap cipher
     // for the legacy device-blob re-seal offer below.
     onRequestBiometricReseal: (onCipher: (Cipher?) -> Unit) -> Unit = { it(null) },
+    onRequestBiometricProof: (onCipher: (Cipher?) -> Unit) -> Unit = { it(null) },
 ) {
     val gateState = vm.gate.collectAsState()
     val gate by gateState
@@ -299,7 +304,7 @@ fun AppRoot(
                 // before an lock waits, still raised,
                 // behind the unlock — never above it.
                 if (gate == Gate.UNLOCKED || gate == Gate.WATCH) {
-                    StepUpChallengeDialog(vm, onRequestBiometricCipher)
+                    StepUpChallengeDialog(vm, onRequestBiometricProof)
                 }
                 // BUGFIX B4b (OP-DEVICE-CIPHER): one-tap re-seal
                 // offer after a legacy device unlock. Later
@@ -313,7 +318,7 @@ fun AppRoot(
                         text = {
                             Text(
                                 "This wallet's fingerprint unlock uses an older " +
-                                    "format. Update it now with one fingerprint check.",
+                                    "setup. Update it now with one fingerprint check.",
                                 // Wave25: dialog safety body
                                 // explicit bodyMedium full ink.
                                 style = androidx.compose.material3.MaterialTheme
@@ -602,6 +607,8 @@ private fun MainScaffold(
                 amountText = scanned.amountText,
                 label = scanned.label,
                 message = scanned.message,
+                memo = scanned.memo,
+                references = scanned.references,
             )
         detailAsset != null && tab == Tab.PORTFOLIO -> Destination.Detail(detailAsset)
         else -> Destination.TabDest(tab)
@@ -1284,6 +1291,8 @@ private fun MainScaffold(
                                     // prefilled into the native-SOL form
                                     // (that would re-denominate it silently).
                                     amountText = if (route.splToken == null) route.amountText else null,
+                                    memo = route.memo,
+                                    references = route.references,
                                 )
                                 // RECHECK F2: payment links and
                                 // bare addresses for the other
@@ -1296,6 +1305,7 @@ private fun MainScaffold(
                                     amountText = route.amountText,
                                     label = route.label,
                                     message = route.message,
+                                    memo = route.memo,
                                 )
                                 else -> null
                             }
@@ -1312,6 +1322,8 @@ private fun MainScaffold(
                         importedLocked = true,
                         importedLabel = dest.label,
                         importedMessage = dest.message,
+                        importedMemo = dest.memo,
+                        importedReferences = dest.references,
                     )
 
                     is Destination.Detail -> {
