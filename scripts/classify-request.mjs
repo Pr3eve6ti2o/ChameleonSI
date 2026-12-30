@@ -232,7 +232,100 @@ export const CHAIN_NAME_TO_ID = {
   'near protocol': 'near',
   hyperliquid: 'hyperliquid',
   hyperevm: 'hyperevm',
+  // Lane L A-BD7: every remaining registry chain is named, so a
+  // request for one is extracted and chain-checked instead of
+  // silently routing to a profile that cannot build for it.
+  // Ordinary English words (scroll, mode, ink, abstract, sonic,
+  // core, flare, bob, arc, plasma, stable, noble, provenance)
+  // are covered only as chain/network phrases, like 'base chain'.
+  'scroll chain': 'scroll',
+  'scroll network': 'scroll',
+  opbnb: 'opbnb',
+  aurora: 'aurora',
+  zora: 'zora',
+  'mode network': 'mode',
+  'mode chain': 'mode',
+  fraxtal: 'fraxtal',
+  berachain: 'berachain',
+  arbnova: 'arbnova',
+  'arbitrum nova': 'arbnova',
+  worldchain: 'worldchain',
+  'world chain': 'worldchain',
+  'manta pacific': 'manta',
+  'manta network': 'manta',
+  unichain: 'unichain',
+  'ink chain': 'ink',
+  'ink network': 'ink',
+  'abstract chain': 'abstract',
+  'abstract network': 'abstract',
+  soneium: 'soneium',
+  apechain: 'apechain',
+  'sonic chain': 'sonic',
+  'sonic network': 'sonic',
+  monad: 'monad',
+  ronin: 'ronin',
+  'immutable zkevm': 'immutable',
+  'immutable chain': 'immutable',
+  fuse: 'fuse',
+  velas: 'velas',
+  syscoin: 'syscoin',
+  theta: 'theta',
+  iotex: 'iotex',
+  xlayer: 'xlayer',
+  'x layer': 'xlayer',
+  boba: 'boba',
+  astar: 'astar',
+  telos: 'telos',
+  conflux: 'conflux',
+  'core chain': 'core',
+  'core network': 'core',
+  songbird: 'songbird',
+  rootstock: 'rootstock',
+  pulsechain: 'pulsechain',
+  xdc: 'xdc',
+  chiliz: 'chiliz',
+  'ethereum classic': 'etc',
+  'flare chain': 'flare',
+  'flare network': 'flare',
+  zetachain: 'zetachain',
+  hemi: 'hemi',
+  'bob chain': 'bob',
+  'bob network': 'bob',
+  flowevm: 'flowevm',
+  'flow evm': 'flowevm',
+  osmosis: 'osmosis',
+  celestia: 'celestia',
+  dydx: 'dydx',
+  seicosmos: 'seicosmos',
+  'sei cosmos': 'seicosmos',
+  axelar: 'axelar',
+  'noble chain': 'noble',
+  'noble network': 'noble',
+  juno: 'juno',
+  kaspa: 'kaspa',
+  starknet: 'starknet',
+  'robinhood chain': 'robinhood',
+  'arc chain': 'arc',
+  'arc network': 'arc',
+  'plasma chain': 'plasma',
+  'plasma network': 'plasma',
+  'stable chain': 'stable',
+  'stable network': 'stable',
+  pharos: 'pharos',
+  'provenance chain': 'provenance',
+  'provenance network': 'provenance',
 };
+
+// Lane L A-BD7: a qualified chain phrase must not also extract the
+// unqualified token inside it ("Ethereum Classic" is etc, not eth;
+// "Immutable zkEVM" is immutable, not the fail-closed zkevm token).
+const PHRASE_SUPPRESSES = [
+  ['ethereum classic', 'eth'],
+  ['immutable zkevm', 'zkevm'],
+  ['polygon zkevm', 'zkevm'],
+  ['arbitrum nova', 'arb'],
+  ['sei cosmos', 'sei'],
+];
 
 // extractChains(request): the chain ids named (non-negated) in the
 // request, in map order, deduplicated. Used by the classifyRequest
@@ -245,7 +338,13 @@ export function extractChains(request) {
       : requested(name, request);
     if (named && !found.includes(id)) found.push(id);
   }
-  return found;
+  return found.filter(
+    (id) =>
+      !PHRASE_SUPPRESSES.some(
+        ([phrase, suppressed]) =>
+          suppressed === id && requestedPhrase(phrase, request),
+      ),
+  );
 }
 
 // The registry profiles, read from registry/profiles.json relative to
@@ -351,6 +450,52 @@ const UNSUPPORTED_FEATURES = [
   'account abstraction',
 ];
 
+// Lane L A-BD9: plain-word email delivery of the seed ("emails my
+// seed phrase to me") was accepted and ignored because only the
+// fixed phrases above matched. The verb must govern the seed noun
+// directly, so "email login and a local seed backup" still routes;
+// a negated occurrence ("do not email my seed phrase") does not
+// count, matching the negated() rule used everywhere else.
+const EMAIL_SEED_PATTERNS = [
+  /\b(?:e-?mail|mail)(?:s|ed|ing)?\s+(?:me\s+|us\s+)?(?:my\s+|the\s+|a\s+|your\s+)?(?:seed|mnemonic|recovery phrase)\b/g,
+  /\b(?:seed(?: phrase)?|mnemonic|recovery phrase)\b[^.;]{0,30}?\b(?:by|via|through)\s+e-?mail\b/g,
+];
+
+function emailSeedRequested(request) {
+  const lower = request.toLowerCase();
+  for (const pattern of EMAIL_SEED_PATTERNS) {
+    pattern.lastIndex = 0;
+    let match;
+    while ((match = pattern.exec(lower)) !== null) {
+      if (!occurrenceNegated(lower, match.index)) return true;
+    }
+  }
+  return false;
+}
+
+// Lane L A-BD11: profiles whose registry chains cover every named
+// chain. Used to route a named multichain request to the extended
+// profile when it covers the request, and otherwise to name the
+// covering profiles in the fail-closed reason instead of a generic
+// "cannot classify request".
+function coveringProfiles(named, profiles) {
+  if (!Array.isArray(profiles) || named.length === 0) return [];
+  return profiles
+    .filter(
+      (entry) =>
+        Array.isArray(entry?.chains) &&
+        named.every((chain) => entry.chains.includes(chain)),
+    )
+    .map((entry) => entry.id);
+}
+
+function profileChains(profileId, profiles) {
+  const profile = Array.isArray(profiles)
+    ? profiles.find((entry) => entry?.id === profileId)
+    : null;
+  return Array.isArray(profile?.chains) ? profile.chains : null;
+}
+
 export function classifyRequest(request, profiles) {
   const lower = request.toLowerCase();
   const unsupportedFeature = UNSUPPORTED_FEATURES.find((feature) =>
@@ -362,6 +507,13 @@ export function classifyRequest(request, profiles) {
     return {
       unclassifiable: true,
       reason: `feature '${unsupportedFeature}' requested but no listed profile provides it`,
+    };
+  }
+  if (emailSeedRequested(request)) {
+    return {
+      unclassifiable: true,
+      reason:
+        "feature 'email-delivered seed phrase' requested but no listed profile provides it",
     };
   }
   // The profiles to check named chains against: the caller's array, or
@@ -386,6 +538,24 @@ export function classifyRequest(request, profiles) {
   // ambiguous and unclassifiable returns are untouched.
   if (hasWeb && hasAndroid) {
     return { ambiguous: 'split' };
+  } else if (
+    hasAndroid &&
+    (requestedPhrase('watch-only wallet', request) ||
+      requestedPhrase('watch only wallet', request) ||
+      requested('xpub', request) ||
+      requestedPhrase('extended public key', request))
+  ) {
+    // Lane L A-BD12: a watch-only Android wallet must not silently
+    // build the full self-custodial android-wallet profile. No
+    // listed profile is an Android watch-only wallet, so fail
+    // closed naming both profiles. Watch-only as a feature of the
+    // full Android wallet ("with watch-only support") still routes
+    // to android-wallet below.
+    return {
+      unclassifiable: true,
+      reason:
+        'watch-only Android wallet requested but no listed profile provides it: android-wallet is the full self-custodial wallet and watch-only-wallet is extended-public-key derivation only; clarify which to build',
+    };
   } else if (hasAndroid) {
     return withChainCheck({ profile: 'android-wallet' }, request, registryProfiles);
   } else if (
@@ -422,7 +592,40 @@ export function classifyRequest(request, profiles) {
     }
     return withChainCheck({ profile: 'web-wallet' }, request, registryProfiles);
   } else if (word('multi-chain', lower) || word('multichain', lower)) {
-    return withChainCheck({ profile: 'multichain-wallet' }, request, registryProfiles);
+    // Lane L A-BD11: a named multichain request whose chains the
+    // core multichain-wallet profile cannot build routes to the
+    // extended profile when that profile covers every named chain;
+    // otherwise it fails closed naming the covering profiles.
+    const named = extractChains(request);
+    const coreChains = profileChains('multichain-wallet', registryProfiles);
+    if (
+      named.length === 0 ||
+      coreChains === null ||
+      named.every((chain) => coreChains.includes(chain))
+    ) {
+      return withChainCheck({ profile: 'multichain-wallet' }, request, registryProfiles);
+    }
+    const extendedChains = profileChains(
+      'multichain-extended-wallet',
+      registryProfiles,
+    );
+    if (
+      extendedChains !== null &&
+      named.every((chain) => extendedChains.includes(chain))
+    ) {
+      return withChainCheck(
+        { profile: 'multichain-extended-wallet' }, request, registryProfiles,
+      );
+    }
+    const covering = coveringProfiles(named, registryProfiles);
+    return {
+      unclassifiable: true,
+      reason: `chain '${named.join(', ')}' requested but not supported by the multichain-wallet profile (supported chains: ${coreChains.join(', ')}); ${
+        covering.length > 0
+          ? `covered by: ${covering.join(', ')}; name one of those profiles`
+          : 'no listed profile covers every named chain'
+      }`,
+    };
   } else if (
     requested('hd', request) ||
     requestedPhrase('hierarchical deterministic', request) ||
@@ -469,6 +672,33 @@ export function classifyRequest(request, profiles) {
     return withChainCheck({ profile: 'evm-wallet' }, request, registryProfiles);
   } else if (hasWatchOnly) {
     return withChainCheck({ profile: 'watch-only-wallet' }, request, registryProfiles);
+  }
+  // Lane L A-BD11: a bare named-chain request ("Create a Solana
+  // wallet") routes to the extended profile when it covers every
+  // named chain; when only another profile covers them, fail
+  // closed naming it instead of a generic cannot-classify.
+  const named = extractChains(request);
+  if (named.length > 0 && Array.isArray(registryProfiles)) {
+    const extendedChains = profileChains(
+      'multichain-extended-wallet',
+      registryProfiles,
+    );
+    if (
+      extendedChains !== null &&
+      named.every((chain) => extendedChains.includes(chain))
+    ) {
+      return withChainCheck(
+        { profile: 'multichain-extended-wallet' }, request, registryProfiles,
+      );
+    }
+    const covering = coveringProfiles(named, registryProfiles);
+    return {
+      unclassifiable: true,
+      reason:
+        covering.length > 0
+          ? `chain '${named.join(', ')}' requested; covered by: ${covering.join(', ')}; name one of those profiles`
+          : `chain '${named.join(', ')}' requested but no listed profile covers every named chain`,
+    };
   }
   return { unclassifiable: true, reason: 'cannot classify request' };
 }

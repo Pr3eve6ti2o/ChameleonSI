@@ -279,15 +279,19 @@ function main() {
     namedChains.length > 0 ? namedChains : [...profile.chains];
   // A plain-language build request implies wallet creation. Creation is
   // the one operation the registry verifies for every chain on every
-  // profile: derive is OPEN for TON in the registry, so requiring it
-  // would newly reject valid TON and no-chain builds that the profile's
-  // own chains list supports. The gate's job here is the chain/profile
-  // misroute, which the planner's chain check covers for any operation
-  // set; broadcast stays disabled and the mode stays opt-in-read-only.
+  // custody profile: derive is OPEN for TON in the registry, so
+  // requiring it would newly reject valid TON and no-chain builds that
+  // the profile's own chains list supports. The watch-only profile is
+  // the exception (Lane L A-BD5): it creates no keys, so create is
+  // NOT_SUPPORTED there and requiring it rejected every watch-only
+  // build; its verified operation is derive. The gate's job here is
+  // the chain/profile misroute, which the planner's chain check covers
+  // for any operation set; broadcast stays disabled and the mode stays
+  // opt-in-read-only.
   const planResult = planFromNaturalLanguage(
     profileId,
     planChains,
-    ['create'],
+    profileId === 'watch-only-wallet' ? ['derive'] : ['create'],
     'opt-in-read-only',
     'disabled',
     join(repoRoot, 'registry'),
