@@ -1,0 +1,19 @@
+{
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "dbaeumer.vscode-eslint",
+        "DavidAnson.vscode-markdownlint"
+      ]
+    }
+  },
+  "features": {
+    "ghcr.io/devcontainers/features/python:1": {
+      "version": "3.13"
+    }
+  },
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:22",
+  "name": "Bawa",
+  "postCreateCommand": "node scripts/doctor.mjs --setup",
+  "remoteUser": "node"
+}
