@@ -88,13 +88,15 @@ test('Security sections, Buy unconfigured, Receive plain QR, NFT display', async
   await expect(page.getByRole('button', { name: 'Share' })).toBeVisible();
   await expect(page.getByText(/only\. Other networks can't be recovered\./)).toBeVisible();
 
-  // NFTs: a fresh wallet has none — labelled display items from
-  // the watch address, never a fake holdings list. The e2e build
-  // has no network mocks for TonAPI, so assert the section header
-  // and label, which render before/regardless of the fetch.
+  // NFTs: BH-07 — the third-party display collection is hidden
+  // by default on a fresh wallet, so other people's NFTs never
+  // show unasked; the existing Restore control is the opt-in.
   await gotoInApp(page, 'Assets');
   await page.getByRole('button', { name: 'NFTs', exact: true }).click();
+  await expect(page.getByText(/Display items removed\./)).toBeVisible({
+    timeout: 60_000,
+  });
   await expect(
     page.getByText(/You do not hold these NFTs — shown from a watch address/),
-  ).toBeVisible({ timeout: 60_000 });
+  ).toHaveCount(0);
 });
