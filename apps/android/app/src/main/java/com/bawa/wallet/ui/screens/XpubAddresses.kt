@@ -75,6 +75,12 @@ fun XpubAddressesScreen(watch: WatchAccountUi, onBack: () -> Unit) {
             )
             return@Column
         }
+        Text(
+            stringResource(R.string.accounts_watch_address_zero_only),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = Int.MAX_VALUE,
+        )
         XpubAddressList(xpub = xpub)
     }
 }

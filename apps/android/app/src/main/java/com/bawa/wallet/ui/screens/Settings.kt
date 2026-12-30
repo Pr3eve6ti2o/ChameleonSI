@@ -583,7 +583,6 @@ private fun SecuritySettingsContent(
 
     // B17: Defense System toggles + the reveal surface's scam gate.
     var defenseScreening by remember { mutableStateOf(app.prefs.getBoolean(com.bawa.wallet.send.DefenseSettings.KEY_SCREENING, true)) }
-    var defenseCalldata by remember { mutableStateOf(app.prefs.getBoolean(com.bawa.wallet.send.DefenseSettings.KEY_CALLDATA, true)) }
     var defenseRelationship by remember { mutableStateOf(app.prefs.getBoolean(com.bawa.wallet.send.DefenseSettings.KEY_RELATIONSHIP, true)) }
     // W2C2: the allowlist mode — opt-in, default OFF.
     var defenseAllowlist by remember { mutableStateOf(app.prefs.getBoolean(com.bawa.wallet.send.DefenseSettings.KEY_ALLOWLIST, false)) }
@@ -708,12 +707,11 @@ private fun SecuritySettingsContent(
     DefenseToggleRow(
         title = stringResource(R.string.settings_swap_instruction_check),
         subtitle = stringResource(R.string.settings_checks_swap_calldata_pays_you_and_hides_no_approval),
-        checked = defenseCalldata,
+        // A-T1: always on; the swap check can't be switched off.
+        checked = true,
         tag = "defense-calldata",
-    ) { on ->
-        defenseCalldata = on
-        app.prefs.edit().putBoolean(com.bawa.wallet.send.DefenseSettings.KEY_CALLDATA, on).apply()
-    }
+        enabled = false,
+    ) {}
     DefenseToggleRow(
         title = stringResource(R.string.settings_sent_before),
         subtitle = stringResource(R.string.settings_shows_if_you_have_sent_before),
@@ -1506,6 +1504,14 @@ private fun SecuritySettingsContent(
                     com.bawa.wallet.ui.PassphrasePolicy.REVEAL_LINE,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.error,
+                )
+            }
+            if (vm.usesOlderExtraWordForm()) {
+                Text(
+                    com.bawa.wallet.ui.PassphrasePolicy.OLDER_FORM_REVEAL_LINE,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.testTag("older-extra-word-note"),
                 )
             }
             HousePrimaryButton(
@@ -2768,6 +2774,7 @@ fun DefenseToggleRow(
     // rows); safety-check rows stay disc-free sober.
     icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
     iconColor: androidx.compose.ui.graphics.Color? = null,
+    enabled: Boolean = true,
     onChange: (Boolean) -> Unit,
 ) {
     val haptics = rememberHapticPerformer()
@@ -2794,6 +2801,7 @@ fun DefenseToggleRow(
             .clip(MaterialTheme.shapes.medium)
             .toggleable(
                 value = checked,
+                enabled = enabled,
                 interactionSource = null,
                 indication = androidx.compose.material3.ripple(
                     color = MaterialTheme.colorScheme.onSurface,

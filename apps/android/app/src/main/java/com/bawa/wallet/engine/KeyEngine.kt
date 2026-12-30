@@ -838,10 +838,9 @@ object KeyEngine {
         // The 4.8.4 Java binding has no explicit delete(): JNI handles are
         // released by the binding's own cleaners. We keep the wallet scoped to
         // this call so no handle outlives the operation.
-        // BUGFIX B2: the extra word goes to WalletCore exactly as typed —
-        // BIP39 applies NFKD inside the seed derivation; trimming or
-        // case-folding here would derive a different wallet than every
-        // other BIP39 wallet derives from the same word.
+        // The extra word goes to WalletCore exactly as stored. It is put
+        // into NFKD form when a wallet is stored (PassphraseForm), not
+        // here: normalising here would move existing wallets' addresses.
         return block(HDWallet(mnemonic.mnemonic, mnemonic.passphrase))
     }
 }

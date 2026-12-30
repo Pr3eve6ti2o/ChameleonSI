@@ -158,6 +158,24 @@ class SwapService(
         }
     }
 
+    /**
+     * A-T1: the check every same-chain swap passes before approval and
+     * signing. It cannot be switched off. LI.FI calls are decoded and
+     * bound to the reviewed receiver, pay amount and minimum; other
+     * sources keep the [verifyCalldata] checks.
+     */
+    fun verifySameChain(quote: SwapQuote, owner: String) {
+        verifyCalldata(quote, owner)
+        if (quote.source != SwapQuote.SOURCE_LIFI) return
+        if (SpenderPolicy.nameFor(quote.fromChainId, quote.txTo) != "LI.FI Diamond" ||
+            !SameChainCalldata.binds(quote, owner)
+        ) {
+            throw SendBlockedException(
+                "This swap's instructions don't match what you reviewed — blocked.",
+            )
+        }
+    }
+
     fun validateQuote(
         quote: SwapQuote,
         expectedFromToken: String,
@@ -312,6 +330,7 @@ class SwapService(
             }
         } else {
             validateForExecution(chain, quote)
+            verifySameChain(quote, owner)
         }
         if (isNative(quote.fromToken)) return null
         val spender = quote.approvalAddress
@@ -329,9 +348,7 @@ class SwapService(
     }
 
     /** Builds the swap intent from the quote's transactionRequest.
-     *  [verify] is the Defense System calldata check (B17): when the
-     *  user has toggled that check off, the pre-sign calldata
-     *  verification is skipped — visibly, never silently.
+     *  The calldata check ([verifySameChain]) always runs.
      *  AUD-029: the quote's gas limit goes to prepare as a FLOOR,
      *  not a replacement — prepare still runs its own estimateGas
      *  and signs max(estimate, quote limit) under GasLimitPolicy's
@@ -343,21 +360,16 @@ class SwapService(
         quote: SwapQuote,
         from: String,
         tier: FeeTier = FeeTier.NORMAL,
-        verify: Boolean = true,
         crossRequest: CrossUserRequest? = null,
     ): TxIntent {
         if (crossRequest != null) {
-            // Cross-chain calldata verification is not
-            // toggleable: the Defense toggle governs the
-            // same-chain presence check, never the bridge
-            // decode that binds recipient/destination/minimum.
             CrossExecution.validate(chain, quote, crossRequest)
             require(from.equals(crossRequest.recipient, ignoreCase = true)) {
                 "cross-chain sender is not the request recipient"
             }
         } else {
             validateForExecution(chain, quote)
-            if (verify) verifyCalldata(quote, from)
+            verifySameChain(quote, from)
         }
         return sendService.prepare(
             chain = chain,

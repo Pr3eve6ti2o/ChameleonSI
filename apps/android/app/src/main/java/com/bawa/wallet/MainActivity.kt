@@ -75,7 +75,13 @@ class MainActivity : FragmentActivity() {
                 biometricAvailable = biometricAvailable,
                 onRequestBiometricCipher = { onCipher ->
                     promptBiometric(
-                        cipher = runCatching { app.keystoreProvider.wrapCipher() }.getOrNull(),
+                        cipher = runCatching { app.keystoreProvider.wrapCipherForNewVault() }.getOrNull(),
+                        onResult = { cipher, _ -> onCipher(cipher) },
+                    )
+                },
+                onRequestBiometricProof = { onCipher ->
+                    promptBiometric(
+                        cipher = runCatching { app.keystoreProvider.proofCipher() }.getOrNull(),
                         onResult = { cipher, _ -> onCipher(cipher) },
                     )
                 },

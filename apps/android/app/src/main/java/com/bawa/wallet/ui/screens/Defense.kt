@@ -88,7 +88,8 @@ fun DefenseScreen(
     }
     val rows = DefensePolicy.rows(
         screeningOn = prefs.getBoolean(DefenseSettings.KEY_SCREENING, true),
-        calldataOn = prefs.getBoolean(DefenseSettings.KEY_CALLDATA, true),
+        // A-T1: the swap calldata check can no longer be switched off.
+        calldataOn = true,
         relationshipOn = prefs.getBoolean(DefenseSettings.KEY_RELATIONSHIP, true),
         ceilingPct = prefs.getInt(
             DefenseSettings.KEY_IMPACT_CEILING,

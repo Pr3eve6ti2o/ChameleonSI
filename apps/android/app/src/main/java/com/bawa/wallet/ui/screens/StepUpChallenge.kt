@@ -109,6 +109,17 @@ fun StepUpChallengeDialog(
                         onValueChange = { password = it },
                         label = stringResource(R.string.stepup_wallet_password),
                         visualTransformation = PasswordVisualTransformation(),
+                        // N-AK-8: a real password field for the
+                        // IME/autofill, not masking alone. Via
+                        // keyboardOptions, so no show/hide toggle
+                        // or layout change is added.
+                        singleLine = true,
+                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                            keyboardType = androidx.compose.ui.text.input.KeyboardType.Password,
+                            autoCorrectEnabled = false,
+                            capitalization =
+                                androidx.compose.ui.text.input.KeyboardCapitalization.None,
+                        ),
                         modifier = Modifier.fillMaxWidth().testTag("stepup-password"),
                     )
                     Spacer(Modifier.height(Spacing.sm))

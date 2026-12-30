@@ -167,6 +167,57 @@ object PaymentLinks {
         }
     }
 
+    /** Whether this wallet can sign a memo/comment on a send of [kind]. */
+    fun carriesMemo(kind: String): Boolean =
+        kind == "TON" || kind == "SOL" || CosmosChains.isCosmosKind(kind)
+
+    /** Why [memo] cannot be signed exactly as shown for [kind]; null when it can. */
+    fun memoProblem(kind: String, memo: String): String? {
+        // One TON cell, the Cosmos SDK default, and room in one Solana packet.
+        val max = when (kind) {
+            "TON" -> 120
+            "SOL" -> 500
+            else -> 256
+        }
+        return when {
+            memo.any { it.isISOControl() || it in '\u202A'..'\u202E' || it in '\u2066'..'\u2069' } ->
+                "The memo contains hidden or control characters."
+            memo.toByteArray(Charsets.UTF_8).size > max -> "The memo is too long (at most $max bytes)."
+            else -> null
+        }
+    }
+
+    /** Link keys that change which asset or how much is paid. */
+    private val ASSET_PARAMS = setOf(
+        "jetton", "nft", "token", "mint", "asset", "contract", "denom", "coin", "cointype",
+        "coin_type", "currency", "value", "decimals", "bin", "init", "stateinit", "state_init",
+        "payload", "data", "fee-amount", "forward-amount",
+    )
+
+    /**
+     * N-AT-04: the refusal for a link asking for something this
+     * wallet would not send. TON keys change what is signed, so
+     * only the known-harmless ones pass. BIP-21 chains keep the
+     * ignore-unknown rule.
+     */
+    fun unsupportedParam(kind: String, keys: Set<String>): String? {
+        if (kind in UTXO_KINDS) return null
+        for (key in keys) {
+            val lower = key.lowercase()
+            val refused = lower in ASSET_PARAMS ||
+                (kind == "TON" && key !in setOf("amount", "text", "memo") && !lower.startsWith("utm_"))
+            if (refused) {
+                return "This link asks for a token or extra contract data ($key) that this " +
+                    "wallet cannot send from a link. Nothing was filled in."
+            }
+            if (!carriesMemo(kind) && (lower == "memo" || lower == "text")) {
+                return "This link carries a memo, which this wallet cannot send on this " +
+                    "network. Nothing was filled in."
+            }
+        }
+        return null
+    }
+
     /** BIP-21 label/message cap, build and parse alike. */
     const val MAX_LABEL_CHARS = 200
 
@@ -180,6 +231,8 @@ object PaymentLinks {
             val amountText: String?,
             val label: String? = null,
             val message: String? = null,
+            /** Memo/comment to sign into the payment (TON `text`, Cosmos `memo`). */
+            val memo: String? = null,
         ) : Parsed
         data class Fail(val reason: String) : Parsed
     }
@@ -218,6 +271,15 @@ object PaymentLinks {
             if (key.startsWith("req-")) {
                 return Parsed.Fail("Unsupported required parameter: $key")
             }
+        }
+        unsupportedParam(chain.kind, params.keys)?.let { return Parsed.Fail(it) }
+        // N-AT-05: a memo is carried into the send, never dropped.
+        var memo: String? = null
+        if (carriesMemo(chain.kind)) {
+            val memos = params["text"].orEmpty() + params["memo"].orEmpty()
+            if (memos.size > 1) return Parsed.Fail("Repeated memo field.")
+            memo = memos.firstOrNull()?.takeIf { it.isNotBlank() }
+            memo?.let { value -> memoProblem(chain.kind, value)?.let { return Parsed.Fail(it) } }
         }
         val amounts = params["amount"].orEmpty()
         if (amounts.size > 1) return Parsed.Fail("Repeated amount field.")
@@ -268,7 +330,7 @@ object PaymentLinks {
             label = null
             message = null
         }
-        return Parsed.Ok(chain.kind, fullAddress, amountText, label, message)
+        return Parsed.Ok(chain.kind, fullAddress, amountText, label, message, memo)
     }
 
     /**

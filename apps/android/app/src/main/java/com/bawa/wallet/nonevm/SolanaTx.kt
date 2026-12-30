@@ -302,6 +302,45 @@ object SolanaMessageCompiler {
 }
 
 /**
+ * A SOL transfer carrying Solana Pay's memo and references
+ * (docs.solanapay.com/spec): the Memo instruction comes
+ * immediately before the transfer, which is last, and the
+ * references are read-only non-signer keys on the transfer, in
+ * the order the link gave them.
+ */
+object SolanaPayTransfer {
+    const val MEMO_PROGRAM_B58 = "MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr"
+
+    fun sign(
+        seed: ByteArray,
+        recipient: String,
+        lamports: Long,
+        recentBlockhash: String,
+        memo: String?,
+        references: List<String>,
+    ): ByteArray {
+        require(lamports > 0) { "lamports must be positive" }
+        val from = SolanaKeys.publicKey(seed)
+        fun key(text: String): ByteArray =
+            Base58.decode(text).also { require(it.size == 32) { "not a Solana key: $text" } }
+        val transfer = SolanaInstruction(
+            SolanaPrograms.SYSTEM,
+            listOf(
+                AccountMeta(from, isSigner = true, isWritable = true),
+                AccountMeta(key(recipient), isSigner = false, isWritable = true),
+            ) + references.map { AccountMeta(key(it), isSigner = false, isWritable = false) },
+            LeWriter.u32(2) + LeWriter.u64(lamports),
+        )
+        val instructions = listOfNotNull(
+            memo?.let { SolanaInstruction(key(MEMO_PROGRAM_B58), emptyList(), it.toByteArray(Charsets.UTF_8)) },
+            transfer,
+        )
+        val compiled = SolanaMessageCompiler.compile(from, instructions, key(recentBlockhash))
+        return SolanaMessageCompiler.signTransaction(compiled, mapOf(Base58.encode(from) to seed))
+    }
+}
+
+/**
  * Signing for transactions built by someone else (G24: Jupiter's
  * swap transactions). The message bytes are signed as-is — we
  * never recompile an external transaction — and our signature is

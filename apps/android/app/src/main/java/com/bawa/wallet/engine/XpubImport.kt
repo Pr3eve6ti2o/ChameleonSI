@@ -2,10 +2,14 @@ package com.bawa.wallet.engine
 
 /**
  * WB-5 (decision-free part): watch-only extended-public-key
- * import for hardware wallets. Accepts a bare xpub/ypub/zpub
- * (and testnet forms) or an output-descriptor key expression
+ * import for hardware wallets. Accepts a bare Ethereum xpub
+ * (or testnet tpub) or an output-descriptor key expression
  * `[fingerprint/path]xpub…` as hardware wallets export, and
- * derives the EVM receive addresses. This is the watch half
+ * derives the EVM receive addresses. A-AN6: the Bitcoin-only
+ * ypub/zpub/upub/vpub forms, and any origin path whose coin
+ * type is not 60, are refused: the hardware wallet would never
+ * show those 0x addresses. A bare Bitcoin "xpub" cannot be told
+ * apart from an Ethereum one. This is the watch half
  * of hardware-wallet support — no vendor USB/BLE protocol is
  * claimed, and no private material is ever accepted: an
  * extended PRIVATE key is refused by name, because importing
@@ -16,6 +20,7 @@ object XpubImport {
     const val MAX_DERIVED_ADDRESSES = 20
 
     private val PRIVATE_PREFIXES = listOf("xprv", "yprv", "zprv", "tprv", "uprv", "vprv")
+    private val BITCOIN_ONLY_PREFIXES = listOf("ypub", "zpub", "upub", "vpub")
     private val PUBLIC_PREFIXES = listOf("xpub", "ypub", "zpub", "tpub", "upub", "vpub")
 
     data class Imported(
@@ -59,6 +64,7 @@ object XpubImport {
                 return Result.Fail("That descriptor derivation path isn't valid.")
             }
         }
+        val coinType = originPath?.split("/")?.getOrNull(1)?.trimEnd('\'', '’', 'h', 'H')
         val lower = key.lowercase()
         if (PRIVATE_PREFIXES.any { lower.startsWith(it) }) {
             return Result.Fail(
@@ -67,7 +73,19 @@ object XpubImport {
             )
         }
         if (PUBLIC_PREFIXES.none { lower.startsWith(it) }) {
-            return Result.Fail("That isn't an extended public key (xpub/ypub/zpub).")
+            return Result.Fail("That isn't an extended public key (xpub).")
+        }
+        if (BITCOIN_ONLY_PREFIXES.any { lower.startsWith(it) }) {
+            return Result.Fail(
+                "That is a Bitcoin key (ypub/zpub/upub/vpub), not an Ethereum one. " +
+                    "Export the Ethereum xpub from your hardware wallet instead.",
+            )
+        }
+        if (coinType != null && coinType != "60") {
+            return Result.Fail(
+                "That key isn't for Ethereum (its path is not coin type 60). " +
+                    "Export the Ethereum xpub from your hardware wallet instead.",
+            )
         }
         val count = deriveCount.coerceIn(1, MAX_DERIVED_ADDRESSES)
         val addresses = runCatching { XpubDerivation.evmAddresses(key, count) }.getOrElse {
