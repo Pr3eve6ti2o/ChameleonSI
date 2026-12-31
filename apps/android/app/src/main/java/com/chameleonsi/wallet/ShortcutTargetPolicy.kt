@@ -40,7 +40,7 @@ package com.chameleonsi.wallet
 object ShortcutTargetPolicy {
 
     /** The intent action res/xml/shortcuts.xml declares. */
-    const val SHORTCUT_ACTION = "com.bawa.wallet.action.SHORTCUT"
+    const val SHORTCUT_ACTION = "com.chameleonsi.wallet.action.SHORTCUT"
 
     const val SEND = "send"
     const val RECEIVE = "receive"

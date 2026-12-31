@@ -53,7 +53,7 @@ class ShortcutTargetPolicyTest {
         for (action in listOf(
             "android.intent.action.MAIN",
             "android.intent.action.VIEW",
-            "com.bawa.wallet.action.SHORTCUT2",
+            "com.chameleonsi.wallet.action.SHORTCUT2",
             "",
             null,
         )) {

@@ -77,7 +77,7 @@
         <!-- exported=true is required: the launcher aliases
              below and the launcher-sent static-shortcut
              intents (explicit to MainActivity, action
-             com.bawa.wallet.action.SHORTCUT) arrive from
+             com.chameleonsi.wallet.action.SHORTCUT) arrive from
              another process. The shortcut_target extra is
              untrusted and gated in ShortcutTargetPolicy
              (known targets only, shortcut action only,
