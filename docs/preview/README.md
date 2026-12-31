@@ -7,7 +7,7 @@
 ## Contents
 
 - [Totals](#totals) — 111 PNGs, and how to verify the count
-- [Top level — 100 PNGs (50 full-size captures + 50 thumbnails)](#top-level--88-pngs-44-full-size-captures--44-thumbnails)
+- [Top level — 100 PNGs (50 full-size captures + 50 thumbnails)](#top-level--100-pngs-50-full-size-captures--50-thumbnails)
 - [Thumbnails — 44 PNGs](#thumbnails--44-pngs)
 - [`lane4-bnb-header/` — 11 PNGs](#lane4-bnb-header--11-pngs)
 - [Naming convention](#naming-convention)
