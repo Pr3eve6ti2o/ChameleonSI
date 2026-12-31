@@ -43,7 +43,7 @@ Room 2.6.1 (schema v11 exported), WorkManager, OkHttp 4.12,
 kotlinx-serialization/coroutines, Coil, CameraX + ML Kit barcode
 (the one non-OSS runtime dependency, on-device SDK terms), ZXing +
 qrcode-kotlin, Bouncy Castle 1.85, protobuf-javalite, Biometric.
-Trust Wallet Core 4.8.4 AAR + proto JAR in `app/libs/` (SHA-256 pinned
+Trust Wallet Core 4.11.2 AAR + proto JAR in `app/libs/` (SHA-256 pinned
 in `app/libs/PROVENANCE.md`; build record in `TWC-AAR.md`). Versions are
 centralised in `gradle/libs.versions.toml`; dependency locking is on
 (`app/gradle.lockfile`); lint runs with a checked-in baseline and

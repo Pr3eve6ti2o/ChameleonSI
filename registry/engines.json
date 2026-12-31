@@ -141,7 +141,7 @@
         "derive",
         "watch-only"
       ],
-      "notes": "Adopted for web and tools 2026-12-27 (pin records brought into agreement with the 4.11.2 manifests/lockfiles in the CI-fix lane; web typecheck and full web unit suite green against the installed 4.11.2 package): WASM 10,371,624 bytes SHA-256 5478f9b350191f39d662fe08e2f5bcb43c30f128eac25dafc0ec69acdc074549, tarball integrity sha512-+gCfHy5mA57CkqpvQhhlS3u11prY5AaO/W402A1lLyC+jjEEYgigIwmFcH7Ky5exE4VAYScO/uVnXOgtyYNoAw==. Supersedes 4.11.1 (adopted 2026-12-16, launch-loop iteration 32, DECISIONS section 182), 4.10.1 (iteration 29) and 4.10.0 (adopted 2026-12-13). Android AAR remains 4.8.4, untouched."
+      "notes": "Adopted for web and tools 2026-12-27 (pin records brought into agreement with the 4.11.2 manifests/lockfiles in the CI-fix lane; web typecheck and full web unit suite green against the installed 4.11.2 package): WASM 10,371,624 bytes SHA-256 5478f9b350191f39d662fe08e2f5bcb43c30f128eac25dafc0ec69acdc074549, tarball integrity sha512-+gCfHy5mA57CkqpvQhhlS3u11prY5AaO/W402A1lLyC+jjEEYgigIwmFcH7Ky5exE4VAYScO/uVnXOgtyYNoAw==. Supersedes 4.11.1 (adopted 2026-12-16, launch-loop iteration 32, DECISIONS section 182), 4.10.1 (iteration 29) and 4.10.0 (adopted 2026-12-13). Android AAR aligned to 4.11.2 on 2026-12-31 (W-05, upstream GitHub Packages artefact)."
     }
   ]
 }

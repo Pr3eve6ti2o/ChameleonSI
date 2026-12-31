@@ -2300,18 +2300,35 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     /** A key killed by a new enrolment: drop its wrap (the password
-     *  just opened the vault). An older PIN-capable key: offer the
+     *  just opened the vault) and offer the re-seal right away
+     *  (N-AK-11 — clearing alone left fingerprint unlock off for
+     *  good on Android 8–10). An older PIN-capable key: offer the
      *  update. Keystore faults change nothing. */
     private fun checkDeviceKeyAfterUnlock(loaded: com.bawa.wallet.vault.Vault) {
-        if (loaded.deviceWrapIv() == null) return
         val provider = com.bawa.wallet.vault.AndroidKeystoreProvider
-        if (runCatching { provider.isCurrentKeyInvalidated() }.getOrDefault(false)) {
-            // Delete the dead key only once its blob is gone.
-            if (loaded.clearDeviceWrap()) {
-                runCatching { provider.deleteCurrentKeyIfDead() }
+        when (
+            com.bawa.wallet.vault.DeviceKeyPolicy.afterPasswordUnlock(
+                hasDeviceWrap = loaded.deviceWrapIv() != null,
+                keyInvalidated = runCatching {
+                    provider.isCurrentKeyInvalidated()
+                }.getOrDefault(false),
+                allowsDeviceCredential = runCatching {
+                    provider.currentKeyAllowsDeviceCredential()
+                }.getOrDefault(false),
+            )
+        ) {
+            com.bawa.wallet.vault.DeviceKeyPolicy.AfterPasswordUnlock.NONE -> Unit
+            com.bawa.wallet.vault.DeviceKeyPolicy.AfterPasswordUnlock.OFFER_RESEAL ->
+                _deviceResealPending.value = true
+            com.bawa.wallet.vault.DeviceKeyPolicy.AfterPasswordUnlock
+                .CLEAR_AND_OFFER_RESEAL -> {
+                // Delete the dead key only once its blob is gone;
+                // the offer then re-seals under a fresh key.
+                if (loaded.clearDeviceWrap()) {
+                    runCatching { provider.deleteCurrentKeyIfDead() }
+                    _deviceResealPending.value = true
+                }
             }
-        } else if (runCatching { provider.currentKeyAllowsDeviceCredential() }.getOrDefault(false)) {
-            _deviceResealPending.value = true
         }
     }
 
@@ -4070,18 +4087,31 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
             .putBoolean(PASSWORD_UNLOCK_PREF, false).commit()
     }
 
-    /** B16: password check that does not disturb the unlocked session. */
+    /** B16: password check that does not disturb the unlocked session.
+     * N-AK-9: rate-limited on the unlock screen's own
+     * counter — during the pause the password is not even
+     * checked, a wrong guess counts toward the pause, and a
+     * right one clears it. Every non-unlock surface (Settings,
+     * step-up, reveal) goes through here, so none of them is
+     * an unlimited-guessing oracle any more.
+     */
     fun verifyPassword(password: CharArray): Boolean {
+        if (!UnlockLockoutPolicy.mayAttempt(unlockLockoutRemainingMillis())) {
+            password.fill('\u0000')
+            return false
+        }
         val loaded = loadedVault()
         if (loaded == null) {
             password.fill('\u0000')
             return false
         }
-        return runCatching { loaded.verifyPassword(password) }
+        val ok = runCatching { loaded.verifyPassword(password) }
             .getOrElse {
                 password.fill('\u0000')
                 false
             }
+        if (ok) clearUnlockFailures() else recordFailedUnlock()
+        return ok
     }
 
     // ---------- RC2: forgot-password recovery + password switch ----------
@@ -7492,6 +7522,16 @@ for (leg in legs) {
                     val owner = com.bawa.wallet.engine.KeyEngine
                         .solAddress(secrets().seedMaterial(), _accountIndex.value)
                     val swap = app.jupiterClient.swapTransaction(quote, owner)
+                    // N-AT-12: the built transaction is checked
+                    // against the reviewed quote before review —
+                    // a substituted /swap response never reaches
+                    // the signing screen.
+                    val raw = android.util.Base64.decode(
+                        swap.transactionBase64, android.util.Base64.DEFAULT,
+                    )
+                    com.bawa.wallet.swap.JupiterTxVerifier
+                        .verify(raw, quote, owner)
+                        ?.let { throw IllegalStateException(it) }
                     JupiterPreparedUi(
                         transactionBase64 = swap.transactionBase64,
                         prioritizationFeeLamports = swap.prioritizationFeeLamports,
@@ -7516,6 +7556,13 @@ for (leg in legs) {
             onResult(
                 runCatching {
                     requireSignable("swap")
+                    // N-AT-12: no quote, no signature — the
+                    // transaction can only be signed as the
+                    // reviewed quote's transaction.
+                    val reviewedQuote = quote
+                        ?: throw IllegalStateException(
+                            "This swap has no reviewed quote. Nothing was signed.",
+                        )
                     // PR-8: the step-up gate (see
                     // jupiterStepUpValue for the pricing rule).
                     requireStepUp("swap", jupiterStepUpValue(quote))
@@ -7535,6 +7582,15 @@ for (leg in legs) {
                         val raw = android.util.Base64.decode(
                             prepared.transactionBase64, android.util.Base64.DEFAULT,
                         )
+                        // N-AT-12: re-verify at signing time, not
+                        // only at prepare — what is signed is what
+                        // was reviewed.
+                        com.bawa.wallet.swap.JupiterTxVerifier.verify(
+                            raw,
+                            reviewedQuote,
+                            com.bawa.wallet.engine.KeyEngine
+                                .solAddress(mnemonic, index),
+                        )?.let { throw IllegalStateException(it) }
                         val signed = com.bawa.wallet.nonevm.ExternalTransactionSigner
                             .sign(raw, seed)
                         val signature = app.solService.sendTransaction(

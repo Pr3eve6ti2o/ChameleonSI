@@ -275,6 +275,16 @@ fun sendScannedMatch(request: PaymentRequest, assets: List<AssetRow>): AssetRow?
     }
 }
 
+/**
+ * N-AT-11: the scanned amount locks only once the scanned
+ * asset itself is the selected one. A request for a token the
+ * user does not hold used to lock an empty amount field on
+ * whatever other asset was selected — untypeable, and for the
+ * wrong asset.
+ */
+fun sendScannedAmountLocked(request: PaymentRequest, matched: Boolean): Boolean =
+    request.amountLocked && matched
+
 /** The scanned amount as token text for the matched asset —
  *  the exact conversion the prefill always applied. */
 fun sendScannedAmountText(request: PaymentRequest, match: AssetRow): String? =
@@ -588,7 +598,6 @@ fun SendScreen(
         vm.pendingScanned?.let { req ->
             recipient = req.recipient
             recipientLocked = req.recipientLocked
-            amountLocked = req.amountLocked
             if (!req.chainSpecified) {
                 // G15 (GPT-03 §6): a payload that named no chain
                 // never inherits one — the asset starts unset and
@@ -597,6 +606,7 @@ fun SendScreen(
                 scannedNoChain = true
             } else {
                 val match = sendScannedMatch(req, assets)
+                amountLocked = sendScannedAmountLocked(req, match != null)
                 if (match != null) {
                     asset = match
                     sendScannedAmountText(req, match)?.let { text ->
@@ -629,6 +639,7 @@ fun SendScreen(
         if (req != null) {
             sendScannedMatch(req, assets)?.let { match ->
                 asset = match
+                amountLocked = sendScannedAmountLocked(req, matched = true)
                 sendScannedAmountText(req, match)?.let { text ->
                     amountEntry = AmountEntryPolicy.fromTokenText(text)
                 }
@@ -1222,7 +1233,24 @@ fun SendScreen(
                     "${it.kind}-${it.mint ?: "native"}"
                 },
                 nonEvm = nonEvmEntries,
-                onSelect = { userPickedAsset = true; asset = it },
+                onSelect = { picked ->
+                    userPickedAsset = true
+                    // N-AT-11: a scanned amount belongs to the
+                    // scanned asset only — picking a different
+                    // asset drops the pending match and unlocks
+                    // (and clears) the amount instead of leaving
+                    // it locked on the new asset.
+                    if (picked.chain.chainId != asset?.chain?.chainId ||
+                        !picked.contract.equals(asset?.contract, ignoreCase = true)
+                    ) {
+                        pendingScannedMatch = null
+                        if (amountLocked) {
+                            amountLocked = false
+                            amountEntry = AmountEntryPolicy.reset()
+                        }
+                    }
+                    asset = picked
+                },
                 onSelectNonEvm = {
                     userPickedAsset = true
                     nonEvmPick = it

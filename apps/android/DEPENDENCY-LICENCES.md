@@ -47,8 +47,8 @@ Dependencies audited: 40
 | com.caverock:androidsvg-aar | 1.4 | Apache-2.0 | AndroidSVG (via coil-svg) |
 | io.github.g0dkar:qrcode-kotlin-android | 4.5.0 | MIT | g0dkar/qrcode-kotlin |
 | junit:junit | 4.13.2 | EPL-1.0 | JUnit, test only |
-| libs/wallet-core-4.8.4.aar | pinned file | Apache-2.0 | Trust Wallet Core, built from source (libs/PROVENANCE.md) |
-| libs/wallet-core-proto-4.8.4.jar | pinned file | Apache-2.0 | Trust Wallet Core proto, built from source (libs/PROVENANCE.md) |
+| libs/wallet-core-4.11.2.aar | pinned file | Apache-2.0 | Trust Wallet Core, upstream GitHub Packages artefact (libs/PROVENANCE.md) |
+| libs/wallet-core-proto-4.11.2.jar | pinned file | Apache-2.0 | Trust Wallet Core proto, upstream GitHub Packages artefact (libs/PROVENANCE.md) |
 | org.bouncycastle:bcprov-jdk18on | 1.85 | MIT-style (Bouncy Castle Licence) | Bouncy Castle |
 | org.jetbrains.kotlinx:kotlinx-coroutines-android | 1.9.0 | Apache-2.0 | JetBrains |
 | org.jetbrains.kotlinx:kotlinx-serialization-json | 1.7.3 | Apache-2.0 | JetBrains |

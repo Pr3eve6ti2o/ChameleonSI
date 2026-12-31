@@ -726,13 +726,13 @@ export function validateEnginePin(files, repoRoot, strict) {
   const profiles = Array.isArray(files.profiles)
     ? files.profiles
     : (files.profiles?.profiles ?? []);
-  // C-M39: the recorded engine split — the android-wallet profile
-  // runs the 4.8.4 AAR by owner decision (register M-04 gated), not
-  // the web pin. Every other trust-wallet-core profile must match
-  // the web pin; android-wallet must match the recorded Android
-  // engine. scripts/check-pinned-dependencies.js check 6 enforces
-  // the same split against the code and the AAR file.
-  const ANDROID_ENGINE_VERSION = "4.8.4";
+  // C-M39/W-05: the recorded engine alignment — the
+  // android-wallet profile runs the 4.11.2 AAR, aligned with the
+  // web pin since 2026-12-31. Every trust-wallet-core profile
+  // must match its recorded engine.
+  // scripts/check-pinned-dependencies.js check 6 enforces the
+  // same record against the code and the AAR file.
+  const ANDROID_ENGINE_VERSION = "4.11.2";
   profiles.forEach((profile, index) => {
     const label = `profiles.json.profiles[${profile?.id ?? index}]`;
     if (profile?.engine?.name !== "trust-wallet-core") return;

@@ -56,6 +56,14 @@ object XpubAddressPolicy {
         }
     }
 
+    /**
+     * A-AN7: the receive QR centre mark for a derived row.
+     * [rows] derives EVM addresses (XpubDerivation.evmAddresses),
+     * so the mark is Ethereum's — the screen used to hardcode
+     * the Bitcoin logo over an Ethereum address.
+     */
+    fun qrCentreMark(): QrCentreMark = QrCentreMarks.resolve("ETH", 1L, null)
+
     /** Next page size after "Show more", clamped. */
     fun nextCount(current: Int): Int =
         (current + PAGE_SIZE).coerceAtMost(MAX_SURFACED)

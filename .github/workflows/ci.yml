@@ -819,8 +819,8 @@ jobs:
       - name: Verify Wallet Core AAR checksums
         run: |
           cd apps/android/app/libs
-          echo "0a231bfe938c63d79cefe9e65e82819f5f04e785c7ecec7c9044d2f307ee055b  wallet-core-4.8.4.aar" | sha256sum -c -
-          echo "0c3c00d142885cfeae216d5b6b7002e1c564c982c73093e3b083c8095e0c7df3  wallet-core-proto-4.8.4.jar" | sha256sum -c -
+          echo "13830ba664d5c7bf412de2979203b543f804165ac107a088e2fa11bdf7c1f7f1  wallet-core-4.11.2.aar" | sha256sum -c -
+          echo "68757a33472d9726af70a53090a3e2515462fc02589eb2e30d837cf8028cea73  wallet-core-proto-4.11.2.jar" | sha256sum -c -
 
       - name: Android unit tests
         working-directory: apps/android

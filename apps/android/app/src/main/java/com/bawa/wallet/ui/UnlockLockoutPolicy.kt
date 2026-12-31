@@ -35,6 +35,16 @@ object UnlockLockoutPolicy {
     const val MAX_FAILURES: Int = 5
 
     /**
+     * N-AK-9: one shared guess budget for EVERY password check,
+     * not only the unlock screen. Settings, step-up and reveal
+     * checks used to allow unlimited guesses while the vault was
+     * open; they now read the same counter/deadline the unlock
+     * screen writes, so five wrong guesses anywhere pause all
+     * of them for the same 30 seconds.
+     */
+    fun mayAttempt(remainingMillis: Long): Boolean = remainingMillis <= 0L
+
+    /**
      * Milliseconds of pause left. [wallUntilMillis] /
      * [elapsedUntilMillis] are the stored deadlines (0 =
      * absent); [wallNowMillis] / [elapsedNowMillis] are the

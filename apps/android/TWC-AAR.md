@@ -1,5 +1,10 @@
 # Trust Wallet Core 4.8.4 AAR — Android Step 4 (2026-11-28)
 
+> Superseded 31 Dec 2026 (W-05): the shipped artefacts are now the
+> upstream-published 4.11.2 pair, aligned with the web wallet — see
+> `app/libs/PROVENANCE.md`. This file remains the historical record
+> of the 4.8.4 source build.
+
 Built from the official source, pinned to the 4.8.4 tag.
 No substitute version, library, or route was used.
 

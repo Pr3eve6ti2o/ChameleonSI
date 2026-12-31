@@ -227,12 +227,13 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.okhttp)
-    // Trust Wallet Core 4.8.4 is not published to Maven Central. The AAR + proto
-    // JAR in app/libs are the built-from-source artefacts from the audited bawa
-    // tree (apps/android/core/libs), SHA-256 pinned in libs/PROVENANCE.md and
-    // re-verified on the build machine before every build that matters (B12).
-    implementation(files("libs/wallet-core-4.8.4.aar"))
-    implementation(files("libs/wallet-core-proto-4.8.4.jar"))
+    // Trust Wallet Core 4.11.2 (aligned with the web wallet, W-05) is not
+    // published to Maven Central; upstream publishes the AAR + proto JAR to
+    // GitHub Packages. The pinned copies in app/libs are those upstream
+    // artefacts, SHA-256 pinned in libs/PROVENANCE.md and re-verified in CI
+    // on every run (B12).
+    implementation(files("libs/wallet-core-4.11.2.aar"))
+    implementation(files("libs/wallet-core-proto-4.11.2.jar"))
     // The WalletCore proto JAR references the protobuf-lite runtime but
     // does not bundle it (found by the B12 release build: R8 reported
     // 2,000+ missing com.google.protobuf.* references). Debug builds

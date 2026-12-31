@@ -28,10 +28,10 @@ object AboutPolicy {
     const val UNKNOWN: String = "Unknown"
 
     /** The wallet engine, in PROVENANCE.md's own short
-     *  form (app/libs/PROVENANCE.md): the 4.8.4 artefacts
-     *  are built from source and SHA-256 pinned there. */
+     *  form (app/libs/PROVENANCE.md): the 4.11.2 artefacts
+     *  are upstream-published and SHA-256 pinned there. */
     const val ENGINE_LINE: String =
-        "WalletCore 4.8.4 (built from source; SHA-256 pinned)"
+        "WalletCore 4.11.2 (upstream artefact; SHA-256 pinned)"
 
     /** The raw facts, as sourced from the installed
      *  package. Nulls are honest: a lookup that failed. */

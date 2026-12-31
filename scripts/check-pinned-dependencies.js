@@ -36,11 +36,10 @@
 //      seed a patch just to have one — a patch is a record of a
 //      modification that was actually made. patches/README.md carries
 //      the same note.
-//   6. The recorded engine split (C-M39): the web WASM engine is
-//      4.11.2 (check 1), tools/hdwallet-gen is 4.11.2, while the
-//      Android AAR engine is 4.8.4 — a
-//      split the owner decided (register M-04 gated), not drift.
-//      Three records must agree on the Android side, all at 4.8.4:
+//   6. The recorded engine alignment (C-M39, W-05): the web WASM
+//      engine is 4.11.2 (check 1), tools/hdwallet-gen is 4.11.2,
+//      and the Android AAR engine is 4.11.2 — aligned 2026-12-31.
+//      Three records must agree on the Android side, all at 4.11.2:
 //      the WalletCore version in AboutPolicy.kt, the AAR file in
 //      apps/android/app/libs/, and the android-wallet engine in
 //      registry/profiles.json. A mismatch fails until the split is
@@ -173,12 +172,11 @@ function main() {
     }
   }
 
-  // 6. Recorded engine split (C-M39): Android AAR 4.8.4 vs web WASM
-  // 4.10.0. The split is a decision, not drift — but only while all
-  // three Android records agree on it. A lone bump of any one (a new
-  // AAR, a code constant, a registry edit) fails until the split is
-  // re-decided and all three move together.
-  const ANDROID_ENGINE_VERSION = '4.8.4';
+  // 6. Recorded engine alignment (C-M39, W-05): Android AAR and
+  // web WASM both 4.11.2. A lone bump of any one record (a new
+  // AAR, a code constant, a registry edit) fails until all three
+  // Android records move together.
+  const ANDROID_ENGINE_VERSION = '4.11.2';
   const derivationPolicy = readText('apps/android/app/src/main/java/com/bawa/wallet/ui/AboutPolicy.kt');
   const engineVersionMatch = derivationPolicy.match(/WalletCore ([0-9]+\.[0-9]+\.[0-9]+)/);
   if (!engineVersionMatch) {

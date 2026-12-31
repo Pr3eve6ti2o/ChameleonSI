@@ -121,11 +121,14 @@ fun XpubAddressList(xpub: String) {
                         maxLines = Int.MAX_VALUE,
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                     )
-                    // Makeover V: BTC receive QR centre = BTC logo.
+                    // A-AN7: derived rows are EVM addresses, so
+                    // the QR centre is the Ethereum logo (the
+                    // policy owns the choice; it was hardcoded
+                    // to Bitcoin here).
                     val mark = remember {
                         com.bawa.wallet.ui.QrCentreMarks.bitmap(
                             context,
-                            com.bawa.wallet.ui.QrCentreMarks.resolve("BTC", -1L, null),
+                            XpubAddressPolicy.qrCentreMark(),
                         )
                     }
                     val bitmap = remember(row.address, mark) {

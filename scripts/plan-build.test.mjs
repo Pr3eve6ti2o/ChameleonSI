@@ -120,7 +120,7 @@ test('valid request passes (web-wallet, btc, create+derive+receive)', () => {
   assert.deepEqual(result.plan.operations, ['create', 'derive', 'receive']);
   assert.equal(result.plan.mode, 'opt-in-read-only');
   assert.equal(result.plan.engine.name, 'trust-wallet-core');
-  assert.equal(result.plan.engine.version, '4.11.2'); // web/tools pin; Android AAR split is 4.8.4
+  assert.equal(result.plan.engine.version, '4.11.2'); // web/tools pin; Android AAR aligned at 4.11.2
 });
 
 test('valid request passes through the natural-language entry point', () => {

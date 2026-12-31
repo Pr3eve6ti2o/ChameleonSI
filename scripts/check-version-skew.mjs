@@ -22,7 +22,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 // that qualifies a new version (docs/SUPPLY-CHAIN.md).
 const RECORDED = {
   '@trustwallet/wallet-core (web)': '4.11.2',
-  'wallet-core AAR (android)': '4.8.4',
+  'wallet-core AAR (android)': '4.11.2',
   '@noble/curves': '2.5.2',
   '@noble/hashes': '2.5.1',
   '@scure/bip39': '2.5.0',
