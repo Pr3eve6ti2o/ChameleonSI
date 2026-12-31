@@ -1,3 +1,4 @@
+<!-- markdownlint-disable MD041 MD001 -->
 <div align="center">
 
 <img src="docs/chameleon.png" alt="ChameleonSI chameleon mascot" width="280">

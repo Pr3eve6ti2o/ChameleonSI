@@ -23,15 +23,7 @@
        library-owned prefs.
      - external: nothing in the code writes app-specific
        external storage, but the domain is excluded anyway so
-       no library ever gains a transferable foothold there.
-     - device-root / device-file / device-database /
-       device-sharedpref: the device-protected (device-encrypted)
-       storage counterparts of root/file/database/sharedpref.
-       Nothing in the code writes device-protected storage, but
-       the domains are excluded in both transports anyway, for
-       the same reason as external: no library ever gains a
-       backupable or transferable foothold there. (There is no
-       device-external domain.) -->
+       no library ever gains a transferable foothold there. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="root" path="." />
@@ -39,10 +31,6 @@
         <exclude domain="database" path="." />
         <exclude domain="sharedpref" path="." />
         <exclude domain="external" path="." />
-        <exclude domain="device-root" path="." />
-        <exclude domain="device-file" path="." />
-        <exclude domain="device-database" path="." />
-        <exclude domain="device-sharedpref" path="." />
     </cloud-backup>
     <device-transfer>
         <exclude domain="root" path="." />
@@ -50,9 +38,5 @@
         <exclude domain="database" path="." />
         <exclude domain="sharedpref" path="." />
         <exclude domain="external" path="." />
-        <exclude domain="device-root" path="." />
-        <exclude domain="device-file" path="." />
-        <exclude domain="device-database" path="." />
-        <exclude domain="device-sharedpref" path="." />
     </device-transfer>
 </data-extraction-rules>
