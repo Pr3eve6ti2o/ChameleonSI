@@ -4,7 +4,7 @@
 
 # Bawa
 
-### Build your own self-custodial, multi-chain wallet with an AI agent — in a few prompts
+### Open-source wallet builder and kit for AI agents and lazy devs
 
 [![CI](https://github.com/Pr3eve6ti2o/bawa/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Pr3eve6ti2o/bawa/actions/workflows/ci.yml?query=branch%3Amain) [![CodeQL](https://github.com/Pr3eve6ti2o/bawa/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/Pr3eve6ti2o/bawa/actions/workflows/codeql.yml?query=branch%3Amain) [![MIT licence](https://img.shields.io/github/license/Pr3eve6ti2o/bawa)](LICENSE) [![Live demo](https://img.shields.io/badge/demo-live-brightgreen)](https://pr3eve6ti2o.github.io/bawa/) [![95 chains](https://img.shields.io/badge/chains-95-blue)](docs/CAPABILITY-MAP.md) [![Web and Android](https://img.shields.io/badge/platforms-web%20%2B%20Android-orange)](#features)
 
@@ -16,7 +16,7 @@
 
 <a href="https://pr3eve6ti2o.github.io/bawa/"><img src="docs/preview/home-desktop.png" alt="Home screen of the Bawa example web wallet on desktop" width="100%"></a>
 
-<sub>Example web wallet, desktop. No account, API key or funds are needed to try it with a disposable wallet.</sub>
+<sub>Example web wallet, desktop, fully loaded in watch-only mode on a public address. Build your own in a few prompts — no account or API key needed to try it.</sub>
 
 </div>
 
@@ -258,7 +258,7 @@ Report security problems [privately](https://github.com/Pr3eve6ti2o/bawa/securit
 
 ## Screenshots
 
-Taken 2026-12-27 from the live example web wallet with an unfunded disposable wallet. Desktop and mobile in separate grids; tap any image for the full-size capture. More screens are in [docs/preview](docs/preview/README.md).
+Retaken 2026-12-31 from the live example web wallet, fully loaded (balances, prices and history settled) in watch-only mode on a public address, plus the Android app (0.10.88) from inside. Desktop, mobile and Android in separate grids; tap any image for the full-size capture. More screens are in [docs/preview](docs/preview/README.md).
 
 <!-- Keep the raw HTML tables with one tbody per row: Markdown tables
      gain a blank header strip and striped rows on GitHub. Images use
@@ -279,6 +279,13 @@ Taken 2026-12-27 from the live example web wallet with an unfunded disposable wa
 <tbody><tr><td width="33%"><sub><strong>Home</strong></sub><br><a href="docs/preview/home-mobile.png"><img src="docs/preview/home-mobile-thumb.png" alt="Home screen of the Bawa example web wallet on mobile" width="100%"></a></td><td width="33%"><sub><strong>Assets</strong></sub><br><a href="docs/preview/assets-mobile.png"><img src="docs/preview/assets-mobile-thumb.png" alt="Assets screen of the Bawa example web wallet on mobile" width="100%"></a></td><td width="33%"><sub><strong>Receive</strong></sub><br><a href="docs/preview/receive-mobile.png"><img src="docs/preview/receive-mobile-thumb.png" alt="Receive screen of the Bawa example web wallet on mobile" width="100%"></a></td></tr></tbody>
 <tbody><tr><td width="33%"><sub><strong>Send</strong></sub><br><a href="docs/preview/send-mobile.png"><img src="docs/preview/send-mobile-thumb.png" alt="Send screen of the Bawa example web wallet on mobile" width="100%"></a></td><td width="33%"><sub><strong>Swap</strong></sub><br><a href="docs/preview/swap-mobile.png"><img src="docs/preview/swap-mobile-thumb.png" alt="Swap screen of the Bawa example web wallet on mobile" width="100%"></a></td><td width="33%"><sub><strong>Add Token</strong></sub><br><a href="docs/preview/add-token-mobile.png"><img src="docs/preview/add-token-mobile-thumb.png" alt="Add Token screen of the Bawa example web wallet on mobile" width="100%"></a></td></tr></tbody>
 <tbody><tr><td width="33%"><sub><strong>Wallets</strong></sub><br><a href="docs/preview/wallets-mobile.png"><img src="docs/preview/wallets-mobile-thumb.png" alt="Wallets screen of the Bawa example web wallet on mobile" width="100%"></a></td><td width="33%"><sub><strong>Security</strong></sub><br><a href="docs/preview/security-mobile.png"><img src="docs/preview/security-mobile-thumb.png" alt="Security screen of the Bawa example web wallet on mobile" width="100%"></a></td><td width="33%"><sub><strong>Activity</strong></sub><br><a href="docs/preview/activity-mobile.png"><img src="docs/preview/activity-mobile-thumb.png" alt="Activity screen of the Bawa example web wallet on mobile" width="100%"></a></td></tr></tbody>
+</table>
+
+### Android app
+
+<table>
+<tbody><tr><td width="33%"><sub><strong>Home</strong></sub><br><a href="docs/preview/android-home.png"><img src="docs/preview/android-home-thumb.png" alt="Home screen inside the Bawa Android wallet app" width="100%"></a></td><td width="33%"><sub><strong>Receive</strong></sub><br><a href="docs/preview/android-receive.png"><img src="docs/preview/android-receive-thumb.png" alt="Receive QR screen inside the Bawa Android wallet app" width="100%"></a></td><td width="33%"><sub><strong>Send</strong></sub><br><a href="docs/preview/android-send.png"><img src="docs/preview/android-send-thumb.png" alt="Send screen inside the Bawa Android wallet app" width="100%"></a></td></tr></tbody>
+<tbody><tr><td width="33%"><sub><strong>Swap</strong></sub><br><a href="docs/preview/android-swap.png"><img src="docs/preview/android-swap-thumb.png" alt="Swap screen with a live quote inside the Bawa Android wallet app" width="100%"></a></td><td width="33%"><sub><strong>Activity</strong></sub><br><a href="docs/preview/android-activity.png"><img src="docs/preview/android-activity-thumb.png" alt="Activity history inside the Bawa Android wallet app" width="100%"></a></td><td width="33%"><sub><strong>Settings</strong></sub><br><a href="docs/preview/android-settings.png"><img src="docs/preview/android-settings-thumb.png" alt="Settings screen inside the Bawa Android wallet app" width="100%"></a></td></tr></tbody>
 </table>
 
 ## Contributing and licence
