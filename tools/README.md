@@ -87,3 +87,9 @@ without a row, so the inventory stays current with the tree.
 | `tools/autosweep-relayer/test/server.test.mjs` | Fixtures | Test results | Disposable test keys only |
 | `tools/autosweep-relayer/test/tron.test.mjs` | Fixtures | Test results | Disposable test keys only |
 | `tools/autosweep-relayer/vercel.json` | — | Serverless deployment config | No secrets |
+| `tools/api-key-server/README.md` | — | Optional server setup/operation guide | Names environment variables only; no values |
+| `tools/api-key-server/package.json` | — | Package manifest | No secrets |
+| `tools/api-key-server/src/hash-key.mjs` | `bwk_` key on stdin, optional pepper from environment | Enrolment hash on stdout | Key read from stdin, never echoed or stored; only its hash is printed |
+| `tools/api-key-server/src/server.mjs` | HTTP requests, enrolled key hashes and optional pepper from environment | Verify/watch-address responses | Holds key hashes only; never a seed, xpub or private key; presented keys never logged |
+| `tools/api-key-server/src/verify.mjs` | Presented `bwk_` key, enrolled hashes | Verification result | Hashes compared in constant time; non-key material refused |
+| `tools/api-key-server/test/verify.test.mjs` | Fixtures | Test results | Constructed test keys only, never printed |

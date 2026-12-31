@@ -2,9 +2,12 @@
 //
 // Design (owner-gated, not shipped): a merchant-self-hosted watch-only
 // watcher holds an address list only — no seed, no xpub, no private
-// key, and never the bwk_ API key (it identifies a phrase and
-// authorises nothing; a server that could verify it would have to
-// hold seed material). The watcher reuses derivePaymentStatus /
+// key, and never the bwk_ API key itself. A server can still verify a
+// presented bwk_ credential without seed material, against an
+// enrolled one-way hash of the key (tools/api-key-server/, A-L4);
+// that proves possession of the credential and authorises nothing
+// beyond the merchant server's own watch-only routes. The watcher
+// reuses derivePaymentStatus /
 // assessPaymentTx verbatim so payer page and webhook can never
 // disagree, and sends signed webhook HINTS: a signature proves the
 // merchant's own server said it, not that the chain did. Receivers
