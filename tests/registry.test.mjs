@@ -857,9 +857,9 @@ test('T46: a non-exact tool pin is rejected', async (t) => {
 });
 
 test('C-M39: the recorded Android engine split passes validation', async (t) => {
-  // The android-wallet profile runs the 4.8.4 AAR by owner decision
-  // (register M-04 gated), not the 4.10.0 web pin — the fixture
-  // copies the real registry, so this asserts the live split.
+  // The android-wallet profile runs the 4.11.2 AAR aligned with
+  // the web pin (W-05) — the fixture copies the real registry,
+  // so this asserts the live alignment.
   const fixture = makeRepoFixture(t);
   const { errors } = await validateAll(fixture.registry, undefined, fixture.root);
   assert.ok(
@@ -877,7 +877,7 @@ test('C-M39: a drifted Android engine version is rejected against the recorded e
   });
   const { errors } = await validateAll(fixture.registry, undefined, fixture.root);
   assert.ok(
-    errors.some((error) => error.includes("does not match the recorded Android engine '4.8.4'")),
+    errors.some((error) => error.includes("does not match the recorded Android engine '4.11.2'")),
     `Expected a recorded-Android-engine error; received:\n${errors.join('\n') || '(none)'}`,
   );
 });
