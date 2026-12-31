@@ -29,7 +29,10 @@ class RecoveryReplacePasswordOffTest {
         val block = vm.substring(at, at + 1600)
         assertTrue(block.contains(".remove(PASSWORD_WRAP_IV).remove(PASSWORD_WRAP_CT)"))
         assertTrue(block.contains(".putBoolean(PASSWORD_UNLOCK_PREF, true).commit()"))
-        assertTrue(block.contains("deleteEntry(PASSWORD_WRAP_ALIAS)"))
+        // Both the current and pre-rebrand wrap aliases are
+        // deleted (loop over the pair), then verified gone.
+        assertTrue(block.contains("LEGACY_PASSWORD_WRAP_ALIAS"))
+        assertTrue(block.contains("deleteEntry(alias)"))
         assertTrue(block.contains("_passwordUnlockRequired.value = true"))
     }
 }

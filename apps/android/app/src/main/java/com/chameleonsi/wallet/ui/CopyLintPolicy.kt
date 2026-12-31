@@ -24,6 +24,7 @@ object CopyLintPolicy {
 
     /** Whole tokens whose camel-case is the brand itself. */
     val ALLOWLIST: Set<String> = setOf(
+        "ChameleonSI",
         "stETH", "wstETH", "rETH", "cbETH",
         "eBTC", "iPhone", "iOS", "macOS", "JetBrains", "GoPlus", "microAlgos", "mSOL", "DexScreener",
     )

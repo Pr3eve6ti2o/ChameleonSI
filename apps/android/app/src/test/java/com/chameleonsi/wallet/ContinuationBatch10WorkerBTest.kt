@@ -112,7 +112,12 @@ class ContinuationBatch10WorkerBTest {
         // adds one more documented boundary of the same
         // species: persist-before-swap, fail-closed false,
         // exactly like resealDeviceWrap beside it (10 -> 11).
-        assertEquals(11, genericCount("vault/Vault.kt"))
+        // ChameleonSI rebrand adds two more of the same
+        // species: the pre-rebrand AAD fallback attempts in
+        // openWithFallback and unlockWithDeviceCipher, where
+        // a GCM tag failure is the expected signal to try the
+        // next AAD (11 -> 13).
+        assertEquals(13, genericCount("vault/Vault.kt"))
     }
 
     // ---- Monkey: seeded fuzz over the narrowed parsers ----
