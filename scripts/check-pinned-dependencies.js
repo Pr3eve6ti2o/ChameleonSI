@@ -177,10 +177,10 @@ function main() {
   // AAR, a code constant, a registry edit) fails until all three
   // Android records move together.
   const ANDROID_ENGINE_VERSION = '4.11.2';
-  const derivationPolicy = readText('apps/android/app/src/main/java/com/bawa/wallet/ui/AboutPolicy.kt');
+  const derivationPolicy = readText('apps/android/app/src/main/java/com/chameleonsi/wallet/ui/AboutPolicy.kt');
   const engineVersionMatch = derivationPolicy.match(/WalletCore ([0-9]+\.[0-9]+\.[0-9]+)/);
   if (!engineVersionMatch) {
-    fail('apps/android/app/src/main/java/com/bawa/wallet/ui/AboutPolicy.kt: WalletCore version not found');
+    fail('apps/android/app/src/main/java/com/chameleonsi/wallet/ui/AboutPolicy.kt: WalletCore version not found');
   } else if (engineVersionMatch[1] !== ANDROID_ENGINE_VERSION) {
     fail(`AboutPolicy.kt: WalletCore version must be the recorded Android engine ${ANDROID_ENGINE_VERSION} (got ${engineVersionMatch[1]})`);
   }

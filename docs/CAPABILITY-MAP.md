@@ -21,7 +21,7 @@
 - **Lane:** D1 (audit + capability map), Chameleonkit DX transformation re-dispatch.
 - **Method:** first-hand inspection on the VM via VM (repo tree, `docs/`, `tools/`, `scripts/`, `ai/`, `registry/`, `apps/`, `templates/`, `tests/`, CI workflows, all 5 branch worktrees), then 4 gpt-6.1-sol (API 2, max reasoning) drafting calls; every factual claim below was checked against the actual file on the VM by the lane before assembly. No test suite was executed in this lane, so no test is claimed passed in this run — "IMPLEMENTED_AND_VERIFIED" below rests on supplied historical/CI evidence, scoped as stated.
 - **Scope note (standing rule):** a guide or blueprint is not an implementation. A passing generator test does not verify custody, recovery, signing, broadcast, transaction construction or mainnet readiness.
-- **Launcher:** `tools/chameleonkit_cli.py` exists on this branch. It provides five main options, Create an HD wallet; Create or Configure a Watch-Only Wallet; Build a Cryptocurrency Wallet Application; Build Cryptocurrency Tools; Security, Recovery and Development, plus `0. Exit`. "Direct" launcher relevance below means direct reuse through this existing launcher, not a proposed integration.
+- **Launcher:** `tools/chameleonsi_cli.py` exists on this branch. It provides five main options, Create an HD wallet; Create or Configure a Watch-Only Wallet; Build a Cryptocurrency Wallet Application; Build Cryptocurrency Tools; Security, Recovery and Development, plus `0. Exit`. "Direct" launcher relevance below means direct reuse through this existing launcher, not a proposed integration.
 
 ## Who this map is for
 
@@ -43,7 +43,7 @@ This map is for a reader who needs the honest capability picture of the Chameleo
 
 Evidence labels follow AGENTS.md §5; this file does not define a separate status vocabulary.
 
-**Scope.** This map covers the HD wallet engine and native-asset mainnet tooling in `Pr3eve6ti2o/ChameleonSI` on `panel-rebuild/org-docs`, based on `panel-rebuild/adopt-proper` at `e493720`. The `85b8d47` pin belongs to the historical 2026-11-14 audit. A guide or blueprint is not an implementation. Evidence now includes first-hand verification on 2026-11-20, including executed web Vitest and `tools/hdwallet-gen` `npm test` runs, alongside explicitly dated historical records. `IMPLEMENTED_AND_VERIFIED` is limited to the checks stated; it does not imply complete browser integration or establish Android's executed passing count. `tools/chameleonkit_cli.py` exists: "direct" launcher relevance means direct reuse via that launcher.
+**Scope.** This map covers the HD wallet engine and native-asset mainnet tooling in `Pr3eve6ti2o/ChameleonSI` on `panel-rebuild/org-docs`, based on `panel-rebuild/adopt-proper` at `e493720`. The `85b8d47` pin belongs to the historical 2026-11-14 audit. A guide or blueprint is not an implementation. Evidence now includes first-hand verification on 2026-11-20, including executed web Vitest and `tools/hdwallet-gen` `npm test` runs, alongside explicitly dated historical records. `IMPLEMENTED_AND_VERIFIED` is limited to the checks stated; it does not imply complete browser integration or establish Android's executed passing count. `tools/chameleonsi_cli.py` exists: "direct" launcher relevance means direct reuse via that launcher.
 
 ## 1. HD wallet engine (Trust Wallet Core 4.11.2)
 

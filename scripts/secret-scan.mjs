@@ -32,7 +32,7 @@ const excludedTrees = [
 // one exact path only — any other .apk, or a renamed copy, is still
 // scanned like any tracked file.
 const exactBinaryExclusions = new Set([
-  'apps/android/Bawa-Wallet-0.10.88.apk',
+  'apps/android/ChameleonSI-0.10.88.apk',
 ]);
 
 // Never scanned: version-control internals are not source files (git
@@ -1428,136 +1428,136 @@ export const secretAllowlist = [
       "4",
   },
   {
-    file: "apps/android/app/src/androidTest/java/com/bawa/wallet/ui/AutoroutesCaptureTest.kt",
+    file: "apps/android/app/src/androidTest/java/com/chameleonsi/wallet/ui/AutoroutesCaptureTest.kt",
     pattern: 2,
     line: "mnemonic = mnemonic, accountIndex = 0,",
   },
   {
-    file: "apps/android/app/src/androidTest/java/com/bawa/wallet/ui/B24NonEvmTest.kt",
+    file: "apps/android/app/src/androidTest/java/com/chameleonsi/wallet/ui/B24NonEvmTest.kt",
     pattern: 2,
     line: "mnemonic = SeedMaterial(mnemonic),",
   },
   {
-    file: "apps/android/app/src/androidTest/java/com/bawa/wallet/ui/ImportedB3UtxoChainsTest.kt",
+    file: "apps/android/app/src/androidTest/java/com/chameleonsi/wallet/ui/ImportedB3UtxoChainsTest.kt",
     pattern: 2,
     line: "mnemonic = SeedMaterial(mnemonic),",
   },
   {
-    file: "apps/android/app/src/androidTest/java/com/bawa/wallet/ui/ImportedB4aCosmosTest.kt",
+    file: "apps/android/app/src/androidTest/java/com/chameleonsi/wallet/ui/ImportedB4aCosmosTest.kt",
     pattern: 2,
     line: "mnemonic = SeedMaterial(mnemonic),",
   },
   {
-    file: "apps/android/app/src/androidTest/java/com/bawa/wallet/ui/ImportedB4bTonTronTest.kt",
+    file: "apps/android/app/src/androidTest/java/com/chameleonsi/wallet/ui/ImportedB4bTonTronTest.kt",
     pattern: 2,
     line: "mnemonic = SeedMaterial(mnemonic),",
   },
   {
-    file: "apps/android/app/src/androidTest/java/com/bawa/wallet/ui/ImportedB4cSuiAptosTest.kt",
+    file: "apps/android/app/src/androidTest/java/com/chameleonsi/wallet/ui/ImportedB4cSuiAptosTest.kt",
     pattern: 2,
     line: "mnemonic = SeedMaterial(mnemonic),",
   },
   {
-    file: "apps/android/app/src/androidTest/java/com/bawa/wallet/ui/ImportedB4dSinglesTest.kt",
+    file: "apps/android/app/src/androidTest/java/com/chameleonsi/wallet/ui/ImportedB4dSinglesTest.kt",
     pattern: 2,
     line: "mnemonic = SeedMaterial(mnemonic),",
   },
   {
-    file: "apps/android/app/src/main/java/com/bawa/wallet/engine/KeyEngine.kt",
+    file: "apps/android/app/src/main/java/com/chameleonsi/wallet/engine/KeyEngine.kt",
     pattern: 2,
     line: "mnemonic: SeedMaterial,",
   },
   {
-    file: "apps/android/app/src/main/java/com/bawa/wallet/net/PrivacySplitting.kt",
+    file: "apps/android/app/src/main/java/com/chameleonsi/wallet/net/PrivacySplitting.kt",
     pattern: 2,
     line: "seed: Long,",
   },
   {
-    file: "apps/android/app/src/main/java/com/bawa/wallet/nonevm/CosmosStaking.kt",
+    file: "apps/android/app/src/main/java/com/chameleonsi/wallet/nonevm/CosmosStaking.kt",
     pattern: 2,
     line: "mnemonic: SeedMaterial,",
   },
   {
-    file: "apps/android/app/src/main/java/com/bawa/wallet/nonevm/CosmosStaking.kt",
+    file: "apps/android/app/src/main/java/com/chameleonsi/wallet/nonevm/CosmosStaking.kt",
     pattern: 2,
     line: "privateKey: ByteArray,",
   },
   {
-    file: "apps/android/app/src/main/java/com/bawa/wallet/nonevm/NonEvmSigner.kt",
+    file: "apps/android/app/src/main/java/com/chameleonsi/wallet/nonevm/NonEvmSigner.kt",
     pattern: 2,
     line: "mnemonic: SeedMaterial,",
   },
   {
-    file: "apps/android/app/src/main/java/com/bawa/wallet/nonevm/NonEvmSigner.kt",
+    file: "apps/android/app/src/main/java/com/chameleonsi/wallet/nonevm/NonEvmSigner.kt",
     pattern: 2,
     line: "mnemonic = mnemonic,",
   },
   {
-    file: "apps/android/app/src/main/java/com/bawa/wallet/nonevm/TonJettonSend.kt",
+    file: "apps/android/app/src/main/java/com/chameleonsi/wallet/nonevm/TonJettonSend.kt",
     pattern: 2,
     line: "mnemonic: SeedMaterial,",
   },
   {
-    file: "apps/android/app/src/main/java/com/bawa/wallet/send/Signer.kt",
+    file: "apps/android/app/src/main/java/com/chameleonsi/wallet/send/Signer.kt",
     pattern: 2,
     line: "mnemonic: SeedMaterial,",
   },
   {
-    file: "apps/android/app/src/main/java/com/bawa/wallet/ui/WalletViewModel.kt",
+    file: "apps/android/app/src/main/java/com/chameleonsi/wallet/ui/WalletViewModel.kt",
     pattern: 2,
     line: "passphrase = passphrase,",
   },
   {
-    file: "apps/android/app/src/main/java/com/bawa/wallet/ui/screens/Onboarding.kt",
+    file: "apps/android/app/src/main/java/com/chameleonsi/wallet/ui/screens/Onboarding.kt",
     pattern: 2,
     line: "mnemonic = \"\"",
   },
   {
-    file: "apps/android/app/src/main/java/com/bawa/wallet/ui/screens/Onboarding.kt",
+    file: "apps/android/app/src/main/java/com/chameleonsi/wallet/ui/screens/Onboarding.kt",
     pattern: 2,
     line: "mnemonic = created",
   },
   {
-    file: "apps/android/app/src/main/java/com/bawa/wallet/ui/screens/Onboarding.kt",
+    file: "apps/android/app/src/main/java/com/chameleonsi/wallet/ui/screens/Onboarding.kt",
     pattern: 2,
     line: "mnemonic = cleaned",
   },
   {
-    file: "apps/android/app/src/main/java/com/bawa/wallet/ui/screens/Onboarding.kt",
+    file: "apps/android/app/src/main/java/com/chameleonsi/wallet/ui/screens/Onboarding.kt",
     pattern: 2,
     line: "passphrase = if (createPath) \"\" else ext" +
       "raWord,",
   },
   {
-    file: "apps/android/app/src/main/java/com/bawa/wallet/vault/WalletSecrets.kt",
+    file: "apps/android/app/src/main/java/com/chameleonsi/wallet/vault/WalletSecrets.kt",
     pattern: 2,
     line: "mnemonic = phrase,",
   },
   {
-    file: "apps/android/app/src/main/java/com/bawa/wallet/vault/WalletSecrets.kt",
+    file: "apps/android/app/src/main/java/com/chameleonsi/wallet/vault/WalletSecrets.kt",
     pattern: 2,
     line: "passphrase = passphrase,",
   },
   {
-    file: "apps/android/app/src/test/java/com/bawa/wallet/ImportedB8bHardeningTest.kt",
+    file: "apps/android/app/src/test/java/com/chameleonsi/wallet/ImportedB8bHardeningTest.kt",
     pattern: 2,
     line: "mnemonic = \"abandon abandon abandon art\"" +
       ",",
   },
   {
-    file: "apps/android/app/src/test/java/com/bawa/wallet/data/RoomMigrationHarness.kt",
+    file: "apps/android/app/src/test/java/com/chameleonsi/wallet/data/RoomMigrationHarness.kt",
     pattern: 2,
     line: "seed: (SupportSQLiteDatabase) -> Unit,",
   },
   {
-    file: "apps/android/app/src/test/java/com/bawa/wallet/send/SafetyGatesB17Test.kt",
+    file: "apps/android/app/src/test/java/com/chameleonsi/wallet/send/SafetyGatesB17Test.kt",
     pattern: 5,
     line: "val phrase = \"legal winner thank year wa" +
       "ve sausage worth useful legal winner tha" +
       "nk applle\"",
   },
   {
-    file: "apps/android/app/src/test/java/com/bawa/wallet/ui/BugfixB2Test.kt",
+    file: "apps/android/app/src/test/java/com/chameleonsi/wallet/ui/BugfixB2Test.kt",
     pattern: 2,
     line: "\"\"\"{\"mnemonic\":\"$phrase\",\"apiKeys\":{},\"p" +
       "assphrase\":123}\"\"\"",
@@ -1565,7 +1565,7 @@ export const secretAllowlist = [
   {
     // Passphrase normalisation call, not a literal secret: the value
     // is the runtime passphrase passed through PassphrasePolicy.
-    file: "apps/android/app/src/main/java/com/bawa/wallet/ui/WalletViewModel.kt",
+    file: "apps/android/app/src/main/java/com/chameleonsi/wallet/ui/WalletViewModel.kt",
     pattern: 2,
     line: "passphrase = PassphrasePolicy.normalizeNfkd(passphrase),",
   },
@@ -1573,7 +1573,7 @@ export const secretAllowlist = [
     // Passphrase normalisation call, not a literal secret (the empty
     // branch is the create path; the other branch normalises the
     // user-entered extra word at runtime).
-    file: "apps/android/app/src/main/java/com/bawa/wallet/ui/screens/Onboarding.kt",
+    file: "apps/android/app/src/main/java/com/chameleonsi/wallet/ui/screens/Onboarding.kt",
     pattern: 2,
     line: "passphrase = if (createPath) \"\" else PassphrasePolicy.normalizeNfkd(extraWord),",
   },
@@ -1598,12 +1598,12 @@ export const secretAllowlist = [
   // Exact trimmed lines only; a literal on any other line in this
   // file still fails the gate.
   {
-    file: 'apps/android/app/src/main/java/com/bawa/wallet/ui/WalletViewModel.kt',
+    file: 'apps/android/app/src/main/java/com/chameleonsi/wallet/ui/WalletViewModel.kt',
     pattern: 2,
     line: 'seed: ByteArray,',
   },
   {
-    file: 'apps/android/app/src/main/java/com/bawa/wallet/ui/WalletViewModel.kt',
+    file: 'apps/android/app/src/main/java/com/chameleonsi/wallet/ui/WalletViewModel.kt',
     pattern: 2,
     line: 'mnemonic: com.chameleonsi.wallet.engine.SeedMaterial,',
   },
@@ -1612,12 +1612,12 @@ export const secretAllowlist = [
   // passed through PassphraseForm.forStorage in WalletViewModel.kt.
   // Neither line holds a literal secret; exact trimmed lines only.
   {
-    file: 'apps/android/app/src/main/java/com/bawa/wallet/nonevm/SolanaTx.kt',
+    file: 'apps/android/app/src/main/java/com/chameleonsi/wallet/nonevm/SolanaTx.kt',
     pattern: 2,
     line: 'seed: ByteArray,',
   },
   {
-    file: 'apps/android/app/src/main/java/com/bawa/wallet/ui/WalletViewModel.kt',
+    file: 'apps/android/app/src/main/java/com/chameleonsi/wallet/ui/WalletViewModel.kt',
     pattern: 2,
     line: 'passphrase = com.chameleonsi.wallet.engine.PassphraseForm',
   },

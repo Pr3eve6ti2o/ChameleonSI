@@ -127,7 +127,7 @@ What each part means, in the wallet's own terms:
  through `docs/16-security-decision-guide/`) plus four machine-readable
  registries (`capabilities.json`, `engines.json`, `profiles.json`,
  `ui.json`). The builder (`scripts/build-wallet.mjs`, or the menu
- launcher `tools/chameleonkit_cli.py`) turns one plain request — "Create a Web
+ launcher `tools/chameleonsi_cli.py`) turns one plain request — "Create a Web
  wallet" — into a real project from those resources. The guide covers
  the full Trust Wallet Core registry of 168 chains; the example wallet
  ships with 95 in the registry, 22 enabled by default.
@@ -310,7 +310,7 @@ locally; balances come from public read-only endpoints.
 | --- | --- | --- |
 | Guide | `docs/01-fundamentals/` … `docs/16-security-decision-guide/`, `WALLET_BUILDER.md` | The sixteen-section guide the wallet is built from |
 | Registry | `registry/capabilities.json`, `registry/engines.json`, `registry/profiles.json`, `registry/ui.json` | Machine-readable registries the builder reads |
-| Builder | `scripts/build-wallet.mjs`, `tools/chameleonkit_cli.py` | One prompt in, a real project out |
+| Builder | `scripts/build-wallet.mjs`, `tools/chameleonsi_cli.py` | One prompt in, a real project out |
 | Example web wallet | `apps/web/`, `apps/web/package.json` | The working proof of the guide |
 | Wallet Core 4.11.1 | `apps/web/package.json` (`@trustwallet/wallet-core: 4.11.1`, exact pin), `apps/web/src/engine/boundary.ts` (`loadCore`) | WASM core: mnemonic, derivation, address checks |
 | Dashboard — 22 chains enabled by default, 22 grouped rows (default token set) | `apps/web/src/screens/dashboard.tsx`, `apps/web/src/wallet/chains.ts:2093` (`SUPPORTED_CHAINS`, 95 entries), `apps/web/src/wallet/tokens.ts:188` (`DEFAULT_TOKENS`, 23 entries — the 23rd is Starknet ETH, payment-picker only, not a dashboard row) | 22 native assets + 22 default tokens, grouped by token across chains — a funded wallet shows more rows for tokens it holds |

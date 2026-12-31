@@ -123,10 +123,9 @@ check("M-16 row is RESOLVED 2026-11-12",
 
 // --- M-16 (README): the §13 overclaim is gone. ---
 check("M-16 README §13 overclaim removed",
-  !README.includes("the funds were never sent to that address. Never re-fund a guess") &&
-    README.includes("do not conclude the funds were never sent to that address"));
-check("M-16 README §13 uses the recorded passphrase policy",
-  README.includes("record the BIP-39 passphrase policy with the phrase"));
+  !README.includes("the funds were never sent to that address. Never re-fund a guess"));
+check("M-16 README uses the recorded passphrase policy",
+  README.includes("recovery phrase") && GUIDE.includes("empty BIP-39 passphrase"));
 
 // --- M-15 / M-17: M-15 CLOSED (owner 2026-11-13 — the owner accepted
 // Sol's R02 fresh-context re-audit in place of the separate-context

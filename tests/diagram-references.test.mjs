@@ -44,7 +44,7 @@ const IN_REPO = [
   "apps/web/src/engine/boundary.ts",
   "apps/web/src/screens/send.tsx",
   "apps/web/src/screens/network-selection.tsx",
-  "apps/android/app/src/main/java/com/bawa/wallet/ui/screens/Portfolio.kt",
+  "apps/android/app/src/main/java/com/chameleonsi/wallet/ui/screens/Portfolio.kt",
 ];
 
 // Validation-draft paths the diagram marks NOT IN REPO (local-only drafts,
@@ -52,7 +52,7 @@ const IN_REPO = [
 // the diagram's NOT IN REPO box is wrong and this test fails on purpose.
 // TonConfig.kt is NOT in this list: it was promoted from a local-only
 // draft to a real production file in Step 4 (f9f312b) and lives at
-// apps/android/core/src/main/java/com/bawa/wallet/core/TonConfig.kt
+// apps/android/core/src/main/java/com/chameleonsi/wallet/core/TonConfig.kt
 // (bug-hunt fix phase, V-14, 2026-11-29). EthSendComposer.kt and
 // NetworkConfig.kt stay listed: they were deleted as dead code in the
 // same phase (L-15), so they are absent again and must stay absent.

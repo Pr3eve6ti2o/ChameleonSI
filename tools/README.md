@@ -48,7 +48,7 @@ without a row, so the inventory stays current with the tree.
 | --- | --- | --- | --- |
 | `tools/.npmrc` | — | npm config | No secrets; install hardening |
 | `tools/README.md` | — | This page | No secrets |
-| `tools/bawa_cli.py` | CLI route selection | Development launcher routes (create/watch-only/build) | Operator-supplied material only |
+| `tools/chameleonsi_cli.py` | CLI route selection | Development launcher routes (create/watch-only/build) | Operator-supplied material only |
 | `tools/check-doc-paths.py` | Docs tree | Broken-path report | Reads docs only |
 | `tools/check-links.py` | Docs tree | Broken-link report | Reads docs only |
 | `tools/check-offline.py` | Network state | Refuses seed generation while online (A-TL2) | No secrets |

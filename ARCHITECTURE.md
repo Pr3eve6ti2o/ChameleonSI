@@ -110,7 +110,7 @@ are history.
 
 - `tools/hdwallet-gen` contains Node tools using `@trustwallet/wallet-core` 4.11.1: `derive.js`, `generate.js`, `compare.js`, `extended-key.js`, `derive-ton.js`, `derive-daemon.js` and `env-file.js`.
 - `tools/make_wallet.py` and `tools/decrypt_seed.py` provide Python wallet generation and recovery using `cryptography` 51.0.1 and `bip-utils` 2.14.1.
-- `tools/chameleonkit_cli.py` is the launcher, with 5 options and `--route`.
+- `tools/chameleonsi_cli.py` is the launcher, with 5 options and `--route`.
 
 Wallet generation and recovery here belong to the offline, TTY-gated side of the repository.
 
@@ -199,7 +199,7 @@ Each exclusion is deliberate, not an oversight. The contracts package has one co
 | Android example wallet | `apps/android` |
 | TypeScript contracts used by web | `packages/contracts` and its consumer, `apps/web` |
 | Derivation or offline generation/recovery | `tools/hdwallet-gen`, `tools/make_wallet.py`, `tools/decrypt_seed.py` |
-| Launcher options or `--route` | `tools/chameleonkit_cli.py` |
+| Launcher options or `--route` | `tools/chameleonsi_cli.py` |
 | Builder request routing or prompts | `ai/` and `WALLET_BUILDER.md` |
 | Wallet profiles, capabilities, engines or UI choices | `registry/` |
 | Build, tests or validation gates | `scripts/` |

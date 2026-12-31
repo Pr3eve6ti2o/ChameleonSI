@@ -443,7 +443,7 @@ describe('secret-scan (F-25/26)', () => {
     // material, the values are types.
     write(
       root,
-      'apps/android/core/src/main/java/com/bawa/wallet/core/CoreWalletEngine.kt',
+      'apps/android/core/src/main/java/com/chameleonsi/wallet/core/CoreWalletEngine.kt',
       '        mnemonic' + 'Words: List<String>,\n        passphrase: String,\n',
     );
     // apps/web/package-lock.json — an npm dependency name and version,
@@ -463,7 +463,7 @@ describe('secret-scan (F-25/26)', () => {
     // not be used as the failing half.
     write(
       root,
-      'apps/android/core/src/main/java/com/bawa/wallet/core/CoreWalletEngine.kt',
+      'apps/android/core/src/main/java/com/chameleonsi/wallet/core/CoreWalletEngine.kt',
       '        mnemonic' + 'Words: List<String>\n        passphrase: "hunter2 hunter2"\n',
     );
     write(root, 'apps/web/package-lock.json', '    "seed_' + 'phrase": "hunter2 hunter2",\n');
