@@ -82,7 +82,7 @@ object LicencesPolicy {
             licenceName = "Apache License 2.0",
             copyright = null,
             assetFile = "WalletCore-Apache-2.0.txt",
-            note = "Key engine (WalletCore 4.8.4), built from source " +
+            note = "Key engine (WalletCore 4.11.2), upstream-published " +
                 "and SHA-256 pinned. " +
                 "Its LICENSE file carries no copyright line; the " +
                 "Apache 2.0 text is bundled verbatim from " +

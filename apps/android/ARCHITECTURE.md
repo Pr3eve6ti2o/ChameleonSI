@@ -16,7 +16,7 @@ Compose UI (50 files in `ui/screens/`, HouseKit + Theme tokens, pure *Policy log
   -> chains (29 EVM built-ins + custom networks) + nonevm RPC clients
      (BTC/SOL/UTXO/Cosmos/TON/Tron/Sui/Aptos/XRP/NEAR/Stellar/
       Algorand/Polkadot/Cardano from one mnemonic)
-  -> engine: Trust Wallet Core 4.8.4 bridge (app/libs, SHA-256 pinned)
+  -> engine: Trust Wallet Core 4.11.2 bridge (app/libs, SHA-256 pinned)
   -> vault: Argon2id, Keystore AES-GCM envelope, StrongBox if
      available, biometric CryptoObject, auto-lock
   -> data: Room 2.6.1 (schema v11 exported), prefs

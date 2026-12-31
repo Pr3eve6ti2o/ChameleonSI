@@ -122,7 +122,7 @@ the checkpoint trail; tree is not a git repo):
 | Path | What it is |
 |---|---|
 | `app/build.gradle.kts` | App build: Compose, ABI splits, signing (pinned keystore), lint config. |
-| `app/libs/` | `wallet-core-4.8.4.aar` + `wallet-core-proto-4.8.4.jar` (WalletCore, not on Maven), `PROVENANCE.md` (SHA-256 pins), `ICON-PROVENANCE.md`, `FONT-PROVENANCE.md`. |
+| `app/libs/` | `wallet-core-4.11.2.aar` + `wallet-core-proto-4.11.2.jar` (WalletCore, GitHub Packages upstream), `PROVENANCE.md` (SHA-256 pins), `ICON-PROVENANCE.md`, `FONT-PROVENANCE.md`. |
 | `app/schemas/` | Exported Room schemas (pinned; migrations tested). |
 | `app/lint-baseline.xml`, `app/proguard-rules.pro` | Lint baseline, shrinker rules. |
 | `app/src/main/` | Production code + resources. |
