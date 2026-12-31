@@ -11,6 +11,7 @@
 // No network, no signing, no broadcast (AGENTS.md verification rule):
 // this proves clean-install restore + address reproduction only.
 "use strict";
+const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
 const { initWasm } = require("@trustwallet/wallet-core");
@@ -40,7 +41,14 @@ async function main() {
 
   if (mode === "create") {
     fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
-    const w = HDWallet.create(256, "");
+    // A-TL7: local CSPRNG entropy, not WASM-internal (see generate.js).
+    const entropy = crypto.randomBytes(32);
+    let w;
+    try {
+      if (entropy.every((b) => b === entropy[0])) throw new Error("constant entropy");
+      w = HDWallet.createWithEntropy(entropy, "");
+    } finally { entropy.fill(0); }
+    if (!w) throw new Error("unable to create wallet");
     const mnemonic = w.mnemonic();
     if (!core.Mnemonic.isValid(mnemonic)) throw new Error("invalid mnemonic");
     const fixture = {

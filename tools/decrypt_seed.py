@@ -2,8 +2,11 @@
 """Decrypt Bawa's AES-256-GCM seed artifact in a controlled terminal.
 
 Default behavior prints the recovered mnemonic to the controlling terminal,
-not ordinary stdout, and never writes the plaintext to disk. Use --stdout
-only when an explicit machine-readable pipeline is truly required.
+not ordinary stdout, and never writes the plaintext to disk. --stdout and
+--output emit the plaintext mnemonic, so both additionally require
+--allow-plaintext-export (A-TL5): a stray or copied --stdout/--output flag
+alone refuses before the key prompt instead of leaking the phrase into a
+pipeline or file.
 
 The recovered text is validated as a BIP-39 mnemonic (English wordlist
 plus checksum) before it is returned: a bundle that decrypts to
@@ -109,7 +112,7 @@ def _publish_no_clobber(tmp: str, dest: str) -> None:
     os.unlink(tmp)
 
 
-def _read_key() -> bytes:
+def _read_key() -> bytearray:
     raw = os.environ.get("BAWA_DATA_KEY")
     if raw:
         # F-37: a key in the process environment is visible to other
@@ -134,7 +137,7 @@ def _read_key() -> bytes:
                     "processes — prefer the non-echoing prompt",
                     file=sys.stderr,
                 )
-                return key
+                return bytearray(key)
             print(
                 "warning: BAWA_DATA_KEY is not 32 bytes; ignoring it — "
                 "use the prompt (unset the variable to silence this)",
@@ -150,7 +153,7 @@ def _read_key() -> bytes:
         ) from None
     if len(key) != 32:
         raise ValueError("data key must be exactly 32 bytes")
-    return key
+    return bytearray(key)
 
 
 def decrypt(path: str, key: bytes) -> str:
@@ -216,13 +219,18 @@ def decrypt(path: str, key: bytes) -> str:
     from cryptography.exceptions import InvalidTag
 
     try:
-        plain = AESGCM(key).decrypt(nonce, ciphertext, AAD)
+        # A-TL6: plaintext in a wipeable bytearray; the decoded str below
+        # is immutable and cannot be zeroed (documented residual).
+        plain = bytearray(AESGCM(bytes(key)).decrypt(nonce, ciphertext, AAD))
     except InvalidTag:
         raise ValueError("seed bundle authentication failed") from None
     try:
-        text = plain.decode("utf-8")
+        text = bytes(plain).decode("utf-8")
     except UnicodeDecodeError:
         raise ValueError("malformed recovered mnemonic") from None
+    finally:
+        for i in range(len(plain)):
+            plain[i] = 0
     words = text.split()
     if len(words) not in (12, 15, 18, 21, 24):
         raise ValueError("recovered data does not look like a BIP-39 mnemonic")
@@ -317,9 +325,29 @@ def main() -> int:
         "NOVA_SECRETS_DIR, or the repository-root secrets/)",
     )
     group = parser.add_mutually_exclusive_group()
-    group.add_argument("--stdout", action="store_true", help="write the mnemonic to stdout")
-    group.add_argument("--output", help="write plaintext mnemonic to an atomic 0600 file")
+    group.add_argument("--stdout", action="store_true", help="write the mnemonic to stdout (requires --allow-plaintext-export)")
+    group.add_argument("--output", help="write plaintext mnemonic to an atomic 0600 file (requires --allow-plaintext-export)")
+    parser.add_argument(
+        "--allow-plaintext-export",
+        action="store_true",
+        help="explicitly allow --stdout/--output to emit the plaintext "
+        "mnemonic (A-TL5); without it both modes refuse",
+    )
     args = parser.parse_args()
+
+    # A-TL5: plaintext-emitting modes need the explicit acknowledgement
+    # flag, checked before any key prompt or decryption.
+    if (args.stdout or args.output) and not args.allow_plaintext_export:
+        parser.error(
+            "--stdout/--output emit the plaintext mnemonic; add "
+            "--allow-plaintext-export only for a controlled pipeline/file"
+        )
+    if args.allow_plaintext_export and (args.stdout or args.output):
+        print(
+            "warning: plaintext mnemonic export enabled; the phrase will "
+            "leave this process as plaintext",
+            file=sys.stderr,
+        )
 
     if args.output == "":
         parser.error("--output must not be empty")
@@ -339,6 +367,16 @@ def main() -> int:
         )
 
     key = _read_key()
+    try:
+        return _main_with_key(args, key)
+    finally:
+        # A-TL6: wipe our key copy on every path (str copies from the
+        # prompt/env cannot be zeroed; documented residual).
+        for i in range(len(key)):
+            key[i] = 0
+
+
+def _main_with_key(args, key) -> int:
     # M-05: no path argument means the bundle in the resolved secrets
     # directory (BAWA_SECRETS_DIR / NOVA_SECRETS_DIR / repo default),
     # not a CWD-relative "secrets/seed.enc.json".

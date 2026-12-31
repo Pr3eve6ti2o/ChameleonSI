@@ -126,7 +126,7 @@ python3 tools/decrypt_seed.py
 > **Expected result:**
 > The utility asks for the data key and displays the mnemonic on the controlling terminal by default.
 
-Use --stdout only for an explicit, controlled pipeline, or --output for an atomic 0600 plaintext file.
+Use --stdout only for an explicit, controlled pipeline, or --output for an atomic 0600 plaintext file. Both modes emit the plaintext mnemonic and additionally require `--allow-plaintext-export` (A-TL5); without that flag they refuse before the key prompt.
 
 ### Rehearse before funding
 
