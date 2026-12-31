@@ -11,7 +11,7 @@
     {
       "id": "bip39-official-vectors",
       "path": "apps/web/src/wallet/bip39-vectors.test.ts",
-      "sha256": "6fef5b60020d636660362b4cf81ade1fb57d7c6d1bc801fa828b1e679ee36a54",
+      "sha256": "699a90ca155c3b6a4ff92af8e469d21b33ceccd296bbe76545c4f16ea8b73040",
       "source": "Published BIP-39 mnemonic/seed vectors",
       "runsIn": "web vitest (CI web job)"
     },
@@ -60,7 +60,7 @@
     {
       "id": "ton-watch-only-vectors",
       "path": "test/ton-watch-only-vectors.test.js",
-      "sha256": "ff058523fe1b7ac0f780cc545157b15db0d65892ee31f990b75e53b05c4e61e4",
+      "sha256": "03daefe7ae67b7d2141d9a8c2c31141cd1007991350fdbf0948940ee6536f91e",
       "source": "TON watch-only derivation vectors",
       "runsIn": "root tests (CI root-tests job)"
     }
