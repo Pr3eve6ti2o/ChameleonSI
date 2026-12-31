@@ -11,7 +11,7 @@ const ALLOW = new Set([
   // Android wallet-core AAR (vendored engine; see THIRD-PARTY-NOTICES)
   "apps/android/app/libs/wallet-core-4.11.2.aar",
   // Test-only debug APK kept in tree (owner release-signing decision pending)
-  "apps/android/Bawa-Wallet-0.10.88.apk",
+  "apps/android/ChameleonSI-0.10.88.apk",
 ]);
 
 const files = execFileSync("git", ["ls-files"], { encoding: "utf8" })
