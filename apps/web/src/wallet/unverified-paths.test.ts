@@ -131,6 +131,7 @@ describe('library gates with the flag off (shipped default)', () => {
           'UQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAJKZ',
         ],
         maxJettonAmountBaseUnits: '0',
+        expectedJettonDestinations: [null],
       },
     );
     expect(signed.ok).toBe(false);

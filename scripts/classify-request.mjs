@@ -347,6 +347,69 @@ export function extractChains(request) {
   );
 }
 
+
+// A-BD7 (2026-12-31): a chain name outside the registry and the
+// map above was silently ignored — "build a wallet for the
+// Frobnicate chain" routed as if no chain was named. A name in
+// chain position ("<name> chain/network/blockchain/mainnet",
+// "chain called <name>") that is not a recognised chain name
+// or id, and not a generic qualifier, is an unknown chain and
+// fails closed naming it. Negated mentions do not count.
+const GENERIC_CHAIN_QUALIFIERS = new Set([
+  'evm', 'multi', 'cross', 'side', 'main', 'test', 'dev', 'the',
+  'a', 'an', 'my', 'our', 'your', 'new', 'other', 'another',
+  'single', 'same', 'different', 'public', 'private', 'layer',
+  'l1', 'l2', 'rollup', 'app', 'supply', 'value', 'block',
+  'off', 'on', 'full', 'light', 'native', 'custom', 'any',
+  'each', 'every', 'all', 'both', 'one', 'two', 'first',
+  'second', 'third', 'supported', 'popular', 'major', 'top',
+  'for', 'with', 'to', 'in', 'of', 'and', 'or', 'that', 'this',
+  'build', 'create', 'make', 'generate', 'develop', 'launch',
+]);
+
+export function unknownChainNames(request) {
+  const text = request.toLowerCase();
+  const known = new Set([
+    ...Object.keys(CHAIN_NAME_TO_ID),
+    ...Object.values(CHAIN_NAME_TO_ID),
+  ]);
+  const found = [];
+  const consider = (name, index) => {
+    let trimmed = name.trim();
+    // Strip a leading generic qualifier / negator: the chain
+    // name is the tail ("the frobnicate chain", "no frobnicate
+    // chain" — the latter is also negated, checked below).
+    const words = trimmed.split(/\s+/);
+    if (
+      words.length === 2 &&
+      (GENERIC_CHAIN_QUALIFIERS.has(words[0]) ||
+        ['no', 'not', 'never', 'without'].includes(words[0]))
+    ) {
+      if (['no', 'not', 'never', 'without'].includes(words[0])) return;
+      trimmed = words[1];
+    }
+    if (trimmed === '' || GENERIC_CHAIN_QUALIFIERS.has(trimmed)) return;
+    if (known.has(trimmed)) return;
+    // A two-word name whose head or tail is a known chain
+    // ("ethereum classic" style) is recognised, not unknown.
+    const parts = trimmed.split(/\s+/);
+    if (parts.some((part) => known.has(part))) return;
+    if (occurrenceNegated(text, index)) return;
+    if (!found.includes(trimmed)) found.push(trimmed);
+  };
+  const patterns = [
+    /\b([a-z][a-z0-9-]*(?:\s+[a-z][a-z0-9-]*)?)\s+(?:chain|network|blockchain|mainnet)\b/g,
+    /\b(?:chain|network|blockchain)\s+(?:called|named)\s+([a-z][a-z0-9-]*(?:\s+[a-z][a-z0-9-]*)?)\b/g,
+  ];
+  for (const pattern of patterns) {
+    let match;
+    while ((match = pattern.exec(text)) !== null) {
+      consider(match[1], match.index);
+    }
+  }
+  return found;
+}
+
 // The registry profiles, read from registry/profiles.json relative to
 // this module (never hard-coded). Cached after the first read; null
 // when the file cannot be read, in which case the chain check is
@@ -507,6 +570,13 @@ export function classifyRequest(request, profiles) {
     return {
       unclassifiable: true,
       reason: `feature '${unsupportedFeature}' requested but no listed profile provides it`,
+    };
+  }
+  const unknownChains = unknownChainNames(request);
+  if (unknownChains.length > 0) {
+    return {
+      unclassifiable: true,
+      reason: `chain '${unknownChains.join(', ')}' requested but not recognised — no listed profile supports it`,
     };
   }
   if (emailSeedRequested(request)) {

@@ -1,7 +1,11 @@
 // Lane B: swap calldata guard — selector shape, forbidden ERC-20
 // selectors, and amount/recipient word binding.
 import { describe, expect, it } from 'vitest';
-import { isBoundSwapCalldata, swapCalldataWords } from './swap-calldata';
+import {
+  decodeLifiBridgeData,
+  isBoundSwapCalldata,
+  swapCalldataWords,
+} from './swap-calldata';
 
 const word = (value: bigint | string): string =>
   typeof value === 'bigint'
@@ -355,6 +359,95 @@ describe('captured provider payloads (2026-12-24, live APIs, test address)', () 
         recipient: RECIPIENT,
         fromToken: '0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE',
         toToken: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
+      }),
+    ).toBe(false);
+  });
+});
+
+describe('N-WB2 BridgeData cross-chain binding', () => {
+  // BridgeData tuple at offset 0x40 (SwapData array follows):
+  // txId, bridge/integrator string offsets, referrer,
+  // sendingAssetId (native zero), receiver, minAmount,
+  // destinationChainId 137, hasSourceSwaps, hasDestinationCall,
+  // then the two strings and a fromAmount word (SwapData).
+  const stringWord = (text: string): string =>
+    word(BigInt(text.length)) +
+    [...text]
+      .map((char) => char.charCodeAt(0).toString(16).padStart(2, '0'))
+      .join('')
+      .padEnd(64, '0');
+  const bridgePayload = (overrides: {
+    receiver?: string;
+    minAmount?: bigint;
+    destinationChainId?: bigint;
+  } = {}): string =>
+    '0x12345678' +
+    [
+      word(64n),
+      word(64n + 320n + 128n),
+      word(1n),
+      word(320n),
+      word(384n),
+      word('0x0000000000000000000000000000000000000000'),
+      word('0x0000000000000000000000000000000000000000'),
+      word(overrides.receiver ?? RECIPIENT),
+      word(overrides.minAmount ?? 99000000000000000n),
+      word(overrides.destinationChainId ?? 137n),
+      word(0n),
+      word(0n),
+    ].join('') +
+    stringWord('across') +
+    stringWord('bawa') +
+    word(BigInt(FROM_AMOUNT));
+  const expectation = {
+    fromAmountBaseUnits: FROM_AMOUNT,
+    toAmountMinBaseUnits: TO_MIN,
+    toAmountBaseUnits: '167627101',
+    recipient: RECIPIENT,
+    fromToken: '0x0000000000000000000000000000000000000000',
+    sourceChainId: 1,
+    destinationChainId: 137,
+  };
+
+  it('decodes the tuple fields', () => {
+    const decoded = decodeLifiBridgeData(bridgePayload());
+    expect(decoded?.receiver).toBe(RECIPIENT.toLowerCase());
+    expect(decoded?.destinationChainId).toBe(137);
+    expect(decoded?.minAmountBaseUnits).toBe('99000000000000000');
+  });
+
+  it('accepts a cross-chain payload with no destination-minimum word', () => {
+    expect(isBoundSwapCalldata(bridgePayload(), expectation)).toBe(true);
+  });
+
+  it('refuses a tuple naming another receiver, chain, or a dust minimum', () => {
+    expect(
+      isBoundSwapCalldata(
+        bridgePayload({
+          receiver: '0x1111111111111111111111111111111111111111',
+        }),
+        expectation,
+      ),
+    ).toBe(false);
+    expect(
+      isBoundSwapCalldata(
+        bridgePayload({ destinationChainId: 8453n }),
+        expectation,
+      ),
+    ).toBe(false);
+    expect(
+      isBoundSwapCalldata(
+        bridgePayload({ minAmount: 1n }),
+        expectation,
+      ),
+    ).toBe(false);
+  });
+
+  it('same-chain calls keep the destination-minimum binding', () => {
+    expect(
+      isBoundSwapCalldata(bridgePayload(), {
+        ...expectation,
+        destinationChainId: 1,
       }),
     ).toBe(false);
   });

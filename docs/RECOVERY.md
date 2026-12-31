@@ -321,10 +321,12 @@ Use the matching key with the original nonce and ciphertext and that exact AAD. 
 
 ### 2. Supply the 32-byte data key
 
-Expect the tool to look for `BAWA_DATA_KEY` first:
+The prompt is the default route (A-TL4). `BAWA_DATA_KEY` is
+ignored unless `BAWA_ALLOW_ENV_DATA_KEY=1` explicitly opts in to
+environment key input for that run:
 
-- A **non-empty** value is used as the hexadecimal key.
-- If the variable is **unset or empty**, the tool asks interactively with `Bawa data key (hex): `. The prompt does not echo the key.
+- With the opt-in set, a **non-empty** `BAWA_DATA_KEY` value is used as the hexadecimal key (with a warning: same-user processes can read it).
+- Otherwise the tool asks interactively with `Bawa data key (hex): `. The prompt does not echo the key.
 
 For either route, supply 64 hexadecimal digits, represented here by `<YOUR-32-BYTE-HEX-KEY>`. Both routes strip surrounding whitespace and then decode hexadecimal. The decoded result must be **exactly 32 bytes**. Supply a data-encryption key, not a password, mnemonic or wallet private key.
 

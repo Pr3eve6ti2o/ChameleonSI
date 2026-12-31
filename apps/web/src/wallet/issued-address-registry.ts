@@ -35,6 +35,13 @@
 // candidate by candidate. A truncated-hash collision can only make
 // issuance skip an index it could have used, never reissue one.
 //
+// A-H2: issuance also seeds this registry from the saved payment
+// records (wallet/payment-pages.ts) — a link issued before this
+// registry existed, or before a corrupt registry was cleared on
+// vault reset, is still in the merchant's records, and its fresh
+// address must never be handed out again. Records carry no index,
+// so those entries are membership-only (i = 0).
+//
 // What this cannot do: another device or browser has its own
 // registry, and an unpaid address issued there is still invisible
 // here. Only a server or another shared counter closes that; the
@@ -61,7 +68,13 @@ export interface IssuedAddressEntry {
   h: string;
   /** Chain the address was issued for (informational; membership is by hash). */
   c: string;
-  /** HD receive index the address was issued at. */
+  /**
+   * HD receive index the address was issued at, or 0 when the
+   * index is unknown — an address seeded from a saved payment
+   * record (A-H2: the record carries the address, not its index).
+   * Index 0 is membership-only: it never raises the floor, and a
+   * later record that knows the real index upgrades the entry.
+   */
   i: number;
   /** Truncated hash of the chain's main address, when known. */
   g?: string;
@@ -114,7 +127,7 @@ function isValidEntry(value: unknown): value is IssuedAddressEntry {
     value.c.length <= 32 &&
     typeof value.i === 'number' &&
     Number.isSafeInteger(value.i) &&
-    value.i >= 1 &&
+    value.i >= 0 &&
     value.i <= MAX_ISSUED_INDEX &&
     (value.g === undefined ||
       (typeof value.g === 'string' && HASH_RE.test(value.g)))
@@ -215,8 +228,22 @@ export function recordIssuedAddresses(
     if (existing === undefined) {
       byHash.set(addition.h, addition);
       changed = true;
-    } else if (existing.g === undefined && addition.g !== undefined) {
-      byHash.set(addition.h, { ...existing, g: addition.g });
+      continue;
+    }
+    // Upgrade, never downgrade: a group-less entry gains the
+    // group, and an unknown-index (i = 0, seeded from a saved
+    // payment record) entry gains the real index when a later
+    // record knows it, so the floor can use it.
+    const upgraded: IssuedAddressEntry = { ...existing };
+    if (upgraded.g === undefined && addition.g !== undefined) {
+      upgraded.g = addition.g;
+    }
+    if (upgraded.i === 0 && addition.i > 0) {
+      upgraded.i = addition.i;
+      upgraded.c = addition.c;
+    }
+    if (upgraded.g !== existing.g || upgraded.i !== existing.i) {
+      byHash.set(addition.h, upgraded);
       changed = true;
     }
   }
@@ -235,14 +262,15 @@ export function recordIssuedAddresses(
 }
 
 /** Build one entry for an address about to be issued (or seeded
- * from the discovered record). Null for an unusable address/index. */
+ * from the discovered record, or — with index 0, unknown — from a
+ * saved payment record). Null for an unusable address/index. */
 export function issuedAddressEntry(
   chain: string,
   index: number,
   address: string,
   mainAddress: string | undefined,
 ): IssuedAddressEntry | null {
-  if (address === '' || !Number.isSafeInteger(index) || index < 1) {
+  if (address === '' || !Number.isSafeInteger(index) || index < 0) {
     return null;
   }
   const group = issuedWalletGroupHash(mainAddress);
@@ -253,6 +281,93 @@ export function issuedAddressEntry(
   };
   if (group !== null) entry.g = group;
   return isValidEntry(entry) ? entry : null;
+}
+
+// A-H2: the saved payment records key, owned by
+// wallet/payment-pages.ts (PAYMENT_PAGE_RECORDS_KEY). A literal
+// here — the vault.ts precedent — so seeding does not pull the
+// payment module into the core wallet chunk. The record shape read
+// below is deliberately minimal and bounded: summary chain/address
+// plus the stored link's address parameters (legacy `chain`+`to`,
+// multi `aevm` / `a_<chain>`). Anything malformed is skipped, never
+// trusted: a seeded hash can only make issuance skip an address,
+// the safe direction.
+const PAYMENT_PAGE_RECORDS_KEY = 'bawa-payment-pages:v1';
+const MAX_SEED_RECORDS = 100;
+const MAX_SEED_ADDRESSES = 2_000;
+
+/** Every fresh address the saved payment records are waiting on. */
+export function savedPaymentRecordAddresses(): {
+  chain: string;
+  address: string;
+}[] {
+  const out: { chain: string; address: string }[] = [];
+  const seen = new Set<string>();
+  const add = (chain: unknown, address: unknown): void => {
+    if (
+      typeof chain !== 'string' ||
+      chain.length === 0 ||
+      chain.length > 32 ||
+      typeof address !== 'string' ||
+      address.length === 0 ||
+      address.length > 512 ||
+      out.length >= MAX_SEED_ADDRESSES
+    ) {
+      return;
+    }
+    const key = `${chain}|${address.toLowerCase()}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push({ chain, address });
+  };
+  try {
+    if (typeof window === 'undefined') return out;
+    const raw = window.localStorage.getItem(PAYMENT_PAGE_RECORDS_KEY);
+    if (raw === null || raw.length > 2_000_000) return out;
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return out;
+    for (const record of parsed.slice(0, MAX_SEED_RECORDS) as unknown[]) {
+      if (!isRecord(record)) continue;
+      add(record.chain, record.address);
+      if (typeof record.link !== 'string' || record.link.length > 70_000) {
+        continue;
+      }
+      let query: URLSearchParams;
+      try {
+        query = new URL(record.link).searchParams;
+      } catch {
+        continue;
+      }
+      add(query.get('chain') ?? undefined, query.get('to') ?? undefined);
+      for (const [key, value] of query.entries()) {
+        if (key === 'aevm') add('evm', value);
+        else if (key.startsWith('a_')) add(key.slice(2), value);
+      }
+    }
+  } catch {
+    // Unreadable records seed nothing; issuance still has the
+    // registry, the counter and the on-chain probe.
+  }
+  return out;
+}
+
+/**
+ * A-H2: seed the registry from the saved payment records, so a
+ * fresh address handed out for a link this device still remembers
+ * — issued before the registry existed, or before a corrupt
+ * registry was cleared on vault reset — is never issued again.
+ * Records carry no HD index or wallet group, so the entries are
+ * membership-only (index 0); membership is the guarantee. False
+ * when the registry could not be saved (corrupt or full) — the
+ * caller fails issuance closed, as for any registry write.
+ */
+export function seedIssuedRegistryFromPaymentRecords(): boolean {
+  const entries: IssuedAddressEntry[] = [];
+  for (const { chain, address } of savedPaymentRecordAddresses()) {
+    const entry = issuedAddressEntry(chain, 0, address, undefined);
+    if (entry !== null) entries.push(entry);
+  }
+  return recordIssuedAddresses(entries);
 }
 
 /**

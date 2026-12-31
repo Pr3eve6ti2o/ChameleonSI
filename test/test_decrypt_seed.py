@@ -106,7 +106,7 @@ class TestReadKey(unittest.TestCase):
     def test_env_key_warns_and_names_only_the_variable(self):
         key = os.urandom(32)
         buf = io.StringIO()
-        with mock.patch.dict(os.environ, {"BAWA_DATA_KEY": key.hex()}):
+        with mock.patch.dict(os.environ, {"BAWA_DATA_KEY": key.hex(), "BAWA_ALLOW_ENV_DATA_KEY": "1"}):
             with contextlib.redirect_stderr(buf):
                 self.assertEqual(_read_key(), key)
         warning = buf.getvalue()
@@ -130,7 +130,7 @@ class TestMainStdout(unittest.TestCase):
     def _run_cli(self, plaintext, key):
         with tempfile.TemporaryDirectory() as tmp:
             path = _write_bundle(plaintext, key, tmp)
-            env = dict(os.environ, BAWA_DATA_KEY=key.hex())
+            env = dict(os.environ, BAWA_DATA_KEY=key.hex(), BAWA_ALLOW_ENV_DATA_KEY="1")
             result = subprocess.run(
                 [sys.executable, os.path.join(TOOLS_DIR, "decrypt_seed.py"),
                  "--stdout", path],
@@ -160,7 +160,7 @@ class TestMainStdout(unittest.TestCase):
         wrong_key = os.urandom(32)
         with tempfile.TemporaryDirectory() as tmp:
             path = _write_bundle(_MNEMONIC_24.encode("utf-8"), key, tmp)
-            env = dict(os.environ, BAWA_DATA_KEY=wrong_key.hex())
+            env = dict(os.environ, BAWA_DATA_KEY=wrong_key.hex(), BAWA_ALLOW_ENV_DATA_KEY="1")
             result = subprocess.run(
                 [sys.executable, os.path.join(TOOLS_DIR, "decrypt_seed.py"),
                  "--stdout", path],
@@ -181,7 +181,7 @@ class TestMainOutput(unittest.TestCase):
     def _run_cli_output(self, plaintext, key, out_path, extra_env=None):
         with tempfile.TemporaryDirectory() as tmp:
             path = _write_bundle(plaintext, key, tmp)
-            env = dict(os.environ, BAWA_DATA_KEY=key.hex())
+            env = dict(os.environ, BAWA_DATA_KEY=key.hex(), BAWA_ALLOW_ENV_DATA_KEY="1")
             if extra_env:
                 env.update(extra_env)
             result = subprocess.run(
@@ -245,7 +245,7 @@ class TestMainOutput(unittest.TestCase):
             out_path = os.path.join(output_dir, "recovered.txt")
             argv = ["decrypt_seed.py", "--output", out_path, bundle_path]
             with mock.patch.object(sys, "argv", argv):
-                with mock.patch.dict(os.environ, {"BAWA_DATA_KEY": key.hex()}):
+                with mock.patch.dict(os.environ, {"BAWA_DATA_KEY": key.hex(), "BAWA_ALLOW_ENV_DATA_KEY": "1"}):
                     with mock.patch("os.link", side_effect=FileExistsError):
                         with self.assertRaises(SystemExit) as caught:
                             main()
@@ -272,7 +272,7 @@ class TestMainOutput(unittest.TestCase):
             argv = ["decrypt_seed.py", "--output", out_path, bundle_path]
             real_lexists = os.path.lexists
             with mock.patch.object(sys, "argv", argv):
-                with mock.patch.dict(os.environ, {"BAWA_DATA_KEY": key.hex()}):
+                with mock.patch.dict(os.environ, {"BAWA_DATA_KEY": key.hex(), "BAWA_ALLOW_ENV_DATA_KEY": "1"}):
                     with mock.patch(
                         "os.path.lexists",
                         side_effect=lambda p: (
@@ -327,7 +327,7 @@ class TestMainOutput(unittest.TestCase):
 
             err = io.StringIO()
             with mock.patch.object(sys, "argv", argv):
-                with mock.patch.dict(os.environ, {"BAWA_DATA_KEY": key.hex()}):
+                with mock.patch.dict(os.environ, {"BAWA_DATA_KEY": key.hex(), "BAWA_ALLOW_ENV_DATA_KEY": "1"}):
                     with mock.patch("os.fsync", side_effect=fake_fsync):
                         with contextlib.redirect_stderr(err):
                             self.assertEqual(main(), 0)
@@ -452,7 +452,7 @@ class TestReadKeyInvalidEnv(unittest.TestCase):
     def test_invalid_hex_env_falls_through_to_prompt(self):
         key = os.urandom(32)
         buf = io.StringIO()
-        with mock.patch.dict(os.environ, {"BAWA_DATA_KEY": "not-hex!!"}):
+        with mock.patch.dict(os.environ, {"BAWA_DATA_KEY": "not-hex!!", "BAWA_ALLOW_ENV_DATA_KEY": "1"}):
             with mock.patch("getpass.getpass", return_value=key.hex()):
                 with contextlib.redirect_stderr(buf):
                     self.assertEqual(_read_key(), key)
@@ -462,7 +462,7 @@ class TestReadKeyInvalidEnv(unittest.TestCase):
     def test_wrong_length_env_falls_through_to_prompt(self):
         key = os.urandom(32)
         buf = io.StringIO()
-        with mock.patch.dict(os.environ, {"BAWA_DATA_KEY": "abcd"}):
+        with mock.patch.dict(os.environ, {"BAWA_DATA_KEY": "abcd", "BAWA_ALLOW_ENV_DATA_KEY": "1"}):
             with mock.patch("getpass.getpass", return_value=key.hex()):
                 with contextlib.redirect_stderr(buf):
                     self.assertEqual(_read_key(), key)
@@ -478,7 +478,7 @@ class TestStaleTemporaryCleanup(unittest.TestCase):
         argv = ["decrypt_seed.py", "--output", out_path, bundle_path]
         err = io.StringIO()
         with mock.patch.object(sys, "argv", argv):
-            with mock.patch.dict(os.environ, {"BAWA_DATA_KEY": key.hex()}):
+            with mock.patch.dict(os.environ, {"BAWA_DATA_KEY": key.hex(), "BAWA_ALLOW_ENV_DATA_KEY": "1"}):
                 with contextlib.redirect_stderr(err):
                     self.assertEqual(main(), 0)
         return err.getvalue()
@@ -526,7 +526,7 @@ class TestStaleTemporaryCleanup(unittest.TestCase):
             out_path = os.path.join(output_dir, "recovered.txt")
             argv = ["decrypt_seed.py", "--output", out_path, bundle_path]
             with mock.patch.object(sys, "argv", argv):
-                with mock.patch.dict(os.environ, {"BAWA_DATA_KEY": key.hex()}):
+                with mock.patch.dict(os.environ, {"BAWA_DATA_KEY": key.hex(), "BAWA_ALLOW_ENV_DATA_KEY": "1"}):
                     with self.assertRaises(SystemExit) as caught:
                         main()
             self.assertEqual(
@@ -570,7 +570,7 @@ class TestResolveSecretsDir(unittest.TestCase):
             with mock.patch.object(sys, "argv", argv):
                 with mock.patch.dict(
                     os.environ,
-                    {"BAWA_DATA_KEY": key.hex(), "BAWA_SECRETS_DIR": secrets},
+                    {"BAWA_DATA_KEY": key.hex(), "BAWA_ALLOW_ENV_DATA_KEY": "1", "BAWA_SECRETS_DIR": secrets},
                     clear=False,
                 ):
                     with contextlib.redirect_stdout(out):
@@ -586,7 +586,7 @@ class TestResolveSecretsDir(unittest.TestCase):
             _write_bundle(_MNEMONIC_24.encode("utf-8"), key, secrets)
             argv = ["decrypt_seed.py", "--stdout"]
             out, err = io.StringIO(), io.StringIO()
-            env = dict(os.environ, BAWA_DATA_KEY=key.hex())
+            env = dict(os.environ, BAWA_DATA_KEY=key.hex(), BAWA_ALLOW_ENV_DATA_KEY="1")
             env.pop("BAWA_SECRETS_DIR", None)
             env["NOVA_SECRETS_DIR"] = secrets
             with mock.patch.object(sys, "argv", argv):

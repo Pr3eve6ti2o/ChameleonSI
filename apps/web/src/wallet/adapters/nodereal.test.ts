@@ -669,3 +669,69 @@ describe('page cursor raw-size cap (Iter50)', () => {
     });
   });
 });
+
+describe('NodeReal internal category (BR-11)', () => {
+  it('requests external + internal and keeps a contract-wallet payment', async () => {
+    const seen: { params: { category: string[] }[] }[] = [];
+    const contractWallet = '0x1111111111111111111111111111111111111111';
+    const transport: FetchTransport = {
+      request: vi.fn(async (_url: string, init?: RequestInit) => {
+        const body = JSON.parse(String(init?.body ?? '{}')) as {
+          params: { toAddress?: string; category: string[] }[];
+        };
+        seen.push(body as { params: { category: string[] }[] });
+        if (body.params[0]?.toAddress === undefined) {
+          return { result: { transfers: [] } };
+        }
+        return {
+          result: {
+            transfers: [
+              // The contract-wallet payment: value moved in an
+              // internal call, never an external row to us.
+              nativeRow({
+                category: 'internal',
+                from: contractWallet,
+                value: '0x2386f26fc10000',
+              }),
+              // A second internal movement in the same transaction
+              // (split payment) — same hash, different amount.
+              nativeRow({
+                category: 'internal',
+                from: contractWallet,
+                value: '0x174876e800',
+              }),
+              // Zero-value internal call: not a payment, dropped.
+              nativeRow({
+                category: 'internal',
+                from: contractWallet,
+                value: '0x0',
+                hash: '0xb9a6d15d80fb793ef016e23d259fe4d0ebe519cf0cfa38c44e29624369e797fc',
+              }),
+            ],
+          },
+        };
+      }),
+    } as unknown as FetchTransport;
+    const result = await fetchNodeRealHistory(
+      'nrkey123',
+      ADDRESS,
+      10,
+      'bsc',
+      'eip155:56',
+      transport,
+      'https://bscscan.com',
+    );
+    expect(seen).toHaveLength(2);
+    for (const body of seen) {
+      expect(body.params[0]?.category).toEqual(['external', 'internal']);
+    }
+    expect(result.status).toBe('ok');
+    if (result.status !== 'ok') return;
+    expect(result.data).toHaveLength(2);
+    expect(result.data.map((tx) => tx.amountBaseUnits)).toEqual([
+      '10000000000000000',
+      '100000000000',
+    ]);
+    expect(result.data.every((tx) => tx.direction === 'in')).toBe(true);
+  });
+});

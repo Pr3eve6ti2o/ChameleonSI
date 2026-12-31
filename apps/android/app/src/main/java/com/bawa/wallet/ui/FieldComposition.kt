@@ -19,6 +19,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.password
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -181,12 +182,11 @@ fun HouseField(
     reserveSupportingSlot: Boolean = false,
     // B0-CRASH-HARDENING (password-step audit H-P4): a real
     // password field for the IME/autofill — KeyboardType
-    // .Password and single line. Masking used to be visual
-    // only; the IME saw plain multiline text. (A platform
-    // autofill content-type hint is internal API in this
-    // Compose version, so KeyboardType.Password is the
-    // signal the IME/autofill service gets.) Callers opt
-    // in; every other field is unchanged.
+    // .Password, single line, and (N-AK-8) the password
+    // semantics (the autofill content-type API is internal
+    // in this Compose version). Masking used to be
+    // visual only; the IME saw plain multiline text.
+    // Callers opt in; every other field is unchanged.
     passwordField: Boolean = false,
     // N-AK-4: a private keyboard for the recovery-phrase
     // import field — password keyboard type (the IME must
@@ -262,7 +262,15 @@ fun HouseField(
                 color = labelColor,
             )
         },
-        modifier = Modifier.onFocusChanged { focused = it.isFocused }.then(modifier),
+        modifier = Modifier.onFocusChanged { focused = it.isFocused }
+            .then(
+                if (passwordField) {
+                    Modifier.semantics { password() }
+                } else {
+                    Modifier
+                },
+            )
+            .then(modifier),
         enabled = enabled,
         readOnly = readOnly,
         singleLine = singleLine || passwordField,

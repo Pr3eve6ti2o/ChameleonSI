@@ -3109,14 +3109,7 @@ fun HouseDialog(
         // Wave28: dialog icon ink explicit.
         iconContentColor = MaterialTheme.colorScheme.onSurface,
         title = {
-            // W-08: the dialog is its own window — filter
-            // touches while it is obscured by an overlay
-            // (the activity decor filter cannot reach here).
-            val dialogView =
-                androidx.compose.ui.platform.LocalView.current
-            androidx.compose.runtime.SideEffect {
-                dialogView.filterTouchesWhenObscured = true
-            }
+            com.bawa.wallet.ui.OverlayTouchFilter()
             Text(
                 title,
                 style = MaterialTheme.typography.titleLarge,
@@ -3397,7 +3390,11 @@ fun HouseMenu(
         containerColor = MaterialTheme.colorScheme.surface,
         tonalElevation = Spacing.xs * 0,
         shadowElevation = Spacing.sm,
-        content = content,
+        content = {
+            // W-08: menu is its own window.
+            com.bawa.wallet.ui.OverlayTouchFilter()
+            content()
+        },
     )
 }
 

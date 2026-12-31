@@ -27,8 +27,15 @@ import { mainnet } from 'viem/chains';
 
 /** Pinned Ethereum mainnet RPC for ENS reads (same host as the ETH adapter). */
 export const ENS_RPC_URL = 'https://ethereum-rpc.publicnode.com';
-/** Second independent RPC: resolution requires both to agree (A040). */
+/** Second independent RPC (A040 quorum). */
 export const ENS_RPC_URL_SECONDARY = 'https://eth.drpc.org';
+/**
+ * Third independent RPC (A-T9b): resolution is 2-of-3 — two
+ * RPCs must agree on one address, so one lying or dead RPC
+ * neither decides nor blocks the answer. Probed live
+ * 2026-12-31: eth_chainId 0x1 with CORS *.
+ */
+export const ENS_RPC_URL_TERTIARY = 'https://cloudflare-eth.com';
 
 export type EnsResolution =
   | { ok: true; address: `0x${string}` }
@@ -92,7 +99,11 @@ export async function resolveEnsName(
         deps.clients ??
         (deps.client !== undefined
           ? [deps.client]
-          : [createEnsClient(), createEnsClient(ENS_RPC_URL_SECONDARY)]);
+          : [
+            createEnsClient(),
+            createEnsClient(ENS_RPC_URL_SECONDARY),
+            createEnsClient(ENS_RPC_URL_TERTIARY),
+          ]);
       const settled = await Promise.allSettled(
         clients.map((client) => client.getEnsAddress({ name: normalized })),
       );
@@ -102,16 +113,28 @@ export async function resolveEnsName(
             r.status === 'fulfilled',
         )
         .map((r) => r.value);
-      // A040 quorum: with two RPCs both must answer and agree on one
-      // non-null address; a single injected client (tests) stands alone.
+      // A040/A-T9b quorum: at least two RPCs must agree on one
+      // non-null address (2-of-3 in production; a single
+      // injected client in tests stands alone). A lone answer,
+      // or answers that disagree with no pair agreeing, fails.
       const needed = clients.length > 1 ? 2 : 1;
-      const distinct = [...new Set(answers)];
-      const address = distinct.length === 1 ? distinct[0] : null;
-      return answers.length >= needed &&
-        address !== null &&
-        address !== undefined &&
-        /^0x[0-9a-fA-F]{40}$/.test(address)
-        ? { ok: true, address: address as `0x${string}` }
+      const counts = new Map<string, { count: number; address: string }>();
+      for (const answer of answers) {
+        if (answer === null) continue;
+        const key = answer.toLowerCase();
+        const entry = counts.get(key);
+        if (entry === undefined) {
+          counts.set(key, { count: 1, address: answer });
+        } else {
+          entry.count += 1;
+        }
+      }
+      const agreed = [...counts.values()].find(
+        (entry) => entry.count >= needed,
+      );
+      return agreed !== undefined &&
+        /^0x[0-9a-fA-F]{40}$/.test(agreed.address)
+        ? { ok: true, address: agreed.address as `0x${string}` }
         : { ok: false };
     } catch {
       return { ok: false };

@@ -222,6 +222,7 @@ import {
 import {
   STONFI_TON_GAS_ALLOWANCE_NANO,
   broadcastStonfiOrderTon,
+  decodeStonfiOrderPayload,
   signStonfiOrderTonOffline,
 } from '../wallet/stonfi-signing';
 import { unverifiedPathsEnabled } from '../wallet/unverified-paths';
@@ -1964,6 +1965,13 @@ export function SwapScreen() {
             // A033 wave 3: excess-gas refunds return to the
             // sender, never a provider-chosen account.
             expectedResponseDestination: fromAddress,
+            // A-T3: bind each decoded jetton destination as
+            // built, so a swapped order refuses at signing.
+            expectedJettonDestinations: built.orderTx.messages.map(
+              (message) =>
+                decodeStonfiOrderPayload(message.payload)
+                  ?.jettonDestination ?? null,
+            ),
           },
         ),
       );
@@ -3055,8 +3063,15 @@ export function SwapScreen() {
         fromAmountBaseUnits: amountBaseUnits,
         toAmountMinBaseUnits: executableMinBaseUnits,
         recipient: recipient.trim(),
+        // N-WB2: native source names the zero-address
+        // placeholder so BridgeData sendingAssetId binds;
+        // destination chain enables the BridgeData decode.
         fromToken:
-          fromToken.kind === 'token' ? fromToken.contract : undefined,
+          fromToken.kind === 'token'
+            ? fromToken.contract
+            : '0x0000000000000000000000000000000000000000',
+        destinationChainId:
+          chainConfig(toChain).evmChainId ?? undefined,
       });
     } else {
       if (veloraState?.status !== 'ok') return;
@@ -3557,7 +3572,11 @@ export function SwapScreen() {
           toAmountMinBaseUnits: fresh.quote.toAmountMinBaseUnits,
           recipient: recipient.trim(),
           fromToken:
-            fromToken.kind === 'token' ? fromToken.contract : undefined,
+            fromToken.kind === 'token'
+              ? fromToken.contract
+              : '0x0000000000000000000000000000000000000000',
+          destinationChainId:
+            chainConfig(toChain).evmChainId ?? undefined,
           // A037: fresh maximum fee may rise at most 25% over
           // the reviewed maximum before a re-review is needed.
           maxFeeBaseUnits:

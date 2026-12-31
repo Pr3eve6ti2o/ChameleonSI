@@ -112,6 +112,7 @@ import { clearSolanaDerivationSelection } from './solana-derivation';
 import { accountName } from './account-names';
 import { broadcastVaultChange } from './lock-signal';
 import { cleanDisplayText } from './guards';
+import { passwordRejectionReason } from '../ui/password-policy';
 
 export const VAULT_STORAGE_KEY = 'bawa-vault';
 export const VAULT_BACKUP_STORAGE_KEY = 'bawa-vault-backup';
@@ -534,6 +535,17 @@ export function requestPersistentStorage(): void {
   }
 }
 
+/**
+ * A-M4: a password being SET (create/replace/change) must not
+ * be a guessing-list password, whatever caller sets it. Empty
+ * stays the owner-set no-password choice; length/match rules
+ * stay with the screens. Existing vaults are never re-checked.
+ */
+function assertPasswordMayBeSet(password: string): void {
+  const rejection = passwordRejectionReason(password);
+  if (rejection !== null) throw new Error(rejection);
+}
+
 export async function createVault(
   mnemonic: string,
   password: string,
@@ -547,6 +559,7 @@ export async function createVault(
   if (!isKeyProvenance(provenance)) {
     throw new Error('Invalid key provenance.');
   }
+  assertPasswordMayBeSet(password);
   if (hasVault()) {
     throw createWalletError(WalletErrorCodes.VAULT_EXISTS);
   }
@@ -599,6 +612,7 @@ export async function replaceVault(
   if (!isKeyProvenance(provenance)) {
     throw new Error('Invalid key provenance.');
   }
+  assertPasswordMayBeSet(password);
   const storedProvenance: KeyProvenance = {
     source: provenance.source,
     isTesting: provenance.isTesting,
@@ -917,6 +931,7 @@ export async function withMnemonicAsync<T>(
  * cancelled: create fresh shares afterwards.
  */
 export async function changePassword(newPassword: string): Promise<void> {
+  assertPasswordMayBeSet(newPassword);
   const envelope = readEnvelope();
   if (envelope === null) {
     throw createWalletError(WalletErrorCodes.VAULT_NOT_FOUND);

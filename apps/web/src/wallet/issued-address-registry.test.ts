@@ -16,6 +16,8 @@ import {
   recordIssuedAddresses,
   registryFloor,
   registryHasAddress,
+  savedPaymentRecordAddresses,
+  seedIssuedRegistryFromPaymentRecords,
 } from './issued-address-registry';
 
 const MAIN_ETH = '0x27Ef5cDBe01777D62438AfFeb695e33fC2335979';
@@ -101,7 +103,7 @@ describe('issued-address registry (A002)', () => {
       }),
       JSON.stringify({
         version: 1,
-        entries: [{ h: issuedAddressHash(ISSUED_ETH), c: 'eth', i: 0 }],
+        entries: [{ h: issuedAddressHash(ISSUED_ETH), c: 'eth', i: -1 }],
       }),
     ]) {
       localStorage.setItem(ISSUED_ADDRESS_REGISTRY_KEY, damaged);
@@ -154,5 +156,73 @@ describe('issued-address registry (A002)', () => {
       status: 'ok',
       entries: [],
     });
+  });
+
+  it('seeds membership from saved payment records (A-H2)', () => {
+    // A link issued before the registry existed: summary fields
+    // plus a multi-token stored link carrying the other options'
+    // fresh addresses (aevm group + a_<chain>), and a legacy link.
+    const multiEvm = '0x2222222222222222222222222222222222222222';
+    const multiBtc = 'bc1qmultiaddressexample';
+    const legacyEth = '0x3333333333333333333333333333333333333333';
+    localStorage.setItem(
+      'bawa-payment-pages:v1',
+      JSON.stringify([
+        {
+          id: 'inv-1',
+          chain: 'eth',
+          address: ISSUED_ETH,
+          link:
+            'https://example.test/pay?mode=multi&aevm=' +
+            multiEvm +
+            '&a_btc=' +
+            multiBtc,
+        },
+        {
+          id: 'inv-2',
+          chain: 'eth',
+          address: legacyEth,
+          link:
+            'https://example.test/pay?chain=eth&to=' + legacyEth,
+        },
+        { id: 'bad', chain: 7, address: null, link: 'not a url' },
+      ]),
+    );
+    expect(savedPaymentRecordAddresses()).toEqual([
+      { chain: 'eth', address: ISSUED_ETH },
+      { chain: 'evm', address: multiEvm },
+      { chain: 'btc', address: multiBtc },
+      { chain: 'eth', address: legacyEth },
+    ]);
+    expect(seedIssuedRegistryFromPaymentRecords()).toBe(true);
+    const read = readIssuedAddressRegistry();
+    if (read.status !== 'ok') throw new Error('registry should read');
+    for (const address of [ISSUED_ETH, multiEvm, multiBtc, legacyEth]) {
+      expect(registryHasAddress(read.entries, address)).toBe(true);
+    }
+    // Membership-only: unknown index never raises a floor.
+    expect(read.entries.every((entry) => entry.i === 0)).toBe(true);
+    expect(
+      registryFloor(read.entries, issuedWalletGroupHash(MAIN_ETH), ['eth']),
+    ).toBe(0);
+    // Seeding again is a no-op; a later real record upgrades the
+    // entry with its index and group instead of duplicating it.
+    expect(seedIssuedRegistryFromPaymentRecords()).toBe(true);
+    const real = issuedAddressEntry('eth', 5, ISSUED_ETH, MAIN_ETH)!;
+    expect(recordIssuedAddresses([real])).toBe(true);
+    const upgraded = readIssuedAddressRegistry();
+    if (upgraded.status !== 'ok') throw new Error('registry should read');
+    expect(upgraded.entries).toHaveLength(4);
+    expect(
+      registryFloor(upgraded.entries, issuedWalletGroupHash(MAIN_ETH), ['eth']),
+    ).toBe(5);
+  });
+
+  it('seeds nothing when there are no saved payment records (A-H2)', () => {
+    expect(savedPaymentRecordAddresses()).toEqual([]);
+    expect(seedIssuedRegistryFromPaymentRecords()).toBe(true);
+    localStorage.setItem('bawa-payment-pages:v1', 'not-json{');
+    expect(savedPaymentRecordAddresses()).toEqual([]);
+    expect(seedIssuedRegistryFromPaymentRecords()).toBe(true);
   });
 });
