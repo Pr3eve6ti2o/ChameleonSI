@@ -56,6 +56,7 @@ function mockFetchJson(result: unknown, status = '1', message = 'OK'): void {
 }
 
 afterEach(() => {
+  vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -399,6 +400,7 @@ describe('evm adapter — history', () => {
         ],
       }),
     }));
+    vi.stubEnv('VITE_ETHERSCAN_API_KEY', 'fixture-key');
     vi.stubGlobal('fetch', fetchMock);
     const adapter = createEvmAdapter(
       {
@@ -433,7 +435,7 @@ describe('evm adapter — history', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
     const url = String(fetchMock.mock.calls[0]?.[0] ?? '');
     expect(url).toBe(
-      'https://api.etherscan.io/v2/api?chainid=59144&module=account&action=txlist&address=0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045&page=1&offset=20&sort=desc',
+      'https://api.etherscan.io/v2/api?chainid=59144&module=account&action=txlist&address=0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045&page=1&offset=20&sort=desc&apikey=fixture-key',
     );
 
   });
@@ -489,6 +491,7 @@ describe('evm adapter — history', () => {
           status: 200,
           json: async () => okBody,
         });
+      vi.stubEnv('VITE_ETHERSCAN_API_KEY', 'fixture-key');
       vi.stubGlobal('fetch', fetchMock);
       const adapter = createEvmAdapter(
         {
@@ -521,6 +524,31 @@ describe('evm adapter — history', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('W-10: without an Etherscan key, Linea history is unavailable and no keyless call is made', async () => {
+    vi.stubEnv('VITE_ETHERSCAN_API_KEY', '');
+    const fetchMock = vi.fn(async () => {
+      throw new Error('must not be called keyless');
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const adapter = createEvmAdapter(
+      {
+        chain: 'linea',
+        networkId: 'eip155:59144',
+        rpcUrl: 'https://linea-rpc.publicnode.com',
+        evmChainId: 59144,
+        chainName: 'Linea',
+        nativeSymbol: 'ETH',
+        source: 'publicnode',
+        historyBaseUrl: 'https://api.etherscan.io/v2/api?chainid=59144',
+        historyExplorerBase: 'https://lineascan.build',
+      },
+      { client: mockClient({ getChainId: vi.fn(async () => 59144) }) },
+    );
+    const result = await adapter.getHistory(ADDRESS);
+    expect(result.status).toBe('unavailable');
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });
 

@@ -4,7 +4,11 @@
 // contract: production-only, deferred to load, never fatal.
 import { describe, expect, it, vi } from 'vitest';
 
-import { registerServiceWorker } from './service-worker';
+import {
+  registerServiceWorker,
+  requestServiceWorkerKill,
+  SW_KILL_MESSAGE,
+} from './service-worker';
 
 function env(overrides: Record<string, unknown> = {}) {
   const loadFns: Array<() => void> = [];
@@ -136,5 +140,24 @@ describe('registerServiceWorker', () => {
     load();
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(onError).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('requestServiceWorkerKill (W-07)', () => {
+  it('posts the kill message to the controlling worker', () => {
+    const postMessage = vi.fn();
+    expect(
+      requestServiceWorkerKill({
+        serviceWorker: { controller: { postMessage } },
+      }),
+    ).toBe(true);
+    expect(postMessage).toHaveBeenCalledWith({ type: SW_KILL_MESSAGE });
+  });
+
+  it('is a no-op without a controller', () => {
+    expect(requestServiceWorkerKill({})).toBe(false);
+    expect(
+      requestServiceWorkerKill({ serviceWorker: { controller: null } }),
+    ).toBe(false);
   });
 });
