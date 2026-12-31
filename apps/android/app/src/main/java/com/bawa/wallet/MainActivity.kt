@@ -25,10 +25,14 @@ class MainActivity : FragmentActivity() {
         // (post-unlock) consumes it.
         // MFT-02: this activity is exported, so the extra is
         // untrusted input — ShortcutTargetPolicy admits only
-        // the closed set of known targets; anything else is
-        // ignored (null = no navigation).
-        vm.pendingShortcut =
-            ShortcutTargetPolicy.validated(intent?.getStringExtra(EXTRA_SHORTCUT_TARGET))
+        // the closed set of known targets, and only on the
+        // static shortcuts' own intent action; anything else
+        // (a MAIN/LAUNCHER launch included) is ignored
+        // (null = no navigation).
+        vm.pendingShortcut = ShortcutTargetPolicy.validated(
+            intent?.action,
+            intent?.getStringExtra(EXTRA_SHORTCUT_TARGET),
+        )
         // G8 (wave-4 V15): edge-to-edge — the Scaffold's insets
         // (status/navigation bars, bottom nav) are the app's own
         // to consume; content draws behind the system bars.
@@ -149,8 +153,10 @@ class MainActivity : FragmentActivity() {
         // MFT-02: same validation as onCreate — a warm-start
         // intent from another app gets no more trust than a
         // cold one.
-        vm.pendingShortcut =
-            ShortcutTargetPolicy.validated(intent.getStringExtra(EXTRA_SHORTCUT_TARGET))
+        vm.pendingShortcut = ShortcutTargetPolicy.validated(
+            intent.action,
+            intent.getStringExtra(EXTRA_SHORTCUT_TARGET),
+        )
     }
 
     override fun onResume() {
@@ -192,6 +198,18 @@ class MainActivity : FragmentActivity() {
         val info = BiometricPrompt.PromptInfo.Builder()
             .setTitle("Bawa wallet")
             .setSubtitle("Authenticate to use your fingerprint")
+            // #14: strong biometrics only, matching the
+            // canAuthenticate(BIOMETRIC_STRONG) gate above
+            // and the keystore key's AUTH_BIOMETRIC_STRONG
+            // binding — the prompt default would also admit
+            // weak biometrics (e.g. weak face unlock) that
+            // cannot actually use the key. No
+            // DEVICE_CREDENTIAL here: the negative button
+            // stays, and the wallet-password fallback on
+            // the unlock screen is unchanged.
+            .setAllowedAuthenticators(
+                BiometricManager.Authenticators.BIOMETRIC_STRONG,
+            )
             .setNegativeButtonText("Cancel")
             .build()
         // B0-CRASH-HARDENING (H-P2 leg): authenticate() itself

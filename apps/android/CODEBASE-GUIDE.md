@@ -1,6 +1,10 @@
 # Bawa wallet — Codebase Guide
 
-Final state 20 Dec 2026: **0.10.37 / versionCode 59**,
+Current state: **0.10.88 / versionCode 110**
+(`version.properties`; README.md and ARCHITECTURE.md agree).
+The 20 Dec 2026 state below (**0.10.37 / versionCode 59**) and
+the 17 Dec interim header after it are kept as history only —
+counts/versions in them are stale, re-count against the tree.
 mega 18h programme delivered post-floor (06:27 IST);
 report `connect3h/FINAL-REPORT.md`. Unit tally 3,549
 stated first, no single clean full run (live flakes
@@ -63,9 +67,13 @@ loading in the in-app https-only WebView; WalletConnect is not in
 the app (optional re-add recipe: skill §3, summary in §7 below).
 Learn is live articles + search in-wallet. Home multichain rows are
 unified (combined balance, detail highest-first), one coin list, no
-zero-collapse. Error UX: `SendErrorPolicy` allowlist +
-`ui/CleanErrors.kt` — no raw errors openly. No additional features
-(removed 0.10.0). DEEP TEST 0.10.1 adds SPL add-by-mint, live chart
+zero-collapse. Error UX: `SendErrorPresentation` allowlist
+(`send/SendErrorPolicy.kt`) +
+`ui/CleanErrors.kt` — no raw errors openly. Additional features
+returned 20 Dec 2026 only as the Mini features sub-section
+(named toggles: Send to many, News, Positions, NFTs, Allow
+screenshots default OFF); every other extra removed 0.10.0
+stays removed. DEEP TEST 0.10.1 adds SPL add-by-mint, live chart
 + tiny prices, About in More, browser connect dialog, splash inset,
 tap-to-copy phrase (owner override, sensitive clipboard only).
 
@@ -129,40 +137,41 @@ the checkpoint trail; tree is not a git repo):
 | `app/src/test/` | JVM unit tests (mirror package layout + `wave2g/`). No WalletCore JNI here. |
 | `app/src/androidTest/` | Instrumented tests (engine, ui, nonevm, data). Run per class via `am instrument`. |
 | `app/src/debug/` | Debug-only sources. |
-| `app/src/main/res/` | values (+ `values-es` Spanish), mipmaps (drawn-wallet launcher (ICON-QR): mint ground, safe-zone adaptive foregrounds, legacy square/round regenerated), drawable (incl. `ic_launcher_monochrome.xml` themed icon, `ic_notification_wallet.xml` silhouette, `wallet_splash.webp`; owl + widget assets deleted), font, xml, raw. Themes System/Light/Dark/Night (true black). |
+| `app/src/main/res/` | values (English only — no `values-es`; `resConfigs("en")`), values-v31, mipmaps (drawn-wallet launcher (ICON-QR): mint ground, safe-zone adaptive foregrounds, legacy square/round regenerated), drawable (incl. `ic_launcher_monochrome.xml` themed icon, `ic_notification_wallet.xml` silhouette, `wallet_splash.webp`; owl + widget assets deleted), font, xml, raw. Themes System/Light/Dark/Night (true black). |
 | `app/src/main/assets/licences/` | Bundled licence texts shown in-app. |
 
 ## 4. Package map (`app/src/main/java/com/bawa/wallet/`)
 
 Root files: `MainActivity.kt` (entry), `WalletApplication.kt`,
-`SettingsPrefs.kt`, `SafePrefs.kt`, `ShortcutTargetPolicy.kt`.
+`SettingsPrefs.kt`, `SafePrefs.kt`, `ShortcutTargetPolicy.kt`,
+`LocalizedLine.kt`.
 
 | Package | Files | Responsibility |
 |---|---:|---|
-| `ui/` | 140 | Everything visual + policy. Screens in `ui/screens/` (47 files: Portfolio, Send, Receive, Swap, Onboarding, Unlock, Settings, More, About, Defense, HouseKit, `Widgets.kt` = frozen-Defense wrappers, NOT a widget feature — home-screen widget removed RETEST10H; WalletConnect screen deleted 14 Dec 2026), tokens in `ui/theme/Theme.kt` (only raw hex), icons in `ui/icons/AppIcons.kt` (Heroicons). Rest is mostly `*Policy.kt` — pure, unit-tested decision logic (nav, home, copy-lint, motion, haptics, crash hardening) kept out of composables. `AppRoot.kt` wires navigation; `HouseQr.kt` is the QR composable. |
-| `vault/` | 6 | `Vault.kt`, `VaultCrypto.kt`, `AndroidKeystoreProvider.kt`, `AutoLock.kt`, `EncryptedBackup.kt`, `WalletSecrets.kt`. Keystore AES-GCM + Argon2id/PBKDF2, biometric binding, lock-destroys-keys. |
-| `engine/` | 5 | `KeyEngine.kt` (WalletCore bridge), `SeedMaterial.kt` (passphrase type-enforcement), `Bech32.kt`, xpub derivation/import. |
+| `ui/` | 157 | Everything visual + policy. Screens in `ui/screens/` (50 files: Portfolio, Send, Receive, Swap, Onboarding, Unlock, Settings, More, About, Defense, HouseKit, `Widgets.kt` = frozen-Defense wrappers, NOT a widget feature — home-screen widget removed RETEST10H; WalletConnect screen deleted 14 Dec 2026), tokens in `ui/theme/Theme.kt` (only raw hex), icons in `ui/icons/AppIcons.kt` (Heroicons). Rest is mostly `*Policy.kt` — pure, unit-tested decision logic (nav, home, copy-lint, motion, haptics, crash hardening) kept out of composables. `AppRoot.kt` wires navigation; `HouseQr.kt` is the QR composable. |
+| `vault/` | 6 | `Vault.kt`, `VaultCrypto.kt`, `AndroidKeystoreProvider.kt`, `DeviceKeyPolicy.kt`, `EncryptedBackup.kt`, `WalletSecrets.kt`. Keystore AES-GCM + Argon2id/PBKDF2, biometric binding, lock-destroys-keys. |
+| `engine/` | 6 | `KeyEngine.kt` (WalletCore bridge), `SeedMaterial.kt` (passphrase type-enforcement), `Bech32.kt`, xpub derivation/import. |
 | `chains/` | 11 | Chain definitions/directory, custom chains, `ImportedChainData.kt` (MIT data), `RpcClient.kt` + overrides, ABI/ERC20/EIP-55/Hex. |
-| `nonevm/` | 37 | Per-chain services: BTC/UTXO, Solana (incl. `SplTokens.kt` — SPL add-by-mint: exact-case mint validation, Token/Token-2022 mint-account parse, custom holdings merge), Cosmos (+staking), TON (+Jettons), Tron, Sui, Aptos, XRP, NEAR, Stellar, Algorand, Polkadot, Cardano; signer + history. |
+| `nonevm/` | 39 | Per-chain services: BTC/UTXO, Solana (incl. `SplTokens.kt` — SPL add-by-mint: exact-case mint validation, Token/Token-2022 mint-account parse, custom holdings merge), Cosmos (+staking), TON (+Jettons), Tron, Sui, Aptos, XRP, NEAR, Stellar, Algorand, Polkadot, Cardano; signer + history. |
 | `send/` | 26 | Send pipeline: `SendService`, `TxBuilder`, `Signer`, `FeeOracle`, `SafetyGates`, `RiskLadder`, simulation (`SimulationChanges`, `EthSimulate`), name services (ENS/SNS/SPACE ID), poisoning/phishing screens, batch send. (Offline signing + paper sweep removed with the extras, 0.10.0.) `TxFinality.kt` is FROZEN. |
-| `swap/` | 15 | `SwapService`, LI.FI + Kyber + Jupiter clients, net-of-gas ranking, route selection, spender/slippage/impact policies. |
-| `history/` | 17 | History service/feed, RPC-log fallback (bounded, labelled), lifecycle spine, CSV export, `ZeroValue.kt` (canonical zero rule). |
-| `data/` | 15 | Room `AppDatabase` + migrations, stores (balance, portfolio, price, token, contact, history, accounting), refresh worker, settle observer. |
+| `swap/` | 26 | `SwapService`, LI.FI + Kyber + Jupiter clients, net-of-gas ranking, route selection, spender/slippage/impact policies. |
+| `history/` | 18 | History service/feed, RPC-log fallback (bounded, labelled), lifecycle spine, CSV export, `ZeroValue.kt` (canonical zero rule). |
+| `data/` | 17 | Room `AppDatabase` + migrations, stores (balance, portfolio, price, token, contact, history, accounting), refresh worker, settle observer. |
 | `tokens/` | 4 | Registry (hash-pinned), repository, metadata, bundled token icons (trustwallet/assets). |
-| `prices/` + `market/` + `fx/` | 4+12+1 | Price service (DexScreener), charts/sparklines, token security, fiat FX. `market/` incl. `LiveChartPolicy.kt` (45s live refresh, keep-last-good, stale badge) + `TinyPricePolicy.kt` (sub-$0.01 unit prices at 4 sig figs) + Solana stats/chart legs in `MarketService.kt`. |
-| `approvals/` | 1 | `ApprovalsService` — chain-wide Approval/ApprovalForAll scan + revoke. |
-| `discover/` | 4 | `DiscoverCatalog.kt` (27 DApps, own-host icons `DappIcons.kt`), `LearnFeed.kt`/`LearnArticles.kt` (live Learn + search). Links open in `ui/screens/InAppBrowser.kt` https-only WebView. |
+| `prices/` + `market/` + `fx/` | 4+19+1 | Price service (DexScreener), charts/sparklines, token security, fiat FX. `market/` incl. `LiveChartPolicy.kt` (45s live refresh, keep-last-good, stale badge) + `TinyPricePolicy.kt` (sub-$0.01 unit prices at 4 sig figs) + Solana stats/chart legs in `MarketService.kt`. |
+| `approvals/` | 2 | `ApprovalsService` + `ApprovalsWatermarkStore` — chain-wide Approval/ApprovalForAll scan + revoke. |
+| `discover/` | 6 | `DiscoverCatalog.kt` (27 DApps, own-host icons `DappIcons.kt`), `LearnCatalog.kt` (Learn educational catalogue only), `LearnFeed.kt` + `LearnDiskCache.kt` + `NewsImageWarmPolicy.kt` (News live feed; no `LearnArticles.kt` exists). Links open in `ui/screens/InAppBrowser.kt` https-only WebView. |
 | `qr/` | 7 | QR encode/style/raster (QRose + ZXing), payment links/URIs, scan routing, `PlainDecimal` plain-amount gate. |
-| `nft/` + `positions/` | 5+6 | NFT service/snapshots/hide rules; DeFi positions service/codec/snapshots. |
+| `nft/` + `positions/` | 8+6 | NFT service/snapshots/hide rules; DeFi positions service/codec/snapshots. |
 | `accounting/` | 5 | Journal events, FIFO cost basis, backfill. |
-| `net/` | 4 | `HouseHttp`, `MarketHttp`, cert pins (+ `CERT-PINNING.md`), privacy splitting. |
+| `net/` | 7 | `HouseHttp`, `MarketHttp`, cert pins (+ `CERT-PINNING.md`), privacy splitting. |
 | `alerts/` | 0 | Empty directory (price alerts removed with extras 15 Dec 2026); no code — do not resurrect. Tx-settle notifications live in `data/SettleObserver.kt`. |
 
 Conventions visible in the tree: policy objects are pure and
 unit-tested; screens compose policies + HouseKit components; money
 figures in Inter tnum (`asFigures`; JetBrains Mono only for
 addresses/hashes); strings externalised progressively
-(EN/ES parity maintained); every programme leaves a ledger.
+(English only; no Spanish resources ship); every programme leaves a ledger.
 
 ## 5. How to build, test, capture (VM)
 

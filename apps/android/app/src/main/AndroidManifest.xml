@@ -22,6 +22,13 @@
          tapjacking defence for a signing wallet. Normal
          permission, no prompt. -->
     <uses-permission android:name="android.permission.HIDE_OVERLAY_WINDOWS" />
+    <!-- #14: biometric unlock/step-up (BiometricPrompt,
+         BIOMETRIC_STRONG only — see MainActivity). Normal
+         permission, no prompt; declared explicitly rather
+         than relying on the androidx.biometric library
+         manifest merge. The wallet password remains the
+         fallback when no strong biometric is available. -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <!-- S6-2: device trust probes for the presence of known
          root-manager packages only (DeviceTrustProbe). Android
@@ -67,6 +74,14 @@
              unreachable). Compose remeasures on config
              change; uiMode stays recreating so appearance
              switches apply cleanly. -->
+        <!-- exported=true is required: the launcher aliases
+             below and the launcher-sent static-shortcut
+             intents (explicit to MainActivity, action
+             com.bawa.wallet.action.SHORTCUT) arrive from
+             another process. The shortcut_target extra is
+             untrusted and gated in ShortcutTargetPolicy
+             (known targets only, shortcut action only,
+             consumed post-unlock). -->
         <activity
             android:name=".MainActivity"
             android:exported="true"

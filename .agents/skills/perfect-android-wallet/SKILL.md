@@ -49,8 +49,18 @@ framing and its safety section ignored by Bawa 28 Dec 2026 —
 real wallet, no DEMO label, no fake-only rule; standing invariants
 unchanged). Backup: `wallet-app/skillupgrade080/backup/`.
 
-**Current state addendum (28 Dec 2026, supersedes the 17 Dec state
-below):** tree 0.10.84/code106 in `route084/` (Swap route horizontal
+**Current state (29 Dec 2026, supersedes every dated state block
+below):** `apps/android/version.properties` = **0.10.88 /
+versionCode 110**; 29 EVM built-ins + custom networks; English
+only (no Spanish resource tree ships); Learn is the educational
+catalogue (News is the separate live feed); send errors go
+through the `SendErrorPresentation` object (kinds are
+`SendErrorKind`).
+State source: `apps/android/README.md` + `version.properties`;
+dated blocks below are history, not current fact.
+
+**Historical state addendum (28 Dec 2026, superseded by the
+29 Dec state above):** tree was 0.10.84/code106 in `route084/` (Swap route horizontal
 in original house style, Fees & route and Relay removed, Details
 only, From/To Ethereum aligned; one-button Get quote to Swipe to
 swap, smart routing automatic, Activity/NFT empty icons redrawn). Earlier same-day state can be read in order: 0.10.79/code101
@@ -103,8 +113,9 @@ route, rate, price impact and slippage on click. News 20
 source names: guard test + News source registry in code are the
 enumeration; do not retype the list into prose.
 
-**Current state as of 17 Dec 2026 (cite, don't re-derive):** tree
-`version.properties` = **0.10.16 / versionCode 38** (continuation
+**Historical state as of 17 Dec 2026 (history, not current;
+cite only as a dated record):** tree
+`version.properties` was **0.10.16 / versionCode 38** (continuation
 batch 10, interim APK in the thorough programme — 10h floor from
 17 Dec 14:21 IST ends 18 Dec 00:21 IST; final delivery only after
 the floor, `continuation/THOROUGH-PLAN.md`). APK
@@ -135,9 +146,10 @@ only, §3), extras/owl stay removed.
 
 Companion file: `CODEBASE-GUIDE.md` at the wallet repo root maps the
 existing codebase. Read it before touching code. Where an older
-section below conflicts with this current-state block or the
-§10 continuation/thorough section at the end, the newer text wins — older sections
-are programme history, not current spec.
+section below conflicts with the 29 Dec 2026 current-state block
+above, the current-state block wins — older sections (including
+the §10 continuation/thorough section) are programme history,
+not current spec.
 
 ---
 
@@ -289,14 +301,16 @@ Current foundation ("ink, light, figures", `design/DESIGN.md` +
   colour as content. Sober where money moves, rich where it informs.
 - Colours (shipped `Theme.kt` DepthColors — the single truth;
   `design/DESIGN.md` frontmatter drifted and must not be copied):
-  indigo `#4F46E5`, indigoLight `#959DFF`, brand gradient
+  indigo `#4F46E5` (no indigoLight token ships), brand gradient
   `#312E81 → #4F46E5 → #7C3AED` (hero/unlock only, never signing, no
   magenta terminus); primary #111111 light / #FFFFFF dark;
   pageLight `#FFFFFF`, raisedLight `#FFFFFF`, sheetLight `#F5F5F5`,
-  pageDark `#000000`, raisedDark `#141414`, sheetDark `#1C1C1C`,
+  pageDark `#0B0B17`, raisedDark `#141422`, sheetDark `#1E1E30`,
   Night page/surface `#000000`, sheetNight `#0A0A0A`;
-  hairlines `#E3E3E3` / `#2A2A2A`; gain `#157454`, loss `#C02539`,
-  warning `#7C4D03`, error `#B3261E` (dark `#F2B8B5`). One-hue indigo ladder as
+  hairlines `#E3E3E3` / `#2C2C44`; gain `#157454` light / `#20C080`
+  dark, loss `#C02539` light / `#F05060` dark,
+  warning `#7C4D03` light / `#E8A33D` dark, error `#B3261E`
+  (dark `#F2B8B5`). One-hue indigo ladder as
   ground; colour arrives as content — chain accents, token brand
   marks, allocation strip, gain/loss. Safety surfaces sober.
   Container roles neutralised; grouping = surface + hairline; tints
@@ -595,15 +609,18 @@ real password factor.
   overflow, Add-watch pill oversized.
 - **Contacts/Search:** aligned rows, search idle = real content
   (keyless trending), contacts handle long names.
-- **Learn:** live, real-time-updating articles from the source shown
-  **inside the wallet** (`discover/LearnFeed.kt`, `LearnArticles.kt`)
-  with a **search button**; in-wallet reader, offline guides when
-  feed fails; never placeholder text (0.9.4, proven live/search/
-  reader/offline). Links open in the in-app browser.
+- **Learn:** educational catalogue only (exchange academies,
+  protocol guides, security/trading education; no RSS blog or
+  announcement feed — that is News, a separate column), shown
+  **inside the wallet** (`discover/LearnCatalog.kt`; the live-feed
+  machinery is `discover/LearnFeed.kt` + `LearnDiskCache.kt` for
+  News — there is no `LearnArticles.kt`)
+  with a **search button**; in-wallet reader; never placeholder
+  text. Links open in the in-app browser.
 - **Error-UX law (launch-blockers 0.9.6, Bawa explicit): never
   display raw errors openly.** No HTTP codes, hostnames, JSON,
   stack text, RPC/provider messages on any screen. Send errors go
-  through `SendErrorPolicy` **allowlist** (only app-authored refusal
+  through `SendErrorPresentation` **allowlist** (`send/SendErrorPolicy.kt`; the object is `SendErrorPresentation`, kinds are `SendErrorKind`) (only app-authored refusal
   copy verbatim; else clean line — network refused / may-have-been-
   sent-check-Activity / rate-limit / unreachable). All other
   load/form/import/action failures go through `ui/CleanErrors.kt`.
@@ -775,7 +792,7 @@ allowBackup=false for vault files. Auto-lock 1 min default. Encrypted
 backup file + backup drill. (Air-gapped QR signing was removed
 with the extras, 15 Dec 2026 — do not resurrect it.)
 
-**Chains:** 31 EVM built-ins + custom networks (add-network form
+**Chains:** 29 EVM built-ins + custom networks (add-network form
 live-verifies endpoints, fails closed); non-EVM from same mnemonic:
 BTC, SOL, BCH/LTC/DOGE/DASH/ZEC, 8 Cosmos, TON, Tron, Sui, Aptos,
 XRP, NEAR, Stellar, Algorand, Polkadot, Cardano. Every chain: ≥2
@@ -860,8 +877,9 @@ args exit 2, no false-clean.
 ---
 
 
-## 3A. Solid backend checklist (current to 17 Dec 2026 / tree
-0.10.16-code38 — verify, don't assume)
+## 3A. Solid backend checklist (historical snapshot, 17 Dec 2026 /
+tree 0.10.16-code38 — verify against the current 0.10.88/code110
+tree, don't assume; dated items below are history where superseded)
 
 "Backend" = on-device engine + keyless provider integration. There
 is no server of ours. Each line: required behaviour + proof shape.
@@ -969,7 +987,7 @@ is no server of ours. Each line: required behaviour + proof shape.
   foregrounds inset 7% in all six adaptive-icon variants, so the
   Android 12+ circle mask / 66dp safe zone stop cropping the art.
   Removing the splash icon background colour alone does not fix it.
-- **Error UX:** §2 law — `SendErrorPolicy` allowlist +
+- **Error UX:** §2 law — `SendErrorPresentation` allowlist +
   `CleanErrors` everywhere else; safety warnings explicit.
 - **Security invariants:** seed never leaves device/logs; clipboard
   only via the one guarded tap-to-copy override above;
@@ -1217,7 +1235,10 @@ $ADB devices   # expect emulator-5554 (AVD wallet-test) or start it:
    -d '{"jsonrpc":"2.0","id":1,"method":"eth_chainId","params":[]}'`
    → chainId must match the registry; ≥2 keyless RPCs per chain.
 7. **Grep proofs**: `grep -rn "owl_drawn\|ic_notification_owl" app/src/main`
-   = 0; `grep -rni "additional feature" app/src/main` = 0;
+   = 0; `grep -rni "additional feature" app/src/main` = 9 hits expected
+   (the shipped Additional features > Mini features menu label +
+   its comments/string, returned 20 Dec 2026 — not a banned phrase;
+   a hit outside that menu/comments is the failure);
    `grep -rn "com.walletconnect" gradle/libs.versions.toml app/build.gradle.kts` = 0;
    `grep -rn "Color(0x" app/src/main/java --include=*.kt | grep -v Theme.kt` = 0.
 
@@ -1246,8 +1267,8 @@ control 20, card 28, panel 32, sheet 32. Spacing [4,8,14,20,28,36].
 
 - **T1 Familiar = shipped theme, zero diff.** PageLight #FFFFFF,
   RaisedLight #FFFFFF, SheetLight #F5F5F5, HairlineLight #E3E3E3,
-  PageDark #000000, RaisedDark #141414, SheetDark #1C1C1C,
-  HairlineDark #2A2A2A, primary #111111 light / #FFFFFF dark pill, indigo #4F46E5
+  PageDark #0B0B17, RaisedDark #141422, SheetDark #1E1E30,
+  HairlineDark #2C2C44, primary #111111 light / #FFFFFF dark pill, indigo #4F46E5
   accent, mint/cream wallet mark. If your diff is not empty, you
   are not applying T1.
 - **T2 Ink:** pageLight #FAFAF8, raised #FFFFFF, sheet #F2F2F0,
@@ -1893,8 +1914,8 @@ APKs do not end the programme; the floor and the phone verdict do.
 - A DexScreener price with <3 pair candidates can be one
   broken/inverted pool (CELO $218.64 vs real $0.0475): cross-
   check held/native tokens against GeckoTerminal, >2x takes GT.
-- English only ships via `resConfigs("en")`; a complete
-  values-es tree must never activate from system locale.
+- English only ships via `resConfigs("en")`; no Spanish
+  resource tree ships, and none must activate from system locale.
 - Race-bind every async review: NFT preflight and approvals
   rescan results apply only if inputs/chain are unchanged.
 - Receive amount resets on asset/network switch; non-EVM
@@ -9972,9 +9993,9 @@ test only, test mnemonic/address).
   real signed/bought/broadcast (fork/sign-test only, test
   mnemonic/address).
 
-## Mega 18h final (20 Dec 2026, post-floor)
+## Mega 18h final (20 Dec 2026, post-floor — historical record)
 
-Shipped 0.10.37/code59 after the 06:27 IST 20 Dec floor
+Shipped then: 0.10.37/code59 after the 06:27 IST 20 Dec floor
 (start 12:27 IST 19 Dec; autoroutes 6h done 03:37 IST).
 One consolidated report: connect3h/FINAL-REPORT.md.
 Final proof, honestly: expected tally 3,549 stated first;
@@ -10298,7 +10319,7 @@ ES parity honest "Noticias", strings pin 1,649).
 
 ## Fix1224 revert + corrections — 0.10.44/code66, 24 Dec 2026
 
-Current state: **0.10.44 / versionCode 66** (installs over
+State at that date (historical, not current): **0.10.44 / versionCode 66** (installs over
 0.10.43/code65; once code66 is on the phone code65 will not
 install over it — rollback is 0.10.43 source built as code67,
 never uninstall/clear data; "Welcome back" = vault intact).

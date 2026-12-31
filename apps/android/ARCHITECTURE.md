@@ -44,8 +44,10 @@ Bouncy Castle 1.85, protobuf-javalite, Biometric. Versions in
 `gradle/libs.versions.toml`; dependency locking on; lint baseline with
 `abortOnError`; Spotless/ktlint configured only, not in the gate.
 Repositories: google, mavenCentral, jitpack (supply-chain note: jitpack
-is a third-party build service — a candidate for removal, recorded
-here so it is a decision, not an accident).
+is a third-party build service, content-filtered in
+`settings.gradle.kts` to the one group that needs it,
+`io.github.g0dkar` — it cannot shadow google()/mavenCentral()
+artefacts).
 
 ## Safety surfaces
 

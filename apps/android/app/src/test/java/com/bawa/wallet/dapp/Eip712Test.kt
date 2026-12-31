@@ -283,5 +283,43 @@ class Eip712Test {
             SiwePolicy.blockReason(expired, "app.example.com", address, 8453, 2_000_000_000) != null,
         )
         assertEquals(null, SiwePolicy.parse("just a message"))
+        // Port is part of the authority: a non-default
+        // port in the message does not match a default
+        // https origin, and vice versa; explicit :443
+        // normalises to the default.
+        val ported = SiwePolicy.parse(
+            good.replace(
+                "app.example.com wants", "app.example.com:8443 wants",
+            ),
+        )!!
+        assertTrue(
+            SiwePolicy.blockReason(
+                ported, "app.example.com", address, 8453, 0,
+            ) != null,
+        )
+        assertEquals(
+            null,
+            SiwePolicy.blockReason(
+                ported, "app.example.com", address, 8453, 0,
+                originPort = 8443,
+            ),
+        )
+        assertTrue(
+            SiwePolicy.blockReason(
+                parsed, "app.example.com", address, 8453, 0,
+                originPort = 8443,
+            ) != null,
+        )
+        val explicitDefault = SiwePolicy.parse(
+            good.replace(
+                "app.example.com wants", "app.example.com:443 wants",
+            ),
+        )!!
+        assertEquals(
+            null,
+            SiwePolicy.blockReason(
+                explicitDefault, "app.example.com", address, 8453, 0,
+            ),
+        )
     }
 }

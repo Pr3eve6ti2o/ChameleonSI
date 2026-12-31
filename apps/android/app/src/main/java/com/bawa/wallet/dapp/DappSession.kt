@@ -447,7 +447,9 @@ class DappSession(
         return when (method) {
             "eth_chainId" -> JsonPrimitive(Hex.toQuantity(BigInteger.valueOf(current.chainId)))
             "net_version" -> JsonPrimitive(current.chainId.toString())
-            "web3_clientVersion" -> JsonPrimitive("BawaWallet/0.10.37")
+            // Keep in sync with versionName in
+            // apps/android/version.properties.
+            "web3_clientVersion" -> JsonPrimitive("BawaWallet/0.10.88")
             "eth_accounts", "eth_coinbase" -> {
                 val address = connectedAddressOrNull(origin)
                 if (method == "eth_coinbase") {
@@ -851,6 +853,7 @@ class DappSession(
                 val reason = SiwePolicy.blockReason(
                     siwe, origin.host, account, _state.value.chainId,
                     System.currentTimeMillis() / 1000,
+                    originPort = origin.port,
                 )
                 if (reason != null) {
                     notice(reason)
@@ -888,6 +891,10 @@ class DappSession(
      * contract as Send).
      */
     fun approvePersonalSign(pending: PersonalSignPending) {
+        // A tap racing the approval timeout (or a reject /
+        // navigation settle) must not sign for a request
+        // the page was already refused.
+        checkNotSettled(pending)
         revalidate(pending)
         requireConnectedAccount(pending.origin, pending.account)
         val plainLogin = pending.readable != null &&
@@ -896,6 +903,7 @@ class DappSession(
             "dapp-sign",
             if (plainLogin) StepUpValue.NotApplicable else StepUpValue.Unpriceable,
         )
+        checkNotSettled(pending)
         val signer = host.signer()
         try {
             val signature = DappSigning.signHashHex(
@@ -947,9 +955,11 @@ class DappSession(
     }
 
     fun approveTypedSign(pending: TypedSignPending) {
+        checkNotSettled(pending)
         revalidate(pending)
         requireConnectedAccount(pending.origin, pending.account)
         host.requireStepUp("dapp-typed", StepUpValue.Unpriceable)
+        checkNotSettled(pending)
         val signer = host.signer()
         try {
             val signature = DappSigning.signHashHex(
@@ -1085,6 +1095,7 @@ class DappSession(
      * page request cleanly and closes the sheet.
      */
     fun approveSendTx(pending: SendTxPending) {
+        checkNotSettled(pending)
         val prep = pending.prep.value as? TxPrep.Ready
             ?: throw DappError.internal("Transaction is not prepared yet.")
         revalidate(pending)
@@ -1093,8 +1104,14 @@ class DappSession(
             throw DappError.chainDisconnected()
         }
         host.requireStepUp("dapp-tx", StepUpValue.Unpriceable)
+        checkNotSettled(pending)
         val signer = host.signer()
         scope.launch {
+            // Re-check inside the launched coroutine: the
+            // timeout may settle the request between the
+            // tap and this block running, and a settled
+            // request must never broadcast.
+            if (pending.result.isCompleted) return@launch
             try {
                 val hash = sendService.execute(pending.chain, prep.intent, signer)
                 pending.result.complete(hash)

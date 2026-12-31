@@ -94,6 +94,19 @@ if [ "$ACTUAL_REGISTRY_PIN" != "$PINNED_REGISTRY_SHA256" ]; then
     exit 1
 fi
 echo "registry digest pin intact."
+# WalletCore 4.11.2 artefacts: same SHA-256 pins CI enforces
+# (.github/workflows/ci.yml, "Verify Wallet Core AAR
+# checksums"; provenance in app/libs/PROVENANCE.md). The
+# local gate must not pass on artefacts CI would reject.
+if ! (cd app/libs && printf '%s  %s\n%s  %s\n' \
+    "13830ba664d5c7bf412de2979203b543f804165ac107a088e2fa11bdf7c1f7f1" \
+    "wallet-core-4.11.2.aar" \
+    "68757a33472d9726af70a53090a3e2515462fc02589eb2e30d837cf8028cea73" \
+    "wallet-core-proto-4.11.2.jar" | sha256sum -c - >/dev/null); then
+    echo "FAIL: WalletCore 4.11.2 AAR/JAR SHA-256 mismatch vs pinned hashes. STOP — do not deliver." >&2
+    exit 1
+fi
+echo "WalletCore 4.11.2 AAR/JAR SHA-256 pins intact."
 # SA-01 falling-count gate (continuation batches 3-13):
 # Unlock + Onboarding (92 strings + 1 plurals; parity
 # 381/381), Settings + Swap (136 strings + 1 plurals;
@@ -218,17 +231,16 @@ echo "SA-01 slices intact: 0 hardcoded user strings in Unlock/Onboarding/Setting
 # machine, then keep app/gradle.lockfile with the tree):
 #   ./gradlew :app:dependencies --write-locks
 # Regenerate after any dependency change; OSV-scan the
-# committed app/gradle.lockfile (QUALITY-GATES-1 §3).
-# Missing lockfile is a WARN, not a FAIL, until the first
-# generation lands — Gradle's default lock mode lets it
-# through, and this gate must not break before then. Once
-# the lockfile is in the tree, drift from it fails Gradle
-# resolution itself.
+# committed app/gradle.lockfile (QUALITY-GATES-1 §3,
+# security-audit.yml). Locking is STRICT
+# (app/build.gradle.kts), so a missing lockfile fails
+# Gradle resolution — fail here first, with the fix named.
 if [ -f app/gradle.lockfile ]; then
     echo "dependency lockfile present (app/gradle.lockfile)."
 else
-    echo "WARN: app/gradle.lockfile missing — generate with:" >&2
+    echo "FAIL: app/gradle.lockfile missing (STRICT locking) — generate with:" >&2
     echo "  ./gradlew :app:dependencies --write-locks" >&2
+    exit 1
 fi
 
 echo "== [1/5] secret scan =="
@@ -249,24 +261,40 @@ if [ -n "${LINT_TXT:-}" ] && [ -f "$LINT_TXT" ]; then
 else
     echo "WARN: no lint text report found to count warnings (BH-S07)." >&2
 fi
-# BH-S06: detekt is config-only (no plugin in catalog).
-# If a detekt CLI is on PATH, run it against the checked-in
-# config and fail on findings; if absent, say so loudly —
-# never silently claim the stage ran. Baseline (23 Dec
-# fix-all): 232 pre-existing issues pinned in
-# config/detekt/baseline.xml; NEW issues fail the gate.
-if command -v detekt >/dev/null 2>&1; then
-    echo "== detekt (CLI present) =="
-    detekt --config config/detekt/detekt.yml \
-        --baseline config/detekt/baseline.xml \
-        --input app/src/main/java --excludes '**/Defense.kt,**/DefensePolicy.kt,**/TxFinality.kt,**/SuccessBeat.kt'
-elif command -v detekt-cli >/dev/null 2>&1; then
-    echo "== detekt (CLI present) =="
-    detekt-cli --config config/detekt/detekt.yml \
+# BH-S06: detekt has no Gradle plugin (not in the catalog),
+# so this stage runs the detekt CLI. The checked-in config
+# makes the stage REQUIRED, not optional: config present +
+# (CLI absent OR baseline absent) is a FAIL, never a silent
+# skip. config/detekt/baseline.xml pins pre-existing issues;
+# NEW issues fail the gate (detekt.yml maxIssues: 0).
+# One-time baseline generation (needs detekt CLI + JDK;
+# review the result, then commit baseline.xml):
+#   detekt --config config/detekt/detekt.yml \
+#       --baseline config/detekt/baseline.xml \
+#       --input app/src/main/java \
+#       --excludes '**/Defense.kt,**/DefensePolicy.kt,**/TxFinality.kt,**/SuccessBeat.kt' \
+#       --create-baseline
+if [ -f config/detekt/detekt.yml ]; then
+    if [ ! -f config/detekt/baseline.xml ]; then
+        echo "FAIL: config/detekt/baseline.xml missing — generate it once with the --create-baseline command in scripts/verify.sh (BH-S06), review, and commit it. STOP." >&2
+        exit 1
+    fi
+    DETEKT_BIN=""
+    if command -v detekt >/dev/null 2>&1; then
+        DETEKT_BIN="detekt"
+    elif command -v detekt-cli >/dev/null 2>&1; then
+        DETEKT_BIN="detekt-cli"
+    fi
+    if [ -z "$DETEKT_BIN" ]; then
+        echo "FAIL: detekt config present but no detekt/detekt-cli on PATH — detekt is required by this gate (BH-S06). Install the detekt CLI and re-run. STOP." >&2
+        exit 1
+    fi
+    echo "== detekt =="
+    "$DETEKT_BIN" --config config/detekt/detekt.yml \
         --baseline config/detekt/baseline.xml \
         --input app/src/main/java --excludes '**/Defense.kt,**/DefensePolicy.kt,**/TxFinality.kt,**/SuccessBeat.kt'
 else
-    echo "WARN: detekt CLI not on PATH — detekt NOT run (BH-S06 config-only). Do not cite detekt as gate-proven." >&2
+    echo "WARN: no config/detekt/detekt.yml — detekt stage skipped (BH-S06)." >&2
 fi
 
 echo "== [4/5] build (AGP splits: arm64 deliverable + universal) =="

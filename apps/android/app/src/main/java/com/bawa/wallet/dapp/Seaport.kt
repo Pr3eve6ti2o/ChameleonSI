@@ -316,6 +316,16 @@ object Seaport {
                     "so it cannot be matched to the listing.",
             )
         }
+        // Extra offer items are not part of the listing
+        // the user opened — never MATCH past them, even
+        // when the first NFT is the listed one.
+        if (decoded.offer.size != 1) {
+            return mismatch(
+                "item",
+                "contains ${decoded.offer.size} offer items, " +
+                    "listing is 1 NFT",
+            )
+        }
         val nft = decoded.offer.firstOrNull { it.itemType == 2 || it.itemType == 3 }
             ?: return mismatch("item", "contains no NFT")
         if (!nft.token.equals(expected.contract, ignoreCase = true)) {
@@ -340,6 +350,30 @@ object Seaport {
             "Listing check: the listing's payment token is " +
                 "unknown, so the price cannot be matched.",
         )
+        // Consideration beyond the listing's payment
+        // token/type (another token, an NFT leg, a
+        // non-zero identifier) is an extra charge the
+        // price total does not cover — never MATCH.
+        // Split payment in the same token (seller + fee
+        // recipients) stays allowed: the total below is
+        // still exact.
+        val isNativePayment = paymentToken.equals(
+            "0x0000000000000000000000000000000000000000", ignoreCase = true,
+        )
+        val paymentItemType = if (isNativePayment) 0 else 1
+        val extra = decoded.consideration.firstOrNull {
+            it.itemType != paymentItemType ||
+                !it.token.equals(paymentToken, ignoreCase = true) ||
+                it.identifier != BigInteger.ZERO
+        }
+        if (extra != null) {
+            return mismatch(
+                "payment",
+                "includes extra consideration beyond the " +
+                    "listing price (item type ${extra.itemType}, " +
+                    "token ${short(extra.token)})",
+            )
+        }
         val total = decoded.paymentTotal(paymentToken)
         if (total != expected.priceRaw) {
             return mismatch(
@@ -350,10 +384,7 @@ object Seaport {
         }
         // Native listings: the tx value must cover exactly
         // the consideration total — no silent overpay.
-        val isNative = paymentToken.equals(
-            "0x0000000000000000000000000000000000000000", ignoreCase = true,
-        )
-        if (isNative && value != total) {
+        if (isNativePayment && value != total) {
             return mismatch(
                 "native value",
                 "is $value, order total is $total",

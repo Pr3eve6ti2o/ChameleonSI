@@ -151,12 +151,16 @@ jobs:
         with:
           go-version: "1.27.3"
 
+      # Includes the Android Gradle lockfile (QG-04/QG2-02): the
+      # committed apps/android/app/gradle.lockfile is the exact
+      # resolved graph (STRICT locking), so scanning it covers
+      # the shipped + host-JVM (ksp/test) Android dependencies.
       - name: OSV-Scanner
         id: osv-scanner
         continue-on-error: true
         run: |
           go install github.com/google/osv-scanner/v2/cmd/osv-scanner@v2.8.0
-          osv-scanner --lockfile tools/hdwallet-gen/package-lock.json --lockfile apps/web/package-lock.json --lockfile package-lock.json --lockfile captcha/package-lock.json --lockfile requirements.txt
+          osv-scanner --lockfile tools/hdwallet-gen/package-lock.json --lockfile apps/web/package-lock.json --lockfile package-lock.json --lockfile captcha/package-lock.json --lockfile requirements.txt --lockfile apps/android/app/gradle.lockfile
 
       - name: Fail if any scan failed
         if: always()

@@ -20,8 +20,27 @@ package com.bawa.wallet
  * (send / receive / swap tabs, scan overlay) — AppRoot's `when`
  * has no branch for any other value, and this policy is what
  * guarantees none can arrive.
+ *
+ * The extra is additionally honoured only on the static
+ * shortcuts' own intent action ([SHORTCUT_ACTION], declared
+ * in shortcuts.xml): a plain launcher (MAIN) launch — or any
+ * other action — carrying the extra is ignored, so the
+ * exported activity's ordinary entry points cannot be used
+ * to steer post-unlock navigation. Residual, by design:
+ * MainActivity must stay exported for the launcher aliases
+ * and for the launcher-sent static-shortcut intents (both
+ * arrive from another process), so another app can still
+ * craft the shortcut action itself; the worst that buys it
+ * is opening one of the four fixed screens after the user
+ * unlocks — no signing, no data, no other destination.
+ * Closing even that needs exported=false with per-alias
+ * shortcut targets, which needs on-device launcher proof
+ * before it can ship.
  */
 object ShortcutTargetPolicy {
+
+    /** The intent action res/xml/shortcuts.xml declares. */
+    const val SHORTCUT_ACTION = "com.bawa.wallet.action.SHORTCUT"
 
     const val SEND = "send"
     const val RECEIVE = "receive"
@@ -38,4 +57,13 @@ object ShortcutTargetPolicy {
      * variants and garbage all validate to null = ignored).
      */
     fun validated(raw: String?): String? = raw?.takeIf { it in KNOWN_TARGETS }
+
+    /**
+     * Action-gated form MainActivity uses: [raw] is
+     * honoured only when [action] is the static
+     * shortcuts' own action; every other launch (MAIN /
+     * LAUNCHER included) validates to null.
+     */
+    fun validated(action: String?, raw: String?): String? =
+        if (action == SHORTCUT_ACTION) validated(raw) else null
 }

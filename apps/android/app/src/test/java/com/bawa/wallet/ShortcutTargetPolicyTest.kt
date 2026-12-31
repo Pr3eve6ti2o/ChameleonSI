@@ -37,6 +37,45 @@ class ShortcutTargetPolicyTest {
     }
 
     @Test
+    fun extraHonouredOnlyOnShortcutAction() {
+        // The static shortcuts' own action passes known
+        // targets through.
+        for (target in listOf("send", "receive", "swap", "scan")) {
+            assertEquals(
+                target,
+                ShortcutTargetPolicy.validated(
+                    ShortcutTargetPolicy.SHORTCUT_ACTION, target,
+                ),
+            )
+        }
+        // A plain launcher launch (or any other action, or
+        // none) carrying the extra is ignored.
+        for (action in listOf(
+            "android.intent.action.MAIN",
+            "android.intent.action.VIEW",
+            "com.bawa.wallet.action.SHORTCUT2",
+            "",
+            null,
+        )) {
+            assertNull(
+                "expected action <$action> to be ignored",
+                ShortcutTargetPolicy.validated(action, "send"),
+            )
+        }
+        // The shortcut action does not widen the target set.
+        assertNull(
+            ShortcutTargetPolicy.validated(
+                ShortcutTargetPolicy.SHORTCUT_ACTION, "settings",
+            ),
+        )
+        assertNull(
+            ShortcutTargetPolicy.validated(
+                ShortcutTargetPolicy.SHORTCUT_ACTION, null,
+            ),
+        )
+    }
+
+    @Test
     fun nullIsIgnored() {
         assertNull(ShortcutTargetPolicy.validated(null))
     }

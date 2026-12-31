@@ -23,11 +23,11 @@ regression065; remains066; remains067; news068 (News and
 Learn separate columns); remains070; recheck076 (News/Learn
 separation, Welcome bottom-anchor); remains078 + addendum
 (picker Selected, search chain labels, Send SOL zero, BTC
-symbol, News offline images); nochips079 (picker chips row
-removed, smart routing automatic); swaprow080 (Swap one-row
+symbol, News offline images); swaprow080 (Swap one-row
 shortcuts, percent-only slippage chip, no USD button);
 skillupgrade080 (templates/references/scripts/lessons
 structure; mock/demo txt framing ignored by owner);
+nochips079 (picker chips row removed, smart routing automatic);
 swapfrom081 (Swap Buy removed from header, bounded chain
 ripple); skillcrossverify081 (skill check coverage, current
 state in same batch as version bump); swapquote082 (one-button

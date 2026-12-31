@@ -226,7 +226,12 @@ object InAppBrowserPolicy {
 /**
  * CONNECT3H bridge state for one browser visit. The token
  * is a 128-bit per-document secret: generated natively on
- * every main-frame document start, embedded only in the
+ * every main-frame document start but disclosed only at
+ * onPageFinished, after the committed origin is verified
+ * against the bound origin (#21 — at onPageStarted the
+ * document has not committed and a redirect can still land
+ * the script, token included, on a different origin than
+ * the one approvals would name). Embedded only in the
  * injected script's closure, invalidated on navigation,
  * lock and release. Android exposes the JavascriptInterface
  * to every frame, so the token is the frame proof: a
@@ -823,6 +828,14 @@ fun InAppBrowserScreen(
                 .testTag("inapp-browser-webview"),
             factory = { ctx ->
                 WebView(ctx).apply {
+                    // #22: explicit in every build type —
+                    // a debuggable (debug) build defaults
+                    // WebView contents debugging ON, which
+                    // would expose the DApp bridge document
+                    // (and its token closure) to any local
+                    // DevTools client. Never rely on the
+                    // platform default here.
+                    WebView.setWebContentsDebuggingEnabled(false)
                     webView = this
                     settings.javaScriptEnabled = true
                     settings.domStorageEnabled = true
@@ -972,10 +985,26 @@ fun InAppBrowserScreen(
                             // CONNECT3H: a new main-frame
                             // document rotates the bridge token
                             // and generation, rejects approvals
-                            // from the old document, rebinds the
-                            // session to the natively observed
-                            // origin and injects the provider.
-                            // Blocked pages get no provider.
+                            // from the old document and rebinds
+                            // the session to the natively
+                            // observed origin. Blocked pages
+                            // get no provider.
+                            // #21: the provider (and its token)
+                            // is NOT injected here. At start
+                            // the document has not committed —
+                            // evaluateJavascript can run in the
+                            // outgoing document, and a server
+                            // redirect can land the token on an
+                            // origin other than the bound one
+                            // approvals would name. Injection
+                            // happens only in onPageFinished,
+                            // after the committed origin is
+                            // verified (see injectProvider).
+                            // The freshly rotated token stays
+                            // undisclosed until then, and the
+                            // provider script announces itself
+                            // on injection, so DApps still
+                            // discover it after load.
                             if (providerEnabled) {
                                 val origin = if (
                                     InAppBrowserPolicy.adoptableAsCurrent(pageUrl)
@@ -986,9 +1015,6 @@ fun InAppBrowserScreen(
                                 }
                                 bridgeHolder.rotate(origin)
                                 session?.onNavigation(origin, bridgeHolder.generation)
-                                if (origin != null) {
-                                    injectProvider(view, bridgeHolder, session)
-                                }
                             }
                             // A new load supersedes the last
                             // error — the banner never sits above
@@ -1015,19 +1041,34 @@ fun InAppBrowserScreen(
                             // only when origin actually changes
                             // (same-origin SPA must not reject
                             // pending approvals).
+                            // #21: this is the only injection
+                            // point for a document load, and
+                            // only once the committed origin
+                            // (view.url, what actually loaded)
+                            // matches the finished page's
+                            // origin. A redirect that landed
+                            // elsewhere rebinds + rotates first
+                            // (approvals then name the committed
+                            // origin, never the pre-redirect
+                            // one, and the old token was never
+                            // disclosed); a committed/finished
+                            // mismatch injects nothing.
                             if (providerEnabled &&
                                 InAppBrowserPolicy.redirectBlock(pageUrl) == null &&
                                 InAppBrowserPolicy.adoptableAsCurrent(pageUrl)
                             ) {
                                 val origin = DappOrigin.fromUrl(pageUrl)
-                                if (origin != bridgeHolder.origin) {
-                                    bridgeHolder.rotate(origin)
-                                    session?.onNavigation(
-                                        origin, bridgeHolder.generation,
+                                val committed = DappOrigin.fromUrl(view?.url)
+                                if (origin != null && committed == origin) {
+                                    if (origin != bridgeHolder.origin) {
+                                        bridgeHolder.rotate(origin)
+                                        session?.onNavigation(
+                                            origin, bridgeHolder.generation,
+                                        )
+                                    }
+                                    injectProvider(
+                                        view, bridgeHolder, session, origin,
                                     )
-                                }
-                                if (origin != null) {
-                                    injectProvider(view, bridgeHolder, session)
                                 }
                             }
                             // BATCH12: a stopped redirect can
@@ -1039,21 +1080,10 @@ fun InAppBrowserScreen(
                                     InAppBrowserPolicy.hostOf(pageUrl.orEmpty())
                             }
                             canGoBack = view?.canGoBack() == true
-                            // REMAINS054 diagnostic: viewport
-                            // numbers only (no page content),
-                            // so a bottom-modal-below-fold
-                            // report carries its own evidence.
-                            view?.evaluateJavascript(
-                                "(function(){var v=window.visualViewport;" +
-                                    "return [window.innerWidth,window.innerHeight," +
-                                    "v?v.width:0,v?v.height:0,v?v.scale:0," +
-                                    "document.documentElement.clientHeight].join('x')})()",
-                            ) { dims ->
-                                android.util.Log.i(
-                                    "InAppBrowser",
-                                    "viewport ${InAppBrowserPolicy.hostOf(pageUrl.orEmpty())} $dims",
-                                )
-                            }
+                            // No page host (or viewport
+                            // diagnostic) is logged: browsing
+                            // history does not belong in
+                            // logcat.
                         }
 
                         override fun doUpdateVisitedHistory(
@@ -1062,22 +1092,28 @@ fun InAppBrowserScreen(
                             isReload: Boolean,
                         ) {
                             // REMAINS055: SPA history rebind,
-                            // same rule as onPageFinished.
+                            // same rule as onPageFinished —
+                            // including #21: the document is
+                            // already committed here, and the
+                            // committed origin (view.url) must
+                            // match before any token is
+                            // disclosed to it.
                             if (providerEnabled &&
                                 InAppBrowserPolicy.redirectBlock(pageUrl) == null &&
                                 InAppBrowserPolicy.adoptableAsCurrent(pageUrl)
                             ) {
                                 val origin = DappOrigin.fromUrl(pageUrl)
-                                if (origin != bridgeHolder.origin) {
+                                val committed = DappOrigin.fromUrl(view?.url)
+                                if (origin != null && committed == origin &&
+                                    origin != bridgeHolder.origin
+                                ) {
                                     bridgeHolder.rotate(origin)
                                     session?.onNavigation(
                                         origin, bridgeHolder.generation,
                                     )
-                                    if (origin != null) {
-                                        injectProvider(
-                                            view, bridgeHolder, session,
-                                        )
-                                    }
+                                    injectProvider(
+                                        view, bridgeHolder, session, origin,
+                                    )
                                 }
                             }
                             if (InAppBrowserPolicy.adoptableAsCurrent(pageUrl)) {
@@ -1183,13 +1219,27 @@ fun InAppBrowserScreen(
     }
 }
 
-/** Injects the provider into the main frame of [view]. */
+/**
+ * Injects the provider into the main frame of [view].
+ *
+ * #21: [expectedOrigin] is the origin the token is bound
+ * to, and injection is refused unless it is still the
+ * holder's bound origin AND the WebView's committed URL
+ * (view.url) is on that same origin — the token is never
+ * disclosed to a document on any other origin, whatever
+ * the caller believed was loading. Callers invoke this
+ * only from onPageFinished / doUpdateVisitedHistory
+ * (post-commit), never onPageStarted.
+ */
 private fun injectProvider(
     view: WebView?,
     holder: DappBridgeHolder,
     session: DappSession?,
+    expectedOrigin: DappOrigin,
 ) {
     val target = view ?: return
+    if (holder.origin != expectedOrigin) return
+    if (DappOrigin.fromUrl(target.url) != expectedOrigin) return
     val token = holder.token ?: return
     val state = session?.state?.value
     val chainIdHex = Hex.toQuantity(

@@ -490,7 +490,13 @@ object SiwePolicy {
     /**
      * Returns a plain block reason, or null when the SIWE
      * message matches origin/account/chain and is unexpired.
-     * [nowEpochSeconds] is injected for tests.
+     * [nowEpochSeconds] is injected for tests. The domain
+     * is an authority (host[:port]): the port is compared
+     * too, with the https default (443) normalised, so
+     * `example.com`, `example.com:443` match an https
+     * origin on 443 and nothing else does. [originPort]
+     * defaults to that https default for callers that
+     * only know the host.
      */
     fun blockReason(
         parsed: Parsed,
@@ -498,10 +504,16 @@ object SiwePolicy {
         account: String,
         chainId: Long,
         nowEpochSeconds: Long,
+        originPort: Int = 443,
     ): String? {
-        val domainHost = parsed.domain.substringBefore(':').lowercase()
-        if (domainHost != originHost.lowercase()) {
-            return "This sign-in message names ${parsed.domain}, not $originHost. " +
+        val authority = parseAuthority(parsed.domain)
+        val originDisplay =
+            if (originPort == 443) originHost else "$originHost:$originPort"
+        if (authority == null ||
+            authority.first != originHost.lowercase().trimEnd('.') ||
+            authority.second != originPort
+        ) {
+            return "This sign-in message names ${parsed.domain}, not $originDisplay. " +
                 "It was blocked."
         }
         if (!parsed.address.equals(account, ignoreCase = true)) {
@@ -518,6 +530,47 @@ object SiwePolicy {
             return "This sign-in message has expired. It was blocked."
         }
         return null
+    }
+
+    /** `host[:port]` / `[ipv6][:port]` → (host, port),
+     *  port defaulting to 443; null on anything else
+     *  (userinfo, path, bad/out-of-range port). */
+    private fun parseAuthority(domain: String): Pair<String, Int>? {
+        val text = domain.trim().lowercase()
+        if (text.isEmpty() || '@' in text || '/' in text) return null
+        val host: String
+        val portText: String?
+        if (text.startsWith("[")) {
+            val close = text.indexOf(']')
+            if (close < 0) return null
+            host = text.substring(1, close)
+            val rest = text.substring(close + 1)
+            portText = when {
+                rest.isEmpty() -> null
+                rest.startsWith(":") -> rest.substring(1)
+                else -> return null
+            }
+        } else {
+            val colon = text.lastIndexOf(':')
+            if (colon < 0) {
+                host = text
+                portText = null
+            } else {
+                // An unbracketed second colon is not a
+                // host:port authority.
+                if (text.indexOf(':') != colon) return null
+                host = text.substring(0, colon)
+                portText = text.substring(colon + 1)
+            }
+        }
+        val cleanHost = host.trimEnd('.')
+        if (cleanHost.isEmpty()) return null
+        val port = if (portText == null) {
+            443
+        } else {
+            portText.toIntOrNull()?.takeIf { it in 1..65535 } ?: return null
+        }
+        return cleanHost to port
     }
 
     private fun parseIsoEpoch(text: String): Long? = runCatching {

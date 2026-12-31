@@ -75,25 +75,61 @@ class SeaportTest {
         return hexBytes(Seaport.SELECTOR_BASIC + words.joinToString(""))
     }
 
+    // Offer item: (itemType, token, identifier, amount).
+    // Consideration item: same + recipient.
+    private fun offerItem(
+        itemType: Long, token: String, id: Long, amount: BigInteger,
+    ) = listOf(word(itemType), addrWord(token), word(id), word(amount), word(amount))
+
+    private fun considerationItem(
+        itemType: Long, token: String, id: Long,
+        amount: BigInteger, recipient: String,
+    ) = listOf(
+        word(itemType), addrWord(token), word(id),
+        word(amount), word(amount), addrWord(recipient),
+    )
+
     /** fulfillOrder with ERC-20 consideration. */
     private fun advancedOrder(
         paymentToken: String = weth,
         paymentAmount: BigInteger = price,
+        extraOffer: List<List<String>> = emptyList(),
+        extraConsideration: List<List<String>> = emptyList(),
+        splitPayment: Boolean = false,
     ): ByteArray {
         // Args: offset(orderTuple), conduitKey.
         // OrderTuple: offset(components), offset(signature).
         // Components head 11 words, then offer array
-        // (1 item x 5), consideration array (1 item x 6).
+        // (items x 5), consideration array (items x 6).
+        val offer = listOf(
+            offerItem(2L, nft, 42L, BigInteger.ONE),
+        ) + extraOffer
+        val payment = if (splitPayment) {
+            listOf(
+                considerationItem(1L, paymentToken, 0L, paymentAmount - fee, seller),
+                considerationItem(
+                    1L, paymentToken, 0L, fee,
+                    "0x4444444444444444444444444444444444444444",
+                ),
+            )
+        } else {
+            listOf(
+                considerationItem(1L, paymentToken, 0L, paymentAmount, seller),
+            )
+        }
+        val consideration = payment + extraConsideration
+        val offerWords = 1 + offer.size * 5
+        val considerationWords = 1 + consideration.size * 6
         val words = mutableListOf<String>()
         words += word(64L) // order tuple at word 2
         words += word(0L) // conduitKey
         words += word(64L) // components at orderTuple + 2 words
-        words += word(64L + (11 + 6 + 7) * 32) // signature offset
+        words += word(64L + (11 + offerWords + considerationWords) * 32)
         // components
         words += addrWord(seller)
         words += addrWord(zero)
         words += word(11L * 32) // offer offset
-        words += word((11L + 6) * 32) // consideration offset
+        words += word((11L + offerWords) * 32) // consideration offset
         words += word(0L) // orderType
         words += word(0L)
         words += word(Long.MAX_VALUE / 2)
@@ -101,21 +137,10 @@ class SeaportTest {
         words += word(7L)
         words += word(0L)
         words += word(0L) // counter
-        // offer array
-        words += word(1L)
-        words += word(2L) // ERC721
-        words += addrWord(nft)
-        words += word(42L)
-        words += word(1L)
-        words += word(1L)
-        // consideration array
-        words += word(1L)
-        words += word(1L) // ERC20
-        words += addrWord(paymentToken)
-        words += word(0L)
-        words += word(paymentAmount)
-        words += word(paymentAmount)
-        words += addrWord(seller)
+        words += word(offer.size.toLong())
+        offer.forEach { words += it }
+        words += word(consideration.size.toLong())
+        consideration.forEach { words += it }
         words += word(0L) // signature length
         return hexBytes(Seaport.SELECTOR_FULFILL_ORDER + words.joinToString(""))
     }
@@ -209,6 +234,55 @@ class SeaportTest {
                 expected(), 8453, seaport,
                 price + BigInteger.ONE, basicOrder(), buyer,
             ).verdict,
+        )
+    }
+
+    @Test
+    fun extraItemsNeverMatch() {
+        val seaport = "0x00000000000000ADc04C56Bf30aC9d3c0aAF14dC"
+        fun verdict(data: ByteArray) = Seaport.binding(
+            expected(paymentToken = weth), 8453, seaport,
+            BigInteger.ZERO, data, buyer,
+        )
+        // Listed NFT first, plus a second offer item.
+        val extraOffer = verdict(
+            advancedOrder(
+                extraOffer = listOf(
+                    offerItem(2L, nft, 43L, BigInteger.ONE),
+                ),
+            ),
+        )
+        assertEquals(Seaport.Verdict.MISMATCH, extraOffer.verdict)
+        assertTrue(extraOffer.line.contains("offer items"))
+        // Exact WETH price, plus consideration in another
+        // token the price total never counted.
+        val extraToken = verdict(
+            advancedOrder(
+                extraConsideration = listOf(
+                    considerationItem(
+                        1L, "0x5555555555555555555555555555555555555555",
+                        0L, price, seller,
+                    ),
+                ),
+            ),
+        )
+        assertEquals(Seaport.Verdict.MISMATCH, extraToken.verdict)
+        assertTrue(extraToken.line.contains("extra consideration"))
+        // Exact WETH price, plus an NFT consideration leg
+        // (buyer also gives up an NFT).
+        val extraNft = verdict(
+            advancedOrder(
+                extraConsideration = listOf(
+                    considerationItem(2L, nft, 7L, BigInteger.ONE, seller),
+                ),
+            ),
+        )
+        assertEquals(Seaport.Verdict.MISMATCH, extraNft.verdict)
+        // Split payment in the listing token (seller + fee)
+        // summing to the exact price still matches.
+        assertEquals(
+            Seaport.Verdict.MATCH,
+            verdict(advancedOrder(splitPayment = true)).verdict,
         )
     }
 

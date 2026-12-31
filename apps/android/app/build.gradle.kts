@@ -1,4 +1,5 @@
 import java.util.Properties
+import org.gradle.api.artifacts.dsl.LockMode
 
 // JOB5-PRACTICES #33: versionCode/versionName are read from the
 // project-root version.properties (the canonical source) — never
@@ -196,18 +197,18 @@ spotless {
 // the lock state itself (app/gradle.lockfile) is generated,
 // never hand-written, with:
 //   ./gradlew :app:dependencies --write-locks
-// and checked in alongside this file. Until that first
-// generation lands, Gradle's default (non-STRICT) lock mode
-// lets a missing lockfile through, so this block alone does
-// not break the build; once app/gradle.lockfile exists,
-// resolution that drifts from it fails. After the lockfile
-// is committed, consider lockMode = STRICT so a missing
-// lock state also fails. Regenerate after any dependency
-// change, then OSV-scan the committed app/gradle.lockfile
-// (QUALITY-GATES-1 §3) instead of generating coordinates
-// from the resolved graph by hand.
+// and checked in alongside this file. The lockfile is
+// committed and complete (every configuration, empty ones
+// included via its empty= line), so lockMode is STRICT:
+// a missing lock state fails resolution instead of silently
+// resolving unlocked. Regenerate after any dependency
+// change (./gradlew :app:dependencies --write-locks), then
+// OSV-scan the committed app/gradle.lockfile
+// (QUALITY-GATES-1 §3, security-audit.yml) instead of
+// generating coordinates from the resolved graph by hand.
 dependencyLocking {
     lockAllConfigurations()
+    lockMode.set(LockMode.STRICT)
 }
 
 dependencies {
