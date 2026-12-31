@@ -26,6 +26,11 @@
       "scope": "preview-only",
       "default": "off unless exactly 1"
     },
+    "VITE_BLOCKSCOUT_API_KEY": {
+      "kind": "key",
+      "scope": "production",
+      "default": "unset: keyless per-instance history paths only"
+    },
     "VITE_COINBASE_ONRAMP_APP_ID": {
       "kind": "identifier",
       "scope": "production",

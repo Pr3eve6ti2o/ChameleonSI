@@ -376,7 +376,16 @@ function revokedGenerationForSeed(seed: Uint8Array): number | null {
 export function revokeApiKeyRecords(): boolean {
   const records = readAllRecords();
   const fingerprints = Object.keys(records);
-  if (fingerprints.length === 0) return true;
+  if (fingerprints.length === 0) {
+    // No valid generation to tombstone; still clear any corrupt
+    // leftover so a wipe leaves no wallet-scoped record behind.
+    try {
+      globalThis.localStorage?.removeItem(API_KEY_RECORDS_KEY);
+    } catch {
+      return false;
+    }
+    return true;
+  }
   const revoked = readRevokedGenerations();
   for (const fingerprint of fingerprints) {
     const generation = records[fingerprint]?.generation ?? 0;

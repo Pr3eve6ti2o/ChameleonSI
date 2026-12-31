@@ -34,6 +34,7 @@ vi.mock('../wallet/payment-link-signing', () => ({
   signPaymentLinkForVault: vi.fn(async (link: string) =>
     link + '&pk=testpk&kid=testkid&sig=testsig',
   ),
+  verifyPaymentInvoiceLink: vi.fn(() => ({ state: 'signed' })),
 }));
 
 vi.mock('../wallet/prices', async (importOriginal) => {
