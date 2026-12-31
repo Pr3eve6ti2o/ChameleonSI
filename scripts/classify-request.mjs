@@ -364,6 +364,7 @@ const GENERIC_CHAIN_QUALIFIERS = new Set([
   'each', 'every', 'all', 'both', 'one', 'two', 'first',
   'second', 'third', 'supported', 'popular', 'major', 'top',
   'for', 'with', 'to', 'in', 'of', 'and', 'or', 'that', 'this',
+  'build', 'create', 'make', 'generate', 'develop', 'launch',
 ]);
 
 export function unknownChainNames(request) {
