@@ -107,11 +107,10 @@ class MainActivity : FragmentActivity() {
      * window hides other apps' overlay windows over the wallet
      * (HIDE_OVERLAY_WINDOWS); on every API level touches that
      * arrive while the window is obscured are filtered out.
-     * Compose dialogs/bottom sheets are separate windows, so
-     * HouseDialog/HouseSheet set the same filter inside
-     * their own windows (below API 31 the frozen Defense
-     * sheet, which does not adopt HouseSheet, is the named
-     * residual). Accessibility
+     * Compose dialogs/sheets/popups/menus are separate
+     * windows, so each sets the same filter inside its own
+     * window via OverlayTouchFilter (including the Defense
+     * sheet, which does not adopt HouseSheet). Accessibility
      * services are not blocked: that would break assistive
      * use, and FLAG_SECURE already covers capture.
      */

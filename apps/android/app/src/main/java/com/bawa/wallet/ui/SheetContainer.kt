@@ -188,6 +188,23 @@ object DialogEntrancePolicy {
 }
 
 /**
+ * W-08: tapjacking filter for a separate window (dialog,
+ * sheet, popup, menu). The activity decor filter cannot
+ * reach these windows, and below API 31 there is no
+ * hide-overlay-windows, so every separate-window surface
+ * calls this first inside its own content. Accessibility
+ * services are deliberately not blocked (assistive use);
+ * FLAG_SECURE covers capture.
+ */
+@Composable
+fun OverlayTouchFilter() {
+    val view = androidx.compose.ui.platform.LocalView.current
+    androidx.compose.runtime.SideEffect {
+        view.filterTouchesWhenObscured = true
+    }
+}
+
+/**
  * The house sheet: Material's ModalBottomSheet under the
  * container tokens every sheet in the app shares — the
  * rung-2 ground, the rung-3 scrim, the drag handle, and
@@ -240,13 +257,7 @@ fun HouseSheet(
             )
         },
     ) {
-        // W-08: the sheet is its own window — filter
-        // touches while it is obscured by an overlay
-        // (the activity decor filter cannot reach here).
-        val sheetView = androidx.compose.ui.platform.LocalView.current
-        androidx.compose.runtime.SideEffect {
-            sheetView.filterTouchesWhenObscured = true
-        }
+        OverlayTouchFilter()
         if (SheetContainerPolicy.keyboardLift(kind)) {
             Column(modifier = Modifier.imePadding()) { content() }
         } else {

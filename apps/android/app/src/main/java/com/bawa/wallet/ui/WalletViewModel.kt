@@ -2182,17 +2182,20 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
             // removed only now, at the moment the new wallet is
             // created — never by the recovery screen itself.
             if (recoveryReplacePending) {
-                runCatching { app.vaultFile.delete() }
-                recoveryReplacePending = false
-                // N-AK-10: the old wallet's password-off setting
-                // and its wrapped password must not carry over
-                // to the replacement wallet.
-                runCatching {
-                    app.prefs.edit()
-                        .remove(PASSWORD_WRAP_IV).remove(PASSWORD_WRAP_CT)
-                        .putBoolean(PASSWORD_UNLOCK_PREF, true).commit()
+                // N-AK-10: the old wallet's password-off setting,
+                // its wrapped password and the wrap key must not
+                // carry over to the replacement wallet. Clear
+                // first and fail closed: if the clear cannot be
+                // verified, abort with the old vault still in
+                // place rather than create a replacement that
+                // inherits password-off.
+                check(clearPasswordOffState()) {
+                    "password-off state could not be cleared"
                 }
-                _passwordUnlockRequired.value = true
+                check(!app.vaultFile.exists() || app.vaultFile.delete()) {
+                    "old vault could not be removed"
+                }
+                recoveryReplacePending = false
             }
             if (deviceCipher != null) {
                 Vault.createWithDeviceCipher(
@@ -4128,9 +4131,7 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
             // the wrapped password after the user turned
             // password-unlock back ON.
             val persisted = if (required) {
-                app.prefs.edit()
-                    .remove(PASSWORD_WRAP_IV).remove(PASSWORD_WRAP_CT)
-                    .putBoolean(PASSWORD_UNLOCK_PREF, true).commit()
+                clearPasswordOffState()
             } else {
                 wrapPasswordForOpen(password)
             }
@@ -4142,6 +4143,36 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
         } finally {
             password.fill('\u0000')
         }
+    }
+
+    /**
+     * N-AK-10: remove the wrapped password, restore
+     * password-unlock-required, and delete the Keystore wrap
+     * key itself, then verify the prefs really hold that
+     * state. False (never a silent success) when any leg
+     * fails, so callers can fail closed.
+     */
+    private fun clearPasswordOffState(): Boolean {
+        val committed = runCatching {
+            app.prefs.edit()
+                .remove(PASSWORD_WRAP_IV).remove(PASSWORD_WRAP_CT)
+                .putBoolean(PASSWORD_UNLOCK_PREF, true).commit()
+        }.getOrDefault(false)
+        if (!committed) return false
+        val keyGone = runCatching {
+            val ks = java.security.KeyStore.getInstance("AndroidKeyStore")
+                .apply { load(null) }
+            if (ks.containsAlias(PASSWORD_WRAP_ALIAS)) {
+                ks.deleteEntry(PASSWORD_WRAP_ALIAS)
+            }
+            !ks.containsAlias(PASSWORD_WRAP_ALIAS)
+        }.getOrDefault(false)
+        if (!keyGone) return false
+        val verified = app.prefs.safeGetBoolean(PASSWORD_UNLOCK_PREF, false) &&
+            app.prefs.safeGetString(PASSWORD_WRAP_IV, null) == null &&
+            app.prefs.safeGetString(PASSWORD_WRAP_CT, null) == null
+        if (verified) _passwordUnlockRequired.value = true
+        return verified
     }
 
     private fun passwordWrapKey(): java.security.Key {

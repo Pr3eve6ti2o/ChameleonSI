@@ -1825,6 +1825,7 @@ fun PortfolioScreen(
                 onDismissRequest = { homeSearchOpen = false },
                 properties = androidx.compose.ui.window.PopupProperties(focusable = true),
             ) {
+                com.bawa.wallet.ui.OverlayTouchFilter()
                 androidx.compose.animation.AnimatedVisibility(
                     visibleState = overlayEnter,
                     enter = androidx.compose.animation.fadeIn(

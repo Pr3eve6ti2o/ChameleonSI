@@ -637,6 +637,7 @@ private fun NonEvmReceiveCluster(item: WalletViewModel.NonEvmUi) {
             alignment = androidx.compose.ui.Alignment.BottomCenter,
             properties = androidx.compose.ui.window.PopupProperties(focusable = false),
         ) {
+            com.bawa.wallet.ui.OverlayTouchFilter()
             com.bawa.wallet.ui.CopyToast(
                 toastMessage,
                 modifier = Modifier.padding(bottom = Spacing.xxl),
