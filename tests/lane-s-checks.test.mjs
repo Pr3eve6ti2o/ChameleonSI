@@ -73,7 +73,7 @@ describe('A-SC22 fork upstream', () => {
   const pkg = {
     name: 'bigint-buffer',
     version: '1.1.6',
-    bawaFork: {
+    chameleonkitFork: {
       upstreamPackage: 'bigint-buffer',
       baseVersion: '1.1.5',
       reviewedUpstreamVersion: '1.1.5',

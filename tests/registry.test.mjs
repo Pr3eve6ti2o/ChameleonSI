@@ -646,15 +646,15 @@ function mutateFixtureCapabilities(fixture, mutate) {
   fs.writeFileSync(filename, `${JSON.stringify(capabilities, null, 2)}\n`, 'utf8');
 }
 
-test('F-17 (Phase 4): a coin whose bawaChainId names no chain is rejected', async (t) => {
+test('F-17 (Phase 4): a coin whose chameleonkitChainId names no chain is rejected', async (t) => {
   const fixture = makeRepoFixture(t);
   mutateFixtureCapabilities(fixture, (capabilities) => {
-    capabilities.coins.bitcoin.bawaChainId = 'no-such-chain';
+    capabilities.coins.bitcoin.chameleonkitChainId = 'no-such-chain';
   });
   const { errors } = await validateAll(fixture.registry, undefined, fixture.root);
   assert.ok(
-    errors.some((error) => /bawaChainId/i.test(error) && /no-such-chain/.test(error)),
-    `Expected a bawaChainId error; received:\n${errors.join('\n') || '(none)'}`,
+    errors.some((error) => /chameleonkitChainId/i.test(error) && /no-such-chain/.test(error)),
+    `Expected a chameleonkitChainId error; received:\n${errors.join('\n') || '(none)'}`,
   );
 });
 

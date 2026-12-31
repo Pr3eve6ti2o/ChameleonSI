@@ -19,7 +19,7 @@ describe('generate.js main() error reporting (F-23)', () => {
   test('a failure prints the operational error, not the generic line', { skip: !hasScript }, () => {
     const result = spawnSync(
       'script',
-      ['-qec', `BAWA_SECRETS_DIR=/tmp/a NOVA_SECRETS_DIR=/tmp/b node ${generateJs}`, '/dev/null'],
+      ['-qec', `CHAMELEONKIT_SECRETS_DIR=/tmp/a BAWA_SECRETS_DIR=/tmp/b node ${generateJs}`, '/dev/null'],
       { encoding: 'utf8' },
     );
     const output = `${result.stdout ?? ''}${result.stderr ?? ''}`;

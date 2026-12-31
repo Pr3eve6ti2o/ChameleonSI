@@ -166,7 +166,7 @@ The workflow's limits are stated in its own last paragraph on purpose: the build
 ## Capability section (generated from `chains.ts`)
 
 <!-- BEGIN GENERATED: capabilities from apps/web/src/wallet/chains.ts.
-     Generated from chains.ts at 399512fb0c1084f952af336282949e2d72c347d1 — this short line is the
+     Generated from chains.ts at 4b10ea011e533335f689b5d8cb214cd727e8b289 — this short line is the
      drift-check marker (CI greps the first line containing the word
      for generated output and extracts the hash after "from chains.ts
      at"); keep it the only such line, and put re-verification history

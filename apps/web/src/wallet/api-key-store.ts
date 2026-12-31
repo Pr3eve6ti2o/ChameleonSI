@@ -3,8 +3,10 @@
 // Split from api-key.ts so vault.ts can revoke on wipe without a
 // dependency cycle (api-key lazily imports vault).
 
+import { readMigratedItem, removeMigratedItem } from './legacy-storage';
+
 /** localStorage record: one { generation, createdAt } per phrase. */
-export const API_KEY_RECORDS_KEY = 'bawa-api-key:v1';
+export const API_KEY_RECORDS_KEY = 'chameleonkit-api-key:v1';
 
 /**
  * A-L2: revocation tombstones, fingerprint -> highest generation
@@ -21,7 +23,7 @@ export const API_KEY_RECORDS_KEY = 'bawa-api-key:v1';
  * protected this way (no server exists to remember for it);
  * verifyApiKey still fails closed until a key is re-issued there.
  */
-export const API_KEY_REVOKED_KEY = 'bawa-api-key-revoked:v1';
+export const API_KEY_REVOKED_KEY = 'chameleonkit-api-key-revoked:v1';
 
 export interface ApiKeyRecord {
   generation: number;
@@ -72,7 +74,7 @@ function isValidApiKeyRecord(value: unknown): value is ApiKeyRecord {
 
 export function readAllRecords(): Record<string, ApiKeyRecord> {
   try {
-    const raw = globalThis.localStorage?.getItem(API_KEY_RECORDS_KEY);
+    const raw = globalThis.localStorage ? readMigratedItem(globalThis.localStorage, API_KEY_RECORDS_KEY) : null;
     if (raw === null || raw === undefined || raw.length > 262_144) {
       return { ...memoryRecords };
     }
@@ -129,7 +131,7 @@ export function writeApiKeyRecord(
 
 export function readRevokedGenerations(): Record<string, number> {
   try {
-    const raw = globalThis.localStorage?.getItem(API_KEY_REVOKED_KEY);
+    const raw = globalThis.localStorage ? readMigratedItem(globalThis.localStorage, API_KEY_REVOKED_KEY) : null;
     if (raw === null || raw === undefined || raw.length > 262_144) return {};
     const parsed: unknown = JSON.parse(raw);
     if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
@@ -188,7 +190,7 @@ export function revokeApiKeyRecords(): boolean {
     // No valid generation to tombstone; still clear any corrupt
     // leftover so a wipe leaves no wallet-scoped record behind.
     try {
-      globalThis.localStorage?.removeItem(API_KEY_RECORDS_KEY);
+      if (globalThis.localStorage) removeMigratedItem(globalThis.localStorage, API_KEY_RECORDS_KEY);
     } catch {
       return false;
     }
@@ -201,7 +203,7 @@ export function revokeApiKeyRecords(): boolean {
   }
   if (!writeRevokedGenerations(revoked)) return false;
   try {
-    globalThis.localStorage?.removeItem(API_KEY_RECORDS_KEY);
+    if (globalThis.localStorage) removeMigratedItem(globalThis.localStorage, API_KEY_RECORDS_KEY);
   } catch {
     return false;
   }

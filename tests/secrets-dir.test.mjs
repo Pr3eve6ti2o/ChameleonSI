@@ -19,12 +19,12 @@ function captureStderr(fn) {
   }
 }
 
-describe('secrets directory resolution (BAWA_SECRETS_DIR migration)', () => {
+describe('secrets directory resolution (CHAMELEONKIT_SECRETS_DIR migration)', () => {
   test('new name alone is used without a warning', () => {
     const { result, stderr } = captureStderr(() =>
-      resolveSecretsDir({ BAWA_SECRETS_DIR: '/tmp/bawa-secrets' }),
+      resolveSecretsDir({ CHAMELEONKIT_SECRETS_DIR: '/tmp/chameleonkit-secrets' }),
     );
-    assert.equal(result, '/tmp/bawa-secrets');
+    assert.equal(result, '/tmp/chameleonkit-secrets');
     assert.equal(stderr, '');
   });
 
@@ -42,7 +42,7 @@ describe('secrets directory resolution (BAWA_SECRETS_DIR migration)', () => {
     assert.throws(
       () =>
         resolveSecretsDir({
-          BAWA_SECRETS_DIR: '/tmp/a',
+          CHAMELEONKIT_SECRETS_DIR: '/tmp/a',
           NOVA_SECRETS_DIR: '/tmp/b',
         }),
       /conflicting secrets directories/,
@@ -52,14 +52,14 @@ describe('secrets directory resolution (BAWA_SECRETS_DIR migration)', () => {
   test('neither set defaults outside the repository (A081)', () => {
     assert.equal(
       resolveSecretsDir({}),
-      join(os.homedir(), '.bawa', 'secrets'),
+      join(os.homedir(), '.chameleonkit', 'secrets'),
     );
   });
 
   test('both names set to the same value use the new name with a warning', () => {
     const { result, stderr } = captureStderr(() =>
       resolveSecretsDir({
-        BAWA_SECRETS_DIR: '/tmp/same',
+        CHAMELEONKIT_SECRETS_DIR: '/tmp/same',
         NOVA_SECRETS_DIR: '/tmp/same',
       }),
     );

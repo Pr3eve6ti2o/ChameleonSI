@@ -163,6 +163,7 @@ function runDerive(xpub, chain, index) {
 function runCompare(envFile, { bawaEnvFile, novaEnv, timeout = 60_000 } = {}) {
   const env = { ...process.env };
   delete env.BAWA_ENV_FILE;
+  delete env.CHAMELEONKIT_ENV_FILE;
   delete env.NOVA_ENV;
 
   // Inherited wallet variables must not mask the selected temporary file.
@@ -170,7 +171,7 @@ function runCompare(envFile, { bawaEnvFile, novaEnv, timeout = 60_000 } = {}) {
     delete env[key];
   }
 
-  if (bawaEnvFile !== undefined) env.BAWA_ENV_FILE = bawaEnvFile;
+  if (bawaEnvFile !== undefined) env.CHAMELEONKIT_ENV_FILE = bawaEnvFile;
   if (novaEnv !== undefined) env.NOVA_ENV = novaEnv;
   if (bawaEnvFile === undefined && novaEnv === undefined) {
     env.NOVA_ENV = envFile;
@@ -517,7 +518,7 @@ test("compare.js: refuses a FIFO env file quickly instead of hanging", () => {
 });
 
 // F-15: BAWA_ENV_FILE is the canonical selector and works silently.
-test("compare.js: BAWA_ENV_FILE selects the env file without a warning", () => {
+test("compare.js: CHAMELEONKIT_ENV_FILE selects the env file without a warning", () => {
   const envFile = writeTempEnv(VALID_ENV);
   const result = runCompare(envFile, { bawaEnvFile: envFile });
 
@@ -532,11 +533,11 @@ test("compare.js: NOVA_ENV alone warns it is deprecated", () => {
   const result = runCompare(envFile, { novaEnv: envFile });
 
   assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stderr, /NOVA_ENV is deprecated; use BAWA_ENV_FILE/);
+  assert.match(result.stderr, /NOVA_ENV is deprecated; use CHAMELEONKIT_ENV_FILE/);
 });
 
 // F-15: both names set to different files refuse to run.
-test("compare.js: conflicting BAWA_ENV_FILE and NOVA_ENV refuses", () => {
+test("compare.js: conflicting CHAMELEONKIT_ENV_FILE and NOVA_ENV refuses", () => {
   const first = writeTempEnv(VALID_ENV);
   const second = writeTempEnv(VALID_ENV);
   const result = runCompare(first, { bawaEnvFile: first, novaEnv: second });
@@ -547,12 +548,12 @@ test("compare.js: conflicting BAWA_ENV_FILE and NOVA_ENV refuses", () => {
 });
 
 // F-15: both names set to the same file warn and use it.
-test("compare.js: matching BAWA_ENV_FILE and NOVA_ENV warns and uses the file", () => {
+test("compare.js: matching CHAMELEONKIT_ENV_FILE and NOVA_ENV warns and uses the file", () => {
   const envFile = writeTempEnv(VALID_ENV);
   const result = runCompare(envFile, { bawaEnvFile: envFile, novaEnv: envFile });
 
   assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stderr, /NOVA_ENV is deprecated; use BAWA_ENV_FILE/);
+  assert.match(result.stderr, /NOVA_ENV is deprecated; use CHAMELEONKIT_ENV_FILE/);
 });
 
 // A-TL9: with no selector, compare.js defaults to
@@ -564,6 +565,7 @@ test("compare.js: default env file is outside the checkout", () => {
   fs.writeFileSync(path.join(dataHome, "bawa", "public.env"), text);
   const env = { ...process.env, XDG_DATA_HOME: dataHome };
   delete env.BAWA_ENV_FILE;
+  delete env.CHAMELEONKIT_ENV_FILE;
   delete env.NOVA_ENV;
   const result = spawnSync(
     process.execPath,

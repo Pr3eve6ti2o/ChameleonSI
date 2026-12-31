@@ -313,7 +313,7 @@ export const secretPatterns = [
   // caught by pattern 2 only when the name spells seed_phrase; the
   // seed_hex spelling needs this contextual pattern.
   new RegExp(
-    String.raw`(?:CHAMELEONKIT_DATA_KEY(?:_HEX)?|data[_ -]?key|seed[_ -]?(?:hex|phrase)?|entropy)[^0-9a-fA-F]{0,32}[0-9a-fA-F]{64,}(?![0-9a-fA-F])|\b[0-9a-fA-F]{64,}(?![0-9a-fA-F])[^0-9a-fA-F]{0,32}(?:CHAMELEONKIT_DATA_KEY(?:_HEX)?|data[_ -]?key|seed[_ -]?(?:hex|phrase)?|entropy)`,
+    String.raw`(?:(?:CHAMELEONKIT|BAWA)_DATA_KEY(?:_HEX)?|data[_ -]?key|seed[_ -]?(?:hex|phrase)?|entropy)[^0-9a-fA-F]{0,32}[0-9a-fA-F]{64,}(?![0-9a-fA-F])|\b[0-9a-fA-F]{64,}(?![0-9a-fA-F])[^0-9a-fA-F]{0,32}(?:(?:CHAMELEONKIT|BAWA)_DATA_KEY(?:_HEX)?|data[_ -]?key|seed[_ -]?(?:hex|phrase)?|entropy)`,
     'i',
   ),
 ];

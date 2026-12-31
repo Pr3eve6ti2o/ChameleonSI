@@ -297,7 +297,7 @@ describe('secret-scan (F-25/26)', () => {
 
   test('T43: a 64-hex value next to a data-key name fails', () => {
     const hex = 'a'.repeat(64);
-    write(root, 'a.txt', 'BAWA_DATA_KEY_HEX = "' + hex + '"\n');
+    write(root, 'a.txt', 'CHAMELEONKIT_DATA_KEY_HEX = "' + hex + '"\n');
     assert.equal(secretScan(root), false, 'data-key hex must fail');
   });
 

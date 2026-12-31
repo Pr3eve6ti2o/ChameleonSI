@@ -173,7 +173,7 @@ describe('build version stamp (DEV-32)', () => {
   test('stamps version and commit deterministically', () => {
     const commit = 'a'.repeat(40);
     assert.deepEqual(buildVersionStamp('0.1.0', commit), {
-      name: 'bawa-web',
+      name: 'chameleonkit-web',
       version: '0.1.0',
       commit,
       commitShort: 'aaaaaaaa',
