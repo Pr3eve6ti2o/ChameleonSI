@@ -1,5 +1,26 @@
 # captcha/
 
+> **Licence boundary — read first.** Nothing in this folder is
+> covered by the repository's root MIT licence. The vendored code
+> is third-party copyleft material: trawl under AGPL-3.0, YTDLnis
+> and Super Video Downloader under GPL-3.0, and the FuckCaptcha
+> field guides under CC0 1.0 (full texts in `licenses/` and
+> `guides/fuckcaptcha/LICENSE`; credits and pinned upstream
+> commits below and in `../THIRD-PARTY-NOTICES`). Copying,
+> modifying or redistributing anything from this folder means
+> complying with those licences, including their source and
+> notice obligations — the MIT terms that cover the rest of Bawa
+> do not apply here. This folder is not part of the web or
+> Android wallet: nothing in `apps/` imports it, and
+> `tests/captcha-boundary.test.mjs` plus
+> `scripts/check-captcha-licences.mjs` and
+> `scripts/check-captcha-vendor-pins.mjs` gate that separation
+> mechanically. It is kept in the repository on the owner's
+> explicit instruction; removing it or splitting it into its own
+> repository is the owner's decision. If you fork Bawa and do not
+> want copyleft material in your tree, delete this folder — the
+> wallets build and run without it.
+
 A captcha challenge-solving toolkit: reference code plus a working
 runner that completes (or bypasses) the challenge and returns the page
 to a usable state. The runner only targets sites the operator owns or

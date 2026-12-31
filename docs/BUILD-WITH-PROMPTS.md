@@ -27,6 +27,21 @@ Detail just-in-time, never the whole corpus up front: read the spec section a pr
 - Verify in a live preview at 390, 412 and 1280 px. A desktop pass is never proof for mobile. Code presence and tests are never evidence on their own.
 - Every capability claim ends in one of three states — unknown, checked-none, known with a dated reference (spec §33.2, evidence discipline).
 
+## What the builder composes, and what it copies
+
+Stated plainly, because the distinction decides what a request can change. The generator (`scripts/build-wallet.mjs`, `scripts/generate-project.mjs`) does not assemble a wallet feature by feature from a configuration matrix. It routes your request to one of the twelve validated profiles in `registry/profiles.json` and copies that profile's starter — for the web wallet, a copy of the finished example wallet; the four web template profiles narrow that copy with a build-time `template.json` (chain set plus switched-off features). Wording and named chains in the request therefore select the profile and template; they do not by themselves compose a new wallet.
+
+Composition happens after the scaffold, in the prompt sequence below, and it is real work with a gate per axis — not a flag flip. The axes an agent can compose beyond the profile are:
+
+- **Platform and shape:** web or Android; full wallet, watch-only, merchant-receive, minimal or portfolio template as the starting shape.
+- **Presentation:** your supplied template, screenshot or brief mapped onto the wallet's screens (presentation only — derivation, vault and signing invariants do not move), plus your branding and copy.
+- **Chain set:** which of the 95 listed chains are enabled by default, which stay in the expanded set, and custom networks on Android. Listing a chain never implies an operation works on it; the capability map governs.
+- **Features:** send, swap, payment pages, NFTs, Buy shell, price alerts and the optional features in [OPTIONAL-FEATURES.md](OPTIONAL-FEATURES.md), each built or left out on its own prompt and gate.
+- **Providers and keys:** keyless public endpoints by default, or your own provider keys and endpoints per [FREE-PAID-GUIDE.md](FREE-PAID-GUIDE.md); secret keys never go in a static bundle.
+- **Hosting and publishing:** static hosting of your choice, your domain, your republish route.
+
+What composition cannot change: the fixed derivation paths, the vault and key-storage policy, the adapter boundary (adapters never receive secrets), and the honesty rules in the ground rules above. A request that needs one of those changed is not a composition choice; it is a different wallet, and the agent must say so instead of silently forking the invariants. Equally, a composed feature is only as proven as its gate: a feature copied from the example wallet is verified by re-running its gate in your copy, not by its presence in the copy.
+
 ## Web wallet sequence
 
 Run the prompts in order. Each prompt is copy-paste; replace the bracketed inputs. Do not start a prompt until the previous gate is green. The web scaffold is a copy of the finished example wallet: for W2–W5h, first verify each requirement against the generated code and its gate, change code only where it fails, and report what was already present.
