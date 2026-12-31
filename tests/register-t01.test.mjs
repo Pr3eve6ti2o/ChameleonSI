@@ -46,8 +46,8 @@ test('M-07: row is RESOLVED with the 2026-11-12 evidence', () => {
 });
 
 test('M-05: section 10 decides distinct mainnet vault identifiers', () => {
-  assert.ok(guide.includes('bawa-web-vault-v1-mainnet'));
-  assert.ok(guide.includes('bawa-web-wallet-mainnet'));
+  assert.ok(guide.includes('chameleonkit-web-vault-v1-mainnet'));
+  assert.ok(guide.includes('chameleonkit-web-wallet-mainnet'));
   assert.ok(guide.includes('To migrate an existing vault, first verify independent offline recovery material.'));
 });
 

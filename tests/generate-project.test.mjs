@@ -384,7 +384,7 @@ describe('generate-project wallet templates (Phase 8)', () => {
     assert.equal(result.status, 0, result.stdout + result.stderr);
     const written = JSON.parse(readFileSync(join(out, 'template.json'), 'utf8'));
     assert.equal(written.id, 'web-wallet');
-    assert.equal(written.name, 'Bawa web wallet (full)');
+    assert.equal(written.name, 'Chameleonkit web wallet (full)');
     assert.equal(written.chains, 'curated');
     assert.equal(written.allowedChains, 'all');
     assert.deepEqual(written.features, {

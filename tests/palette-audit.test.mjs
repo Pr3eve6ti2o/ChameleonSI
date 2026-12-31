@@ -25,12 +25,12 @@ const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 const REAL_COLOR_MIXES = [
   'color-mix(in lab, red, red)',
   'color-mix(in oklab, currentcolor 50%, transparent)',
-  'color-mix(in oklab, var(--bawa-ink) 10%, transparent)',
-  'color-mix(in oklab, var(--bawa-ink) 60%, transparent)',
-  'color-mix(in oklab, var(--bawa-ink) 70%, transparent)',
-  'color-mix(in oklab, var(--bawa-sun) 20%, transparent)',
-  'color-mix(in oklab, var(--bawa-sun) 40%, transparent)',
-  'color-mix(in oklab, var(--bawa-sun) 50%, transparent)',
+  'color-mix(in oklab, var(--chameleonkit-ink) 10%, transparent)',
+  'color-mix(in oklab, var(--chameleonkit-ink) 60%, transparent)',
+  'color-mix(in oklab, var(--chameleonkit-ink) 70%, transparent)',
+  'color-mix(in oklab, var(--chameleonkit-sun) 20%, transparent)',
+  'color-mix(in oklab, var(--chameleonkit-sun) 40%, transparent)',
+  'color-mix(in oklab, var(--chameleonkit-sun) 50%, transparent)',
   'color-mix(in oklab, var(--foreground) 28%, transparent)',
   'color-mix(in oklab, var(--ring) 50%, transparent)',
 ];
@@ -125,7 +125,7 @@ test('Lane C: pay-page literals are confined to .pay- rules', () => {
   const { pay, rest } = splitPayPageCss(css);
   assert.ok(pay.includes('#14110D') && pay.includes('#FF9B8A'));
   assert.ok(rest.includes('#14110D') && rest.includes('#FF9B8A'));
-  assert.equal(isAllowedPayPageColorMix('color-mix(in srgb, var(--bawa-ink) 6%, white)'), true);
-  assert.equal(isAllowedPayPageColorMix('color-mix(in srgb, var(--bawa-coral) 16%, #211e1a)'), true);
+  assert.equal(isAllowedPayPageColorMix('color-mix(in srgb, var(--chameleonkit-ink) 6%, white)'), true);
+  assert.equal(isAllowedPayPageColorMix('color-mix(in srgb, var(--chameleonkit-coral) 16%, #211e1a)'), true);
   assert.equal(isAllowedPayPageColorMix('color-mix(in srgb, red 50%, white)'), false);
 });

@@ -158,7 +158,7 @@ describe('.gitattributes (GD-26)', () => {
       });
     assert.match(attr('README.md'), /text: auto/);
     assert.match(attr('README.md'), /eol: lf/);
-    assert.match(attr('apps/android/Bawa-Wallet-0.10.88.apk'), /text: unset/);
+    assert.match(attr('apps/android/ChameleonSI-0.10.88.apk'), /text: unset/);
     assert.match(attr('apps/web/public/wallet-core.wasm'), /text: unset/);
     // gradlew.bat keeps its exact CRLF bytes (-text).
     assert.match(attr('apps/android/gradlew.bat'), /text: unset/);

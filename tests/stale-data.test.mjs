@@ -177,7 +177,7 @@ describe('stale data', () => {
     assert.ok(proof, 'Doc 4 §5 step-4 SHA not found');
     const step4Sha = proof[1];
 
-    const pin = guide.match(/Use `Pr3eve6ti2o\/bawa` at `([0-9a-f]+)`/);
+    const pin = guide.match(/Use `Pr3eve6ti2o\/ChameleonSI` at `([0-9a-f]+)`/);
     assert.ok(pin, 'Doc 4 §4 pinned revision not found');
     assert.ok(
       step4Sha.startsWith(pin[1]),
@@ -314,7 +314,7 @@ describe('stale data', () => {
     // Cardano the only derive-only chain, web pin 4.11.1).
     const stale = [
       '30-chain payable set',
-      'one of the 30 chains on which Bawa can construct a payment',
+      'one of the 30 chains on which Chameleonkit can construct a payment',
       'Kaspa is likewise derive-only',
       'Cardano and Kaspa are in the app as derive-only',
       'balance and send still have no adapter',
