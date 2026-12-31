@@ -373,7 +373,7 @@ function acquirePublishLock(encPath) {
       throw err;
     }
 
-    let owned = false;
+    let owned;
     try {
       const st = fs.statSync(lockPath);
       owned = fs.readFileSync(lockPath, "utf8").trim() === lockContent;
@@ -452,7 +452,7 @@ function assertPublishLockHeld(lockPath, lockPid, encPath) {
   const held = heldPublishLocks.get(lockPath);
   if (held && held.pid === lockPid) {
     // A-TL8: exact content (pid+token) AND same inode we acquired.
-    let sameInode = false;
+    let sameInode;
     try {
       const st = fs.statSync(lockPath);
       sameInode = st.ino === held.ino && st.dev === held.dev;
@@ -498,11 +498,12 @@ function publishSeedBundle({ encPath, tmpPath, force, lockPath, lockPid }) {
   if (fenceHeld) {
     try {
       assertPublishLockHeld(lockPath, lockPid, encPath);
-    } catch (_) {
+    } catch (err) {
       throw new Error(
         "publish lock lost during publication for " + encPath +
           "; bundle was published but a rival publisher may also have " +
-          "published — verify the live bundle before use"
+          "published — verify the live bundle before use",
+        { cause: err }
       );
     }
   }
