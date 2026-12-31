@@ -98,6 +98,7 @@ import {
   recordIssuedAddresses,
   registryFloor,
   registryHasAddress,
+  seedIssuedRegistryFromPaymentRecords,
   type IssuedAddressEntry,
 } from '../wallet/issued-address-registry';
 
@@ -1417,9 +1418,17 @@ function seedIssuedRegistry(
   state: IssuedRegistryState,
   includeCurrentReceive: boolean,
 ): boolean {
-  return recordIssuedAddresses(
+  // A-H2: also seed from the saved payment records — a link issued
+  // before the registry existed (or before a corrupt registry was
+  // cleared on vault reset) is still in the merchant's records, and
+  // its fresh address must never be handed out again. Records are
+  // mainnet pages, so this seeds in devnet too: the registry is the
+  // mainnet record, and a devnet candidate matching one only skips.
+  const fromState = recordIssuedAddresses(
     issuedRegistrySeedEntries(state, includeCurrentReceive),
   );
+  const fromRecords = seedIssuedRegistryFromPaymentRecords();
+  return fromState && fromRecords;
 }
 
 /** A002 issuance gate (mainnet): fail closed on a damaged counter

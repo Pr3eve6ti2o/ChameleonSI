@@ -36,8 +36,11 @@
  *   field is singular `category`, not `categories` (a `categories`
  *   field is ignored and the call fails with -32000 "invalid category
  *   param").
- * - Categories: `external` (native BNB) + `"20"` (ERC-20, NOT
- *   `"erc20"`). `value` is a hex string (32-byte padded for tokens);
+ * - Categories: `external` (native BNB) + `internal` (BR-11:
+ *   native value moved in an internal call — a contract-wallet
+ *   payment never appears as `external`; NodeReal docs list
+ *   `internal` beside `external`/`20`/`721`/`1155`) + `"20"`
+ *   (ERC-20, NOT `"erc20"`). `value` is a hex string (32-byte padded for tokens);
  *   `decimal` is a digit string; `blockTimeStamp` is epoch seconds;
  *   `receiptsStatus` is an int (1 = success).
  * - One page returns at most 10 rows regardless of `pageSize`
@@ -177,7 +180,7 @@ function parseDecimals(value: unknown): number | null {
 // ---------------------------------------------------------------------------
 
 /** NodeReal transfer categories the adapter reads. */
-export type NodeRealCategory = 'external' | '20';
+export type NodeRealCategory = 'external' | 'internal' | '20';
 
 /**
  * Request body for `nr_getAssetTransfers`. `params` is an ARRAY with
@@ -274,6 +277,12 @@ export function parseAssetTransfers(
         continue;
       }
     }
+    // BR-11: internal rows are value movements inside a contract
+    // call; a zero-value internal row is a bare contract call, not
+    // a payment — drop it (the Etherscan txlistinternal merge
+    // filters the same way). Zero-value external rows stay: they
+    // are the address's own transactions.
+    if (entry.category === 'internal' && BigInt(value) === 0n) continue;
     const fromSelf = from.toLowerCase() === options.address;
     const toSelf = toValue !== null && toValue.toLowerCase() === options.address;
     // A transfer where the address is in neither party is valid but
@@ -466,11 +475,20 @@ function mergeDirectionPages(
 ): AdapterResult<{ rows: NodeRealParsedRow[]; nextCursor: string | null }> {
   if (incoming.status !== 'ok') return incoming;
   if (outgoing.status !== 'ok') return outgoing;
+  // BR-11: dedupe by movement, not hash alone — one transaction
+  // can carry an external row and internal rows (or two internal
+  // movements) under one hash, and hash-only dedupe dropped the
+  // contract-wallet payment. The same movement reported twice
+  // (both direction pages, or external + internal) still collapses:
+  // same hash, counterparty and amount. Two identical
+  // split movements in one transaction collapse to one — the
+  // mergeInternalTransfers precedent in evm.ts.
   const seen = new Set<string>();
   const merged: NodeRealParsedRow[] = [];
   for (const row of [...incoming.data.rows, ...outgoing.data.rows]) {
-    if (seen.has(row.tx.hash)) continue;
-    seen.add(row.tx.hash);
+    const key = `${row.tx.hash.toLowerCase()}|${(row.tx.counterparty ?? '').toLowerCase()}|${row.tx.amountBaseUnits}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
     merged.push(row);
   }
   // Stable sort, newest block first; within a block the API's
@@ -523,7 +541,7 @@ export async function fetchNodeRealHistoryPage(
     fetchAssetTransfersPage(
       apiKey,
       { toAddress: address },
-      ['external'],
+      ['external', 'internal'],
       pageSize,
       options,
       transport,
@@ -532,7 +550,7 @@ export async function fetchNodeRealHistoryPage(
     fetchAssetTransfersPage(
       apiKey,
       { fromAddress: address },
-      ['external'],
+      ['external', 'internal'],
       pageSize,
       options,
       transport,

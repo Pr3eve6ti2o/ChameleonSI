@@ -59,6 +59,8 @@ function evmClient(opts: {
   txValue?: string;
   logs?: unknown[];
   trace?: unknown;
+  /** BR-11: Parity-style trace_transaction result. */
+  parityTrace?: unknown;
 }): EvmRpcClient {
   // `??` would swallow an explicit `receipt: null` (mempool-only),
   // so the default applies only when the key is absent.
@@ -94,6 +96,10 @@ function evmClient(opts: {
       if (args.method === 'debug_traceTransaction') {
         if (opts.trace === undefined) throw new Error('debug disabled');
         return opts.trace;
+      }
+      if (args.method === 'trace_transaction') {
+        if (opts.parityTrace === undefined) throw new Error('trace disabled');
+        return opts.parityTrace;
       }
       if (args.method === 'eth_blockNumber') return hex(tip);
       if (args.method === 'eth_getBlockByNumber') {
@@ -227,6 +233,47 @@ describe('EVM chain view (ETH rule: finalised + 12)', () => {
     );
     expect(verdict.settlementEligible).toBe(true);
     expect(verdict.recipient).toBe(recipient);
+  });
+
+  it('BR-11: binds through trace_transaction when debug_ is disabled', async () => {
+    const recipient = '0x742d35Cc6634C0532925a3b844Bc454e4438f44e';
+    const safe = '0x1111111111111111111111111111111111111111';
+    const value = `0x${(5000000000n).toString(16)}`;
+    const view = await fetchPaymentChainView('eth', EVM_HASH, {
+      evmClient: evmClient({
+        txTo: safe,
+        txValue: value,
+        // No debug trace: the fake throws, as a public RPC with
+        // debug_ disabled does. The Parity-style flat trace still
+        // shows the internal payment call.
+        parityTrace: [
+          {
+            type: 'call',
+            traceAddress: [],
+            action: { to: safe, value, callType: 'call' },
+          },
+          {
+            type: 'call',
+            traceAddress: [0],
+            action: { to: recipient, value, callType: 'call' },
+          },
+          {
+            type: 'call',
+            traceAddress: [1],
+            error: 'Reverted',
+            action: { to: recipient, value, callType: 'call' },
+          },
+        ],
+      }),
+    });
+    const verdict = assessPaymentTx(
+      'eth',
+      tx({ recipient, tokenContract: null }),
+      view,
+    );
+    expect(verdict.settlementEligible).toBe(true);
+    expect(verdict.recipient).toBe(recipient);
+    expect(verdict.amountBaseUnits).toBe('5000000000');
   });
 
   it('does not settle when the chain view shows a different recipient (A-H3)', async () => {
