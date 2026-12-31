@@ -4084,9 +4084,8 @@ class WalletViewModel(application: Application) : AndroidViewModel(application) 
             .putBoolean(PASSWORD_UNLOCK_PREF, false).commit()
     }
 
-    /**
-     * B16: password check that does not disturb the unlocked
-     * session. N-AK-9: rate-limited on the unlock screen's own
+    /** B16: password check that does not disturb the unlocked session.
+     * N-AK-9: rate-limited on the unlock screen's own
      * counter — during the pause the password is not even
      * checked, a wrong guess counts toward the pause, and a
      * right one clears it. Every non-unlock surface (Settings,

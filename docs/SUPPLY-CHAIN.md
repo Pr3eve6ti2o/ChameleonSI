@@ -59,7 +59,7 @@ qualified pin set and fails when a pin changes without the
 record being updated in the same change.
 
 Current recorded set: Wallet Core web 4.11.2, Android AAR
-4.8.4, `@noble/curves` 2.5.2, `@noble/hashes` 2.5.1,
+4.11.2, `@noble/curves` 2.5.2, `@noble/hashes` 2.5.1,
 `@scure/bip39` 2.5.0, `viem` 2.58.15, `@ton/core` 0.63.1,
 `@ston-fi/omniston-sdk` 0.8.14, `@velora-dex/sdk` 11.0.2,
 and the dev-only oracles `@solana/web3.js` 1.99.0,
@@ -120,14 +120,14 @@ subpaths moved to the explicit `.js` forms (`sha256` and
 `blake2.js`, `ripemd160` from `legacy.js`), and the two
 signing-default changes above were pinned back.
 
-## Android AAR skew (B48)
+## Android AAR alignment (B48, W-05)
 
-The Android app links a Wallet Core 4.8.4 AAR built from the
-pinned upstream tag (provenance in
-`apps/android/app/libs/PROVENANCE.md` and
-`apps/android/TWC-AAR.md`), while the web app uses the npm
-package at 4.11.2. Until the AAR is rebuilt at the web
-version, the builder keeps the skew explicit:
+The Android app links the upstream-published Wallet Core
+4.11.2 AAR (provenance in
+`apps/android/app/libs/PROVENANCE.md`; the earlier 4.8.4
+source build is recorded in `apps/android/TWC-AAR.md`),
+aligned with the web app's npm package at 4.11.2 since
+2026-12-31. The builder keeps the pair explicit:
 
 - The recorded set above names both versions; the skew check
   prints them on every run.
