@@ -46,6 +46,7 @@ import { isPayablePaymentChain, paymentTokenWatch } from './payment-chains';
 import type { PaymentPolicyVerdict } from './payment-confirmation';
 import { cleanDisplayText, hasUnsafeUrlChars, isSafeHttpsUrl } from './guards';
 import { contractIdentity, sameAddress, sameContract } from './identity';
+import { verifyPaymentInvoiceLink } from './payment-link-signing';
 
 /**
  * Batch 4 (enable-all, payment/invoice remake): the merchant options
@@ -3915,6 +3916,17 @@ export function buildPaymentInvoice(args: {
     if (cleaned === null) return null;
     try {
       const url = new URL(cleaned);
+      // A-L7: never rewrite a signed link. Canonicalising the
+      // amount inside it (1,50 -> 1.50) changed signed bytes, so
+      // the copied invoice link failed its own signature check
+      // and read as altered on the payer page.
+      if (
+        url.searchParams.has('sig') ||
+        url.searchParams.has('pk') ||
+        url.searchParams.has('kid')
+      ) {
+        return cleaned;
+      }
       for (const key of ['amount', 'price']) {
         const raw = url.searchParams.get(key);
         if (raw !== null) {
@@ -4108,6 +4120,19 @@ export function formatPaymentInvoiceText(invoice: PaymentInvoice): string {
     // along in a forwarded invoice.
     lines.push(
       `Payment page (anyone with this link can view the status and pay): ${invoice.paymentLink}`,
+    );
+    // A-L7: the invoice text is client-rendered and forgeable;
+    // state what the link inside it proves, checked here, so a
+    // forwarded copy cannot silently borrow a signature it does
+    // not carry. Signed proves the parameters were not altered
+    // after signing, not that the merchant name is verified.
+    const linkCheck = verifyPaymentInvoiceLink(invoice.paymentLink);
+    lines.push(
+      linkCheck.state === 'signed'
+        ? `Link signature: signed (key ${linkCheck.keyId ?? 'unknown'}) — the payment details were not altered after signing. The merchant name is not verified.`
+        : linkCheck.state === 'altered'
+          ? 'Link signature: does not verify — do not pay from this invoice; ask the merchant for a new link.'
+          : 'Link signature: none — anyone could have written this invoice. Confirm the details with the merchant before paying.',
     );
   }
   lines.push(

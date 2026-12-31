@@ -57,6 +57,14 @@ import {
 } from './types';
 import { withRetry } from '../retry';
 import {
+  blockscoutProEtherscanBase,
+  blockscoutProV2Base,
+  isBlockscoutInstanceUrl,
+  normalizeBlockscoutApiKey,
+  readBlockscoutApiKey,
+  withBlockscoutApiKey,
+} from '../blockscout-pro';
+import {
   ANKR_NOT_CONFIGURED_REASON,
   ankrBlockchainAlias,
   fetchAnkrHistory,
@@ -266,6 +274,14 @@ export interface EvmAdapterConfig {
    */
   historyNodeRealApiKey?: string;
   /**
+   * Blockscout Pro API key (A-CL11). Build-time env var
+   * (`VITE_BLOCKSCOUT_API_KEY`, proapi_ prefix); when set, the
+   * Blockscout history reads try the unified Pro host first and
+   * fall back to the per-instance route. Unset = keyless
+   * per-instance routes exactly as before.
+   */
+  historyBlockscoutApiKey?: string;
+  /**
    * Explorer base whose account/balance API is tried BEFORE the RPC
    * sweep for native balances (chains.ts balanceExplorerBase).
    * Set only where the public RPCs were probed unable to answer
@@ -290,6 +306,8 @@ interface EvmAdapterOverrides {
   historyAnkrApiKey?: string;
   /** NodeReal MegaNode API key for BSC history (tests inject it here). */
   historyNodeRealApiKey?: string;
+  /** Blockscout Pro API key (tests inject it here). */
+  historyBlockscoutApiKey?: string;
   /** Injectable transport for the Blockscout history read. */
   transport?: FetchTransport;
   /**
@@ -1010,6 +1028,17 @@ export function createEvmAdapter(
     overrides.historyNodeRealApiKey ?? config.historyNodeRealApiKey;
   const historyAnkrApiKey =
     overrides.historyAnkrApiKey ?? config.historyAnkrApiKey;
+  // A-CL11: an explicitly configured key (even an empty one,
+  // which normalises to null) wins over the build-time env var,
+  // so tests and embedders can force the keyless routes.
+  const historyBlockscoutApiKey =
+    overrides.historyBlockscoutApiKey !== undefined ||
+    config.historyBlockscoutApiKey !== undefined
+      ? normalizeBlockscoutApiKey(
+          overrides.historyBlockscoutApiKey ??
+            config.historyBlockscoutApiKey,
+        )
+      : readBlockscoutApiKey();
   const ankrBlockchain = ankrBlockchainAlias(config.chain);
   // The history source label names the indexer that answered: an
   // explicit config label wins (Lane D: optimism-explorer, scrollscan);
@@ -1117,6 +1146,22 @@ export function createEvmAdapter(
       : undefined;
   })();
 
+  // A-CL11: the Pro v2 base for this chain, when a Pro key is
+  // configured AND the chain already has a Blockscout route (a
+  // v2 base, or a Blockscout-hosted explorer/history host — Base
+  // included: its per-instance v2 base is excluded above for
+  // CORS, but a keyed Pro read may answer; the per-instance and
+  // Ankr routes remain the fallback). Chains with no Blockscout
+  // route do not gain one by guessing at Pro coverage.
+  const blockscoutProBase: string | null =
+    blockscoutV2Base !== undefined ||
+    (historyExplorerBase !== undefined &&
+      isBlockscoutInstanceUrl(historyExplorerBase)) ||
+    (historyBaseUrl !== undefined &&
+      isBlockscoutInstanceUrl(historyBaseUrl))
+      ? blockscoutProV2Base(evmChainId, historyBlockscoutApiKey)
+      : null;
+
   // Runs after the Etherscan-compatible primary errors transiently,
   // and only then (a terminal primary error never reaches here).
   // Returns null when there is no v2 endpoint, when a v2 page fails,
@@ -1142,7 +1187,9 @@ export function createEvmAdapter(
     limit: number,
     contract?: string,
   ): Promise<AdapterResult<AdapterTx[]> | null> => {
-    if (blockscoutV2Base === undefined) return null;
+    if (blockscoutV2Base === undefined && blockscoutProBase === null) {
+      return null;
+    }
     const normalized = normalizeEvmAddress(address);
     // Sentinel for the S9-F01 settled-empty case: a v2 list that 404s
     // for an unseen address on a V2-primary chain. Kept distinct from
@@ -1152,34 +1199,54 @@ export function createEvmAdapter(
     // live 2026-11-28) — one attempt per page with a 30 s timeout, no
     // retry loop: retrying a slow endpoint only burns the UI's
     // patience, and the primary already spent its own retries.
+    // A-CL11: one page read tries the Pro base first (key
+    // attached, api.blockscout.com only) and falls back to the
+    // per-instance base. A 404 is only the settled-empty answer
+    // once every base has had its chance to answer — Pro may
+    // not cover a chain the instance still serves.
     const readV2Page = async (
-      url: string,
+      suffix: string,
     ): Promise<unknown | null | typeof V2_NOT_FOUND> => {
-      try {
-        return await withRetry(
-          () => transport.request(url, undefined, 30000),
-          { operation: `${config.chain}.blockscoutV2`, maxAttempts: 1 },
-        );
-      } catch (error) {
-        // S9-F01: the transport throws Error(`HTTP ${status}`) on a
-        // non-2xx response, so a v2-list 404 arrives here as
-        // 'HTTP 404'. On a V2-primary chain that is the indexer's
-        // settled answer for an unseen address — empty, not failed.
-        // Every other failure stays inconclusive (null).
-        const message =
-          error instanceof Error ? error.message : String(error);
-        if (
-          V2_PRIMARY_HISTORY_CHAINS.has(config.chain) &&
-          message.includes('HTTP 404')
-        ) {
-          return V2_NOT_FOUND;
-        }
-        return null;
+      const bases: Array<{ base: string; key: string | null }> = [];
+      if (blockscoutProBase !== null) {
+        bases.push({ base: blockscoutProBase, key: historyBlockscoutApiKey });
       }
+      if (blockscoutV2Base !== undefined) {
+        bases.push({ base: blockscoutV2Base, key: null });
+      }
+      let sawNotFound = false;
+      for (const { base, key } of bases) {
+        try {
+          return await withRetry(
+            () =>
+              transport.request(
+                withBlockscoutApiKey(`${base}${suffix}`, key),
+                undefined,
+                30000,
+              ),
+            { operation: `${config.chain}.blockscoutV2`, maxAttempts: 1 },
+          );
+        } catch (error) {
+          // S9-F01: the transport throws Error(`HTTP ${status}`) on a
+          // non-2xx response, so a v2-list 404 arrives here as
+          // 'HTTP 404'. On a V2-primary chain that is the indexer's
+          // settled answer for an unseen address — empty, not failed.
+          // Every other failure stays inconclusive (null).
+          const message =
+            error instanceof Error ? error.message : String(error);
+          if (
+            V2_PRIMARY_HISTORY_CHAINS.has(config.chain) &&
+            message.includes('HTTP 404')
+          ) {
+            sawNotFound = true;
+          }
+        }
+      }
+      return sawNotFound ? V2_NOT_FOUND : null;
     };
     if (action === 'txlist') {
       const raw = await readV2Page(
-        `${blockscoutV2Base}/addresses/${normalized}/transactions?items_count=${limit}`,
+        `/addresses/${normalized}/transactions?items_count=${limit}`,
       );
       if (raw === V2_NOT_FOUND) {
         // S9-F01: unseen address — settled empty, not unreachable.
@@ -1202,7 +1269,7 @@ export function createEvmAdapter(
       // payments). A failed internal read keeps the primary page
       // rather than failing history whole.
       const internalRaw = await readV2Page(
-        `${blockscoutV2Base}/addresses/${normalized}/internal-transactions?items_count=${limit}`,
+        `/addresses/${normalized}/internal-transactions?items_count=${limit}`,
       );
       const internal =
         internalRaw === null || internalRaw === V2_NOT_FOUND
@@ -1226,7 +1293,7 @@ export function createEvmAdapter(
     if (contract === undefined) return null;
     const found: AdapterTx[] = [];
     let url =
-      `${blockscoutV2Base}/addresses/${normalized}/token-transfers` +
+      `/addresses/${normalized}/token-transfers` +
       `?type=ERC-20&items_count=50`;
     // Bounded walk: at most 3 pages, stopping early once `limit`
     // matching transfers are found. The list is newest-first and a
@@ -1284,7 +1351,7 @@ export function createEvmAdapter(
         query.set(key, String(value));
       }
       url =
-        `${blockscoutV2Base}/addresses/${normalized}/token-transfers` +
+        `/addresses/${normalized}/token-transfers` +
         `?type=ERC-20&items_count=50&${query.toString()}`;
     }
     // Matches found are a real answer; none after the bounded walk
@@ -1770,7 +1837,7 @@ export function createEvmAdapter(
       // not a fallback. A null v2 result (page failed, or the bounded
       // token walk found nothing) is inconclusive, so the history is
       // unavailable rather than a false "no transactions".
-      if (blockscoutV2Base !== undefined) {
+      if (blockscoutV2Base !== undefined || blockscoutProBase !== null) {
         const v2 = await fetchBlockscoutV2(action, address, limit, contract);
         if (v2 !== null) return v2;
         return {
@@ -1807,14 +1874,16 @@ export function createEvmAdapter(
     // The primary Etherscan-compatible read, extracted so the v2
     // fallback below can run when it errors — a primary 'ok' (rows
     // or an empty list) is never second-guessed.
-    const fetchEtherscanCompatible = async (
-      readAction: 'txlist' | 'tokentx' | 'txlistinternal' = action,
+    const fetchEtherscanCompatibleFrom = async (
+      readAction: 'txlist' | 'tokentx' | 'txlistinternal',
+      baseUrl: string,
+      proKey: string | null,
     ): Promise<AdapterResult<AdapterTx[]>> => {
       // A history base URL may already carry a query string (Linea's
       // Etherscan V2 base carries ?chainid=59144): join with '&' then,
       // '?' otherwise. A second '?' would make the whole query one
       // opaque parameter and Etherscan would ignore the txlist module.
-      const separator = historyBaseUrl.includes('?') ? '&' : '?';
+      const separator = baseUrl.includes('?') ? '&' : '?';
       const operation = action === 'tokentx' ? 'getTokenHistory' : 'getHistory';
       const contractParam =
         readAction === 'tokentx' && contract !== undefined
@@ -1833,12 +1902,14 @@ export function createEvmAdapter(
           reason: ETHERSCAN_NOT_CONFIGURED_REASON,
         };
       }
-      const url =
-        `${historyBaseUrl}${separator}module=account&action=${readAction}` +
+      const url = withBlockscoutApiKey(
+        `${baseUrl}${separator}module=account&action=${readAction}` +
         `&address=${normalized}${contractParam}&page=1&offset=${limit}&sort=desc` +
         (etherscanKey === null
           ? ''
-          : `&apikey=${encodeURIComponent(etherscanKey)}`);
+          : `&apikey=${encodeURIComponent(etherscanKey)}`),
+        proKey,
+      );
       // Merge lane (2026-11-24): Etherscan V2's keyless tier allows 1
       // request per 5 s per IP, and answers NOTOK "Missing/Invalid API
       // Key" inside the window — the same message as a missing key, so
@@ -1954,6 +2025,29 @@ export function createEvmAdapter(
         });
       }
       return { status: 'ok', data: txs, source: historySource, fetchedAt: Date.now() };
+    };
+    // A-CL11: with a Pro key configured, a Blockscout-hosted
+    // history base reads through the unified Pro host first
+    // (Etherscan-compatible alias) and falls back to the
+    // per-instance route on any non-ok answer — Pro coverage,
+    // free-tier chain exclusions and CORS are not guaranteed
+    // per chain. Without a key this is the per-instance read
+    // exactly as before.
+    const fetchEtherscanCompatible = async (
+      readAction: 'txlist' | 'tokentx' | 'txlistinternal' = action,
+    ): Promise<AdapterResult<AdapterTx[]>> => {
+      const proBase = isBlockscoutInstanceUrl(historyBaseUrl)
+        ? blockscoutProEtherscanBase(evmChainId, historyBlockscoutApiKey)
+        : null;
+      if (proBase !== null) {
+        const pro = await fetchEtherscanCompatibleFrom(
+          readAction,
+          proBase,
+          historyBlockscoutApiKey,
+        );
+        if (pro.status === 'ok') return pro;
+      }
+      return fetchEtherscanCompatibleFrom(readAction, historyBaseUrl, null);
     };
     const primary = await fetchEtherscanCompatible();
     if (primary.status === 'ok' && action === 'txlist') {

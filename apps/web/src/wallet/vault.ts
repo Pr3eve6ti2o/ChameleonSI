@@ -111,6 +111,7 @@ import { invalidatePartialSigners } from './core';
 import { clearSolanaDerivationSelection } from './solana-derivation';
 import { accountName } from './account-names';
 import { broadcastVaultChange } from './lock-signal';
+import { revokeApiKeyRecords } from './api-key';
 import { cleanDisplayText } from './guards';
 import { passwordRejectionReason } from '../ui/password-policy';
 
@@ -1032,7 +1033,6 @@ const WALLET_SCOPED_STORAGE_KEYS = [
   'bawa-vault-passphrase-used',
   'bawa-discovered-receive:v1',
   'bawa-receive-index:v1',
-  'bawa-api-key:v1',
   'bawa:balances-cache:v1',
   'bawa:history-cache:v1',
   'bawa:token-balances-cache:v1',
@@ -1045,6 +1045,17 @@ const WALLET_SCOPED_STORAGE_KEYS = [
 ] as const;
 
 function clearWalletScopedStorage(): void {
+  // A-L2: the API-key generation record is NOT deleted outright.
+  // Deleting it reset a re-imported phrase to generation 0, so
+  // the key the user had regenerated away came back after a wipe.
+  // revokeApiKeyRecords moves each generation to a tombstone and
+  // removes the records; the next issue starts past it. It is
+  // fail-closed (records stay if tombstones cannot be stored).
+  try {
+    revokeApiKeyRecords();
+  } catch {
+    // Best-effort cleanup; the vault envelope removal is the delete.
+  }
   try {
     const storage = getStorage();
     for (const key of WALLET_SCOPED_STORAGE_KEYS) {

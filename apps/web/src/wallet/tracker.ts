@@ -20,6 +20,11 @@ import { getAdapterForMode } from './adapters/index';
 import { base64ToHex } from './adapters/ton';
 import { sochainConfirmedToKoinu } from './adapters/doge';
 import { fetchJson } from './adapters/types';
+import {
+  blockscoutProV2Base,
+  readBlockscoutApiKey,
+  withBlockscoutApiKey,
+} from './blockscout-pro';
 import type { AdapterResult, AdapterTx, TxStatus } from './adapters/types';
 import {
   PAYMENT_HISTORY_MAX_PAGES,
@@ -1025,11 +1030,37 @@ export async function lookupTransaction(
       // scan.pulsechain.com links — its /api/v2/* 404s). Fetch from the
       // API base; the explorer URL below keeps the link base.
       const apiBase = devnet ? explorerBase : (config.historyApiBase ?? explorerBase);
-      const raw: unknown = await fetchJson(
-        devnet
-          ? `https://eth-sepolia.blockscout.com/api/v2/transactions/${encodeURIComponent(hash)}`
-          : `${apiBase}/api/v2/transactions/${encodeURIComponent(hash)}`,
-      );
+      const instanceUrl = devnet
+        ? `https://eth-sepolia.blockscout.com/api/v2/transactions/${encodeURIComponent(hash)}`
+        : `${apiBase}/api/v2/transactions/${encodeURIComponent(hash)}`;
+      // A-CL11: with a Pro key configured, the unified Pro host
+      // answers first and the per-instance route is the
+      // fallback. Devnet stays per-instance (the Pro route is
+      // mainnet-scoped here). Without a key, unchanged.
+      const proBase = devnet
+        ? null
+        : blockscoutProV2Base(
+            config.evmChainId ?? 0,
+            readBlockscoutApiKey(),
+          );
+      let raw: unknown;
+      if (proBase !== null) {
+        try {
+          raw = await fetchJson(
+            withBlockscoutApiKey(
+              `${proBase}/transactions/${encodeURIComponent(hash)}`,
+              readBlockscoutApiKey(),
+            ),
+          );
+          if (isRecord(raw) && raw.message === 'Not found') {
+            throw new Error('HTTP 404');
+          }
+        } catch {
+          raw = await fetchJson(instanceUrl);
+        }
+      } else {
+        raw = await fetchJson(instanceUrl);
+      }
       if (isRecord(raw) && raw.message === 'Not found') {
         return { status: 'not-found' };
       }

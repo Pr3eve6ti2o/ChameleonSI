@@ -64,6 +64,23 @@ export const API_KEY_DOMAIN = 'bawa/api-key/v1';
 /** localStorage record: one { generation, createdAt } per phrase. */
 export const API_KEY_RECORDS_KEY = 'bawa-api-key:v1';
 
+/**
+ * A-L2: revocation tombstones, fingerprint -> highest generation
+ * revoked by a wallet wipe (delete/replace) on this device. The
+ * derivation is deterministic, so deleting the generation record
+ * alone let a re-imported phrase fall back to generation 0 — the
+ * key the user had regenerated away came back. A wipe therefore
+ * moves each record's generation here instead of dropping it, and
+ * the next issue for that phrase starts one generation past the
+ * tombstone: neither the original nor the regenerated key returns.
+ * Only the salted fingerprint and a generation number are kept —
+ * the same public metadata the record held, minus the date. A
+ * fresh device / cleared storage has no tombstone and cannot be
+ * protected this way (no server exists to remember for it);
+ * verifyApiKey still fails closed until a key is re-issued there.
+ */
+export const API_KEY_REVOKED_KEY = 'bawa-api-key-revoked:v1';
+
 /** HKDF output length: 32 bytes, rendered as 43 base64url chars. */
 const API_KEY_BYTES = 32;
 
@@ -289,6 +306,91 @@ export function writeApiKeyRecord(
   return writeAllRecords(records);
 }
 
+// --- Revocation tombstones (A-L2) ---
+
+function readRevokedGenerations(): Record<string, number> {
+  try {
+    const raw = globalThis.localStorage?.getItem(API_KEY_REVOKED_KEY);
+    if (raw === null || raw === undefined || raw.length > 262_144) return {};
+    const parsed: unknown = JSON.parse(raw);
+    if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return {};
+    }
+    const out: Record<string, number> = {};
+    for (const [fingerprint, generation] of Object.entries(
+      parsed as Record<string, unknown>,
+    ).slice(0, 10_000)) {
+      if (!/^[0-9a-f]{64}$/.test(fingerprint)) continue;
+      if (
+        typeof generation !== 'number' ||
+        !Number.isSafeInteger(generation) ||
+        generation < 0 ||
+        generation > MAX_API_KEY_GENERATION
+      ) {
+        continue;
+      }
+      out[fingerprint] = generation;
+      if (Object.keys(out).length >= MAX_API_KEY_RECORDS) break;
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+function writeRevokedGenerations(
+  revoked: Record<string, number>,
+): boolean {
+  try {
+    if (globalThis.localStorage === undefined) return false;
+    globalThis.localStorage.setItem(
+      API_KEY_REVOKED_KEY,
+      JSON.stringify(revoked),
+    );
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Highest generation a wipe revoked for this seed, or null. */
+function revokedGenerationForSeed(seed: Uint8Array): number | null {
+  const revoked = readRevokedGenerations();
+  const generations = [
+    revoked[apiKeyFingerprint(seed)],
+    revoked[legacyApiKeyFingerprint(seed)],
+  ].filter((value): value is number => value !== undefined);
+  return generations.length === 0 ? null : Math.max(...generations);
+}
+
+/**
+ * Wallet wipe (delete/replace): revoke every issued key on this
+ * device. Each record's generation moves to the tombstone store
+ * and the records themselves are removed, so re-importing the
+ * same phrase issues a fresh generation instead of resurrecting
+ * generation 0 or the last regenerated key (A-L2). Fail-closed:
+ * if the tombstones cannot be stored the records stay — a kept
+ * generation record is a smaller harm than a revoked key
+ * returning. Returns whether the records were cleared.
+ */
+export function revokeApiKeyRecords(): boolean {
+  const records = readAllRecords();
+  const fingerprints = Object.keys(records);
+  if (fingerprints.length === 0) return true;
+  const revoked = readRevokedGenerations();
+  for (const fingerprint of fingerprints) {
+    const generation = records[fingerprint]?.generation ?? 0;
+    revoked[fingerprint] = Math.max(revoked[fingerprint] ?? 0, generation);
+  }
+  if (!writeRevokedGenerations(revoked)) return false;
+  try {
+    globalThis.localStorage?.removeItem(API_KEY_RECORDS_KEY);
+  } catch {
+    return false;
+  }
+  return true;
+}
+
 /**
  * Issue (first derive) the key for a seed: generation 0, created now,
  * recorded so a later call returns the same key and date.
@@ -317,8 +419,16 @@ function readRecordMigrating(seed: Uint8Array): {
 
 export function issueApiKeyForSeed(seed: Uint8Array): ApiKeyIssue {
   const { fingerprint, record: existing } = readRecordMigrating(seed);
-  const record: ApiKeyRecord =
-    existing ?? { generation: 0, createdAt: new Date().toISOString() };
+  // A-L2: a phrase whose key a wipe revoked starts past the
+  // tombstone, never back at generation 0.
+  const revoked = existing === null ? revokedGenerationForSeed(seed) : null;
+  if (revoked !== null && revoked >= MAX_API_KEY_GENERATION) {
+    throw new Error('API key generation exhausted on this device.');
+  }
+  const record: ApiKeyRecord = existing ?? {
+    generation: revoked === null ? 0 : revoked + 1,
+    createdAt: new Date().toISOString(),
+  };
   if (existing === null && !writeApiKeyRecord(fingerprint, record)) {
     throw new Error(
       'API key not saved — storage is full or blocked on this device.',
@@ -334,8 +444,12 @@ export function issueApiKeyForSeed(seed: Uint8Array): ApiKeyIssue {
 /** Rotate the key for a seed: bump the generation, stamp a new date. The old key stops verifying. */
 export function regenerateApiKeyForSeed(seed: Uint8Array): ApiKeyIssue {
   const { fingerprint, record: existing } = readRecordMigrating(seed);
+  // A-L2: regeneration also steps past any wipe tombstone, so a
+  // post-wipe regenerate cannot land on a revoked generation.
+  const revoked = revokedGenerationForSeed(seed);
   const record: ApiKeyRecord = {
-    generation: (existing?.generation ?? 0) + 1,
+    generation:
+      Math.max(existing?.generation ?? 0, revoked ?? 0) + 1,
     createdAt: new Date().toISOString(),
   };
   if (!writeApiKeyRecord(fingerprint, record)) {

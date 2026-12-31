@@ -204,12 +204,23 @@ unless another date is given. The per-chain routes are in the appendix.
   `https://api.blockscout.com/1/api/v2/...?apikey=...` — chain id in
   the path, key as a query parameter, same REST shapes. Per-instance
   hosts still answer keyless today (the §2 borrowed-time state), so
-  history and NFT lookups keep working, but the plan is settled:
-  when a per-instance host stops answering, add an optional
-  build-time `VITE_BLOCKSCOUT_API_KEY` and route the Blockscout
-  history/NFT bases through `api.blockscout.com/<chainid>` with the
-  key attached; chains Pro does not cover (Base) stay on their
-  existing routes (§3). Keyless limits recorded for the other
+  history and NFT lookups keep working. The migration code is in
+  place (A-CL11, 2026-12-31): set the optional build-time
+  `VITE_BLOCKSCOUT_API_KEY` and the Blockscout history/NFT reads
+  try `api.blockscout.com/<chainid>` (REST) and the
+  Etherscan-compatible `api.blockscout.com/v2/api?chain_id=<id>`
+  alias first, with the key attached only to that host, falling
+  back to the per-instance route on any non-answer — Pro coverage,
+  free-tier chain exclusions and browser CORS are not guaranteed
+  per chain, so the fallback is load-bearing. Unset, the build is
+  keyless per-instance exactly as before. Chains Pro does not
+  cover (Base) stay on their existing routes (§3). To get the
+  free key: go to dev.blockscout.com, log in (email, Google or
+  GitHub), open Keys, choose Create API Key, name it, leave the
+  expiration blank, and copy the `proapi_` value shown once into
+  `apps/web/.env` as `VITE_BLOCKSCOUT_API_KEY` before building.
+  It is inlined into the public bundle like the other provider
+  keys, so use a dedicated free-tier key and never commit it. Keyless limits recorded for the other
   metered providers: Velora free 1 RPS and 5,000/day, Koios public
   5,000/day and 100 per 10s (CORS-restricted), Routescan keyless 2/s
   and 10,000/day; STON.fi DEX API and Gas.zip publish no rate limit.

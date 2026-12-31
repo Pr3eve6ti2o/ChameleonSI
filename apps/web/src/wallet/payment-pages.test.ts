@@ -1938,6 +1938,51 @@ describe('Batch 4 merchant options, invoice and purchase auto-detect', () => {
     expect(formatPaymentInvoiceText(mainnet)).not.toContain('DEVNET');
   });
 
+  it('states what the invoice link signature proves (A-L7)', async () => {
+    const { derivePaymentSigningSeed, signPaymentLink } = await import(
+      './payment-link-signing'
+    );
+    const seed = new Uint8Array(64).map((_, i) => (i * 7 + 3) % 256);
+    const base =
+      'https://example.invalid/pay?chain=eth&to=0x742d35Cc6634C0532925a3b844Bc454e4438f44e&amount=1,50&label=Test&iat=1766000000&id=inv-9';
+    const signed = signPaymentLink(base, derivePaymentSigningSeed(seed));
+    const invoice = buildPaymentInvoice({
+      id: 'inv-9',
+      label: 'Test',
+      amountDueText: '1.50 ETH',
+      status: 'pending',
+      paymentLink: signed,
+    });
+    // The signed link is carried byte-for-byte: canonicalising
+    // its locale amount would break its own signature.
+    expect(invoice.paymentLink).toBe(signed);
+    expect(formatPaymentInvoiceText(invoice)).toContain(
+      'Link signature: signed',
+    );
+    const unsigned = buildPaymentInvoice({
+      id: 'inv-9',
+      label: 'Test',
+      amountDueText: '1.50 ETH',
+      status: 'pending',
+      paymentLink: base,
+    });
+    expect(formatPaymentInvoiceText(unsigned)).toContain(
+      'Link signature: none',
+    );
+    const tampered = new URL(signed);
+    tampered.searchParams.set('amount', '9.99');
+    const forged = buildPaymentInvoice({
+      id: 'inv-9',
+      label: 'Test',
+      amountDueText: '9.99 ETH',
+      status: 'pending',
+      paymentLink: tampered.toString(),
+    });
+    expect(formatPaymentInvoiceText(forged)).toContain(
+      'Link signature: does not verify',
+    );
+  });
+
   it('appends unverified facts to the merchant return URL', () => {
     const url = buildReturnUrl('https://shop.example/thanks?from=bawa', {
       id: 'pay-1',

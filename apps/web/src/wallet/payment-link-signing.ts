@@ -278,7 +278,14 @@ export function checkPaymentLinkSignature(
     publicKey === null ||
     publicKey.length !== 32 ||
     signature === null ||
-    signature.length !== 64
+    signature.length !== 64 ||
+    // A-L7: only the canonical base64url spelling the signer
+    // emits verifies. Alternate spellings of the same bytes
+    // (non-zero trailing bits) would otherwise let one key or
+    // signature circulate under several strings, defeating any
+    // string-keyed pin or blocklist a payer device keeps.
+    bytesToBase64Url(publicKey) !== pks[0] ||
+    bytesToBase64Url(signature) !== sigs[0]
   ) {
     return { state: 'altered', keyId: null };
   }
@@ -294,8 +301,15 @@ export function checkPaymentLinkSignature(
   }
   let valid = false;
   try {
+    // A-L7: strict verification (zip215: false). The default
+    // ZIP-215 rules accept small-order public keys and
+    // non-canonical signature components that no honest signer
+    // produces; a forged invoice must not verify through that
+    // permissiveness. Links this wallet signed verify strictly.
     valid =
-      ed25519.verify(signature, canonicalPaymentLinkBytes(params), publicKey) ||
+      ed25519.verify(signature, canonicalPaymentLinkBytes(params), publicKey, {
+        zip215: false,
+      }) ||
       // Backward compatibility: links signed before the v2
       // canonicalisation still verify under v1 (control-char
       // keys already excluded above).
@@ -303,6 +317,7 @@ export function checkPaymentLinkSignature(
         signature,
         canonicalPaymentLinkBytesV1(params),
         publicKey,
+        { zip215: false },
       );
   } catch {
     valid = false;
@@ -800,4 +815,25 @@ export function legacyUnsignedSunsetDecision(
   const warn = sunsetDate(policy.warnAfterMs);
   if (warn !== null && nowMs >= warn) return 'warn';
   return 'accept';
+}
+
+/**
+ * A-L7: verify the payment link an invoice carries, code-side.
+ * The invoice document itself is client-rendered text anyone can
+ * type; what can be checked is whether the link inside it was
+ * signed and unaltered. Returns the same three states as
+ * checkPaymentLinkSignature; an unparseable link reads 'altered'
+ * (never 'unsigned', which would understate a broken signature).
+ * A 'signed' result proves the parameters were not altered after
+ * signing — it does not prove the merchant name belongs to the
+ * key (see the module note on identity pinning).
+ */
+export function verifyPaymentInvoiceLink(
+  link: string,
+): PaymentSignatureCheck {
+  try {
+    return checkPaymentLinkSignature(new URL(link).searchParams);
+  } catch {
+    return { state: 'altered', keyId: null };
+  }
 }

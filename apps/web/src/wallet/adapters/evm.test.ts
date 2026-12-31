@@ -2840,3 +2840,75 @@ describe('Iter43 history shape bounds', () => {
     expect(good?.txs[0]?.token).toEqual({ symbol: 'USDC', decimals: 6 });
   });
 });
+
+describe('blockscout pro history (A-CL11)', () => {
+  const ETH_LIKE: EvmAdapterConfig = {
+    ...BSC,
+    evmChainId: 1,
+    historyBaseUrl: 'https://eth.blockscout.com/api',
+    historyExplorerBase: 'https://eth.blockscout.com',
+  };
+
+  it('reads through the Pro host first when a key is configured', async () => {
+    const urls: string[] = [];
+    const adapter = createEvmAdapter(ETH_LIKE, {
+      client: mockClient(),
+      historyBlockscoutApiKey: 'proapi_fixture1234',
+      transport: {
+        request: async (url: string) => {
+          urls.push(url);
+          return { status: '1', message: 'OK', result: [] };
+        },
+      },
+    });
+    const result = await adapter.getHistory(ADDRESS);
+    expect(result.status).toBe('ok');
+    expect(urls[0]).toContain(
+      'https://api.blockscout.com/v2/api?chain_id=1&module=account',
+    );
+    expect(urls[0]).toContain('apikey=proapi_fixture1234');
+    expect(urls.some((url) => url.includes('eth.blockscout.com'))).toBe(false);
+  });
+
+  it('falls back to the per-instance route without leaking the key', async () => {
+    const urls: string[] = [];
+    const adapter = createEvmAdapter(ETH_LIKE, {
+      client: mockClient(),
+      historyBlockscoutApiKey: 'proapi_fixture1234',
+      transport: {
+        request: async (url: string) => {
+          urls.push(url);
+          if (url.includes('api.blockscout.com')) {
+            throw new Error('HTTP 503');
+          }
+          return { status: '1', message: 'OK', result: [] };
+        },
+      },
+    });
+    const result = await adapter.getHistory(ADDRESS);
+    expect(result.status).toBe('ok');
+    const instanceUrls = urls.filter((url) =>
+      url.includes('eth.blockscout.com'),
+    );
+    expect(instanceUrls.length).toBeGreaterThan(0);
+    expect(instanceUrls.every((url) => !url.includes('apikey='))).toBe(true);
+  });
+
+  it('stays keyless per-instance when no key is configured', async () => {
+    const urls: string[] = [];
+    const adapter = createEvmAdapter(ETH_LIKE, {
+      client: mockClient(),
+      historyBlockscoutApiKey: '',
+      transport: {
+        request: async (url: string) => {
+          urls.push(url);
+          return { status: '1', message: 'OK', result: [] };
+        },
+      },
+    });
+    const result = await adapter.getHistory(ADDRESS);
+    expect(result.status).toBe('ok');
+    expect(urls.every((url) => url.includes('eth.blockscout.com'))).toBe(true);
+    expect(urls.every((url) => !url.includes('apikey='))).toBe(true);
+  });
+});

@@ -7,12 +7,14 @@ import { mnemonicToSeedSync } from '@scure/bip39';
 import {
   API_KEY_PREFIX,
   API_KEY_RECORDS_KEY,
+  API_KEY_REVOKED_KEY,
   apiKeyFingerprint,
   bytesToBase64Url,
   deriveApiKey,
   issueApiKeyForSeed,
   maskApiKey,
   regenerateApiKeyForSeed,
+  revokeApiKeyRecords,
   verifyApiKey,
   verifyApiKeyAgainstSeed,
 } from './api-key';
@@ -30,6 +32,7 @@ function seedFor(phrase: string, passphrase = ''): Uint8Array {
 describe('api-key derivation', () => {
   beforeEach(() => {
     globalThis.localStorage?.removeItem(API_KEY_RECORDS_KEY);
+    globalThis.localStorage?.removeItem(API_KEY_REVOKED_KEY);
   });
 
   it('derives a prefixed 47-char key', () => {
@@ -222,5 +225,55 @@ describe('stored records (Iter46)', () => {
     expect(Object.keys(stored).sort()).toEqual(
       [fingerprint, 'a'.repeat(64)].sort(),
     );
+  });
+});
+
+describe('wipe revocation (A-L2)', () => {
+  beforeEach(() => {
+    globalThis.localStorage?.removeItem(API_KEY_RECORDS_KEY);
+    globalThis.localStorage?.removeItem(API_KEY_REVOKED_KEY);
+  });
+
+  it('a regenerated key does not come back after a wipe', () => {
+    const seed = seedFor(PHRASE_A);
+    const original = issueApiKeyForSeed(seed);
+    const regenerated = regenerateApiKeyForSeed(seed);
+    expect(revokeApiKeyRecords()).toBe(true);
+    // Records are gone, so nothing verifies until re-issue.
+    expect(globalThis.localStorage?.getItem(API_KEY_RECORDS_KEY)).toBeNull();
+    expect(verifyApiKey(original.key, seed)).toBe(false);
+    expect(verifyApiKey(regenerated.key, seed)).toBe(false);
+    // Re-importing the same phrase issues a fresh generation:
+    // neither the original nor the regenerated key returns.
+    const reissued = issueApiKeyForSeed(seed);
+    expect(reissued.generation).toBe(regenerated.generation + 1);
+    expect(reissued.key).not.toBe(original.key);
+    expect(reissued.key).not.toBe(regenerated.key);
+    expect(verifyApiKey(reissued.key, seed)).toBe(true);
+    expect(verifyApiKey(original.key, seed)).toBe(false);
+    expect(verifyApiKey(regenerated.key, seed)).toBe(false);
+  });
+
+  it('repeated wipes keep stepping forward', () => {
+    const seed = seedFor(PHRASE_A);
+    const generations: number[] = [];
+    for (let i = 0; i < 3; i += 1) {
+      generations.push(issueApiKeyForSeed(seed).generation);
+      expect(revokeApiKeyRecords()).toBe(true);
+    }
+    expect(generations).toEqual([0, 1, 2]);
+  });
+
+  it('regenerate after a wipe also steps past the tombstone', () => {
+    const seed = seedFor(PHRASE_A);
+    issueApiKeyForSeed(seed);
+    regenerateApiKeyForSeed(seed);
+    revokeApiKeyRecords();
+    expect(regenerateApiKeyForSeed(seed).generation).toBe(2);
+  });
+
+  it('a wipe with no issued key is a no-op', () => {
+    expect(revokeApiKeyRecords()).toBe(true);
+    expect(issueApiKeyForSeed(seedFor(PHRASE_A)).generation).toBe(0);
   });
 });

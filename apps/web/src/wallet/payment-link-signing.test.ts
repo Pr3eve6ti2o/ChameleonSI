@@ -8,6 +8,7 @@ import {
   paymentKeyId,
   paymentSigningPublicKey,
   signPaymentLink,
+  verifyPaymentInvoiceLink,
 } from './payment-link-signing';
 import { bytesToBase64Url } from './api-key';
 import { deriveApiKey } from './api-key';
@@ -615,5 +616,69 @@ describe('AP01 identity pin recovery', () => {
     expect(paymentIdentityPinCount(storage)).toBeGreaterThan(0);
     expect(resetPaymentIdentityPins(storage)).toBeGreaterThan(0);
     expect(paymentIdentityPinCount(storage)).toBe(0);
+  });
+});
+
+describe('invoice link verification (A-L7)', () => {
+  it('verifyPaymentInvoiceLink reports signed, unsigned and altered', () => {
+    const key = derivePaymentSigningSeed(SEED);
+    const signed = signPaymentLink(SINGLE, key);
+    expect(verifyPaymentInvoiceLink(signed).state).toBe('signed');
+    expect(verifyPaymentInvoiceLink(SINGLE).state).toBe('unsigned');
+    const tampered = new URL(signed);
+    tampered.searchParams.set('amount', '9.99');
+    expect(verifyPaymentInvoiceLink(tampered.toString()).state).toBe(
+      'altered',
+    );
+    expect(verifyPaymentInvoiceLink('not a link').state).toBe('altered');
+  });
+
+  it('a non-canonical base64url spelling of the signature is altered', () => {
+    const key = derivePaymentSigningSeed(SEED);
+    const url = new URL(signPaymentLink(SINGLE, key));
+    const alphabet =
+      'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+    const sig = url.searchParams.get('sig') ?? '';
+    // 64 bytes encode to 86 chars; the last char carries only
+    // its top 2 bits, so flipping a low bit respells the same
+    // signature bytes. Only the canonical spelling verifies.
+    const last = alphabet.indexOf(sig.charAt(sig.length - 1));
+    const respelled =
+      sig.slice(0, -1) + alphabet.charAt(last ^ 1);
+    expect(respelled).not.toBe(sig);
+    url.searchParams.set('sig', respelled);
+    expect(check(url.toString()).state).toBe('altered');
+  });
+
+  it('a malleated signature scalar (S + group order) is altered', () => {
+    const key = derivePaymentSigningSeed(SEED);
+    const url = new URL(signPaymentLink(SINGLE, key));
+    const sig = url.searchParams.get('sig') ?? '';
+    const alphabet =
+      'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+    const bytes: number[] = [];
+    let buffer = 0;
+    let bits = 0;
+    for (const ch of sig) {
+      buffer = (buffer << 6) | alphabet.indexOf(ch);
+      bits += 6;
+      if (bits >= 8) {
+        bits -= 8;
+        bytes.push((buffer >> bits) & 0xff);
+      }
+    }
+    const order =
+      2n ** 252n + 27742317777372353535851937790883648493n;
+    let scalar = 0n;
+    for (let i = 63; i >= 32; i -= 1) {
+      scalar = (scalar << 8n) | BigInt(bytes[i] ?? 0);
+    }
+    scalar += order;
+    for (let i = 32; i < 64; i += 1) {
+      bytes[i] = Number(scalar & 0xffn);
+      scalar >>= 8n;
+    }
+    url.searchParams.set('sig', bytesToBase64Url(new Uint8Array(bytes)));
+    expect(check(url.toString()).state).toBe('altered');
   });
 });
