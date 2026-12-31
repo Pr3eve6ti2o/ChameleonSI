@@ -26,6 +26,6 @@ test('allowlist is the APK and the Wallet Core AAR only', () => {
   const entries = [...script.matchAll(/"(apps\/[^"]+)"/g)].map((m) => m[1]);
   assert.deepEqual(entries.sort(), [
     'apps/android/Bawa-Wallet-0.10.88.apk',
-    'apps/android/app/libs/wallet-core-4.8.4.aar',
+    'apps/android/app/libs/wallet-core-4.11.2.aar',
   ]);
 });
