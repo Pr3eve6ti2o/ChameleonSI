@@ -30,6 +30,9 @@ import { mnemonicToSeedSync } from '@scure/bip39';
 import { normalizeMnemonic, normalizePassphrase } from './passphrase';
 import { bytesToBase64Url } from './api-key';
 
+// Domain strings keep their pre-rebrand values on purpose: signed
+// payment links never expire, and changing the domain would make
+// every already-issued signed link fail verification.
 export const PAYMENT_SIGNING_DOMAIN = 'bawa/payment-link-signing/v1';
 
 export type PaymentSignatureState = 'signed' | 'altered' | 'unsigned';

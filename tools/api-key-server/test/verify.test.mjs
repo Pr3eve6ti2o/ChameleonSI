@@ -11,15 +11,17 @@ import { createApiKeyServer, loadConfig } from '../src/server.mjs';
 
 // Constructed test credential: correct shape, never a real key, and
 // assertions check properties only — the value is never printed.
-const TEST_KEY = `bwk_${'A'.repeat(43)}`;
-const OTHER_KEY = `bwk_${'B'.repeat(43)}`;
+const TEST_KEY = `chk_${'A'.repeat(43)}`;
+const LEGACY_TEST_KEY = `bwk_${'A'.repeat(43)}`;
+const OTHER_KEY = `chk_${'B'.repeat(43)}`;
 const PEPPER = 'test-pepper-0123456789';
 
 test('key format matches the wallet derivation shape', () => {
   assert.equal(isWellFormedApiKey(TEST_KEY), true);
-  assert.equal(isWellFormedApiKey('bwk_short'), false);
-  assert.equal(isWellFormedApiKey(`bwk_${'A'.repeat(44)}`), false);
-  assert.equal(isWellFormedApiKey(`bwk_${'!'.repeat(43)}`), false);
+  assert.equal(isWellFormedApiKey(LEGACY_TEST_KEY), true);
+  assert.equal(isWellFormedApiKey('chk_short'), false);
+  assert.equal(isWellFormedApiKey(`chk_${'A'.repeat(44)}`), false);
+  assert.equal(isWellFormedApiKey(`chk_${'!'.repeat(43)}`), false);
   assert.equal(isWellFormedApiKey(''), false);
   assert.equal(isWellFormedApiKey(null), false);
 });
@@ -47,9 +49,11 @@ test('verify accepts the enrolled key and refuses everything else', () => {
     ]),
   );
   assert.equal(verifyApiKey(TEST_KEY, records, PEPPER), 'shop-1');
+  // Legacy prefix, same body: verifies against the chk_ enrolment.
+  assert.equal(verifyApiKey(LEGACY_TEST_KEY, records, PEPPER), 'shop-1');
   assert.equal(verifyApiKey(OTHER_KEY, records, PEPPER), null); // revoked
   assert.equal(verifyApiKey(TEST_KEY, records), null); // wrong pepper
-  assert.equal(verifyApiKey('bwk_short', records, PEPPER), null);
+  assert.equal(verifyApiKey('chk_short', records, PEPPER), null);
   assert.equal(verifyApiKey('', records, PEPPER), null);
 });
 
@@ -79,10 +83,10 @@ test('watch-only guard refuses secret-shaped values', () => {
 
 test('server verifies over HTTP and refuses secret material', async () => {
   const config = loadConfig({
-    BAWA_API_KEY_HASHES: JSON.stringify([
+    CHAMELEONKIT_API_KEY_HASHES: JSON.stringify([
       { id: 'shop-1', hash: hashApiKey(TEST_KEY, PEPPER) },
     ]),
-    BAWA_API_KEY_PEPPER: PEPPER,
+    CHAMELEONKIT_API_KEY_PEPPER: PEPPER,
     PORT: '0',
   });
   const server = createApiKeyServer(config);

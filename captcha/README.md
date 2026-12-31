@@ -9,7 +9,7 @@
 > commits below and in `../THIRD-PARTY-NOTICES`). Copying,
 > modifying or redistributing anything from this folder means
 > complying with those licences, including their source and
-> notice obligations — the MIT terms that cover the rest of Bawa
+> notice obligations — the MIT terms that cover the rest of ChameleonSI
 > do not apply here. This folder is not part of the web or
 > Android wallet: nothing in `apps/` imports it, and
 > `tests/captcha-boundary.test.mjs` plus
@@ -17,7 +17,7 @@
 > `scripts/check-captcha-vendor-pins.mjs` gate that separation
 > mechanically. It is kept in the repository on the owner's
 > explicit instruction; removing it or splitting it into its own
-> repository is the owner's decision. If you fork Bawa and do not
+> repository is the owner's decision. If you fork ChameleonSI and do not
 > want copyleft material in your tree, delete this folder — the
 > wallets build and run without it.
 
@@ -30,7 +30,7 @@ no allowlist it refuses every target.
 
 The vendored files are third-party code, copied with their licences
 and credits below. They are reference material and a runnable experiment —
-not Bawa code, and not a claim that any particular site's challenge is solved.
+not ChameleonSI code, and not a claim that any particular site's challenge is solved.
 Most are verbatim upstream, but 18 of the 32 vendored code files were
 edited in this repository after the 2026-11-17 import, so the set as a
 whole is not verbatim. The best-known edit is
@@ -139,7 +139,7 @@ P22 stays blocked from here. Its live options remain: retry on
   `database/viewmodel/CookieViewModel.kt`, `core/RuntimeManager.kt`,
   `core/packages/` (Python, NodeJS, Deno, QuickJS, FFmpeg, Aria2c, base),
   `assets/yt_dlp_plugins/` (yt-dlp postprocessor plugins).
-  Note (DA-164): `core/packages/` downloads runtime APKs and yt-dlp updates from GitHub releases with no checksum or signature verification anywhere in this vendored code — the package manager's signature check is the only backstop, and only if the install goes through it. None of it runs in Bawa; do not copy this download path into product code. (`updateYTDL` delegates to `YTDLUpdater`, which is not vendored in this tree, so its verification behaviour cannot be inspected here.)
+  Note (DA-164): `core/packages/` downloads runtime APKs and yt-dlp updates from GitHub releases with no checksum or signature verification anywhere in this vendored code — the package manager's signature check is the only backstop, and only if the install goes through it. None of it runs in ChameleonSI; do not copy this download path into product code. (`updateYTDL` delegates to `YTDLUpdater`, which is not vendored in this tree, so its verification behaviour cannot be inspected here.)
 - `vendors/super-video-downloader/` — WebView challenge handling from Super
   Video Downloader (`master`). `ui/main/home/browser/` (CustomWebViewClient,
   BrowserFragment, CustomWebChromeClient, `webTab/`), `ui/component/widget/`
@@ -170,7 +170,7 @@ P22 stays blocked from here. Its live options remain: retry on
 
 The three vendored codebases are copyleft licences. The vendored files carry no
 upstream licence headers; the licence texts are reproduced in `licenses/`.
-Bawa itself is MIT-licensed; this folder is third-party material kept separate
+ChameleonSI itself is MIT-licensed; this folder is third-party material kept separate
 under its own licences, included on the owner's explicit instruction.
 
 Every vendored file (the 32 code files and the field guides) is
@@ -209,7 +209,7 @@ vendored code files are unedited copies. The modified files are:
   own ViewModels, resources, database entities and helper classes
   (e.g. `WebTabFragment` alone has 35 own-app imports) and do not compile
   standalone. They are reference code, not a drop-in module.
-- Bawa `main` has an Android app tree (`apps/android`); the Kotlin files here
+- ChameleonSI `main` has an Android app tree (`apps/android`); the Kotlin files here
   are not wired into it. The runnable part of this folder is the TypeScript
   runner only.
 - The first YTDLnis location given (`deniscerri/ytdl`) does not exist

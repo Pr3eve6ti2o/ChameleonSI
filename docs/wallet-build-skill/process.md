@@ -201,11 +201,11 @@ Older rules below that contradict this section are superseded; they stay as the 
 ## Docs rules
 
 - **A new file under docs/ must be added to docs/inventory.md or CI fails.** (docs/DOCUMENTATION.md)
-- **Vale plus markdownlint clean before pushing; a red docs job is a red build.** Vale is en-GB except the proper nouns gray-pinee, Help Center and TON Center. docs/archive/ is excluded (frozen). (docs/DOCUMENTATION.md, docs/styles/Bawa/)
+- **Vale plus markdownlint clean before pushing; a red docs job is a red build.** Vale is en-GB except the proper nouns gray-pinee, Help Center and TON Center. docs/archive/ is excluded (frozen). (docs/DOCUMENTATION.md, docs/styles/ChameleonSI/)
 - **One home per fact (docs/inventory.md).** (docs/DOCUMENTATION.md)
 - **Dated records are left unchanged: add a new dated note or correct the live body, never rewrite the record.** Keep dated corrections in the record rather than silently applying them. Corrections stay visible: keep old verdicts in an "Old verdict" column. (docs/DOCUMENTATION.md)
 - **Line citations are valid only at the tip traced against; re-trace after any merge touching the cited files.** (docs/DOCUMENTATION.md)
-- **No filler in docs (cut the four Vale-enforced words listed in docs/styles/Bawa/Filler.yml). No unresolved markers (resolve or file as an issue with a link; see docs/styles/Bawa/Todo.yml).** (docs/DOCUMENTATION.md, docs/STYLE-GUIDE.md:68-74)
+- **No filler in docs (cut the four Vale-enforced words listed in docs/styles/ChameleonSI/Filler.yml). No unresolved markers (resolve or file as an issue with a link; see docs/styles/ChameleonSI/Todo.yml).** (docs/DOCUMENTATION.md, docs/STYLE-GUIDE.md:68-74)
 - **New docs start from docs/templates/ and keep the evidence-label line, the verified-at-commit line, a security note where one applies, and a what-this-does-not-do section.** (docs/DOCUMENTATION.md)
 - **A feature change lists its affected docs as docs:affected and updates them in the same change.** (docs/DOCUMENTATION.md)
 - **Drift marker semantics: when recording a re-verification, append the new `from chains.ts at <hex>` AFTER the newest one on the line, at the end, never before it.** A note naming an older commit placed after the newest one silently regresses the marker. Do not add a second `Generated` line. (docs/DOCUMENTATION.md:137–147)

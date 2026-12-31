@@ -1,23 +1,23 @@
 #!/usr/bin/env node
-// Optional self-hostable bwk_ verification server (A-L4). Zero
-// dependencies, Node >= 22. NOT required by Bawa: the default
+// Optional self-hostable chk_ verification server (A-L4). Zero
+// dependencies, Node >= 22. NOT required by ChameleonSI: the default
 // deployment has no server. Run this only if you choose to operate
 // your own watch-only merchant server.
 //
 // Configuration (environment only; no key material in argv, which
 // other processes can read):
-//   BAWA_API_KEY_HASHES   enrolled hashes: comma-separated SHA-256
+//   CHAMELEONKIT_API_KEY_HASHES   enrolled hashes: comma-separated SHA-256
 //                         hex, or a JSON array of {id, hash, revoked?}
-//   BAWA_API_KEY_PEPPER   optional server-only pepper (>= 16 chars);
+//   CHAMELEONKIT_API_KEY_PEPPER   optional server-only pepper (>= 16 chars);
 //                         must match the pepper used at enrolment
 //   HOST                  default 127.0.0.1 (put a TLS reverse
 //                         proxy in front before exposing remotely;
-//                         a bwk_ key over plain HTTP is a leaked key)
+//                         a chk_ key over plain HTTP is a leaked key)
 //   PORT                  default 8787
 //
 // Endpoints:
 //   GET  /healthz                 -> { ok, authConfigured }
-//   POST /v1/verify               Authorization: Bearer bwk_...
+//   POST /v1/verify               Authorization: Bearer chk_...
 //                                 -> { verified: true, keyId } | 401
 //   POST /v1/watch-addresses      same auth; JSON { chain, address }
 //                                 example protected route, in-memory
@@ -41,10 +41,13 @@ const RATE_LIMIT = 60;
 const RATE_WINDOW_MS = 60_000;
 
 export function loadConfig(env = process.env) {
-  const records = parseEnrolledHashes(env.BAWA_API_KEY_HASHES ?? '');
-  const pepper = env.BAWA_API_KEY_PEPPER ?? '';
+  const records = parseEnrolledHashes(
+    env.CHAMELEONKIT_API_KEY_HASHES ?? env.BAWA_API_KEY_HASHES ?? '',
+  );
+  const pepper =
+    env.CHAMELEONKIT_API_KEY_PEPPER ?? env.BAWA_API_KEY_PEPPER ?? '';
   if (pepper !== '' && pepper.length < 16) {
-    throw new Error('BAWA_API_KEY_PEPPER must be at least 16 characters.');
+    throw new Error('CHAMELEONKIT_API_KEY_PEPPER must be at least 16 characters.');
   }
   const port = Number(env.PORT ?? '8787');
   if (!Number.isInteger(port) || port < 0 || port > 65_535) {
@@ -100,7 +103,8 @@ export function createApiKeyServer(config) {
 
   function authenticate(req) {
     // A key in the URL would land in proxy and browser logs.
-    if ((req.url ?? '').includes('bwk_')) return null;
+    if ((req.url ?? '').includes('chk_') || (req.url ?? '').includes('bwk_'))
+      return null;
     const header = req.headers.authorization ?? '';
     const match = /^Bearer ([^ ]+)$/.exec(header);
     if (match === null || !isWellFormedApiKey(match[1])) return null;

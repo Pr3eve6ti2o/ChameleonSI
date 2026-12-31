@@ -126,7 +126,7 @@ claimed fixed beyond the evidence named.
   test APK and no external audit claim; the README carries the
   tagline "Open-source wallet builder and kit for AI agents and
   lazy devs" and a "How to judge this project" section making
-  no stars/downloads/users/audit claim and positioning Bawa
+  no stars/downloads/users/audit claim and positioning ChameleonSI
   against hosted wallets and low-level libraries without a
   superiority claim. The underlying metrics (unsigned commits,
   small public footprint) are unchanged — partly fixed by

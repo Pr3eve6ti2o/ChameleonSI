@@ -355,7 +355,7 @@ jobs:
 
       - name: Lint prose (Vale, pinned v3.12.0)
         # Pinned Vale binary (bughunt fix-phase Lane D (docs), 2026-11-29).
-        # Config: .vale.ini, style: docs/styles/Bawa/. Excludes node_modules,
+        # Config: .vale.ini, style: docs/styles/ChameleonSI/. Excludes node_modules,
         # build output, generated output and .git.
         run: |
           set -eu
@@ -788,7 +788,7 @@ jobs:
   android:
     # Focused Android signal: unit tests (4,195 @Test), lint and the
     # debug build for the full Chameleonkit Android wallet (apps/android,
-    # com.bawa.wallet, SDK 36; merged 2026-12-24).
+    # com.chameleonsi.wallet, SDK 36; merged 2026-12-24).
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:

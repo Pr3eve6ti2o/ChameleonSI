@@ -2,7 +2,7 @@
 
 > **Scope:** the Chameleonkit subset of the Google developer documentation style guide, adapted to en-GB. Added 2026-11-29 by the bughunt fix-phase Lane D (docs). The Google guide is the source; where it conflicts with the en-GB owner rule or with this repo's house style, this file wins.
 >
-> **Enforcement.** Enforced by Vale (`docs/styles/Bawa/`) and markdownlint (`.markdownlint.jsonc`) — see [`docs/DOCUMENTATION.md`](DOCUMENTATION.md) for the checks. A rule in this file that no check enforces is still a rule; a check that flags something this file does not cover is a check to read, not a rule to invent.
+> **Enforcement.** Enforced by Vale (`docs/styles/ChameleonSI/`) and markdownlint (`.markdownlint.jsonc`) — see [`docs/DOCUMENTATION.md`](DOCUMENTATION.md) for the checks. A rule in this file that no check enforces is still a rule; a check that flags something this file does not cover is a check to read, not a rule to invent.
 >
 > **What you will be able to do after reading this page:** write a doc that passes Vale and markdownlint, use the right wallet term in the right place, and state a count or a gate figure in the form that stays true when the tip moves.
 
@@ -28,7 +28,7 @@ This is the owner rule and the first divergence from the Google guide (which is 
 - Dates are ISO (`2026-11-29`) or written out (`29 November 2026`); never `11/29/2026`. Times carry the zone (`~14:07 IST`).
 - "licence" is the noun (MIT licence), "license" the verb.
 
-Vale enforces the spelling list above (`docs/styles/Bawa/EnGB.yml`). Code spans and code blocks are out of scope, so identifiers are never flagged. The rule covers prose only: a code identifier spelled the American way is not a style violation, and "fixing" it would break the code.
+Vale enforces the spelling list above (`docs/styles/ChameleonSI/EnGB.yml`). Code spans and code blocks are out of scope, so identifiers are never flagged. The rule covers prose only: a code identifier spelled the American way is not a style violation, and "fixing" it would break the code.
 
 ## 2. Voice
 

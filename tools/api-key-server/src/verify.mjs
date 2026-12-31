@@ -1,10 +1,10 @@
-// Optional self-hostable bwk_ API-key verification (A-L4).
+// Optional self-hostable chk_ API-key verification (A-L4).
 //
-// The default Bawa deployment has no server and needs none: the
-// bwk_ key is verified locally in the browser (apps/web/src/wallet/
+// The default ChameleonSI deployment has no server and needs none: the
+// chk_ key is verified locally in the browser (apps/web/src/wallet/
 // api-key.ts). This reference exists only for a merchant who chooses
 // to run their own watch-only server and wants that server to check
-// a presented bwk_ credential before accepting, for example, a
+// a presented chk_ credential (legacy bwk_ keys still verify) before accepting, for example, a
 // watch-address registration.
 //
 // How verification works without seed material: the merchant enrols
@@ -16,16 +16,19 @@
 // (a server-only secret, kept apart from the hash list) makes a
 // leaked hash list useless without the pepper as well.
 //
-// What a verified key proves: possession of the bwk_ credential for
+// What a verified key proves: possession of the chk_ credential for
 // one phrase, nothing more. It does not prove control of funds, it
 // cannot derive addresses, and it must never authorise signing,
 // sweeping or spending. Watch-only means address lists only.
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 
-/** bwk_ + 43 base64url chars (32 bytes, unpadded) — api-key.ts. */
-export const API_KEY_PATTERN = /^bwk_[A-Za-z0-9_-]{43}$/;
+/** chk_ (legacy bwk_) + 43 base64url chars (32 bytes, unpadded) — api-key.ts. */
+export const API_KEY_PATTERN = /^(?:chk_|bwk_)[A-Za-z0-9_-]{43}$/;
 
 const HASH_HEX_PATTERN = /^[0-9a-f]{64}$/;
+// Enrolment-hash domain: keeps its pre-rebrand value on purpose —
+// changing it would invalidate every enrolled hash. It is a
+// cryptographic domain separator, not branding.
 const DOMAIN = 'bawa/api-key-server/v1';
 
 export function isWellFormedApiKey(value) {
@@ -33,7 +36,7 @@ export function isWellFormedApiKey(value) {
 }
 
 /**
- * One-way enrolment hash of a bwk_ key. With a pepper this is
+ * One-way enrolment hash of a chk_ key (legacy bwk_ form hashes as presented). With a pepper this is
  * HMAC-SHA256(pepper, domain + key); without, SHA-256(domain + key).
  * The same pepper (or none) must be used at enrolment and verify
  * time. Throws on a malformed key so a seed phrase, xpub or private
@@ -41,7 +44,7 @@ export function isWellFormedApiKey(value) {
  */
 export function hashApiKey(apiKey, pepper = '') {
   if (!isWellFormedApiKey(apiKey)) {
-    throw new Error('Not a well-formed bwk_ API key; refusing to hash it.');
+    throw new Error('Not a well-formed chk_ API key; refusing to hash it.');
   }
   const material = `${DOMAIN}\0${apiKey}`;
   if (pepper !== '') {
@@ -113,12 +116,27 @@ export function parseEnrolledHashes(raw) {
  */
 export function verifyApiKey(apiKey, records, pepper = '') {
   if (!isWellFormedApiKey(apiKey)) return null;
-  const candidate = Buffer.from(hashApiKey(apiKey, pepper), 'hex');
+  // The rebrand changed only the prefix label: a legacy bwk_ key and
+  // its chk_ re-issue carry the identical body. Try both forms so an
+  // enrolment made under either prefix verifies the other.
+  const alternate = apiKey.startsWith('chk_')
+    ? `bwk_${apiKey.slice(4)}`
+    : `chk_${apiKey.slice(4)}`;
+  const candidates = [apiKey, alternate].map((form) =>
+    Buffer.from(hashApiKey(form, pepper), 'hex'),
+  );
   let matchedId = null;
   for (const record of records) {
     const enrolled = Buffer.from(record.hash, 'hex');
-    const equal =
-      enrolled.length === candidate.length && timingSafeEqual(enrolled, candidate);
+    let equal = false;
+    for (const candidate of candidates) {
+      if (
+        enrolled.length === candidate.length &&
+        timingSafeEqual(enrolled, candidate)
+      ) {
+        equal = true;
+      }
+    }
     if (equal && !record.revoked) matchedId = record.id;
   }
   return matchedId;
@@ -134,7 +152,7 @@ const XPUB_LIKE =
  */
 export function looksLikeSecretMaterial(value) {
   if (typeof value !== 'string') return true;
-  if (value.includes('bwk_')) return true;
+  if (value.includes('chk_') || value.includes('bwk_')) return true;
   if (value.includes('-----BEGIN')) return true;
   if (XPUB_LIKE.test(value.trim())) return true;
   const words = value.trim().split(/\s+/);
