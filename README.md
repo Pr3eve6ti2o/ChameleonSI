@@ -12,7 +12,7 @@
 
 [![Try example wallet](https://img.shields.io/badge/%E2%96%B6%20Try%20example%20wallet-2ea44f?style=for-the-badge)](https://pr3eve6ti2o.github.io/ChameleonSI/) [![Build with prompts](https://img.shields.io/badge/Build%20with%20prompts-0969da?style=for-the-badge)](docs/BUILD-WITH-PROMPTS.md) [![Read the guide](https://img.shields.io/badge/Read%20the%20guide-6e5494?style=for-the-badge)](docs/index.md)
 
-[Live demo](https://pr3eve6ti2o.github.io/ChameleonSI/) · [Build with prompts](docs/BUILD-WITH-PROMPTS.md) · [Documentation](docs/index.md) · [Capability map](docs/CAPABILITY-MAP.md) · [Android wallet](apps/android/README.md) · [Security](SECURITY.md)
+The live demo is the latest published build of this branch. [Live demo](https://pr3eve6ti2o.github.io/ChameleonSI/) · [Build with prompts](docs/BUILD-WITH-PROMPTS.md) · [Documentation](docs/index.md) · [Capability map](docs/CAPABILITY-MAP.md) · [Android wallet](apps/android/README.md) · [Security](SECURITY.md)
 
 <a href="https://pr3eve6ti2o.github.io/ChameleonSI/"><img src="docs/preview/home-desktop.png" alt="Home screen of the Chameleonkit example web wallet on desktop" width="100%"></a>
 
