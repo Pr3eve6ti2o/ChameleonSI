@@ -65,6 +65,8 @@ A status is a statement about evidence, not a grade. `DOCUMENTED_NOT_TESTED` mea
 
 Profile selection is routing, not a capability claim. There are twelve validated profiles (the eight base profiles plus the four Phase 8 wallet templates). Do not invent a thirteenth profile or assume profiles can be combined without plan support.
 
+Routing is also not composition. The generator copies the selected profile's starter (the web profiles copy the finished example wallet, narrowed by `template.json` for the four template profiles); the wording and chains in a request pick that profile, they do not assemble features. Composition beyond the profile — presentation from a supplied template, default chain set, which features are built or left out, providers and keys, hosting — happens in the guided steps after scaffolding, one axis at a time with its own gate, as set out in [docs/BUILD-WITH-PROMPTS.md](docs/BUILD-WITH-PROMPTS.md) ("What the builder composes, and what it copies"). The fixed derivation, vault and adapter-boundary policy is never a composition axis. Report which axes were composed for a build and which parts are the unmodified starter copy; never describe a copied starter as a from-scratch composition.
+
 Once the profile is chosen, the next section names the sources that govern it — the plan, the guides, the registries and the prompts.
 
 ## Select authoritative sources

@@ -29,6 +29,8 @@ Violating the letter of these rules is violating the spirit of these rules. A ru
 
 Entry route: to build, start at `docs/BUILD-WITH-PROMPTS.md` (the ordered prompt sequence); for the rules, `AGENTS.md` then `docs/CREATE-THIS-SPEC.md` (§0–§33) then this skill; to route a request, `WALLET_BUILDER.md`; for the map, `docs/index.md`. Every entry document agrees on this route — one that does not is stale.
 
+Composition depth, stated truthfully: the builder routes a request to one of twelve validated profiles and copies that profile's starter (web: the finished example wallet, narrowed by `template.json` for the template profiles). That copy is the starting point, not the finished customisation. The agent then composes beyond the profile — supplied-template presentation, branding and copy, default chain set, features built or left out, providers/keys, hosting — axis by axis through the prompt sequence, each with its gate, and reports which axes were composed and which parts remain the unmodified starter. Derivation paths, vault/key policy and the adapter secret boundary are invariants, never composition choices. Full statement: `docs/BUILD-WITH-PROMPTS.md`, "What the builder composes, and what it copies".
+
 ## Standing rules
 
 - **No fake money, no fabricated prices.** Never invent a balance, price, fee or total. A missing fact is OPEN, not a number. A funded holding with no price feed shows "No price", never a fabricated $0.00. While a price is still loading it reads "Loading…", never a false 0. A chain no source prices keeps its expired or error entry. A token whose only pairs fail the liquidity gate is unavailable and excluded from the portfolio total. (owner 2026-12-08, CREATE-THIS-SPEC §7)

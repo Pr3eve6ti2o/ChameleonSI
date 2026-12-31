@@ -68,11 +68,18 @@ claimed fixed beyond the evidence named.
   every origin is pinned by name, none is a wildcard.
 - **A-SC16 — Copyleft CAPTCHA-bypass tooling in the MIT repo.**
   The folder stays on the owner's standing instruction. The
-  separation is already mechanical: root README states the MIT
-  licence does not cover `captcha/`, licence texts live in
-  `captcha/licenses/`, and `scripts/check-captcha-licences.mjs`
-  gates the record. Removing or splitting the folder into its own
-  repo is the owner's decision; this lane did not touch it.
+  separation is mechanical and now stated at the top of
+  `captcha/README.md` as a licence boundary (not MIT; AGPL-3.0 /
+  GPL-3.0 / CC0 per set; redistribution carries those
+  obligations; a fork may delete the folder and the wallets are
+  unaffected), in the root README folder map, and in
+  `THIRD-PARTY-NOTICES` (nothing in `apps/` imports it).
+  `scripts/check-captcha-licences.mjs`,
+  `scripts/check-captcha-vendor-pins.mjs` and
+  `tests/captcha-boundary.test.mjs` gate the record. Removing or
+  splitting the folder into its own repo remains the owner's
+  decision; the copyleft material itself is still in the tree,
+  so this is partly fixed, not closed.
 
 ## Not fixed — standing owner decisions, recorded not overridden
 
@@ -100,15 +107,30 @@ claimed fixed beyond the evidence named.
   before fulfilling (already the documented trust model). A
   server-issued invoice is an owner decision.
 - **A-BD1 — Builder copies a starter; wording/chains pick a
-  profile.** Already stated honestly in the guide
-  (`docs/BUILD-WITH-PROMPTS.md`: the web scaffold is a copy of the
-  finished example wallet; requests route to validated profiles).
-  Making generation genuinely compositional is a product decision,
-  not a defect fix.
+  profile.** The guide now states the full shape in one place
+  (`docs/BUILD-WITH-PROMPTS.md`, "What the builder composes, and
+  what it copies", mirrored in `WALLET_BUILDER.md` and
+  `docs/WALLET-BUILD-SKILL.md`): the generator copies the
+  selected profile's starter, and composition beyond the profile
+  (presentation, chain set, features, providers/keys, hosting)
+  happens axis by axis in the prompt sequence with a gate each;
+  derivation/vault/adapter invariants are never composition
+  axes. The generator itself is unchanged — a feature-matrix
+  generator remains a product decision, so this is partly fixed
+  (honest depth documented), not a compositional generator.
 - **A-PR1 / A-PR7 — Development process metrics; public footprint
-  and comparables.** Informational observations about authorship,
-  cadence, signatures and public presence. No code change answers
-  them; recorded and accepted unless the owner directs otherwise.
+  and comparables.** Now documented truthfully:
+  `CONTRIBUTING.md` ("Development process and authorship")
+  states agent-authored majority, owner direction/approval,
+  high uneven cadence, no commit signing as a rule, debug-signed
+  test APK and no external audit claim; the README carries the
+  tagline "Open-source wallet builder and kit for AI agents and
+  lazy devs" and a "How to judge this project" section making
+  no stars/downloads/users/audit claim and positioning Bawa
+  against hosted wallets and low-level libraries without a
+  superiority claim. The underlying metrics (unsigned commits,
+  small public footprint) are unchanged — partly fixed by
+  honest presentation, not by changed facts.
 - **A-SC35 — Pages deployed from a branch, bundles bloat
   history.** Publishing pushes built bundles to `gh-pages`.
   Moving to Actions-based Pages deployment changes the publish

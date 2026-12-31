@@ -36,8 +36,13 @@ vendored or bundled in this tree and is named here so the MIT
 licence at the root is not read as covering it:
 
 - captcha/ — third-party material kept separate under its own
-  licences; the MIT licence at the root does not cover any of it.
-  Full credits are in captcha/README.md. The vendored sources are:
+  licences; the MIT licence at the root does not cover any of it,
+  and nothing in apps/ imports or links it (gated by
+  tests/captcha-boundary.test.mjs). Redistributing this folder,
+  in whole or in part, carries the GPL-3.0/AGPL-3.0 obligations
+  of the sets below; a fork that does not want copyleft material
+  can delete the folder and the wallets are unaffected. Full
+  credits are in captcha/README.md. The vendored sources are:
   - trawl (https://github.com/germondai/trawl, dev branch) — 6 files
     in captcha/vendors/trawl/. GNU Affero General Public Licence
     v3.0; text in captcha/licenses/AGPL-3.0-TRAWL.txt.

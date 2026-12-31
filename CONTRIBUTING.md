@@ -15,6 +15,7 @@ Keep wallet generation/recovery separate from the online watch-only and payment 
 - [Publishing the live demo](#publishing-the-live-demo)
 - [Adopting a dependency](#adopting-a-dependency)
 - [Documentation](#documentation)
+- [Development process and authorship](#development-process-and-authorship)
 - [Review and approval](#review-and-approval)
 - [Derivation changes and deterministic public fixtures](#derivation-changes-and-deterministic-public-fixtures)
 - [Never commit](#never-commit)
@@ -108,6 +109,12 @@ A dependency that fails any row is not added. The commonest failure is the missi
 - Before submitting, run the docs checks locally: `python tools/check-links.py`, `python tools/check-doc-paths.py`, `node scripts/check-doc-manifest.mjs`, `node scripts/check-guide-citations.mjs`, `node scripts/generate-llms-txt.mjs --check`, `node scripts/check-live-claim.mjs`, markdownlint and Vale (see `docs/DOCUMENTATION.md`).
 
 The `docs:affected` rule exists because a code change that outruns its docs leaves the guide describing a repository that no longer exists. The reviewer checks whether the prose changed, and says so either way — a source-prefix match is a mandatory review prompt, not proof the prose needs a diff. See `docs/inventory.md` for the conventions, including the drift check that fails CI when a doc is older than its code.
+
+## Development process and authorship
+
+Stated plainly so the history is not misread. Bawa is developed by the repository owner working with AI coding agents: the large majority of commits are authored under agent identities (chiefly "Orion"), with the owner directing, reviewing and approving the work, plus Dependabot proposals. Author names in the log therefore name the agent lane that produced a change, not a large human team, and commit volume is not a quality or adoption claim. Cadence is correspondingly high and uneven — long agent programmes land as many commits in a day, followed by quiet periods — so do not read the commit graph as steady human-team velocity or as evidence any single change was reviewed line by line by a person. What backs a change is the gate set above (CI, tests, docs checks) and the owner's approval, both of which you can inspect.
+
+Commits are not GPG/SSH-signed as a rule, and no signed-release claim is made: verify a change by its commit hash, its CI run and the diff itself, not by a signature. The shipped Android APK is a test-only debug build signed with a public debug key (see `apps/android/README.md` and `docs/ANDROID-RELEASE-SIGNING.md`); it is not a release-signed artefact, and no external security audit of Bawa is claimed anywhere in this repository. If signed commits, signed releases or an external audit are added later, this section is where that change is recorded, with the date it took effect — until then, assume none of the three exists.
 
 ## Review and approval
 

@@ -2,9 +2,9 @@
 
 [![CI build status for main](https://github.com/Pr3eve6ti2o/bawa/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Pr3eve6ti2o/bawa/actions/workflows/ci.yml?query=branch%3Amain) [![MIT licence](https://img.shields.io/github/license/Pr3eve6ti2o/bawa)](LICENSE) [![Live wallet](https://img.shields.io/badge/wallet-live-brightgreen)](https://pr3eve6ti2o.github.io/bawa/) [![95 chains](https://img.shields.io/badge/chains-95-blue)](docs/CAPABILITY-MAP.md) [![Web and Android](https://img.shields.io/badge/platforms-web%20%2B%20Android-orange)](#folder-map) [![Builder guide](https://img.shields.io/badge/guide-build%20with%20prompts-purple)](docs/BUILD-WITH-PROMPTS.md)
 
-**Build your own self-custodial, multi-chain HD wallet with an AI agent — in a few prompts.**
+**Open-source wallet builder and kit for AI agents and lazy devs.**
 
-Bawa is an open-source AI Wallet Builder guide and kit. It contains a build guide, a functional example web wallet, a full Android wallet and scripts that generate a new project from one plain request.
+Build your own self-custodial, multi-chain HD wallet with an AI agent — in a few prompts. Bawa is an open-source AI Wallet Builder guide and kit. It contains a build guide, a functional example web wallet, a full Android wallet and scripts that generate a new project from one plain request.
 
 [![Try example wallet](https://img.shields.io/badge/%E2%96%B6%20Try%20example%20wallet-2ea44f?style=for-the-badge)](https://pr3eve6ti2o.github.io/bawa/) [![Build with prompts](https://img.shields.io/badge/Build%20with%20prompts-0969da?style=for-the-badge)](docs/BUILD-WITH-PROMPTS.md) [![Read the guide](https://img.shields.io/badge/Read%20the%20guide-6e5494?style=for-the-badge)](docs/index.md)
 
@@ -200,7 +200,7 @@ Key names are in [apps/web/.env.example](apps/web/.env.example). Any `VITE_*` va
 | `scripts/`, `tools/` | Builder, checks and command-line tools |
 | `templates/`, `packages/`, `patches/` | Project templates, shared code and dependency patches |
 | `test/`, `tests/` | Tests |
-| `captcha/` | Separate captcha toolkit |
+| `captcha/` | Separate third-party captcha toolkit under its own GPL-3.0/AGPL-3.0/CC0 licences — not MIT, not part of either wallet; see [captcha/README.md](captcha/README.md) |
 | `.agents/`, `.github/` | Agent skills (including the Android wallet skill) and CI workflows |
 | `contracts/` | Auto-sweep forwarder contract sources (EVM and Tron) |
 | `skills/` | Index to the wallet-builder skills and templates |
@@ -254,6 +254,12 @@ Taken 2026-12-27 from the live example web wallet with an unfunded disposable wa
 <tbody><tr><td width="33%"><sub><strong>Send</strong></sub><br><a href="docs/preview/send-mobile.png"><img src="docs/preview/send-mobile-thumb.png" alt="Send screen of the Bawa example web wallet on mobile" width="100%"></a></td><td width="33%"><sub><strong>Swap</strong></sub><br><a href="docs/preview/swap-mobile.png"><img src="docs/preview/swap-mobile-thumb.png" alt="Swap screen of the Bawa example web wallet on mobile" width="100%"></a></td><td width="33%"><sub><strong>Add Token</strong></sub><br><a href="docs/preview/add-token-mobile.png"><img src="docs/preview/add-token-mobile-thumb.png" alt="Add Token screen of the Bawa example web wallet on mobile" width="100%"></a></td></tr></tbody>
 <tbody><tr><td width="33%"><sub><strong>Wallets</strong></sub><br><a href="docs/preview/wallets-mobile.png"><img src="docs/preview/wallets-mobile-thumb.png" alt="Wallets screen of the Bawa example web wallet on mobile" width="100%"></a></td><td width="33%"><sub><strong>Security</strong></sub><br><a href="docs/preview/security-mobile.png"><img src="docs/preview/security-mobile-thumb.png" alt="Security screen of the Bawa example web wallet on mobile" width="100%"></a></td><td width="33%"><sub><strong>Activity</strong></sub><br><a href="docs/preview/activity-mobile.png"><img src="docs/preview/activity-mobile-thumb.png" alt="Activity screen of the Bawa example web wallet on mobile" width="100%"></a></td></tr></tbody>
 </table>
+
+## How to judge this project
+
+Judge Bawa by what you can check here, not by popularity claims. This README makes no claim about stars, downloads, user counts or adoption, and no external security audit of Bawa is claimed — the auto-sweep contracts are unaudited, as stated above, and the shipped Android APK is a test-only debug build (see [apps/android/README.md](apps/android/README.md)). What you can verify directly: the live example wallet, the [capability map](docs/CAPABILITY-MAP.md) with per-chain, per-operation evidence, the CI badge at the top of this page, and the test suites described in [CONTRIBUTING.md](CONTRIBUTING.md).
+
+Positioning, plainly: Bawa is a builder guide and kit with functional example wallets. It is not a hosted wallet, custody service or exchange, and it is not only a low-level signing library — the derivation/signing engine is [Trust Wallet Core](https://github.com/trustwallet/wallet-core), and Bawa's own material is the guide, the example web and Android wallets, the chain/capability registry and the builder scripts around that engine. If you want a finished consumer wallet to hold funds in today, that is a different kind of product; if you want to build your own wallet with an agent and inspect every rule it follows, that is what this repo is for. Development process, authorship and signing practice are stated in [CONTRIBUTING.md](CONTRIBUTING.md#development-process-and-authorship).
 
 ## Contributing and licence
 
