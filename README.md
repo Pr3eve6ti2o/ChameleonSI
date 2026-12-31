@@ -1,16 +1,43 @@
+<div align="center">
+
+<img src="apps/web/public/icon-192.png" alt="Bawa logo" width="96" height="96">
+
 # Bawa
 
-[![CI build status for main](https://github.com/Pr3eve6ti2o/bawa/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Pr3eve6ti2o/bawa/actions/workflows/ci.yml?query=branch%3Amain) [![MIT licence](https://img.shields.io/github/license/Pr3eve6ti2o/bawa)](LICENSE) [![Live wallet](https://img.shields.io/badge/wallet-live-brightgreen)](https://pr3eve6ti2o.github.io/bawa/) [![95 chains](https://img.shields.io/badge/chains-95-blue)](docs/CAPABILITY-MAP.md) [![Web and Android](https://img.shields.io/badge/platforms-web%20%2B%20Android-orange)](#folder-map) [![Builder guide](https://img.shields.io/badge/guide-build%20with%20prompts-purple)](docs/BUILD-WITH-PROMPTS.md)
+### Build your own self-custodial, multi-chain wallet with an AI agent — in a few prompts
 
-**Build your own self-custodial, multi-chain HD wallet with an AI agent — in a few prompts.**
+[![CI](https://github.com/Pr3eve6ti2o/bawa/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Pr3eve6ti2o/bawa/actions/workflows/ci.yml?query=branch%3Amain) [![CodeQL](https://github.com/Pr3eve6ti2o/bawa/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/Pr3eve6ti2o/bawa/actions/workflows/codeql.yml?query=branch%3Amain) [![MIT licence](https://img.shields.io/github/license/Pr3eve6ti2o/bawa)](LICENSE) [![Live demo](https://img.shields.io/badge/demo-live-brightgreen)](https://pr3eve6ti2o.github.io/bawa/) [![95 chains](https://img.shields.io/badge/chains-95-blue)](docs/CAPABILITY-MAP.md) [![Web and Android](https://img.shields.io/badge/platforms-web%20%2B%20Android-orange)](#features)
 
-Bawa is an open-source AI Wallet Builder guide and kit. It contains a build guide, a functional example web wallet, a full Android wallet and scripts that generate a new project from one plain request.
+**Open-source AI Wallet Builder guide and kit** — a step-by-step build guide, a functional example web wallet, a full Android wallet, and scripts that generate a new project from one plain request.
 
 [![Try example wallet](https://img.shields.io/badge/%E2%96%B6%20Try%20example%20wallet-2ea44f?style=for-the-badge)](https://pr3eve6ti2o.github.io/bawa/) [![Build with prompts](https://img.shields.io/badge/Build%20with%20prompts-0969da?style=for-the-badge)](docs/BUILD-WITH-PROMPTS.md) [![Read the guide](https://img.shields.io/badge/Read%20the%20guide-6e5494?style=for-the-badge)](docs/index.md)
 
-No account, API key or funds are needed to try the example wallet. The live site is the latest published build of this branch.
+[Live demo](https://pr3eve6ti2o.github.io/bawa/) · [Build with prompts](docs/BUILD-WITH-PROMPTS.md) · [Documentation](docs/index.md) · [Capability map](docs/CAPABILITY-MAP.md) · [Android wallet](apps/android/README.md) · [Security](SECURITY.md)
+
+<a href="https://pr3eve6ti2o.github.io/bawa/"><img src="docs/preview/home-desktop.png" alt="Home screen of the Bawa example web wallet on desktop" width="100%"></a>
+
+<sub>Example web wallet, desktop. No account, API key or funds are needed to try it with a disposable wallet.</sub>
+
+</div>
 
 > **This is a builder guide with functional example wallets.** Use the guide to build your own wallet; the web and Android wallets in this repo are working examples of what it builds.
+
+## Features
+
+| Feature | Web | Android |
+| --- | :---: | :---: |
+| Create, import and watch-only wallets | Yes | Yes |
+| Balances, prices and history | Yes | Yes |
+| Receive with QR | Yes | Yes |
+| Send with offline signing | Yes | Yes |
+| Swap quotes and execution | Yes | Yes |
+| NFTs | Yes | Yes |
+| Payment pages with fresh address per page | Yes | — |
+| Auto-sweep for merchants (EVM and Tron) | Settings | — |
+| Build it with an AI agent in a few prompts | Yes | Yes |
+| Open source, self-custodial | Yes | Yes |
+
+Chain-by-chain truth is in the [capability map](docs/CAPABILITY-MAP.md): 95 chains listed, 94 balance-verified as declared, 34 history-verified, 33 payable, 69 offline-signing.
 
 ## Start here
 
@@ -29,8 +56,6 @@ Give your AI agent [Build with prompts](docs/BUILD-WITH-PROMPTS.md), your templa
 
 Clone the repo and run the example web wallet yourself — Git and Node 22, commands in [Quick start](#quick-start) below. For Android you need JDK 17 and Android SDK 36; see the [Android wallet](apps/android/README.md).
 
-![Home screen of the Bawa example web wallet on desktop](docs/preview/home-desktop.png)
-
 > **Android:** `apps/android` is the full Bawa Android wallet (native Kotlin/Compose, `com.bawa.wallet`). State, counts and build commands: [apps/android/README.md](apps/android/README.md); codebase map: [apps/android/CODEBASE-GUIDE.md](apps/android/CODEBASE-GUIDE.md); canonical skill: `.agents/skills/perfect-android-wallet/SKILL.md`.
 
 <details>
@@ -38,6 +63,7 @@ Clone the repo and run the example web wallet yourself — Git and Node 22, comm
 
 **In this README**
 
+- [Features](#features)
 - [Who it is for](#who-it-is-for)
 - [Chain support](#chain-support)
 - [Quick start](#quick-start)
