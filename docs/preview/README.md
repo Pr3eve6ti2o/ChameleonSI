@@ -6,8 +6,8 @@
 
 ## Contents
 
-- [Totals](#totals) — 99 PNGs, and how to verify the count
-- [Top level — 88 PNGs (44 full-size captures + 44 thumbnails)](#top-level--88-pngs-44-full-size-captures--44-thumbnails)
+- [Totals](#totals) — 111 PNGs, and how to verify the count
+- [Top level — 100 PNGs (50 full-size captures + 50 thumbnails)](#top-level--88-pngs-44-full-size-captures--44-thumbnails)
 - [Thumbnails — 44 PNGs](#thumbnails--44-pngs)
 - [`lane4-bnb-header/` — 11 PNGs](#lane4-bnb-header--11-pngs)
 - [Naming convention](#naming-convention)
@@ -15,22 +15,22 @@
 
 ## Totals
 
-**99 PNGs in total**: 88 at the top level (44 full-size captures + 44 `*-thumb.png` thumbnails, one per capture) plus 11 more in `lane4-bnb-header/`.
+**111 PNGs in total**: 100 at the top level (50 full-size captures + 50 `*-thumb.png` thumbnails, one per capture) plus 11 more in `lane4-bnb-header/`.
 
 Verify the count yourself from the repository root:
 
 ```console
 $ find docs/preview -name '*.png' | wc -l
-99
+111
 ```
 
-Listing 1: Counting every preview PNG. `find` walks `docs/preview/` and its subdirectories; `wc -l` counts the lines, one per file. If the number you get is not 99, a capture has been added or removed since this page was written — update the tables below rather than trusting the old total.
+Listing 1: Counting every preview PNG. `find` walks `docs/preview/` and its subdirectories; `wc -l` counts the lines, one per file. If the number you get is not 111, a capture has been added or removed since this page was written — update the tables below rather than trusting the old total.
 
 The failure mode to watch for: a guide that cites a count instead of a file. Counts go stale every time a capture is added; a filename either exists or it does not. Prefer linking the file (`docs/preview/receive-desktop.png`) over quoting the total.
 
-## Top level — 88 PNGs (44 full-size captures + 44 thumbnails)
+## Top level — 100 PNGs (50 full-size captures + 50 thumbnails)
 
-Home, Assets, Receive, Send, Swap, Add Token, Wallets, Security and Activity (desktop + mobile) retaken 2026-12-27 from the live site with an unfunded disposable wallet, replacing the 2026-12-12 set under the same filenames. Remaining captures retaken 2026-12-12 from the live site with a fresh unfunded test wallet at 1280 (desktop, 1280x900), 390 (mobile, 390x844) and 412 (412x844), replacing the 2026-12-11 set under the same filenames where the screen already existed and adding Welcome, Create, NFTs, Networks, Buy and the More sheet under new filenames. Add Token was retaken on 2026-12-12 (batch 15) from the live site with an unlocked disposable wallet and the dialog open, after the batch 13 Add Token quieting (14 px floor, pressed-state mode buttons, shorter copy), at 1280x900, 390x844 and 412x844. No recovery-phrase screen is captured. The table lists the full-size capture for each screen and size; the matching thumbnail is the same name with `-thumb` before `.png` (see [Thumbnails](#thumbnails--44-pngs)).
+Home, Assets, Receive, Send, Swap and Activity (desktop + mobile + 412) retaken 2026-12-31 from the live site fully loaded in watch-only mode on a public address (Send from a disposable wallet), replacing the 2026-12-27 set under the same filenames. Android inside captures (`android-home/receive/send/swap/activity/settings.png`, 1080x2400, app 0.10.88 on an emulator with a disposable test wallet, live prices/history/quote) added 2026-12-31 with thumbnails. Remaining captures retaken 2026-12-12 from the live site with a fresh unfunded test wallet at 1280 (desktop, 1280x900), 390 (mobile, 390x844) and 412 (412x844), replacing the 2026-12-11 set under the same filenames where the screen already existed and adding Welcome, Create, NFTs, Networks, Buy and the More sheet under new filenames. Add Token was retaken on 2026-12-12 (batch 15) from the live site with an unlocked disposable wallet and the dialog open, after the batch 13 Add Token quieting (14 px floor, pressed-state mode buttons, shorter copy), at 1280x900, 390x844 and 412x844. No recovery-phrase screen is captured. The table lists the full-size capture for each screen and size; the matching thumbnail is the same name with `-thumb` before `.png` (see [Thumbnails](#thumbnails--44-pngs)).
 
 | Screen | Desktop | Mobile | 412 |
 | --- | --- | --- | --- |
@@ -80,7 +80,7 @@ The total has been miscounted twice, which is why this page now records the hist
 - **Correction (2026-12-05, docs-restructure Lane B).** The folder now holds 47 PNGs in total (36 + 11) — the 18 `*-thumb.png` thumbnails are listed above. The web wallet guide's current-state line (§Screenshots) now says 47; two of its dated currency notes (2026-11-28 and 2026-12-01) still carry the older 29 figure as history, which is correct for the date each note was written — do not "fix" the dated notes, because they record what was true then.
 
 - **Retake (2026-12-12, UI-upgrade Batch 12).** The folder held 97 PNGs in total (86 + 11): 43 full-size captures + 43 thumbnails at the top level after the 2026-12-12 retake added Welcome, Create, NFTs, Networks, Buy, More and the 412 px set.
-- **Add Token retake (2026-12-12, UI-upgrade Batch 15).** Add Token desktop and mobile were replaced and the 412 capture added, with thumbnails: 99 PNGs in total (88 + 11), 44 full-size captures + 44 thumbnails.
+- **Add Token retake (2026-12-12, UI-upgrade Batch 15).** Add Token desktop and mobile were replaced and the 412 capture added, with thumbnails: 111 PNGs in total (88 + 11), 44 full-size captures + 44 thumbnails.
 
 ## Retake set (landed 2026-12-12)
 
