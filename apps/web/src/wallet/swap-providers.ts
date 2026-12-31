@@ -28,7 +28,7 @@
 // in that response (including 3 Sepolia testnets); Solana is not in
 // that list — its LI.FI support is the separate chain id already in
 // the tree (1151111081099710). And there is NO `@lifi/sdk` in this
-// tree at all — no 4.x version to pin: Bawa quotes LI.FI over raw
+// tree at all — no 4.x version to pin: Chameleonkit quotes LI.FI over raw
 // REST (li.quest), not the SDK. Nothing to pin, nothing invented.
 import { SUPPORTED_CHAINS } from './chains';
 import type { ChainId } from '../engine/boundary';
@@ -73,7 +73,7 @@ const PROVIDER_PREFERENCE: readonly SwapProviderId[] = [
 ];
 
 /**
- * Chains at least one provider covers, in Bawa display order. These
+ * Chains at least one provider covers, in Chameleonkit display order. These
  * are the chains the Swap pickers offer. (LI.FI covers every EVM
  * chain + Solana; Relay adds BTC, TRX, TON and XRP; STON.fi adds
  * nothing new to the chain set — its value is the TON corridor;

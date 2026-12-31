@@ -179,7 +179,7 @@ for (const term of [
   'GNU Affero General Public Licence v3.0',
   'GNU General Public Licence v3.0',
   'CC0 1.0 Universal',
-  'not Bawa code',
+  'not Chameleonkit code',
 ]) {
   if (!readme.includes(term)) {
     failures.push(`captcha/README.md no longer records: ${term}`);

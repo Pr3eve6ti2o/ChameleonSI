@@ -1,4 +1,4 @@
-// Mainnet local signing + pre-broadcast checks (T35, Bawa workstream 3).
+// Mainnet local signing + pre-broadcast checks (T35, Chameleonkit workstream 3).
 //
 // Signs T33 unsigned mainnet transactions LOCALLY, inside T25 isolation,
 // with temporary unfunded credentials only, verifies each signature
@@ -764,7 +764,7 @@ function parseCanonicalDecimal(value, label, min, max) {
 //   cannot be presented for signing, whatever the isolation handle says.
 // - destroyTemporaryKey() zeroes the bytes and voids the handle; a
 //   destroyed handle refuses to sign.
-const TEMPORARY_KEY_BRAND = Symbol('bawa-temporary-key');
+const TEMPORARY_KEY_BRAND = Symbol('chameleonkit-temporary-key');
 const TEMPORARY_KEY_BYTES = new WeakMap();
 const TEMPORARY_KEY_DESTROYED = new WeakSet();
 

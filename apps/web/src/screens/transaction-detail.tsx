@@ -13,7 +13,7 @@ import {
   useWallet,
 } from '../state/wallet-context';
 import { CopyButton } from '../ui/components/copy-button';
-import { BawaLoading } from '../ui/components/loading';
+import { ChameleonkitLoading } from '../ui/components/loading';
 import { Button } from '../ui/components/button';
 import { availableFor, chainConfig, SUPPORTED_CHAINS } from '../wallet/chains';
 import { devnetChainConfigOrUndefined } from '../wallet/devnet-endpoints';
@@ -28,7 +28,7 @@ import {
 } from '../wallet/tracker';
 import type { ChainId } from '../engine/boundary';
 import type { AdapterTx } from '../wallet/adapters/types';
-import type { WatchOnlyWallet } from '@bawa/contracts';
+import type { WatchOnlyWallet } from '@chameleonsi/contracts';
 import { checkedAtLabel, TransactionDetails } from './track-transaction';
 import { formatDateTime } from './tx-row';
 import { PageHeader } from '../ui/components/patterns';
@@ -638,7 +638,7 @@ export function TransactionDetailScreen() {
             </dl>
             {shownLookup !== null && shownLookup.status === 'loading' && (
               <div className="mt-4">
-                <BawaLoading label="Loading…" />
+                <ChameleonkitLoading label="Loading…" />
               </div>
             )}
             {shownLookup !== null && shownLookup.status === 'error' && (

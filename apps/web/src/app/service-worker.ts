@@ -1,6 +1,6 @@
 // App-shell service worker registration (Lane 3D, Rank 4). The worker
 // itself is scripts/sw-template.mjs, emitted as dist/sw.js by the
-// `bawa-sw` plugin in vite.config.ts — a separate static file, never
+// `chameleonkit-sw` plugin in vite.config.ts — a separate static file, never
 // part of dist/assets/*.js (so it is outside the bundle-size gate; its
 // size is recorded in the lane report instead).
 // Registration is production-only (vite dev does not serve the built
@@ -32,7 +32,7 @@ export type ServiceWorkerEnv = {
     controller?: unknown;
     addEventListener?: (type: string, fn: () => void) => void;
   };
-  // Vite base (import.meta.env.BASE_URL): '/bawa/' on Pages, '/' for
+  // Vite base (import.meta.env.BASE_URL): '/ChameleonSI/' on Pages, '/' for
   // the e2e build. The worker registers at <base>sw.js, scope <base>.
   baseUrl: string;
   isProd: boolean;
@@ -50,7 +50,7 @@ export type ServiceWorkerEnv = {
 export const SW_UPDATE_CHECK_MS = 60 * 60 * 1000;
 
 /** W-07: message type the worker treats as its kill switch. */
-export const SW_KILL_MESSAGE = 'BAWA_SW_KILL';
+export const SW_KILL_MESSAGE = 'CHAMELEONKIT_SW_KILL';
 
 /** Ask the controlling worker to unregister and clear its caches. */
 export function requestServiceWorkerKill(env: {

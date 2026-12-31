@@ -417,7 +417,7 @@ describe('create wallet screen', () => {
     // shared payment link — the ready screen must offer to continue
     // to Send with that payment filled in, not drop the link.
     sessionStorage.setItem(
-      'bawa-pending-send-link',
+      'chameleonkit-pending-send-link',
       'chain=eth&to=0x742d35Cc6634C0532925a3b844Bc454e4438f44e&amount=0.5',
     );
     const mounted = await mountScreen();

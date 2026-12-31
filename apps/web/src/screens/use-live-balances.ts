@@ -5,7 +5,7 @@
  * recommends for token balances and portfolio values — plus a
  * refresh when the tab becomes visible again. Prices already poll on
  * ~60 s (use-live-prices); this is the balances half. No websocket,
- * no push service: Bawa has no backend and no keys in the browser.
+ * no push service: Chameleonkit has no backend and no keys in the browser.
  * Polling pauses while the tab is hidden. The mount fetch is what
  * keeps token gaps item 6 (a wallet added after boot shows its
  * balances with no reload or manual refresh) now that the import

@@ -2,7 +2,7 @@
 // addresses you send to often, one entry per chain, and pick a saved
 // label in Send instead of pasting the address again.
 //
-// Storage is local only (./address-book.ts, key bawa:address-book:v1):
+// Storage is local only (./address-book.ts, key chameleonkit:address-book:v1):
 // labels and public addresses, never secrets, never sent anywhere.
 // Entries are only added here, by the user typing or pasting them —
 // nothing is ever added from history or from a payment without being
@@ -39,7 +39,7 @@ import {
   type AddressBookEntry,
 } from '../wallet/address-book';
 
-const RECENT_KEY = 'bawa:address-book-recent-chains';
+const RECENT_KEY = 'chameleonkit:address-book-recent-chains';
 
 export function AddressBookScreen() {
   // Launch-loop-again iter9: while locked the book is read-only
@@ -55,7 +55,7 @@ export function AddressBookScreen() {
     // into string state and break trim/rendering later.
     // Iter48: bound the raw draft before parsing it.
     try {
-      const raw = sessionStorage.getItem('bawa:address-book-draft') ?? '{}';
+      const raw = sessionStorage.getItem('chameleonkit:address-book-draft') ?? '{}';
       if (raw.length > 4_096) return '';
       const value: unknown = JSON.parse(raw).label;
       return typeof value === 'string' && value.length <= 80 ? value : '';
@@ -65,7 +65,7 @@ export function AddressBookScreen() {
   const [chain, setChain] = useState<ChainId>(() => readLastUsedChain(SUPPORTED_CHAINS) ?? 'eth');
   const [address, setAddress] = useState(() => {
     try {
-      const raw = sessionStorage.getItem('bawa:address-book-draft') ?? '{}';
+      const raw = sessionStorage.getItem('chameleonkit:address-book-draft') ?? '{}';
       if (raw.length > 4_096) return '';
       const value: unknown = JSON.parse(raw).address;
       return typeof value === 'string' && value.length <= 256 ? value : '';
@@ -98,8 +98,8 @@ export function AddressBookScreen() {
   const [query, setQuery] = useState('');
   useEffect(() => {
     try {
-      if (label === '' && address === '') sessionStorage.removeItem('bawa:address-book-draft');
-      else sessionStorage.setItem('bawa:address-book-draft', JSON.stringify({ label, address }));
+      if (label === '' && address === '') sessionStorage.removeItem('chameleonkit:address-book-draft');
+      else sessionStorage.setItem('chameleonkit:address-book-draft', JSON.stringify({ label, address }));
     } catch { /* storage unavailable */ }
   }, [label, address]);
   const visibleEntries = useMemo(() => {
@@ -536,7 +536,7 @@ export function AddressBookScreen() {
                                 note); the full value is sr-only
                                 text, and selection-copy carries it
                                 whole instead of the shortened form. */}
-                            <span className="sr-only bawa-print-full">{`Address: ${entry.address}`}</span>
+                            <span className="sr-only chameleonkit-print-full">{`Address: ${entry.address}`}</span>
                           </code>
                         </span>
                         <span className="flex flex-wrap gap-2">

@@ -55,7 +55,7 @@ describe('secp256k1 invalid signatures (B81 Wycheproof-style)', () => {
   const privateKey = new Uint8Array(32).fill(0);
   privateKey[31] = 1;
   const publicKey = secp256k1.getPublicKey(privateKey, true);
-  const messageHash = sha256(utf8ToBytes('bawa wycheproof-style case'));
+  const messageHash = sha256(utf8ToBytes('chameleonkit wycheproof-style case'));
   const compact = secp256k1.sign(messageHash, privateKey, {
     prehash: false,
   });
@@ -127,9 +127,9 @@ describe('secp256k1 invalid signatures (B81 Wycheproof-style)', () => {
 });
 
 describe('ed25519 invalid signatures (B81 Wycheproof-style)', () => {
-  const secret = sha256(utf8ToBytes('bawa ed25519 fixture secret'));
+  const secret = sha256(utf8ToBytes('chameleonkit ed25519 fixture secret'));
   const publicKey = ed25519.getPublicKey(secret);
-  const message = utf8ToBytes('bawa wycheproof-style case');
+  const message = utf8ToBytes('chameleonkit wycheproof-style case');
   const signature = ed25519.sign(message, secret);
 
   it('the untampered signature verifies (control)', () => {

@@ -1,3 +1,7 @@
+// Rebrand storage migration first: copy any pre-rebrand `bawa-…`
+// records to their `chameleonkit-…` keys before any app module can
+// read storage (see wallet/legacy-storage.ts).
+import './wallet/legacy-storage'
 import './ui/styles/globals.css'
 
 import { StrictMode } from 'react'
@@ -47,7 +51,7 @@ registerServiceWorker({
   // offers a reload (UpdateBanner in app.tsx) instead of silently
   // running the old bundle under the new worker.
   onUpdateAvailable: () =>
-    window.dispatchEvent(new Event('bawa:update-available')),
+    window.dispatchEvent(new Event('chameleonkit:update-available')),
   onVisible: (fn) =>
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) fn();

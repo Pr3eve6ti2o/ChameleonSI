@@ -65,7 +65,7 @@ import { humanReasonMessage } from '../state/wallet-context';
 import { fetchTokenBalance } from '../wallet/adapters/token-balances';
 import type { AdapterTx } from '../wallet/adapters/types';
 import {
-  buildBawaSendLink,
+  buildChameleonkitSendLink,
   buildPaymentUri,
   maxPaymentBaseUnits,
 } from '../wallet/payment-links';
@@ -118,7 +118,7 @@ import {
   formatConfirmations,
 } from '../wallet/payment-pages';
 import { Button } from '../ui/components/button';
-import { BawaIcon } from '../ui/components/icons';
+import { ChameleonkitIcon } from '../ui/components/icons';
 import { Input } from '../ui/components/input';
 import { ChainLogo } from './token-logo';
 import { fitsQrPayload } from './qr-frame';
@@ -249,7 +249,7 @@ interface EnrichedTx {
 // been seen against a converted amount, that amount is stored
 // with it: requoting after a reload could read a fully paid
 // invoice as part-paid and ask for more.
-export const MULTI_PAY_CHOICE_PREFIX = 'bawa-multi-pay-choice:v1:';
+export const MULTI_PAY_CHOICE_PREFIX = 'chameleonkit-multi-pay-choice:v1:';
 const MULTI_PAY_CHOICE_TTL_MS = 90 * 24 * 60 * 60 * 1000;
 
 type ChoiceStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> &
@@ -1339,7 +1339,7 @@ export function MultiPayerPage({
   useEffect(() => {
     const who = params.merchantName ?? params.label;
     document.title =
-      `${paymentStatusLabel(status.status, paidLate, paidLateObserved, status.balanceDetected)} — Pay ${who.slice(0, 60)} — Bawa Web Wallet`;
+      `${paymentStatusLabel(status.status, paidLate, paidLateObserved, status.balanceDetected)} — Pay ${who.slice(0, 60)} — Chameleonkit Web Wallet`;
   }, [status.status, paidLate, paidLateObserved, params.merchantName, params.label]);
   // B-03: focus rescue on transitions (see single page). The
   // locked chooser disabling the focused radio lands here too.
@@ -1442,7 +1442,7 @@ export function MultiPayerPage({
   // partial payment the code asks for the remainder only, never the
   // full price again (a stale full-amount QR is a wrong-amount
   // generator). Open-in-wallet uses the same URI when the chain has
-  // a payment-request standard; TRON/Starknet fall back to Bawa's
+  // a payment-request standard; TRON/Starknet fall back to Chameleonkit's
   // own Send screen, which is not offered as a wallet deep link.
   const owedHumanAmount =
     selected !== null && status.status === 'partial'
@@ -1474,7 +1474,7 @@ export function MultiPayerPage({
     // A23: on devnet, only a URI that itself names the test
     // network may be shown as a QR/Open action — Sepolia's
     // chain id (eth) and a testnet BTC address form do; every
-    // other devnet URI (sol/ton/ltc/doge) and the Bawa Send
+    // other devnet URI (sol/ton/ltc/doge) and the Chameleonkit Send
     // fallback would open as a MAINNET payment to the devnet
     // address. Those show copy-only below, never a code.
     if (devnet && selected.chain !== 'eth' && selected.chain !== 'btc') {
@@ -1483,7 +1483,7 @@ export function MultiPayerPage({
     if (built.ok) return { uri: built.uri, walletDeepLink: true };
     if (devnet) return null;
     return {
-      uri: buildBawaSendLink(window.location.origin, {
+      uri: buildChameleonkitSendLink(window.location.origin, {
         chain: selected.chain,
         to: selected.address,
         amount: owedMachineAmount,
@@ -1995,7 +1995,7 @@ export function MultiPayerPage({
                       {paymentUri === null
                         ? 'Copy the exact amount and address into a wallet set to the devnet test network — no payment code can name this test network, so none is shown. Network fees are paid separately.'
                         : !paymentUri.walletDeepLink
-                          ? `This code opens Bawa Send with the exact ${status.status === 'partial' ? 'remaining ' : ''}amount filled in — ${selectedConfig.displayName} has no wallet payment code. To pay from your own wallet, copy the amount and address. Network fees are paid separately.`
+                          ? `This code opens Chameleonkit Send with the exact ${status.status === 'partial' ? 'remaining ' : ''}amount filled in — ${selectedConfig.displayName} has no wallet payment code. To pay from your own wallet, copy the amount and address. Network fees are paid separately.`
                           : 'Exact amount shown — the token list rounds it.'}
                     </p>
                   )}
@@ -2016,7 +2016,7 @@ export function MultiPayerPage({
                         <Button type="button" variant="primary" size="md" asChild className="pay-cta-pill min-h-[52px] w-full whitespace-nowrap px-4 text-base font-semibold">
                           <a
                             href={paymentUri.uri}
-                            aria-label={`${paymentUri.walletDeepLink ? 'Open in wallet' : 'Open Bawa Send'}, pay ${groupExactAmountText(owedHumanAmount)} ${selected.tokenSymbol}`}
+                            aria-label={`${paymentUri.walletDeepLink ? 'Open in wallet' : 'Open Chameleonkit Send'}, pay ${groupExactAmountText(owedHumanAmount)} ${selected.tokenSymbol}`}
                             className="flex items-center justify-center gap-[9px]"
                           >
                             <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" className="shrink-0">
@@ -2024,7 +2024,7 @@ export function MultiPayerPage({
                               <path d="M3 8l14-3v3" />
                               <circle cx="16.5" cy="13.5" r="1.1" fill="currentColor" />
                             </svg>
-                            {paymentUri.walletDeepLink ? 'Open in wallet' : 'Open Bawa Send'}
+                            {paymentUri.walletDeepLink ? 'Open in wallet' : 'Open Chameleonkit Send'}
                           </a>
                         </Button>
                       </div>
@@ -2042,7 +2042,7 @@ export function MultiPayerPage({
                     {paymentUri !== null && owedHumanAmount !== null && (
                       <section aria-label="Payment QR code" className="pay-area-qr print:hidden">
                         <h2 className="sr-only">
-                          {status.failedTxs.length > 0 ? 'Try again' : status.status === 'partial' ? 'Still to send' : !paymentUri.walletDeepLink ? 'Scan to open Bawa Send' : 'Scan to pay'}
+                          {status.failedTxs.length > 0 ? 'Try again' : status.status === 'partial' ? 'Still to send' : !paymentUri.walletDeepLink ? 'Scan to open Chameleonkit Send' : 'Scan to pay'}
                         </h2>
                         <div className="flex justify-center px-0 py-1.5">
                           <div className="pay-qr-plate relative max-w-full rounded-[20px] border border-ink/[0.13] bg-white p-3.5">
@@ -2065,19 +2065,19 @@ export function MultiPayerPage({
                                   title={
                                     paymentUri.walletDeepLink
                                       ? `Pay ${owedHumanAmount} ${selected.tokenSymbol} on ${selectedConfig.displayName} to ${selected.address}`
-                                      : `Open Bawa Send to pay ${owedHumanAmount} ${selected.tokenSymbol} on ${selectedConfig.displayName}`
+                                      : `Open Chameleonkit Send to pay ${owedHumanAmount} ${selected.tokenSymbol} on ${selectedConfig.displayName}`
                                   }
                                   aria-label={
                                     paymentUri.walletDeepLink
                                       ? `QR code to pay ${owedHumanAmount} ${selected.tokenSymbol} on ${selectedConfig.displayName}`
-                                      : `QR code to open Bawa Send with ${owedHumanAmount} ${selected.tokenSymbol} on ${selectedConfig.displayName} filled in`
+                                      : `QR code to open Chameleonkit Send with ${owedHumanAmount} ${selected.tokenSymbol} on ${selectedConfig.displayName} filled in`
                                   }
                                 />
                               </button>
                             ) : (
                               <p className="max-w-[208px] text-center text-sm text-ink">
                                 This amount is too long for a QR code — use{' '}
-                                {paymentUri.walletDeepLink ? 'Open in wallet' : 'Open Bawa Send'}{' '}
+                                {paymentUri.walletDeepLink ? 'Open in wallet' : 'Open Chameleonkit Send'}{' '}
                                 or copy the exact amount and address.
                               </p>
                             )}
@@ -2280,7 +2280,7 @@ export function MultiPayerPage({
                   >
                     <span className={`pay-chain-mark flex size-5 shrink-0 overflow-hidden rounded-full ${chain === 'base' ? 'pay-chain-mark-base' : ''}`}><ChainLogo chain={chain} size={20} /></span>
                     <span className="min-w-0 flex-1 break-words">{config.displayName}</span>
-                    <BawaIcon
+                    <ChameleonkitIcon
                       name="chevron-down"
                       aria-hidden="true"
                       className={expanded ? 'size-5 shrink-0 rotate-180' : 'size-5 shrink-0'}
@@ -2645,7 +2645,7 @@ export function MultiPayerPage({
                   >
                     <span className={`pay-chain-mark flex size-5 shrink-0 overflow-hidden rounded-full ${chain === 'base' ? 'pay-chain-mark-base' : ''}`}><ChainLogo chain={chain} size={20} /></span>
                     <span className="min-w-0 flex-1 break-words">{config.displayName}</span>
-                    <BawaIcon
+                    <ChameleonkitIcon
                       name="chevron-down"
                       aria-hidden="true"
                       className={expanded ? 'size-5 shrink-0 rotate-180' : 'size-5 shrink-0'}
@@ -3043,8 +3043,8 @@ export function MultiPayerPage({
           {payable && (
             <p className="pb-1 pt-0.5 text-center text-xs leading-[1.45] text-muted-foreground">
               {params.merchantName !== undefined && params.merchantName.trim() !== ''
-                ? 'Direct to merchant, Bawa never holds funds.'
-                : 'Direct to link wallet, Bawa never holds funds.'}
+                ? 'Direct to merchant, Chameleonkit never holds funds.'
+                : 'Direct to link wallet, Chameleonkit never holds funds.'}
             </p>
           )}
           {(selected !== null || status.status === 'expired') && (

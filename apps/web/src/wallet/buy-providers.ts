@@ -3,7 +3,7 @@
 //
 // Source of truth: this file. The providers research it was written
 // from lived outside the repo
-// (`/home/boxd/workspace/bawa-providers/RESEARCH.md`, section 2,
+// (`/home/boxd/workspace/chameleonkit-providers/RESEARCH.md`, section 2,
 // + research/onramps.md) and that directory no longer exists, so the
 // facts below are the vendored record — every key fact was verified
 // first-hand on 2026-11-26 against the provider's own live list
@@ -61,7 +61,7 @@
 //   and comes from the owner-must-provide list (RESEARCH.md §4.1).
 //   Until provided, the UI says so — never a fake "Buy".
 //
-// Region gating (Ramp): Bawa does not know the user's region, so the
+// Region gating (Ramp): Chameleonkit does not know the user's region, so the
 // restrictions are stated on the Ramp row and enforced by the pure
 // helpers below for callers that do know it (a region picker, a
 // future geo lookup). The default pre-fill buys the chain's NATIVE
@@ -69,7 +69,7 @@
 // bite only on stablecoins, which are never pre-selected.
 
 import type { ChainId } from '../engine/boundary';
-import type { DerivedAddress } from '@bawa/contracts';
+import type { DerivedAddress } from '@chameleonsi/contracts';
 import { coinbaseOnrampAppId } from './onramp';
 
 // ---------------------------------------------------------------------------
@@ -126,7 +126,7 @@ export function mercuryoWidgetId(): string | null {
 // ---------------------------------------------------------------------------
 
 /**
- * Bawa chain -> Ramp native asset id (live `symbol`, 2026-11-26).
+ * Chameleonkit chain -> Ramp native asset id (live `symbol`, 2026-11-26).
  * Gnosis has no native asset on Ramp (only XDAI_USDCE / XDAI_LINK);
  * Starknet has none either (only STARKNET_ETH / STARKNET_USDC /
  * STARKNET_STRK); Fantom is not on Ramp's chain list at all.
@@ -167,7 +167,7 @@ export function rampAssetFor(chain: ChainId): string | null {
 }
 
 /**
- * Bawa chain -> MoonPay native currency code (live `code`, 2026-11-26).
+ * Chameleonkit chain -> MoonPay native currency code (live `code`, 2026-11-26).
  * `matic` does not exist in the live list (Polygon's native token is
  * `pol`); BNB is `bnb_bsc`, AVAX is `avax_cchain`, ETH on L2s is
  * `eth_arbitrum` / `eth_optimism` / `eth_base` / `eth_linea`.
@@ -211,7 +211,7 @@ export const MOONPAY_CURRENCY_BY_CHAIN: Readonly<
 
 
 /**
- * Bawa chain -> Banxa Referral coinType + blockchain (reference page,
+ * Chameleonkit chain -> Banxa Referral coinType + blockchain (reference page,
  * Buy ✅ rows seen first-hand, 2026-11-26). Banxa's widget covers
  * more networks than this pre-fill map; the map gates only the
  * address/asset pre-fill, never the redirect itself.
@@ -255,7 +255,7 @@ export const ONRAMPER_CHAINS: readonly ChainId[] = Array.from(
 // ---------------------------------------------------------------------------
 // Ramp region gating (RESEARCH.md §2.1). Pure functions, so they are
 // testable without knowing the user's region; the Buy UI states the
-// restrictions because Bawa cannot detect the region itself.
+// restrictions because Chameleonkit cannot detect the region itself.
 // ---------------------------------------------------------------------------
 
 /** Stablecoins Ramp does not sell in the EU/EEA under MiCA. */
@@ -495,7 +495,7 @@ export function buildRampUrl({
   hostApiKey,
   userAddress,
   enabledCryptoAssets,
-  hostAppName = 'Bawa',
+  hostAppName = 'Chameleonkit',
   hostLogoUrl,
   fiatCurrency,
 }: BuildRampUrlOptions): string {
@@ -542,7 +542,7 @@ type BuildMoonpayUrlOptions = {
  * The MoonPay widget URL — WITHOUT walletAddress, deliberately.
  * MoonPay requires a server-signed URL (HMAC-SHA256 with the secret
  * key) whenever walletAddress is passed, and without the signature
- * the widget fails to load (400, 1_SYS_UNKNOWN). Bawa has no signing
+ * the widget fails to load (400, 1_SYS_UNKNOWN). Chameleonkit has no signing
  * backend, so the address is left for the user to paste inside the
  * widget; the row copy says so plainly. Throws when the publishable
  * key is blank.
@@ -582,7 +582,7 @@ type BuildOnramperUrlOptions = {
  * The Onramper widget URL — WITHOUT wallets / networkWallets,
  * deliberately. Onramper's own docs: those parameters carry
  * sensitive data and must be server-signed (Signature V2, Ed25519);
- * unsigned, checkout requests are rejected. Bawa has no signing
+ * unsigned, checkout requests are rejected. Chameleonkit has no signing
  * backend, so the address is left for the user to paste inside the
  * widget; the row copy says so plainly. Throws when the key is blank.
  */

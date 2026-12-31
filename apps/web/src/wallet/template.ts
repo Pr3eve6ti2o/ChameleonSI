@@ -74,7 +74,7 @@ export function resolveTemplateConfig(raw: unknown): TemplateConfig {
   const record = isRecord(raw) ? raw : {};
   const id = typeof record.id === 'string' && record.id !== '' ? record.id : 'web-wallet';
   const name =
-    typeof record.name === 'string' && record.name !== '' ? record.name : 'Bawa web wallet (full)';
+    typeof record.name === 'string' && record.name !== '' ? record.name : 'Chameleonkit web wallet (full)';
 
   const resolveChainSet = (value: unknown, fallback: TemplateChainSet): TemplateChainSet => {
     if (value === 'all' || value === 'curated') return value;

@@ -184,12 +184,12 @@ beforeEach(() => {
   // seeded the next test's hero (the Lane D skeleton test failed
   // in the full file while passing alone). Each test is a fresh
   // session with no last-known total unless it seeds one itself.
-  window.localStorage.removeItem('bawa:hero-total-cache:v1');
+  window.localStorage.removeItem('chameleonkit:hero-total-cache:v1');
   // Phase 4 (3B F9): the hide-zero preference persists in
   // localStorage. Deep Audit 2 (A UG-3) made hide-zero default ON,
   // so the suite pins it OFF here — most tests assert on zero rows.
   // The UG-3 test itself removes the key to exercise the default.
-  window.localStorage.setItem('bawa:hide-zero:v1', 'false');
+  window.localStorage.setItem('chameleonkit:hide-zero:v1', 'false');
   mockRefreshBalances.mockResolvedValue(undefined);
   vi.mocked(availableFor).mockReturnValue(['btc', 'eth', 'trx', 'ton']);
   vi.mocked(chainConfig).mockImplementation(
@@ -239,7 +239,7 @@ describe('dashboard screen', () => {
     // Deep Audit 2 (A UG-3): hide-zero now defaults ON, so this
     // test pins the stored preference off first — it tests the
     // toggle from off, not the default.
-    window.localStorage.setItem('bawa:hide-zero:v1', 'false');
+    window.localStorage.setItem('chameleonkit:hide-zero:v1', 'false');
     setWallet(
       balancesFor({
         btc: { status: 'zero', value: '0' },
@@ -273,7 +273,7 @@ describe('dashboard screen', () => {
     // unsettled (loading) token row keeps the list non-empty, and
     // neither the "No non-zero balances" note nor the "No funds
     // yet" summary renders while anything is still loading.
-    window.localStorage.removeItem('bawa:hide-zero:v1');
+    window.localStorage.removeItem('chameleonkit:hide-zero:v1');
     const zeroTokenBalances = Object.fromEntries(
       DEFAULT_TOKENS.map((token) => [
         tokenKeyOf(token),
@@ -349,7 +349,7 @@ describe('dashboard screen', () => {
         ton: { status: 'zero', value: '0' },
       }),
     );
-    window.localStorage.setItem('bawa:hide-zero:v1', 'true');
+    window.localStorage.setItem('chameleonkit:hide-zero:v1', 'true');
     const mounted = await mountScreen();
     try {
       // Owner order 2026-12-14: no '+' suffix on the figure; the
@@ -747,7 +747,7 @@ describe('dashboard screen', () => {
   // "Last known total". Once settled, the figure is saved.
   it('never caches a progressive hero total, only the settled one (Lane E, G1)', async () => {
     const EF_ADDRESS = '0xde0B295669a9FD93d5F28D9Ec85E40f4cb697BAe';
-    window.localStorage.removeItem('bawa:hero-total-cache:v1');
+    window.localStorage.removeItem('chameleonkit:hero-total-cache:v1');
     const extra = {
       watchTokenBalances: {},
       addresses: {
@@ -785,7 +785,7 @@ describe('dashboard screen', () => {
       await waitForHeroAmount(mounted, '$62,683.00');
       expect(heroAmount(mounted)).toBe('$62,683.00');
       expect(hasPartialBadge(mounted)).toBe(false);
-      expect(window.localStorage.getItem('bawa:hero-total-cache:v1')).toBeNull();
+      expect(window.localStorage.getItem('chameleonkit:hero-total-cache:v1')).toBeNull();
       // The watched side settles at zero: now the settled total is
       // cached for the next open.
       setWallet(
@@ -804,11 +804,11 @@ describe('dashboard screen', () => {
       );
       await mounted.rerender();
       await waitForHeroAmount(mounted, '$62,683.00');
-      const cached = window.localStorage.getItem('bawa:hero-total-cache:v1');
+      const cached = window.localStorage.getItem('chameleonkit:hero-total-cache:v1');
       expect(cached).not.toBeNull();
       expect(cached).toContain('$62,683.00');
     } finally {
-      window.localStorage.removeItem('bawa:hero-total-cache:v1');
+      window.localStorage.removeItem('chameleonkit:hero-total-cache:v1');
       await mounted.cleanup();
     }
   });
@@ -1243,7 +1243,7 @@ describe('dashboard screen', () => {
 
   it('always shows the wallet name in the hero, even with one wallet (hero-switcher fix)', async () => {
     // Lane 2: Phantom / Trust / OKX always show the wallet name —
-    // Bawa hid the switcher entirely with one wallet, so a
+    // Chameleonkit hid the switcher entirely with one wallet, so a
     // single-wallet user saw no wallet identity in the hero.
     setWallet(
       balancesFor({
@@ -1366,7 +1366,7 @@ describe('dashboard screen', () => {
   it('shows real unit prices on failed balances without fabricating a total', async () => {
     window.localStorage.clear();
     // Deep Audit 2 (A UG-3): clear() also wipes the hide-zero pin the suite sets — re-pin it off so these tests keep the old default-off behaviour they were written against.
-    window.localStorage.setItem('bawa:hide-zero:v1', 'false');
+    window.localStorage.setItem('chameleonkit:hide-zero:v1', 'false');
     setWallet(balancesFor({}));
     stubPriceFetch({
       ok: true,
@@ -1424,7 +1424,7 @@ describe('dashboard screen', () => {
   it('shows the real unit price on a zero balance, never a silent empty', async () => {
     window.localStorage.clear();
     // Deep Audit 2 (A UG-3): clear() also wipes the hide-zero pin the suite sets — re-pin it off so these tests keep the old default-off behaviour they were written against.
-    window.localStorage.setItem('bawa:hide-zero:v1', 'false');
+    window.localStorage.setItem('chameleonkit:hide-zero:v1', 'false');
     setWallet(
       balancesFor({
         btc: { status: 'zero', value: '0' },
@@ -1464,7 +1464,7 @@ describe('dashboard screen', () => {
     // (next test); an unknown/failed balance keeps it too.
     window.localStorage.clear();
     // Deep Audit 2 (A UG-3): clear() also wipes the hide-zero pin the suite sets — re-pin it off so these tests keep the old default-off behaviour they were written against.
-    window.localStorage.setItem('bawa:hide-zero:v1', 'false');
+    window.localStorage.setItem('chameleonkit:hide-zero:v1', 'false');
     setWallet(
       balancesFor({
         btc: { status: 'zero', value: '0' },
@@ -1512,7 +1512,7 @@ describe('dashboard screen', () => {
     // The G8 suppression is only for a settled all-zero wallet: a
     // funded holding whose price failed keeps the banner + Retry.
     window.localStorage.clear();
-    window.localStorage.setItem('bawa:hide-zero:v1', 'false');
+    window.localStorage.setItem('chameleonkit:hide-zero:v1', 'false');
     setWallet(
       balancesFor({
         btc: { status: 'available', value: '100000000' },
@@ -1552,7 +1552,7 @@ describe('dashboard screen', () => {
     // cannot tell them apart.
     window.localStorage.clear();
     // Deep Audit 2 (A UG-3): clear() also wipes the hide-zero pin the suite sets — re-pin it off so these tests keep the old default-off behaviour they were written against.
-    window.localStorage.setItem('bawa:hide-zero:v1', 'false');
+    window.localStorage.setItem('chameleonkit:hide-zero:v1', 'false');
     setWallet(
       balancesFor({
         btc: { status: 'available', value: '50000000' },
@@ -1817,7 +1817,7 @@ describe('dashboard screen', () => {
     // state.
     window.localStorage.clear();
     // Deep Audit 2 (A UG-3): clear() also wipes the hide-zero pin the suite sets — re-pin it off so these tests keep the old default-off behaviour they were written against.
-    window.localStorage.setItem('bawa:hide-zero:v1', 'false');
+    window.localStorage.setItem('chameleonkit:hide-zero:v1', 'false');
     setWallet(
       balancesFor({
         btc: { status: 'available', value: '100000000' },
@@ -1851,7 +1851,7 @@ describe('dashboard screen', () => {
       // on the page as the BTC price — assert on the row cells,
       // not on the whole page.
       expect(heroAmount(mounted)).toBe('••••••');
-      expect(window.localStorage.getItem('bawa:hide-balance:v1')).toBe('1');
+      expect(window.localStorage.getItem('chameleonkit:hide-balance:v1')).toBe('1');
       const rowCells = (root: HTMLDivElement): string[] =>
         [...root.querySelectorAll('[data-slot="asset-row"]')].flatMap((row) => {
           // Token-sort programme: the amount is a <button> when the
@@ -1895,7 +1895,7 @@ describe('dashboard screen', () => {
       await remounted.cleanup();
       window.localStorage.clear();
       // Deep Audit 2 (A UG-3): clear() also wipes the hide-zero pin the suite sets — re-pin it off so these tests keep the old default-off behaviour they were written against.
-      window.localStorage.setItem('bawa:hide-zero:v1', 'false');
+      window.localStorage.setItem('chameleonkit:hide-zero:v1', 'false');
     }
   });
 
@@ -2032,14 +2032,14 @@ describe('dashboard screen', () => {
       vi.unstubAllGlobals();
       await mounted.cleanup();
       window.localStorage.clear();
-      window.localStorage.setItem('bawa:hide-zero:v1', 'false');
+      window.localStorage.setItem('chameleonkit:hide-zero:v1', 'false');
     }
   });
 
   it('shows Loading… on a rate-limited price feed, never $0.00 or negative text', async () => {
     window.localStorage.clear();
     // Deep Audit 2 (A UG-3): clear() also wipes the hide-zero pin the suite sets — re-pin it off so these tests keep the old default-off behaviour they were written against.
-    window.localStorage.setItem('bawa:hide-zero:v1', 'false');
+    window.localStorage.setItem('chameleonkit:hide-zero:v1', 'false');
     setWallet(
       balancesFor({
         btc: { status: 'available', value: '100000000' },
@@ -2186,7 +2186,7 @@ describe('dashboard screen', () => {
   it('loads the portfolio total on mount without clicking', async () => {
     window.localStorage.clear();
     // Deep Audit 2 (A UG-3): clear() also wipes the hide-zero pin the suite sets — re-pin it off so these tests keep the old default-off behaviour they were written against.
-    window.localStorage.setItem('bawa:hide-zero:v1', 'false');
+    window.localStorage.setItem('chameleonkit:hide-zero:v1', 'false');
     setWallet(
       balancesFor({
         btc: { status: 'available', value: '100000000' },
@@ -2219,7 +2219,7 @@ describe('dashboard screen', () => {
   it('retries the price fetch about every minute while mounted', async () => {
     window.localStorage.clear();
     // Deep Audit 2 (A UG-3): clear() also wipes the hide-zero pin the suite sets — re-pin it off so these tests keep the old default-off behaviour they were written against.
-    window.localStorage.setItem('bawa:hide-zero:v1', 'false');
+    window.localStorage.setItem('chameleonkit:hide-zero:v1', 'false');
     vi.useFakeTimers();
     try {
       setWallet(
@@ -2266,7 +2266,7 @@ describe('dashboard screen', () => {
   it('shows Loading… even when a balance and the price feed have failed', async () => {
     window.localStorage.clear();
     // Deep Audit 2 (A UG-3): clear() also wipes the hide-zero pin the suite sets — re-pin it off so these tests keep the old default-off behaviour they were written against.
-    window.localStorage.setItem('bawa:hide-zero:v1', 'false');
+    window.localStorage.setItem('chameleonkit:hide-zero:v1', 'false');
     setWallet(
       balancesFor({
         btc: { status: 'error', reason: 'rpc-error' },
@@ -2975,7 +2975,7 @@ describe('dashboard screen', () => {
   it('has no portfolio breakdown section', async () => {
     window.localStorage.clear();
     // Deep Audit 2 (A UG-3): clear() also wipes the hide-zero pin the suite sets — re-pin it off so these tests keep the old default-off behaviour they were written against.
-    window.localStorage.setItem('bawa:hide-zero:v1', 'false');
+    window.localStorage.setItem('chameleonkit:hide-zero:v1', 'false');
     setWallet(
       balancesFor({
         btc: { status: 'available', value: '100000000' },
@@ -3303,7 +3303,7 @@ describe('dashboard screen', () => {
       expect(mounted.div.textContent).toContain('Bitcoin');
       expect(mounted.div.textContent).toContain('Ethereum');
     } finally {
-      window.localStorage.removeItem('bawa:hide-small:v1');
+      window.localStorage.removeItem('chameleonkit:hide-small:v1');
       vi.unstubAllGlobals();
       await mounted.cleanup();
     }

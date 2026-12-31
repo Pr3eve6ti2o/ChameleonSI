@@ -123,7 +123,7 @@ async function writeClipboard(value: string): Promise<boolean> {
 // usually not have; then the clear is best-effort (a seed
 // lingering is worse than clobbering a later clipboard
 // write - and iter77 superseding means a later copy made
-// in Bawa is never the one clobbered). Nothing here throws.
+// in Chameleonkit is never the one clobbered). Nothing here throws.
 async function clearSensitiveClipboard(
   valueToClear: string,
   generation: number,

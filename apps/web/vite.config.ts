@@ -25,7 +25,7 @@ import {
 // a deployment target, and a dev CSP would break HMR without protecting users.
 // GitHub Pages (panel-rebuild/pages-base): the <base> tag must match the
 // served base, in dev as well as at build, or relative URLs (e.g.
-// wallet-core.wasm) resolve to the domain root instead of /bawa/.
+// wallet-core.wasm) resolve to the domain root instead of /ChameleonSI/.
 // Captured from the resolved config.
 let resolvedBase = '/'
 let resolvedOutDir = 'dist'
@@ -51,12 +51,12 @@ const { commit: buildCommit, time: buildTime } = buildStamp()
 // unchanged, so a drifted <base>, favicon href or <html> tag used to
 // ship a build with the wrong base (wallet creation 404s under dev)
 // or no build stamp — silently. Fail the build instead: the same
-// fail-loud rule the bawa-sw plugin already applies to its
+// fail-loud rule the chameleonkit-sw plugin already applies to its
 // placeholders.
 function replaceOrThrow(html: string, search: string, replacement: string, what: string): string {
   if (!html.includes(search)) {
     throw new Error(
-      `bawa-csp-meta: ${what} not found in index.html — index.html drifted from vite.config.ts`,
+      `chameleonkit-csp-meta: ${what} not found in index.html — index.html drifted from vite.config.ts`,
     )
   }
   return html.replace(search, replacement)
@@ -64,7 +64,7 @@ function replaceOrThrow(html: string, search: string, replacement: string, what:
 
 // 1E-F27: Vite rewrites <link href> asset URLs to the served base
 // BEFORE user transformIndexHtml hooks run, so at hook time the favicon
-// is already href="/bawa/favicon.svg" (verified first-hand in a real
+// is already href="/ChameleonSI/favicon.svg" (verified first-hand in a real
 // build) and the source form never matches — the old replace was a
 // silent no-op in the real pipeline, accidentally correct because Vite
 // had already done the rebase. Accept either form: rebase the source
@@ -80,7 +80,7 @@ function rebaseBase(html: string): string {
     return html
   }
   throw new Error(
-    'bawa-csp-meta: <base href="/" /> not found in index.html — index.html drifted from vite.config.ts',
+    'chameleonkit-csp-meta: <base href="/" /> not found in index.html — index.html drifted from vite.config.ts',
   )
 }
 
@@ -92,14 +92,14 @@ function rebaseFavicon(html: string): string {
     return html
   }
   throw new Error(
-    'bawa-csp-meta: href="/favicon.svg" not found in index.html — index.html drifted from vite.config.ts',
+    'chameleonkit-csp-meta: href="/favicon.svg" not found in index.html — index.html drifted from vite.config.ts',
   )
 }
 
 export default defineConfig({
-  // GitHub Pages (panel-rebuild/pages-base): served under /bawa/ —
+  // GitHub Pages (panel-rebuild/pages-base): served under /ChameleonSI/ —
   // Vite rewrites asset URLs to this prefix (the plugin below rewrites <base>).
-  base: '/bawa/',
+  base: '/ChameleonSI/',
   resolve: {
     // Lane C (bundle-size gate): 'long' shipped twice — long/index.js
     // (send.ts) and long/umd/index.js (protobufjs via wallet-core).
@@ -119,22 +119,22 @@ export default defineConfig({
     react(),
     tailwindcss(),
     {
-      name: 'bawa-csp-meta',
+      name: 'chameleonkit-csp-meta',
       configResolved(config) {
         resolvedBase = config.base
       },
       transformIndexHtml(html, ctx) {
         // The <base> tag must match the served base in BOTH dev and build:
         // Vite serves the app (and public/, i.e. wallet-core.wasm) under
-        // config.base (/bawa/), while source index.html hardcodes
+        // config.base (/ChameleonSI/), while source index.html hardcodes
         // <base href="/" />. The Emscripten loader resolves the bare
         // relative URL `wallet-core.wasm` against the document base, so
         // with the dev base left at "/" it requested /wallet-core.wasm
-        // (404) instead of /bawa/wallet-core.wasm, and wallet creation
+        // (404) instead of /ChameleonSI/wallet-core.wasm, and wallet creation
         // failed under `vite dev` ("The wallet could not be generated").
         // This hook used to early-return when ctx.server was set, so the
         // rebase only ever ran at build time. The favicon href is rebased
-        // the same way as <base>, so dev serves /bawa/favicon.svg too.
+        // the same way as <base>, so dev serves /ChameleonSI/favicon.svg too.
         const withBase = rebaseFavicon(rebaseBase(html))
         // Build only from here: the CSP meta stays out of dev (Vite dev
         // injects an inline react-refresh preamble that a script-src
@@ -145,14 +145,14 @@ export default defineConfig({
           `<meta http-equiv="Content-Security-Policy" content="${CONTENT_SECURITY_POLICY_META}">`
         // G-9 build stamp (Lane T2): source commit + build time, as an
         // HTML comment and a data attribute on <html> (readable in the
-        // DOM as document.documentElement.dataset.bawaBuild).
+        // DOM as document.documentElement.dataset.chameleonkitBuild).
         const withStamp = replaceOrThrow(
           withBase,
           '<html lang="en-GB">',
-          `<html lang="en-GB" data-bawa-build="${buildCommit} ${buildTime}">`,
+          `<html lang="en-GB" data-chameleonkit-build="${buildCommit} ${buildTime}">`,
           '<html lang="en-GB">',
         )
-        const stampComment = `<!-- Bawa build: ${buildCommit} ${buildTime} -->`
+        const stampComment = `<!-- Chameleonkit build: ${buildCommit} ${buildTime} -->`
         // Insert before the LAST </head>: a first-occurrence replace breaks
         // if any earlier literal (e.g. a comment) contains the string.
         // A missing </head> used to return the page without the CSP meta
@@ -161,7 +161,7 @@ export default defineConfig({
         const headClose = withStamp.lastIndexOf('</head>')
         if (headClose === -1) {
           throw new Error(
-            'bawa-csp-meta: </head> not found in index.html — index.html drifted from vite.config.ts',
+            'chameleonkit-csp-meta: </head> not found in index.html — index.html drifted from vite.config.ts',
           )
         }
         return withStamp.slice(0, headClose) + meta + '\n  ' + stampComment + '\n  ' + withStamp.slice(headClose)
@@ -180,7 +180,7 @@ export default defineConfig({
       // WASM after its first use. The build fails loudly if the template
       // placeholders are not replaced, or if a manifest-listed shell
       // file is missing from dist/ (closeBundle guard below).
-      name: 'bawa-sw',
+      name: 'chameleonkit-sw',
       configResolved(config) {
         resolvedBase = config.base
         resolvedOutDir = join(config.root, config.build.outDir)
@@ -250,7 +250,7 @@ export default defineConfig({
           ),
           'utf-8',
         )
-        // 1E-F27: SW_VERSION was the constant 'bawa-sw-v1', so the shell
+        // 1E-F27: SW_VERSION was the constant 'chameleonkit-sw-v1', so the shell
         // and WASM cache names never changed across builds and activate
         // never cleaned an old cache — a file dropped from the precache
         // manifest lingered in the same-named cache forever. The version
@@ -259,7 +259,7 @@ export default defineConfig({
         // worker logic changes, and stays put when a rebuild changes
         // nothing. (The manifest is hashed sorted, so chunk iteration
         // order cannot churn the version.)
-        const swVersion = `bawa-sw-${createHash('sha256')
+        const swVersion = `chameleonkit-sw-${createHash('sha256')
           .update(JSON.stringify([...manifest].sort()))
           .update(template)
           .digest('hex')
@@ -281,7 +281,7 @@ export default defineConfig({
           .find((candidate) => existsSync(candidate))
         if (wasmPath === undefined) {
           throw new Error(
-            'bawa-sw: wallet-core.wasm not found — run npm ci (and copy-wasm) before building',
+            'chameleonkit-sw: wallet-core.wasm not found — run npm ci (and copy-wasm) before building',
           )
         }
         const wasmVersion = createHash('sha256')
@@ -290,24 +290,24 @@ export default defineConfig({
           .slice(0, 12)
         const source = template
           .replace(
-            "// __BAWA_SW_VERSION__: replaced at build time\nconst SW_VERSION = 'dev';",
+            "// __CHAMELEONKIT_SW_VERSION__: replaced at build time\nconst SW_VERSION = 'dev';",
             `const SW_VERSION = ${JSON.stringify(swVersion)};`,
           )
           .replace(
-            "// __BAWA_WASM_VERSION__: replaced at build time\nconst WASM_VERSION = 'dev';",
+            "// __CHAMELEONKIT_WASM_VERSION__: replaced at build time\nconst WASM_VERSION = 'dev';",
             `const WASM_VERSION = ${JSON.stringify(wasmVersion)};`,
           )
           .replace(
-            '// __BAWA_PRECACHE_URLS__: replaced at build time\nconst PRECACHE_URLS = [];',
+            '// __CHAMELEONKIT_PRECACHE_URLS__: replaced at build time\nconst PRECACHE_URLS = [];',
             `const PRECACHE_URLS = ${JSON.stringify(manifest)};`,
           )
         if (
-          source.includes('__BAWA_SW_VERSION__') ||
-          source.includes('__BAWA_WASM_VERSION__') ||
-          source.includes('__BAWA_PRECACHE_URLS__')
+          source.includes('__CHAMELEONKIT_SW_VERSION__') ||
+          source.includes('__CHAMELEONKIT_WASM_VERSION__') ||
+          source.includes('__CHAMELEONKIT_PRECACHE_URLS__')
         ) {
           throw new Error(
-            'bawa-sw: placeholder replacement failed — scripts/sw-template.mjs drifted from vite.config.ts',
+            'chameleonkit-sw: placeholder replacement failed — scripts/sw-template.mjs drifted from vite.config.ts',
           )
         }
         this.emitFile({ type: 'asset', fileName: 'sw.js', source })
@@ -327,7 +327,7 @@ export default defineConfig({
           'sw.js',
         ]) {
           if (!existsSync(join(resolvedOutDir, file))) {
-            throw new Error(`bawa-sw: expected dist file missing: ${file}`)
+            throw new Error(`chameleonkit-sw: expected dist file missing: ${file}`)
           }
         }
       },

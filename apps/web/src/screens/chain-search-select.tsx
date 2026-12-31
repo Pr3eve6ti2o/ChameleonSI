@@ -35,7 +35,7 @@ import { chainConfig, filterChains, SUPPORTED_CHAINS } from '../wallet/chains';
 import { filterAllowedChains } from '../wallet/template';
 import { Input } from '../ui/components/input';
 import { Label } from '../ui/components/label';
-import { BawaIcon } from '../ui/components/icons';
+import { ChameleonkitIcon } from '../ui/components/icons';
 import { isComposingKey } from '../ui/components/keyboard';
 import { ChainLogo } from './token-logo';
 
@@ -43,24 +43,24 @@ import { ChainLogo } from './token-logo';
 export { filterChains };
 
 /** localStorage key for the recently picked watch-only chains. */
-export const RECENT_CHAINS_KEY = 'bawa:watch-only-recent-chains';
+export const RECENT_CHAINS_KEY = 'chameleonkit:watch-only-recent-chains';
 /** localStorage key for the recently picked Send chains. Kept apart
     from the watch-only recents: the chains a user sends on are not
     the chains they watch, and mixing the two lists would surface
     watch-only chains on the Send step (and vice versa). */
-export const SEND_RECENT_CHAINS_KEY = 'bawa:send-recent-chains';
+export const SEND_RECENT_CHAINS_KEY = 'chameleonkit:send-recent-chains';
 /** localStorage key for the recently picked Swap chains. Kept apart
     from the send/watch-only recents (same reason as above). */
-export const SWAP_RECENT_CHAINS_KEY = 'bawa:swap-recent-chains';
+export const SWAP_RECENT_CHAINS_KEY = 'chameleonkit:swap-recent-chains';
 /** localStorage key for the recently picked Refuel chains. Kept apart
     from the swap recents (S14): the refuel pickers used to share the
     swap key, so a refuel pick surfaced in the swap picker's Recent row
     — and, through the shared last-used chain below, moved the Swap
     screen's own default pair. Refuel picks are gas top-ups, not swaps. */
-export const REFUEL_RECENT_CHAINS_KEY = 'bawa:refuel-recent-chains';
+export const REFUEL_RECENT_CHAINS_KEY = 'chameleonkit:refuel-recent-chains';
 /** localStorage key for the recently picked Receive chains. Kept apart
     from the send/swap/watch-only recents (same reason as above). */
-export const RECEIVE_RECENT_CHAINS_KEY = 'bawa:receive-recent-chains';
+export const RECEIVE_RECENT_CHAINS_KEY = 'chameleonkit:receive-recent-chains';
 /** How many picked chains the Recent row keeps. */
 export const MAX_RECENT_CHAINS = 5;
 /** localStorage key for the last chain picked anywhere (P1 Lane S1):
@@ -68,7 +68,7 @@ export const MAX_RECENT_CHAINS = 5;
     Token and Add Chain, so the common case needs no chain step — the
     flows pre-select it on entry. A single chain id only: no keys, no
     addresses, never a balance or a secret. */
-export const LAST_USED_CHAIN_KEY = 'bawa:last-used-chain';
+export const LAST_USED_CHAIN_KEY = 'chameleonkit:last-used-chain';
 
 const VALID_CHAIN_IDS = new Set<ChainId>(SUPPORTED_CHAINS);
 
@@ -185,7 +185,7 @@ export function ChainSearchSelect<T extends ChainPickerValue = ChainId>({
   /** Record the pick as the shared last-used chain (default true).
       False for pickers whose choice must not re-aim the next screen
       — the Swap screen's Refuel pickers (S14): picking a refuel
-      chain used to rewrite `bawa:last-used-chain`, so the Swap
+      chain used to rewrite `chameleonkit:last-used-chain`, so the Swap
       screen's own From default moved with no Swap action at all. */
   recordLastUsed?: boolean;
   /** Accessible name for the search combobox. The Networks screen
@@ -421,7 +421,7 @@ export function ChainSearchSelect<T extends ChainPickerValue = ChainId>({
           aria-hidden="true"
           className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-ink"
         >
-          <BawaIcon
+          <ChameleonkitIcon
             name="chevron-down"
             className={`size-4 transition-transform ${open ? 'rotate-180' : ''}`}
           />

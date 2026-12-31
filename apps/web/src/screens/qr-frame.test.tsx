@@ -133,7 +133,7 @@ const PAYLOADS: Array<{
   {
     label: 'long payment link (level M, margin 4)',
     value:
-      'https://pr3eve6ti2o.github.io/bawa/pay?chain=base&token=USDC&amount=25.50&address=0x7E5F4552091A69125d5DfCb7b8C2659029395Bdf&label=Invoice-1042',
+      'https://pr3eve6ti2o.github.io/ChameleonSI/pay?chain=base&token=USDC&amount=25.50&address=0x7E5F4552091A69125d5DfCb7b8C2659029395Bdf&label=Invoice-1042',
     marginSize: 4,
     level: 'M',
   },
@@ -147,19 +147,19 @@ describe('QrFrame animation shell', () => {
     await act(async () => {
       root.render(
         <QrFrame>
-          <QRCodeSVG value="bawa" size={120} marginSize={4} level="M" />
+          <QRCodeSVG value="chameleonkit" size={120} marginSize={4} level="M" />
         </QrFrame>,
       );
     });
     const frame = host.querySelector('[data-testid="qr-frame"]');
     expect(frame).not.toBeNull();
-    const brackets = host.querySelectorAll('.bawa-qr-bracket');
+    const brackets = host.querySelectorAll('.chameleonkit-qr-bracket');
     expect(brackets).toHaveLength(4);
     brackets.forEach((bracket) => {
       expect(bracket.getAttribute('aria-hidden')).toBe('true');
     });
     // Brackets are siblings of the svg, never overlaid children of it.
-    expect(host.querySelector('svg .bawa-qr-bracket')).toBeNull();
+    expect(host.querySelector('svg .chameleonkit-qr-bracket')).toBeNull();
   });
 });
 

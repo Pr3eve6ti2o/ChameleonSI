@@ -46,7 +46,7 @@ export function isChunkLoadError(error: unknown): boolean {
 }
 
 const CHUNK_ERROR_MESSAGE =
-  "This page could not load. You may be offline, or a newer version of Bawa is available. Your keys and funds are unaffected, and nothing was sent. Reconnect, then retry.";
+  "This page could not load. You may be offline, or a newer version of Chameleonkit is available. Your keys and funds are unaffected, and nothing was sent. Reconnect, then retry.";
 
 const SAFE_ERROR_MESSAGE = "Something went wrong while displaying this page. Your keys and funds are unaffected, and nothing was sent.";
 

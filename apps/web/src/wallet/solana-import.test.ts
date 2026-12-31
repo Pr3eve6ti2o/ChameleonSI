@@ -2,7 +2,7 @@
 // scanned and classified. Expected addresses come from the Lane A
 // bip_utils oracle on the published ripple fixture (public test
 // data, never for funds); Phantom i >= 1 is cross-checked against
-// the live Bawa account derivation it must equal.
+// the live Chameleonkit account derivation it must equal.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   deriveAddressAt,
@@ -29,7 +29,7 @@ const RIPPLE_MNEMONIC =
   'ripple scissors kick mammal hire column oak again sun offer wealth tomorrow wagon turn fatal';
 
 describe('B12: deriveSolanaImportCandidates', () => {
-  it('offers the Bawa path and the Phantom template i = 0..3', async () => {
+  it('offers the Chameleonkit path and the Phantom template i = 0..3', async () => {
     const candidates = await deriveSolanaImportCandidates(RIPPLE_MNEMONIC, '');
     expect(candidates.map((c) => c.path)).toEqual([
       "m/44'/501'/0'",
@@ -39,7 +39,7 @@ describe('B12: deriveSolanaImportCandidates', () => {
       "m/44'/501'/3'/0'",
     ]);
     expect(candidates.map((c) => c.scheme)).toEqual([
-      'bawa',
+      'chameleonkit',
       'phantom',
       'phantom',
       'phantom',
@@ -51,18 +51,18 @@ describe('B12: deriveSolanaImportCandidates', () => {
     );
   });
 
-  it('Bawa candidate is account 1 exactly; Phantom i >= 1 is Bawa account i', async () => {
+  it('Chameleonkit candidate is account 1 exactly; Phantom i >= 1 is Chameleonkit account i', async () => {
     const candidates = await deriveSolanaImportCandidates(RIPPLE_MNEMONIC, '');
-    const [bawa, phantom0, phantom1, phantom2, phantom3] = candidates;
+    const [chameleonkit, phantom0, phantom1, phantom2, phantom3] = candidates;
     // Lane A oracle values for the ripple fixture.
-    expect(bawa?.address).toBe('DrKpwo8t8SihRstTGNeeEHu1PAcu6QThyvegqDMXiroF');
-    expect(bawa?.usedByBawa).toBe(true);
-    expect(bawa?.bawaAccount).toBe(0);
+    expect(chameleonkit?.address).toBe('DrKpwo8t8SihRstTGNeeEHu1PAcu6QThyvegqDMXiroF');
+    expect(chameleonkit?.usedByChameleonkit).toBe(true);
+    expect(chameleonkit?.chameleonkitAccount).toBe(0);
     expect(phantom1?.address).toBe(
       'BZbH77EFbwUfzYhz89qvnQdrx8y1tXxofJNbj7YsjqUj',
     );
     for (const phantom of [phantom1, phantom2, phantom3]) {
-      expect(phantom?.bawaAccount).toBe(phantom?.accountIndex);
+      expect(phantom?.chameleonkitAccount).toBe(phantom?.accountIndex);
       const account = await deriveAddressesAt(
         RIPPLE_MNEMONIC,
         '',
@@ -71,10 +71,10 @@ describe('B12: deriveSolanaImportCandidates', () => {
       );
       expect(phantom?.address).toBe(account.sol);
     }
-    // Phantom account 1 is the orphan: no Bawa account derives it.
-    expect(phantom0?.bawaAccount).toBeNull();
-    expect(phantom0?.usedByBawa).toBe(false);
-    expect(phantom0?.address).not.toBe(bawa?.address);
+    // Phantom account 1 is the orphan: no Chameleonkit account derives it.
+    expect(phantom0?.chameleonkitAccount).toBeNull();
+    expect(phantom0?.usedByChameleonkit).toBe(false);
+    expect(phantom0?.address).not.toBe(chameleonkit?.address);
   });
 });
 
@@ -103,7 +103,7 @@ describe('B12: persisted Phantom selection is spendable', () => {
 
   it('defaults to legacy, persists phantom, and only moves account 1 index 0', () => {
     clearSolanaDerivationSelection();
-    expect(getSolanaDerivationSelection()).toBe('bawa');
+    expect(getSolanaDerivationSelection()).toBe('chameleonkit');
     expect(solanaDerivationPath(0, 0, "m/44'/501'/0'")).toBe(
       "m/44'/501'/0'",
     );
@@ -122,17 +122,17 @@ describe('B12: persisted Phantom selection is spendable', () => {
     );
     // A corrupt record reads as legacy, never as a moved address.
     localStorage.setItem(SOLANA_DERIVATION_KEY, 'garbage');
-    expect(getSolanaDerivationSelection()).toBe('bawa');
-    setSolanaDerivationSelection('bawa');
+    expect(getSolanaDerivationSelection()).toBe('chameleonkit');
+    setSolanaDerivationSelection('chameleonkit');
     expect(localStorage.getItem(SOLANA_DERIVATION_KEY)).toBeNull();
   });
 
   it('account-1 derivation and signing follow the Phantom choice', async () => {
     const candidates = await deriveSolanaImportCandidates(RIPPLE_MNEMONIC, '');
-    const [bawa, phantom0, phantom1] = candidates;
+    const [chameleonkit, phantom0, phantom1] = candidates;
     clearSolanaDerivationSelection();
     expect(await deriveAddressAt(RIPPLE_MNEMONIC, '', 'sol', 0, 0)).toBe(
-      bawa?.address,
+      chameleonkit?.address,
     );
     setSolanaDerivationSelection('phantom');
     try {
@@ -156,7 +156,7 @@ describe('B12: persisted Phantom selection is spendable', () => {
       const signed = await signSolOffline(
         RIPPLE_MNEMONIC,
         '',
-        bawa!.address,
+        chameleonkit!.address,
         '1000',
         '11111111111111111111111111111111',
       );
@@ -166,7 +166,7 @@ describe('B12: persisted Phantom selection is spendable', () => {
       clearSolanaDerivationSelection();
     }
     expect(await deriveAddressAt(RIPPLE_MNEMONIC, '', 'sol', 0, 0)).toBe(
-      bawa?.address,
+      chameleonkit?.address,
     );
   });
 });
@@ -176,10 +176,10 @@ function candidate(address: string): SolanaImportCandidate {
     path: `m/44'/501'/${address}'/0'`,
     label: address,
     address,
-    usedByBawa: false,
+    usedByChameleonkit: false,
     scheme: 'phantom',
     accountIndex: 0,
-    bawaAccount: null,
+    chameleonkitAccount: null,
   };
 }
 

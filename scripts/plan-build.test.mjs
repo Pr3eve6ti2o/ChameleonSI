@@ -328,7 +328,7 @@ test('TON derive passes under registry v4 (verified by the rebuilt app)', () => 
   );
 });
 
-// Android merge (2026-12-24): apps/android is the full Bawa Android
+// Android merge (2026-12-24): apps/android is the full Chameleonkit Android
 // wallet (create/import/restore, vault, send, swap), replacing the
 // watch-only starter whose create was NOT_SUPPORTED (B-3 decision,
 // retired). The registry profile now records those operations as

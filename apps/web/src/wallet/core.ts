@@ -536,7 +536,7 @@ async function deriveOneAddress(
   }
   const coin = coinForChain(core, chain);
   // B12: account-1 Solana follows the persisted import selection
-  // (legacy Bawa path, or Phantom's when the user chose that
+  // (legacy Chameleonkit path, or Phantom's when the user chose that
   // address at import); every other chain/account/index is the
   // canonical pathFor. Signing resolves the same way (send.ts),
   // so the shown address and the signing key cannot drift.
@@ -696,25 +696,25 @@ export interface SolanaImportCandidate {
   path: string;
   label: string;
   address: string;
-  usedByBawa: boolean;
+  usedByChameleonkit: boolean;
   /** Which scheme this candidate belongs to. */
-  scheme: 'bawa' | 'phantom';
+  scheme: 'chameleonkit' | 'phantom';
   /**
-   * The account slot in its own scheme: 0 for the Bawa legacy path,
+   * The account slot in its own scheme: 0 for the Chameleonkit legacy path,
    * i for a Phantom m/44'/501'/i'/0' candidate.
    */
   accountIndex: number;
   /**
-   * The Bawa account index (0-based) that derives this same address,
-   * or null when no Bawa (account, index) pair reaches it. Phantom
-   * i >= 1 is exactly Bawa account i index 0; Phantom i = 0
+   * The Chameleonkit account index (0-based) that derives this same address,
+   * or null when no Chameleonkit (account, index) pair reaches it. Phantom
+   * i >= 1 is exactly Chameleonkit account i index 0; Phantom i = 0
    * (m/44'/501'/0'/0') is reached by no account pair — account 0
    * index 0 keeps the legacy m/44'/501'/0' by default. Choosing
    * Phantom i = 0 at import persists the Phantom selection
    * (wallet/solana-derivation.ts) and account-1 Solana derivation
    * and signing follow it, which is what makes it spendable here.
    */
-  bawaAccount: number | null;
+  chameleonkitAccount: number | null;
 }
 
 /** Phantom account slots scanned at import: i = 0..3. */
@@ -722,7 +722,7 @@ export const SOLANA_PHANTOM_SCAN_ACCOUNTS = 4;
 
 /**
  * B12: both Solana derivation schemes a restored phrase may carry —
- * Bawa's account-0 path (m/44'/501'/0') and the Phantom template
+ * Chameleonkit's account-0 path (m/44'/501'/0') and the Phantom template
  * (m/44'/501'/i'/0', i = 0..3) — derived and shown at import so the
  * user can recognise which address is theirs instead of seeing only
  * one and concluding the wallet is empty. The import screen scans
@@ -742,19 +742,19 @@ export async function deriveSolanaImportCandidates(
     const paths: Omit<SolanaImportCandidate, 'address'>[] = [
       {
         path: "m/44'/501'/0'",
-        label: 'Bawa account 1',
-        usedByBawa: true,
-        scheme: 'bawa',
+        label: 'Chameleonkit account 1',
+        usedByChameleonkit: true,
+        scheme: 'chameleonkit',
         accountIndex: 0,
-        bawaAccount: 0,
+        chameleonkitAccount: 0,
       },
       ...Array.from({ length: SOLANA_PHANTOM_SCAN_ACCOUNTS }, (_, i) => ({
         path: `m/44'/501'/${i}'/0'`,
         label: i === 0 ? 'Phantom account 1' : `Phantom account ${i + 1}`,
-        usedByBawa: false,
+        usedByChameleonkit: false,
         scheme: 'phantom' as const,
         accountIndex: i,
-        bawaAccount: i === 0 ? null : i,
+        chameleonkitAccount: i === 0 ? null : i,
       })),
     ];
     return paths.map((candidate) => {

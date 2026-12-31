@@ -90,13 +90,13 @@ export function QrFrame({
   return (
     <span
       data-testid="qr-frame"
-      className={`bawa-qr-frame${className !== undefined ? ` ${className}` : ''}`}
+      className={`chameleonkit-qr-frame${className !== undefined ? ` ${className}` : ''}`}
     >
       {BRACKETS.map((corner) => (
         <span
           key={corner}
           aria-hidden="true"
-          className={`bawa-qr-bracket bawa-qr-bracket-${corner}`}
+          className={`chameleonkit-qr-bracket chameleonkit-qr-bracket-${corner}`}
         />
       ))}
       {children}

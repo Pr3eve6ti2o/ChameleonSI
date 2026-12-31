@@ -1,6 +1,6 @@
 {
-  "name": "Bawa Web Wallet",
-  "short_name": "Bawa",
+  "name": "Chameleonkit Web Wallet",
+  "short_name": "Chameleonkit",
   "description": "Self-custodial multi-chain wallet. One recovery phrase for 95 chains.",
   "lang": "en-GB",
   "id": "./",

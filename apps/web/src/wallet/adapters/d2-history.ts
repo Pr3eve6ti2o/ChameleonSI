@@ -16,7 +16,7 @@
  * (docs/CREATE-THIS-SPEC.md section 33.3) for cost, needs and risks.
  *
  * Gate: every read refuses unless BOTH the master flag
- * `VITE_BAWA_D2_HISTORY=1` and the chain's own key/endpoint env are
+ * `VITE_CHAMELEONKIT_D2_HISTORY=1` and the chain's own key/endpoint env are
  * set. Empty env (the shipped default) is an honest `unavailable`
  * "not set up yet" result, the same voice as a Buy row with no key
  * (buy-providers.ts) and the NodeReal BSC source (nodereal.ts).
@@ -60,7 +60,7 @@ import {
 } from './types';
 
 /** Master opt-in flag. Anything other than exactly '1' is OFF. */
-export const D2_HISTORY_FLAG_ENV = 'VITE_BAWA_D2_HISTORY';
+export const D2_HISTORY_FLAG_ENV = 'VITE_CHAMELEONKIT_D2_HISTORY';
 /** Etherscan V2 key for the EVM D2 chains (paid tier / licence per chain). */
 export const D2_ETHERSCAN_KEY_ENV = 'VITE_ETHERSCAN_API_KEY';
 /** Keyed Sui GraphQL endpoint (the public one is rate-limited). */
@@ -182,7 +182,14 @@ export function d2ShellFor(chain: ChainId): D2ChainShell | null {
 
 /** Build-time env reader — the buy-provider pattern: trimmed, empty = unset. */
 function readEnv(name: string): string | null {
-  const value = (import.meta.env as Record<string, unknown>)[name];
+  const env = import.meta.env as Record<string, unknown>;
+  // Pre-rebrand VITE_BAWA_… names still work as a fallback so an
+  // existing publish environment keeps its flags after the rename.
+  const value =
+    env[name] ??
+    (name.startsWith('VITE_CHAMELEONKIT_')
+      ? env[`VITE_BAWA_${name.slice('VITE_CHAMELEONKIT_'.length)}`]
+      : undefined);
   if (typeof value !== 'string') return null;
   const trimmed = value.trim();
   return trimmed === '' ? null : trimmed;

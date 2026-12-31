@@ -18,7 +18,7 @@ const PHRASE =
 const COMPOSED = 'caf\u00e9';
 const DECOMPOSED = 'cafe\u0301';
 const LINK =
-  'https://example.invalid/bawa/pay?chain=btc&to=1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa&amount=0.01&label=Test+payment&name=Test+Merchant&iat=1766000000&id=inv-1';
+  'https://example.invalid/chameleonkit/pay?chain=btc&to=1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa&amount=0.01&label=Test+payment&name=Test+Merchant&iat=1766000000&id=inv-1';
 
 function sourceFiles(dir: string): string[] {
   const out: string[] = [];

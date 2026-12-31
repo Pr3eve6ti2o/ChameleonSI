@@ -6,7 +6,7 @@
  * instead of improvising around one. See docs/DECISIONS.md for the
  * enablement record and its honest limits.
  *
- * Gate: enabled by default; `VITE_BAWA_PRIVATE_KEY_IMPORT=0` is a
+ * Gate: enabled by default; `VITE_CHAMELEONKIT_PRIVATE_KEY_IMPORT=0` is a
  * kill switch that makes every entry point refuse. Sealing
  * additionally requires the caller to pass an explicit
  * acknowledgement that the warnings below were shown and accepted.
@@ -32,7 +32,7 @@
  *   Only the sealed envelope is stored (localStorage list below);
  *   plaintext is never persisted.
  * - No phrase, no recovery. An imported key has no seed phrase:
- *   Bawa cannot show backup words for it, Shamir shares do not
+ *   Chameleonkit cannot show backup words for it, Shamir shares do not
  *   cover it, and losing the password (or the original key) loses
  *   the funds. The warnings say so and sealing refuses without
  *   acknowledgement.
@@ -51,7 +51,7 @@ import { secp256k1 } from '@noble/curves/secp256k1.js';
 import { keccak_256 } from '@noble/hashes/sha3.js';
 
 /** Kill-switch flag. Exactly '0' disables; anything else is ON. */
-export const PRIVATE_KEY_IMPORT_FLAG_ENV = 'VITE_BAWA_PRIVATE_KEY_IMPORT';
+export const PRIVATE_KEY_IMPORT_FLAG_ENV = 'VITE_CHAMELEONKIT_PRIVATE_KEY_IMPORT';
 
 /** Vault envelope parameters, mirrored from wallet/vault.ts. */
 export const PRIVATE_KEY_PBKDF2_ITERATIONS = 600_000;
@@ -67,9 +67,9 @@ const VAULT_KEY_BITS = 256;
  */
 export const PRIVATE_KEY_IMPORT_WARNINGS: readonly string[] = [
   'A private key controls one address on EVM chains only. It is not a seed phrase and does not back up any other account.',
-  'There are no backup words for an imported key. If you lose the key and this device, the funds are gone — Bawa cannot recover them.',
+  'There are no backup words for an imported key. If you lose the key and this device, the funds are gone — Chameleonkit cannot recover them.',
   'Anyone who has seen this key can take the funds at any time, even after import. Only import a key nobody else has ever seen, and consider moving funds to a fresh wallet instead.',
-  'Never paste a private key into a page that asked for it unexpectedly. Bawa will never ask for your key outside this import screen.',
+  'Never paste a private key into a page that asked for it unexpectedly. Chameleonkit will never ask for your key outside this import screen.',
   'The key is stored only encrypted under the password you set here, the same protection as your seed phrase. A weak or shared password weakens both.',
   'You can send from this key on EVM chains. Each send asks for the password set here and shows a review before anything is signed.',
 ];
@@ -112,7 +112,14 @@ export type PrivateKeyImportResult =
 
 /** Build-time env reader — the buy-provider pattern: trimmed, empty = unset. */
 function readEnv(name: string): string | null {
-  const value = (import.meta.env as Record<string, unknown>)[name];
+  const env = import.meta.env as Record<string, unknown>;
+  // Pre-rebrand VITE_BAWA_… names still work as a fallback so an
+  // existing publish environment keeps its flags after the rename.
+  const value =
+    env[name] ??
+    (name.startsWith('VITE_CHAMELEONKIT_')
+      ? env[`VITE_BAWA_${name.slice('VITE_CHAMELEONKIT_'.length)}`]
+      : undefined);
   if (typeof value !== 'string') return null;
   const trimmed = value.trim();
   return trimmed === '' ? null : trimmed;
@@ -354,7 +361,7 @@ export async function withImportedPrivateKey<T>(
 // throwing into the import screen.
 // ---------------------------------------------------------------------------
 
-export const IMPORTED_KEYS_STORAGE_KEY = 'bawa-imported-keys:v1';
+export const IMPORTED_KEYS_STORAGE_KEY = 'chameleonkit-imported-keys:v1';
 
 function isSealedPrivateKey(value: unknown): value is SealedPrivateKey {
   if (typeof value !== 'object' || value === null) return false;

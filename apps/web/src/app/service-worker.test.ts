@@ -16,7 +16,7 @@ function env(overrides: Record<string, unknown> = {}) {
     loadFns,
     env: {
       serviceWorker: { register: vi.fn(() => Promise.resolve(undefined)) },
-      baseUrl: '/bawa/',
+      baseUrl: '/ChameleonSI/',
       isProd: true,
       onLoad: (fn: () => void) => {
         loadFns.push(fn);
@@ -35,7 +35,7 @@ describe('registerServiceWorker', () => {
     const load = loadFns[0];
     if (load === undefined) throw new Error('load hook not registered');
     load();
-    expect(e.serviceWorker.register).toHaveBeenCalledWith('/bawa/sw.js', {
+    expect(e.serviceWorker.register).toHaveBeenCalledWith('/ChameleonSI/sw.js', {
       updateViaCache: 'none',
     });
     expect(e.serviceWorker.register).toHaveBeenCalledTimes(1);

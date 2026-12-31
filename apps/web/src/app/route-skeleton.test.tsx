@@ -66,13 +66,13 @@ describe('routeKeyForPathname', () => {
 
   it('strips the deployment subpath when present (L-33)', () => {
     // The subpath comes from the build's BASE_URL (appBasePath), not
-    // from a hardcoded 'bawa': under the Pages build it strips /bawa,
+    // from a hardcoded subpath: under the Pages build it strips /ChameleonSI,
     // at the domain root it strips nothing.
-    vi.stubEnv('BASE_URL', '/bawa/');
-    expect(routeKeyForPathname('/bawa/assets/ethereum')).toBe('asset-detail');
-    expect(routeKeyForPathname('/bawa/security')).toBe('security');
+    vi.stubEnv('BASE_URL', '/ChameleonSI/');
+    expect(routeKeyForPathname('/ChameleonSI/assets/ethereum')).toBe('asset-detail');
+    expect(routeKeyForPathname('/ChameleonSI/security')).toBe('security');
     vi.stubEnv('BASE_URL', '/');
-    expect(routeKeyForPathname('/bawa/assets/ethereum')).toBe('bawa');
+    expect(routeKeyForPathname('/ChameleonSI/assets/ethereum')).toBe('ChameleonSI');
     expect(routeKeyForPathname('/assets/ethereum')).toBe('asset-detail');
   });
 });

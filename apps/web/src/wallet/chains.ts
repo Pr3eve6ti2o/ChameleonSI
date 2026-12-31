@@ -770,7 +770,7 @@ function ed25519PathFor(
 // Capabilities, evidence, enablement and derivation behaviour stay
 // hand-written in chains.ts — only the eight static facts per chain below
 // are generated. The registry mixes upstream Wallet Core registry.json
-// values with Bawa-added fields (profileId, rpcEndpoints, xpubVersion
+// values with Chameleonkit-added fields (profileId, rpcEndpoints, xpubVersion
 // from SLIP-0132 version bytes — the upstream registry carries xpub
 // labels only).
 // Scope (R59): only the registry's 4 'supported' coins (btc/eth/trx/ton) —
@@ -2860,7 +2860,7 @@ export function chainConfigForNetwork(networkId: string): ChainConfig {
  * exists because promoteBackupEndpoint only swaps the first two —
  * a custom RPC added third could otherwise never become primary.
  */
-export const RPC_OVERRIDES_KEY = 'bawa-rpc-overrides:v1';
+export const RPC_OVERRIDES_KEY = 'chameleonkit-rpc-overrides:v1';
 const MAX_RPC_ENDPOINTS_PER_CHAIN = 3;
 
 /** The chains whose adapters consume resolveRpcEndpoints (all but Dogecoin). */

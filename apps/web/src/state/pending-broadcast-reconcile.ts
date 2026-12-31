@@ -45,7 +45,7 @@
 // and never touches funds. Concurrent runs are coalesced: a second
 // call while one is in flight joins the first instead of doubling
 // the indexer traffic.
-import type { ChainId } from '@bawa/contracts';
+import type { ChainId } from '@chameleonsi/contracts';
 import {
   assessConfirmation,
   evaluateTron,

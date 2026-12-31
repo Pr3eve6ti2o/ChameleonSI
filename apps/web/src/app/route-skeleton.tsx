@@ -5,9 +5,9 @@
 // lingers through the chunk load (the defect that made AssetDetail,
 // CreateWallet and SecuritySettings eager imports). The skeleton mirrors
 // the TARGET screen's first view (title + shape), never the previous
-// screen. Other lazy routes keep the generic BawaLoading fallback, which
+// screen. Other lazy routes keep the generic ChameleonkitLoading fallback, which
 // already names the target route (P0-6).
-import { BawaLoading } from '../ui/components/loading';
+import { ChameleonkitLoading } from '../ui/components/loading';
 import { Skeleton } from '../ui/components/skeleton';
 import { appBasePath } from '../wallet/payment-links';
 
@@ -15,7 +15,7 @@ import { appBasePath } from '../wallet/payment-links';
 // keeps the same boundary (no remount, no fallback flash — the screen
 // itself updates), while a change of route remounts the boundary so the
 // fallback shows at once. The deployment subpath is stripped via
-// appBasePath (L-33 — the old code hardcoded 'bawa', so a build under
+// appBasePath (L-33 — the old code hardcoded 'chameleonkit', so a build under
 // any other base, or at the domain root, keyed the boundary wrong)
 // so the key is the same from the router pathname and from
 // window.location.pathname.
@@ -143,5 +143,5 @@ export function RouteSkeleton({ routeKey }: { routeKey: string }) {
   if (routeKey === 'asset-detail') return <AssetDetailSkeleton />;
   if (routeKey === 'create-wallet') return <CreateWalletSkeleton />;
   if (routeKey === 'security') return <SecuritySkeleton />;
-  return <BawaLoading />;
+  return <ChameleonkitLoading />;
 }

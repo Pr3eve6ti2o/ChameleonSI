@@ -270,10 +270,10 @@ export function PaymentStatusPill({
   );
 }
 
-/** Simplify port: brand row — coral B mark + Bawa, quiet status
+/** Simplify port: brand row — coral B mark + Chameleonkit, quiet status
  * right, hairline under. The mark is decorative; the merchant
  * (link-supplied, not verified) is named in the meta line below,
- * never confused with Bawa itself. */
+ * never confused with Chameleonkit itself. */
 export function PaymentBrandRow({
   status,
   failedAttempt = false,
@@ -291,7 +291,7 @@ export function PaymentBrandRow({
     <div className="pay-brandrow flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-b border-ink/[0.13] pb-3">
       <p className="flex items-center gap-[9px] text-[19px] font-bold tracking-[-0.02em] text-ink">
         <span aria-hidden="true" className="pay-brand-mark grid size-[30px] place-items-center rounded-lg bg-coral text-[18px] font-bold text-[#2b2b2b]">B</span>
-        Bawa
+        Chameleonkit
       </p>
       {status !== undefined && (
         <PaymentStatusPill status={status} failedAttempt={failedAttempt} paidLate={paidLate} paidLateObserved={paidLateObserved} balanceDetected={balanceDetected} />
@@ -318,7 +318,7 @@ export function MerchantMetaLine({
   signedKeyId?: string | null;
 }) {
   const named = merchantName !== undefined && merchantName.trim() !== '';
-  const borrowsBawaName = named && /bawa/i.test(merchantName);
+  const borrowsChameleonkitName = named && /(chameleonkit|chameleonsi|bawa)/i.test(merchantName);
   return (
     <div className="pay-meta min-w-0">
       {named ? (
@@ -327,7 +327,7 @@ export function MerchantMetaLine({
             <bdi>{merchantName}</bdi>
           </span>
           <span className="shrink-0 whitespace-nowrap text-xs text-muted-foreground">
-            {'\u00b7'} {borrowsBawaName ? 'Name from the link — Bawa does not verify merchants' : signedKeyId ? `Signed \u00b7 key ${signedKeyId.slice(0, 8)}` : 'Not verified'}
+            {'\u00b7'} {borrowsChameleonkitName ? 'Name from the link — Chameleonkit does not verify merchants' : signedKeyId ? `Signed \u00b7 key ${signedKeyId.slice(0, 8)}` : 'Not verified'}
           </span>
         </p>
       ) : (
@@ -590,7 +590,7 @@ export function ChainTokenChip({
   symbol: string;
   chainName: string;
   isToken?: boolean;
-  /** False for a token contract Bawa does not know: no symbol logo. */
+  /** False for a token contract Chameleonkit does not know: no symbol logo. */
   verifiedToken?: boolean;
 }) {
   void chain; void isToken; void verifiedToken;
@@ -688,7 +688,7 @@ export function AddressCopyPill({ address, shortAddress }: { address: string; sh
           {state === 'copied' ? 'Copied' : state === 'failed' ? 'Copy failed' : ''}
         </span>
       </button>
-      <span className="sr-only bawa-print-full">Full address {address}</span>
+      <span className="sr-only chameleonkit-print-full">Full address {address}</span>
     </div>
   );
 }
@@ -729,7 +729,7 @@ export function DetectedMark() {
   );
 }
 
-/** Merchant name with initial avatar, or the plain Bawa mark. */
+/** Merchant name with initial avatar, or the plain Chameleonkit mark. */
 export function MerchantHeader({
   merchantName,
   status,
@@ -754,8 +754,8 @@ export function MerchantHeader({
   if (merchantName === undefined || merchantName.trim() === '') {
     return (
       <div className="min-w-0">
-        {/* B-29: unnamed is a payment request, not "Bawa" the
-            merchant — Bawa never holds the funds. Iter38: no
+        {/* B-29: unnamed is a payment request, not "Chameleonkit" the
+            merchant — Chameleonkit never holds the funds. Iter38: no
             status pill here or beside a named merchant — the
             stepper below is the one status surface, and the pill
             only repeated its current step while squeezing long
@@ -771,9 +771,9 @@ export function MerchantHeader({
   }
   // A merchant name is link-supplied text and authenticates
   // nothing. B-04: say so beside the header for every named
-  // merchant, not only when it borrows the Bawa name and not only
+  // merchant, not only when it borrows the Chameleonkit name and not only
   // in the footer trust line ~1500px down.
-  const borrowsBawaName = /bawa/i.test(merchantName);
+  const borrowsChameleonkitName = /(chameleonkit|chameleonsi|bawa)/i.test(merchantName);
   if (compact) {
     return (
       <div className="flex min-w-0 items-start gap-3">
@@ -794,8 +794,8 @@ export function MerchantHeader({
             )}
           </div>
           <p className={`mt-0.5 text-[13px] leading-[18px] ${dark ? 'text-white/70' : 'text-muted-foreground'}`}>
-            {borrowsBawaName
-              ? 'This name comes from the payment link. Bawa does not verify merchants.'
+            {borrowsChameleonkitName
+              ? 'This name comes from the payment link. Chameleonkit does not verify merchants.'
               : 'Name from the link — not verified.'}
           </p>
         </div>
@@ -827,8 +827,8 @@ export function MerchantHeader({
           <PaymentStatusPill status={status} failedAttempt={failedAttempt} paidLate={paidLate} paidLateObserved={paidLateObserved} tone={tone} />
         )}
         <p className={`w-full pl-[40px] text-sm leading-5 lg:text-xs lg:leading-4 ${dark ? 'text-white/70' : 'text-muted-foreground'}`}>
-          {borrowsBawaName
-            ? 'This name comes from the payment link. Bawa does not verify merchants.'
+          {borrowsChameleonkitName
+            ? 'This name comes from the payment link. Chameleonkit does not verify merchants.'
             : 'Name from the link — not verified.'}
         </p>
       </div>
@@ -930,7 +930,7 @@ export function PrintInvoiceDocument({ invoice }: { invoice: PaymentInvoice }) {
   return (
     <article
       aria-label={`Invoice ${invoice.number} (print)`}
-      className="bawa-print-invoice mx-auto max-w-[170mm] bg-white font-sans"
+      className="chameleonkit-print-invoice mx-auto max-w-[170mm] bg-white font-sans"
     >
       {/* Iter25 print polish: coral rule, INVOICE kicker, status
           stamp and an amount box — the sheet reads as a document,
@@ -1030,7 +1030,7 @@ export function PrintInvoiceDocument({ invoice }: { invoice: PaymentInvoice }) {
         )}
         {invoice.unverifiedTokenContract && (
           <PrintRow term="Token contract">
-            {invoice.unverifiedTokenContract} (not in Bawa&apos;s verified
+            {invoice.unverifiedTokenContract} (not in Chameleonkit&apos;s verified
             list — check it before paying)
           </PrintRow>
         )}
@@ -1183,12 +1183,12 @@ export function PrintInvoiceDocument({ invoice }: { invoice: PaymentInvoice }) {
             Network fees are paid separately.
           </p>
         )}
-        <p className="mt-1">Paid directly to the merchant wallet. Bawa never holds funds.</p>
+        <p className="mt-1">Paid directly to the merchant wallet. Chameleonkit never holds funds.</p>
         <p className="mt-1">
           Printed {printedText}. Status is as shown above; a payment is
           final only once confirmed on-chain.
         </p>
-        <p className="mt-2 font-semibold text-ink">Powered by Bawa</p>
+        <p className="mt-2 font-semibold text-ink">Powered by Chameleonkit</p>
       </div>
     </article>
   );
@@ -1489,7 +1489,7 @@ export function InvoiceCard({
             <dd className="min-w-0 flex-1 truncate font-mono text-[12.5px] tracking-[-0.02em] text-ink">
               <span className="sr-only">Full transaction ID {invoice.txHash}</span>
               <span aria-hidden="true">{invoice.txHash.length > 20 ? `${invoice.txHash.slice(0, 10)}\u2026${invoice.txHash.slice(-8)}` : invoice.txHash}</span>
-              <span className="sr-only bawa-print-full">{invoice.txHash}</span>
+              <span className="sr-only chameleonkit-print-full">{invoice.txHash}</span>
             </dd>
           </div>
         )}
@@ -2241,7 +2241,7 @@ export function PaymentFailedBanner({
  * to. A pasted link warns only on a KNOWN chain mismatch and
  * names that chain; a same-chain explorer (etherscan.io on an
  * Ethereum page) and an unknown host stay silent — host equality
- * against Bawa's own explorer false-positived the canonical
+ * against Chameleonkit's own explorer false-positived the canonical
  * explorer. Multi-chain explorers are deliberately absent. */
 const EXPLORER_HOST_CHAINS: Record<string, string> = {
   'etherscan.io': 'Ethereum',
@@ -2310,7 +2310,7 @@ export function explorerHostChain(host: string): string | null {
 /** "Paid but not detected?" — paste a transaction ID or explorer
  * link. Checking runs the same on-chain watcher as automatic
  * detection; pasting alone never marks anything paid, and the
- * direct explorer link is built by Bawa from its own explorer
+ * direct explorer link is built by Chameleonkit from its own explorer
  * base plus the validated ID, never from the pasted URL. */
 export function PaymentTxIdHelp({
   chainName,

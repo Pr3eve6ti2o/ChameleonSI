@@ -9,7 +9,7 @@
 //
 // Default mode prints a loud warning and exits 0 — a keyless build
 // is still legitimate for development and CI. A production
-// republish sets BAWA_REQUIRE_PAYER_KEYS=1, which makes missing
+// republish sets CHAMELEONKIT_REQUIRE_PAYER_KEYS=1, which makes missing
 // payer keys fail the build (exit 1) before anything ships.
 // Buy-provider, Relay-proxy and price-feed configuration presence
 // is also reported, by NAME only and warn-only: unconfigured is a
@@ -63,7 +63,7 @@ const present = new Set(
 );
 const missing = payerNames.filter((name) => !present.has(name));
 const strict = ['1', 'true'].includes(
-  (process.env.BAWA_REQUIRE_PAYER_KEYS ?? '').trim().toLowerCase(),
+  (process.env.CHAMELEONKIT_REQUIRE_PAYER_KEYS ?? process.env.BAWA_REQUIRE_PAYER_KEYS ?? '').trim().toLowerCase(),
 );
 if (missing.length > 0) {
   console.warn(
@@ -86,7 +86,7 @@ report('Buy/Relay config', buyNames);
 report('Price-feed config (stream defaults to cex when unset)', priceNames);
 if (strict && missing.length > 0) {
   console.error(
-    '[payer-keys] BAWA_REQUIRE_PAYER_KEYS is set and payer keys are missing — failing the build.',
+    '[payer-keys] CHAMELEONKIT_REQUIRE_PAYER_KEYS is set and payer keys are missing — failing the build.',
   );
   process.exit(1);
 }

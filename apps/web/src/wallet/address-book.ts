@@ -1,8 +1,8 @@
 // Address book (UX-major Lane 5): saved recipient addresses, stored
 // locally, never sent anywhere.
 //
-// Same persistence pattern as bawa:enabled-chains:v1 /
-// bawa:custom-tokens:v1 in ./tokens.ts: versioned JSON under one key,
+// Same persistence pattern as chameleonkit:enabled-chains:v1 /
+// chameleonkit:custom-tokens:v1 in ./tokens.ts: versioned JSON under one key,
 // best-effort writes, corrupt or stale data falls back to empty.
 // What is stored is public data only — a label, a chain and a public
 // receiving address. No private key, no recovery phrase, no secret of
@@ -26,7 +26,7 @@ import { detectAddressFormat } from './address-detection';
 import { SUPPORTED_CHAINS } from './chains';
 import { addressIdentity } from './identity';
 
-export const ADDRESS_BOOK_KEY = 'bawa:address-book:v1';
+export const ADDRESS_BOOK_KEY = 'chameleonkit:address-book:v1';
 
 /** Hard cap: a book is a short list of frequent recipients, not a dump. */
 export const MAX_ADDRESS_BOOK_ENTRIES = 100;

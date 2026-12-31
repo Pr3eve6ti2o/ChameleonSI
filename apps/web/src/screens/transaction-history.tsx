@@ -8,7 +8,7 @@ import { isEvmChain } from '../engine/watch-only-families';
 import { watchIdentity } from '../wallet/identity';
 import { identifierSearchMatches, normalizeSearchText, searchTextMatches } from '../wallet/search';
 import type { ChainId } from '../engine/boundary';
-import type { DerivedAddress, WatchOnlyWallet } from '@bawa/contracts';
+import type { DerivedAddress, WatchOnlyWallet } from '@chameleonsi/contracts';
 import type { AdapterTx } from '../wallet/adapters/types';
 import type { TrackerActivityResult } from '../wallet/tracker';
 import { Button } from '../ui/components/button';
@@ -175,7 +175,7 @@ function directStateFromResult(
   return { status: 'error', reason: result.reason, txs: [] };
 }
 
-const ACTIVITY_WALLET_KEY = 'bawa:activity-wallet';
+const ACTIVITY_WALLET_KEY = 'chameleonkit:activity-wallet';
 
 export function TransactionHistoryScreen() {
   const {
@@ -638,7 +638,7 @@ export function TransactionHistoryScreen() {
   }
 
   return (
-    <div className="bawa-polish-screen space-y-6">
+    <div className="chameleonkit-polish-screen space-y-6">
       <PageHeader
         title="Activity"
         action={
@@ -778,7 +778,7 @@ export function TransactionHistoryScreen() {
             // every empty/loaded claim — a locked wallet that had
             // loaded empty history used to say "No transactions yet"
             // with a Receive action and no Locked line.
-            <div className="bawa-polish-panel space-y-2 rounded-flat-lg border bg-paper p-4">
+            <div className="chameleonkit-polish-panel space-y-2 rounded-flat-lg border bg-paper p-4">
               <p className="text-base">Locked.</p>
               <Button type="button" variant="secondary" asChild>
                 <Link to="/lock">Unlock</Link>
@@ -872,7 +872,7 @@ export function TransactionHistoryScreen() {
               // with no address could only fail again). Chain names are
               // not repeated — the filter above already shows which
               // chain is selected.
-              <div className="bawa-polish-panel space-y-2 rounded-flat-lg border bg-paper p-4">
+              <div className="chameleonkit-polish-panel space-y-2 rounded-flat-lg border bg-paper p-4">
                 <p className="text-base">Could not load history.</p>
                 <Button
                   type="button"
@@ -899,7 +899,7 @@ export function TransactionHistoryScreen() {
               // no chain loaded and none failed — the old code fell
               // through to null and the screen was blank below the
               // filter. Match recent-activity: say so, with Unlock.
-              <div className="bawa-polish-panel space-y-2 rounded-flat-lg border bg-paper p-4">
+              <div className="chameleonkit-polish-panel space-y-2 rounded-flat-lg border bg-paper p-4">
                 <p className="text-base">Locked.</p>
                 <Button type="button" variant="secondary" asChild>
                   <Link to="/lock">Unlock</Link>
@@ -954,7 +954,7 @@ export function TransactionHistoryScreen() {
               again. A failed chain WITH retained transactions keeps its
               block — its rows make rows.length > 0. */}
           {allRows.length > 0 && failedChains.length > 0 && (
-            <div className="bawa-polish-panel space-y-2 rounded-flat-lg border bg-paper p-4">
+            <div className="chameleonkit-polish-panel space-y-2 rounded-flat-lg border bg-paper p-4">
               {/* Text diet (Batch 1 pattern): one Partial line;
                   per-chain reasons and last-known times are detail
                   on demand, never deleted. */}

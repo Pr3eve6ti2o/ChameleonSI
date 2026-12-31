@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 export const HIDE_BALANCE_KEY =
-  'bawa:hide-balance:v1';
-const KEY = 'bawa:hide-balance:v1';
+  'chameleonkit:hide-balance:v1';
+const KEY = 'chameleonkit:hide-balance:v1';
 function readValue(): boolean {
   try {
     return globalThis.localStorage?.getItem(KEY) === '1';

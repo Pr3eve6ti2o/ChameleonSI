@@ -1,7 +1,7 @@
 import type { ComponentProps, ReactNode } from "react";
 
 import { cn } from "../lib/utils";
-import { BawaIcon } from "./icons";
+import { ChameleonkitIcon } from "./icons";
 
 type StepState = "pending" | "active" | "completed";
 
@@ -58,7 +58,7 @@ function StepCard({
         )}
       >
         {state === "completed" ? (
-          <BawaIcon
+          <ChameleonkitIcon
             name="check"
             aria-hidden="true"
             className="size-5 text-ink"

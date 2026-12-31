@@ -36,7 +36,7 @@ afterEach(async () => {
     div.remove();
   }
   document
-    .querySelectorAll('.bawa-print-invoice')
+    .querySelectorAll('.chameleonkit-print-invoice')
     .forEach((node) => node.remove());
 });
 
@@ -112,7 +112,7 @@ describe('PrintInvoiceDocument', () => {
     expect(text).not.toContain('Send exactly \u2248');
     expect(text).not.toContain('send exactly \u2248');
     const printed =
-      document.body.querySelector('.bawa-print-invoice')?.textContent ?? '';
+      document.body.querySelector('.chameleonkit-print-invoice')?.textContent ?? '';
     expect(printed).toContain(
       'Send exactly 0.015442061956367188 ETH',
     );
@@ -131,7 +131,7 @@ describe('PrintInvoiceDocument', () => {
     expect(text).toContain('Base');
     expect(text).toContain(ADDRESS);
     expect(text).toContain('Waiting');
-    expect(text).toContain('Bawa never holds funds');
+    expect(text).toContain('Chameleonkit never holds funds');
     expect(div.querySelector('svg')).not.toBeNull();
     expect(text.toLowerCase()).not.toContain('expir');
   });
@@ -167,7 +167,7 @@ describe('PrintInvoiceDocument', () => {
     // Live 2026-12-14: an all-payable link overflowed this QR and
     // crashed payment creation; the print document is portalled and
     // always mounted, so the throw took the whole screen down.
-    const longLink = `https://example.invalid/bawa/pay?mode=multi&all=1&${'a_eth=0x0000000000000000000000000000000000000000&'.repeat(40)}label=Manual+test+item`;
+    const longLink = `https://example.invalid/chameleonkit/pay?mode=multi&all=1&${'a_eth=0x0000000000000000000000000000000000000000&'.repeat(40)}label=Manual+test+item`;
     const div = await mount(
       <PrintInvoiceDocument
         invoice={buildPaymentInvoice({
@@ -194,7 +194,7 @@ describe('PrintInvoiceDocument', () => {
 
   it('InvoiceCard portals the print document beside the app root', async () => {
     await mount(<InvoiceCard invoice={invoice('pending')} />);
-    const printed = document.body.querySelector('.bawa-print-invoice');
+    const printed = document.body.querySelector('.chameleonkit-print-invoice');
     expect(printed).not.toBeNull();
     expect(printed?.textContent).toContain('25 USDC');
     expect(document.body.textContent).toContain('Print invoice');
@@ -257,9 +257,9 @@ describe('iter80 payer identity components (preview)', () => {
     expect(div.querySelector('.truncate')).toBeNull();
   });
 
-  it('merchant header flags a name borrowing the Bawa name', async () => {
+  it('merchant header flags a name borrowing the Chameleonkit name', async () => {
     const div = await mount(
-      <MerchantHeader merchantName="Bawa Official Support" status="pending" />,
+      <MerchantHeader merchantName="Chameleonkit Official Support" status="pending" />,
     );
     expect(div.textContent).toContain('does not verify');
     const plain = await mount(
@@ -341,7 +341,7 @@ describe('P1 invoice simplification (iter2)', () => {
     expect(text).toContain('Copy invoice');
     expect(text).not.toContain('Download (.txt)');
     // Print document still carries the full authoritative record.
-    const printed = document.body.querySelector('.bawa-print-invoice')?.textContent ?? '';
+    const printed = document.body.querySelector('.chameleonkit-print-invoice')?.textContent ?? '';
     expect(printed).toContain('Total');
     expect(printed).toContain('Partially paid');
   });
@@ -381,7 +381,7 @@ describe('P2 long strings, copy/print status, live region (iter4, items 23-25)',
     expect(text).toContain(LONG_MERCHANT);
     expect(text).toContain(LONG_REFERENCE);
     expect(div.querySelector('.truncate')).toBeNull();
-    const printed = document.body.querySelector('.bawa-print-invoice');
+    const printed = document.body.querySelector('.chameleonkit-print-invoice');
     expect(printed?.textContent).toContain(LONG_MERCHANT);
     expect(printed?.textContent).toContain(LONG_REFERENCE);
     expect(printed?.innerHTML).toContain('overflow-wrap:anywhere');
@@ -474,7 +474,7 @@ describe('P2 long strings, copy/print status, live region (iter4, items 23-25)',
       expect(downloadedText).toContain('Total: 0.01 ETH');
       // The print portal followed the same rerender.
       const printed =
-        document.body.querySelector('.bawa-print-invoice')?.textContent ?? '';
+        document.body.querySelector('.chameleonkit-print-invoice')?.textContent ?? '';
       expect(printed).toContain('Paid');
       expect(printed).not.toContain('Partially paid');
     } finally {
@@ -598,7 +598,7 @@ describe('iter5 adversarial re-audit (items 3, 19, 24, 25)', () => {
     expect(manual.textContent).not.toContain('Returning in');
     expect(manual.textContent).not.toContain('Stay on this page');
     const href = manual.querySelector('a')?.getAttribute('href') ?? '';
-    expect(href).toContain('bawa_status=paid');
+    expect(href).toContain('chameleonkit_status=paid');
   });
 });
 
@@ -703,10 +703,10 @@ describe('iter13 lane B (preview)', () => {
     expect(hide?.getAttribute('aria-expanded')).toBe('true');
   });
 
-  it('B-29: unnamed merchant reads Payment request, not Bawa', async () => {
+  it('B-29: unnamed merchant reads Payment request, not Chameleonkit', async () => {
     const div = await mount(<MerchantHeader status="pending" />);
     expect(div.textContent).toContain('Payment request');
-    expect(div.textContent).not.toContain('Bawa');
+    expect(div.textContent).not.toContain('Chameleonkit');
   });
 
   it('B-10: share button is a full-width row of its own', async () => {
@@ -883,7 +883,7 @@ describe('iter18 print/copy instruction (preview)', () => {
   });
 
   it('expired long link does not tell the reader to scan a QR that is not printed', async () => {
-    const longLink = `https://example.invalid/bawa/pay?mode=multi&${'opt=eth%7C%7C%7C&'.repeat(40)}id=iter18`;
+    const longLink = `https://example.invalid/chameleonkit/pay?mode=multi&${'opt=eth%7C%7C%7C&'.repeat(40)}id=iter18`;
     const div = await mount(
       <PrintInvoiceDocument
         invoice={buildPaymentInvoice({

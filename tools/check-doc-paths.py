@@ -62,7 +62,7 @@ MACHINE_ALLOWLIST = {
         "/opt/hatch/connectors/",
         "/opt/muse/skills/",
         "~/workspace/custom-connectors/",
-        "~/workspace/bawa-wallet-build-skill",
+        "~/workspace/chameleonkit-wallet-build-skill",
         # Node 22 toolchain location on the named build VM.
         "/home/boxd/node22",
     ],

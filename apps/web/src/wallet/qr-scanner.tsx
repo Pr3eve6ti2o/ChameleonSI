@@ -176,7 +176,7 @@ function cameraErrorMessage(error: unknown): string {
  * Browser camera QR scanner, wired into the send flow (send.tsx scan
  * buttons on the chain step and the details step; the decoded value
  * fills the recipient and prefills the whole payment for a
- * payment-request URI or a Bawa send link). Follows the BlueWallet
+ * payment-request URI or a Chameleonkit send link). Follows the BlueWallet
  * ScanQRCode contract: a decoded value and a cancel action. Decodes at
  * ~10 fps from the camera frame via an off-screen canvas and jsQR.
  * When the camera cannot start, the panel stays open with the failure

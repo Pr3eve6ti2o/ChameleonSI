@@ -8,13 +8,13 @@
 // Lane B restyled all seven templates in the polished style-B
 // language (flat, clean, strong hierarchy, generous spacing, real
 // contrast — the Bitget bar the owner showed us): the wobbly
-// rounded-bawa radii, the 2 px ink frames and the hard offset
-// --bawa-shadow are gone from the card — every surface is a clean
+// rounded-chameleonkit radii, the 2 px ink frames and the hard offset
+// --chameleonkit-shadow are gone from the card — every surface is a clean
 // 24/20/16 px radius with a 1 px hairline (border-border) and, on
 // the card root and the tiles over coloured fields, the soft
 // shadow-lg. Nothing of Bitget's branding, logo, colours-as-brand
 // or "Deposit from Bitget Exchange" link is copied: the card is
-// Bawa's own treatment, Bawa's wording, and Bawa's logos (the
+// Chameleonkit's own treatment, Chameleonkit's wording, and Chameleonkit's logos (the
 // in-repo Trust Wallet assets, screens/token-logo).
 //
 // The card, top to bottom: the asset's logo in a circle with the
@@ -24,7 +24,7 @@
 // funds), a large QR in its own rounded tile with the asset's logo in
 // the centre of the code, the requested amount, a "Receiving address"
 // label with the FULL address and a copy button, and a footer in
-// Bawa's own words.
+// Chameleonkit's own words.
 //
 // Template A (Dark Teal) is the exception to that order, since the
 // QR-colour deep re-fix, Lane B, 2026-11-29: its header, title,
@@ -47,8 +47,8 @@
 // shows whichever template is selected, and Share/Download send this
 // same card.
 //
-// Seven card templates (design/DESIGN.md in bawa-qr-cards + Lane 4
-// DESIGN.md in bawa-redesign-receive/design), picked on the Receive
+// Seven card templates (design/DESIGN.md in chameleonkit-qr-cards + Lane 4
+// DESIGN.md in chameleonkit-redesign-receive/design), picked on the Receive
 // screen — default B (Paper), the current card respaced
 // (gaps 8 px to 20 px, title 24 px to 28 px, QR 192 px to 200 px,
 // brand strip added). A (Dark Teal) is the showcase variant, closest
@@ -165,7 +165,7 @@ function AddressLines({
 }
 
 /**
- * The footer tagline, in Bawa's own words — rendered in EVERY
+ * The footer tagline, in Chameleonkit's own words — rendered in EVERY
  * template (Lane B, 2026-11-28): before this lane only B carried
  * it, and the other six templates ended at their brand row. The
  * wording lives in wallet/payment-links (QR_CARD_FOOTER) — that is
@@ -543,7 +543,7 @@ function BrandMark({
       >
         B
       </span>
-      <span className={textClassName}>Bawa Wallet</span>
+      <span className={textClassName}>Chameleonkit Wallet</span>
     </span>
   );
 }
@@ -755,7 +755,7 @@ function CentredQrCard({
  * NOT move: it stays first inside the card, directly before the QR
  * it warns about (and it renders only on starknet, so it costs the
  * fit nothing on every other chain).
- * Q1 (S2-18, 2026-11-29): the "Open the Bawa link ›" line that
+ * Q1 (S2-18, 2026-11-29): the "Open the Chameleonkit link ›" line that
  * used to sit under the tagline is gone — it was plain text, not
  * a link, and no other template carries it.
  */
@@ -831,7 +831,7 @@ export function QrCardPageFooter({
   compact?: boolean;
 }): React.ReactElement {
   // Q1 (S2-18, 2026-11-29): the footer is the tagline only now.
-  // The "Open the Bawa link ›" line is gone: it was plain text, not
+  // The "Open the Chameleonkit link ›" line is gone: it was plain text, not
   // a link, in-app and static text in the PNG — dead furniture no
   // other template carries. The share link itself is still shown
   // below the card with a working Copy link button.
@@ -1036,7 +1036,7 @@ export function QrCard({
             with a dark-teal diamond (useDiscLogoImage) and this mark
             is a white square with a dark-teal B. */}
         {/* Deep Audit 4 (F2): the brand row is dropped in compact mode
-            — the page header already says Bawa, and the PNG keeps it. */}
+            — the page header already says Chameleonkit, and the PNG keeps it. */}
         {!compact && (
         <div className="flex w-full items-center justify-center border-t border-qr-hairline-teal pt-3">
           <BrandMark
@@ -1121,10 +1121,10 @@ export function QrCard({
           }
         />
         {/* Deep Audit 4 (F2): the brand wordmark is dropped in compact
-            mode — the page header already says Bawa. */}
+            mode — the page header already says Chameleonkit. */}
         {!compact && (
         <p className="text-[13px] font-semibold tracking-wide text-qr-grey">
-          Bawa
+          Chameleonkit
         </p>
         )}
       </div>

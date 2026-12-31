@@ -52,7 +52,7 @@ async function main() {
     return i >= 0 ? args[i + 1] : undefined;
   };
   const sha = get("--sha") ?? process.env.PUBLISH_SHA ?? process.env.CI_HEAD_SHA;
-  const repo = get("--repo") ?? process.env.GITHUB_REPOSITORY ?? "Pr3eve6ti2o/bawa";
+  const repo = get("--repo") ?? process.env.GITHUB_REPOSITORY ?? "Pr3eve6ti2o/ChameleonSI";
 
   const wr = evaluateWorkflowRun({
     sha, conclusion: process.env.CI_CONCLUSION, headSha: process.env.CI_HEAD_SHA,

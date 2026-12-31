@@ -200,7 +200,7 @@ describe('fetchGasZipChains', () => {
 });
 
 describe('gasZipDepositChains', () => {
-  it('offers mainnet inbound chains Bawa knows', async () => {
+  it('offers mainnet inbound chains Chameleonkit knows', async () => {
     const listed = await fetchGasZipChains({ fetchFn: fetchJson(CHAINS_FIXTURE) });
     expect(listed.status).toBe('ok');
     if (listed.status !== 'ok') return;

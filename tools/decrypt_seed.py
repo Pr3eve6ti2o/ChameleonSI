@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Decrypt Bawa's AES-256-GCM seed artifact in a controlled terminal.
+"""Decrypt Chameleonkit's AES-256-GCM seed artifact in a controlled terminal.
 
 Default behavior prints the recovered mnemonic to the controlling terminal,
 not ordinary stdout, and never writes the plaintext to disk. --stdout and
@@ -14,7 +14,7 @@ non-wordlist words or a bad checksum is refused rather than handed to
 the operator as a mnemonic.
 
 Key input: prefer the non-echoing prompt. A data key supplied through
-the BAWA_DATA_KEY environment variable is visible to other processes
+the CHAMELEONKIT_DATA_KEY environment variable is visible to other processes
 running as the same user (and to privileged local processes) that can
 inspect the process environment; use it only on a trusted machine and
 clear it afterwards. A warning is printed on stderr whenever the
@@ -46,9 +46,9 @@ BASE = os.path.realpath(os.path.join(os.path.dirname(__file__), ".."))
 
 
 def resolve_secrets_dir(env=None):
-    """Resolve the secrets directory (guarded BAWA_SECRETS_DIR migration).
+    """Resolve the secrets directory (guarded CHAMELEONKIT_SECRETS_DIR migration).
 
-    Canonical name BAWA_SECRETS_DIR; NOVA_SECRETS_DIR is accepted during
+    Canonical name CHAMELEONKIT_SECRETS_DIR; NOVA_SECRETS_DIR is accepted during
     the one-release compatibility window with a deprecation warning.
     Both names set to different values refuses to run; neither set uses
     the repository-root default. Diagnostics name variables only, never
@@ -65,16 +65,17 @@ def resolve_secrets_dir(env=None):
         value = env.get(name)
         return value if isinstance(value, str) and value else None
 
-    fresh = _value("BAWA_SECRETS_DIR")
-    legacy = _value("NOVA_SECRETS_DIR")
+    fresh = _value("CHAMELEONKIT_SECRETS_DIR")
+    # BAWA_SECRETS_DIR is the pre-rebrand name; NOVA_ is older still.
+    legacy = _value("BAWA_SECRETS_DIR") or _value("NOVA_SECRETS_DIR")
     if fresh is not None and legacy is not None:
         if os.path.expanduser(fresh) != os.path.expanduser(legacy):
             raise SystemExit(
-                "conflicting secrets directories: BAWA_SECRETS_DIR and "
-                "NOVA_SECRETS_DIR are both set to different values; set only one"
+                "conflicting secrets directories: CHAMELEONKIT_SECRETS_DIR and "
+                "a legacy name (BAWA_SECRETS_DIR/NOVA_SECRETS_DIR) are both set to different values; set only one"
             )
         print(
-            "warning: NOVA_SECRETS_DIR is deprecated; use BAWA_SECRETS_DIR",
+            "warning: BAWA_SECRETS_DIR/NOVA_SECRETS_DIR is deprecated; use CHAMELEONKIT_SECRETS_DIR",
             file=sys.stderr,
         )
         return os.path.expanduser(fresh)
@@ -82,7 +83,7 @@ def resolve_secrets_dir(env=None):
         return os.path.expanduser(fresh)
     if legacy is not None:
         print(
-            "warning: NOVA_SECRETS_DIR is deprecated; use BAWA_SECRETS_DIR",
+            "warning: BAWA_SECRETS_DIR/NOVA_SECRETS_DIR is deprecated; use CHAMELEONKIT_SECRETS_DIR",
             file=sys.stderr,
         )
         return os.path.expanduser(legacy)
@@ -113,14 +114,14 @@ def _publish_no_clobber(tmp: str, dest: str) -> None:
 
 
 def _read_key() -> bytearray:
-    raw = os.environ.get("BAWA_DATA_KEY")
-    if raw and os.environ.get("BAWA_ALLOW_ENV_DATA_KEY") != "1":
+    raw = os.environ.get("CHAMELEONKIT_DATA_KEY") or os.environ.get("BAWA_DATA_KEY")
+    if raw and os.environ.get("CHAMELEONKIT_ALLOW_ENV_DATA_KEY", os.environ.get("BAWA_ALLOW_ENV_DATA_KEY")) != "1":
         # A-TL4: an env-carried key is visible to same-user processes;
         # accepting it must be an explicit, per-run opt-in, not a
         # stale export silently taking effect.
         print(
-            "warning: BAWA_DATA_KEY is set but ignored — set "
-            "BAWA_ALLOW_ENV_DATA_KEY=1 to opt in to env key input, "
+            "warning: CHAMELEONKIT_DATA_KEY is set but ignored — set "
+            "CHAMELEONKIT_ALLOW_ENV_DATA_KEY=1 to opt in to env key input, "
             "or use the non-echoing prompt",
             file=sys.stderr,
         )
@@ -136,28 +137,28 @@ def _read_key() -> bytearray:
             # warn (naming only the variable) and fall through to the
             # prompt instead of aborting on a stale export.
             print(
-                "warning: BAWA_DATA_KEY is not valid hex; ignoring it — "
+                "warning: CHAMELEONKIT_DATA_KEY is not valid hex; ignoring it — "
                 "use the prompt (unset the variable to silence this)",
                 file=sys.stderr,
             )
         else:
             if len(key) == 32:
                 print(
-                    "warning: BAWA_DATA_KEY read from the process environment; "
+                    "warning: CHAMELEONKIT_DATA_KEY read from the process environment; "
                     "the key is visible to same-user and privileged local "
                     "processes — prefer the non-echoing prompt",
                     file=sys.stderr,
                 )
                 return bytearray(key)
             print(
-                "warning: BAWA_DATA_KEY is not 32 bytes; ignoring it — "
+                "warning: CHAMELEONKIT_DATA_KEY is not 32 bytes; ignoring it — "
                 "use the prompt (unset the variable to silence this)",
                 file=sys.stderr,
             )
     try:
         with warnings.catch_warnings():
             warnings.simplefilter("error", getpass.GetPassWarning)
-            key = bytes.fromhex(getpass.getpass("Bawa data key (hex): ").strip())
+            key = bytes.fromhex(getpass.getpass("Chameleonkit data key (hex): ").strip())
     except getpass.GetPassWarning:
         raise ValueError(
             "terminal echo cannot be disabled; refusing to read data key"
@@ -264,17 +265,17 @@ def decrypt(path: str, key: bytes) -> str:
     return text
 
 
-# Names this tool's mkstemp temporaries carry (prefix "bawa-seed-",
+# Names this tool's mkstemp temporaries carry (prefix "chameleonkit-seed-",
 # suffix ".tmp"). Only files matching this pattern are ever removed
 # as stale temporaries (M-03).
-_OWN_TEMP_RE = re.compile(r"^bawa-seed-[A-Za-z0-9_]+\.tmp$")
+_OWN_TEMP_RE = re.compile(r"^chameleonkit-seed-[A-Za-z0-9_]+\.tmp$")
 
 
 def _remove_stale_own_temporaries(output_dir):
     """Remove stale plaintext temporaries left by earlier runs of this tool.
 
     Only files this tool can have created are removed: names matching
-    ``bawa-seed-<mkstemp suffix>.tmp`` (the mkstemp prefix below),
+    ``chameleonkit-seed-<mkstemp suffix>.tmp`` (the mkstemp prefix below),
     that are regular files (never symlinks) owned by the current user.
     Anything else in the directory — including the old ``seed-*.tmp``
     pattern from earlier versions and any operator file such as
@@ -322,7 +323,7 @@ def _assert_trusted_output_dir(output_dir):
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        epilog="Key input: prefer the non-echoing prompt. BAWA_DATA_KEY "
+        epilog="Key input: prefer the non-echoing prompt. CHAMELEONKIT_DATA_KEY "
         "read from the process environment is visible to same-user and "
         "privileged local processes; use it only on a trusted machine "
         "and clear it afterwards."
@@ -332,7 +333,7 @@ def main() -> int:
         nargs="?",
         default=None,
         help="encrypted bundle (default: <secrets dir>/seed.enc.json, "
-        "where the secrets dir comes from BAWA_SECRETS_DIR, "
+        "where the secrets dir comes from CHAMELEONKIT_SECRETS_DIR, "
         "NOVA_SECRETS_DIR, or the repository-root secrets/)",
     )
     group = parser.add_mutually_exclusive_group()
@@ -389,7 +390,7 @@ def main() -> int:
 
 def _main_with_key(args, key) -> int:
     # M-05: no path argument means the bundle in the resolved secrets
-    # directory (BAWA_SECRETS_DIR / NOVA_SECRETS_DIR / repo default),
+    # directory (CHAMELEONKIT_SECRETS_DIR / NOVA_SECRETS_DIR / repo default),
     # not a CWD-relative "secrets/seed.enc.json".
     mnemonic = decrypt(
         args.path
@@ -405,7 +406,7 @@ def _main_with_key(args, key) -> int:
         # are left untouched (no chmod on a directory the operator owns).
         os.makedirs(output_dir, mode=0o700, exist_ok=True)
         # A run killed mid-write can leave a 0600 plaintext
-        # bawa-seed-*.tmp behind (the finally cleanup below is bypassed
+        # chameleonkit-seed-*.tmp behind (the finally cleanup below is bypassed
         # by a kill). Remove stale temporaries from earlier runs of
         # THIS tool only, warning about each. M-03: the old pattern
         # (any seed-*.tmp) deleted unrelated files — a seed-notes.tmp
@@ -418,7 +419,7 @@ def _main_with_key(args, key) -> int:
         _remove_stale_own_temporaries(output_dir)
 
         fd, tmp = tempfile.mkstemp(
-            prefix="bawa-seed-", suffix=".tmp", dir=output_dir
+            prefix="chameleonkit-seed-", suffix=".tmp", dir=output_dir
         )
         published = False
         try:

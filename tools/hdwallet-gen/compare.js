@@ -1,6 +1,6 @@
 // compare.js — address comparison helper intended for extended public keys.
-// Reads XPUB_BTC/ETH/TRX from the file selected by BAWA_ENV_FILE, or ~/.local/share/bawa/public.env by default (outside the checkout, A-TL9).
-// NOVA_ENV is a deprecated alias for BAWA_ENV_FILE (warned fallback; both set to different values refuses).
+// Reads XPUB_BTC/ETH/TRX from the file selected by CHAMELEONKIT_ENV_FILE, or ~/.local/share/chameleonkit/public.env by default (outside the checkout, A-TL9).
+// NOVA_ENV is a deprecated alias for CHAMELEONKIT_ENV_FILE (warned fallback; both set to different values refuses).
 // Prints public addresses only. Private, bad-checksum, bad-version and
 // version-detectable wrong-chain inputs are rejected before WASM.
 // BTC/ETH/TRX xpubs share version 0488b21e, so an xpub carries no chain tag.
@@ -13,34 +13,39 @@ const { parseEnvText } = require("./env-file");
 const MAX_ENV_BYTES = 65536;
 const MAX_VALUE_CHARS = 200;
 
-// Canonical name BAWA_ENV_FILE; NOVA_ENV is accepted during the
+// Canonical name CHAMELEONKIT_ENV_FILE; NOVA_ENV is accepted during the
 // compatibility window with a deprecation warning. Both names set to
 // different values refuses to run. Diagnostics name variables only,
 // never values. (F-15; same guarded-migration shape as
-// BAWA_SECRETS_DIR in tools/make_wallet.py.)
+// CHAMELEONKIT_SECRETS_DIR in tools/make_wallet.py.)
 function resolveEnvPath() {
-  const fresh = process.env.BAWA_ENV_FILE;
-  const legacy = process.env.NOVA_ENV;
+  const fresh = process.env.CHAMELEONKIT_ENV_FILE;
+  const legacy = process.env.BAWA_ENV_FILE || process.env.NOVA_ENV;
   const has = (value) => typeof value === "string" && value.length > 0;
   if (has(fresh) && has(legacy)) {
     if (fresh !== legacy) {
-      throw new Error("conflicting env files: BAWA_ENV_FILE and NOVA_ENV are both set to different values; set only one");
+      throw new Error("conflicting env files: CHAMELEONKIT_ENV_FILE and NOVA_ENV are both set to different values; set only one");
     }
-    console.error("warning: NOVA_ENV is deprecated; use BAWA_ENV_FILE");
+    console.error("warning: NOVA_ENV is deprecated; use CHAMELEONKIT_ENV_FILE");
     return fresh;
   }
   if (has(fresh)) return fresh;
   if (has(legacy)) {
-    console.error("warning: NOVA_ENV is deprecated; use BAWA_ENV_FILE");
+    console.error("warning: NOVA_ENV is deprecated; use CHAMELEONKIT_ENV_FILE");
     return legacy;
   }
   // A-TL9: xpubs are public but privacy-sensitive; the default
   // lives outside the checkout, matching make_wallet.py's writer
-  // default. BAWA_ENV_FILE (or deprecated NOVA_ENV) overrides.
+  // default. CHAMELEONKIT_ENV_FILE (or deprecated NOVA_ENV) overrides.
   const dataHome =
     process.env.XDG_DATA_HOME ||
     path.join(require("os").homedir(), ".local", "share");
-  return path.join(dataHome, "bawa", "public.env");
+  const freshPath = path.join(dataHome, "chameleonkit", "public.env");
+  // Pre-rebrand default location is honoured when it already
+  // exists and the new one does not.
+  const legacyPath = path.join(dataHome, "bawa", "public.env");
+  if (!fs.existsSync(freshPath) && fs.existsSync(legacyPath)) return legacyPath;
+  return freshPath;
 }
 
 // Read at most maxBytes bytes; refuse when the file is longer. A stat

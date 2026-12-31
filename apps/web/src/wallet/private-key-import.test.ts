@@ -269,7 +269,7 @@ describe('sealed-envelope storage (disposable vector)', () => {
     expect(listed).toHaveLength(1);
     expect(listed[0]?.address).toBe(TEST_KEY_ADDRESS);
     // No plaintext key material in storage.
-    const raw = map.get('bawa-imported-keys:v1') ?? '';
+    const raw = map.get('chameleonkit-imported-keys:v1') ?? '';
     expect(raw).not.toContain(TEST_KEY);
     expect(storeImportedPrivateKey(result.sealed).status).toBe('error');
     expect(removeImportedPrivateKey(TEST_KEY_ADDRESS)).toBe(true);
@@ -280,11 +280,11 @@ describe('sealed-envelope storage (disposable vector)', () => {
   it('malformed stored rows are dropped, never guessed at', () => {
     stubStorage();
     localStorage.setItem(
-      'bawa-imported-keys:v1',
+      'chameleonkit-imported-keys:v1',
       JSON.stringify([{ kind: 'private-key-import' }, 'junk', null]),
     );
     expect(listImportedPrivateKeys()).toEqual([]);
-    localStorage.setItem('bawa-imported-keys:v1', 'not json');
+    localStorage.setItem('chameleonkit-imported-keys:v1', 'not json');
     expect(listImportedPrivateKeys()).toEqual([]);
   });
 });
@@ -312,7 +312,7 @@ describe('imported keys stored shape (iter44)', () => {
       hasPassword: true,
     };
     localStorage.setItem(
-      'bawa-imported-keys:v1',
+      'chameleonkit-imported-keys:v1',
       JSON.stringify([
         row,
         row,

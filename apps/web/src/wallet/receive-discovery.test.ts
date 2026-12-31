@@ -134,7 +134,7 @@ describe('discovery persistence', () => {
 
   it('migrates a legacy v1 single record into the per-account map', () => {
     localStorage.setItem(
-      'bawa-discovered-receive:v1',
+      'chameleonkit-discovered-receive:v1',
       JSON.stringify({
         version: 1,
         account: 0,
@@ -156,7 +156,7 @@ describe('discovery persistence', () => {
 
   it('ignores a record for a different account or a bad version', () => {
     localStorage.setItem(
-      'bawa-discovered-receive:v1',
+      'chameleonkit-discovered-receive:v1',
       JSON.stringify({
         version: 1,
         account: 1,
@@ -166,7 +166,7 @@ describe('discovery persistence', () => {
     );
     expect(readDiscoveredReceive(0, 0)).toEqual({});
     localStorage.setItem(
-      'bawa-discovered-receive:v1',
+      'chameleonkit-discovered-receive:v1',
       JSON.stringify({
         version: 2,
         account: 0,
@@ -179,7 +179,7 @@ describe('discovery persistence', () => {
 
   it('drops index-0 and duplicate entries on read', () => {
     localStorage.setItem(
-      'bawa-discovered-receive:v1',
+      'chameleonkit-discovered-receive:v1',
       JSON.stringify({
         version: 1,
         account: 0,
@@ -202,7 +202,7 @@ describe('discovery persistence', () => {
 
   it('drops non-canonical account keys instead of orphaning (Iter41)', () => {
     localStorage.setItem(
-      'bawa-discovered-receive:v1',
+      'chameleonkit-discovered-receive:v1',
       JSON.stringify({
         version: 2,
         accounts: {
@@ -220,7 +220,7 @@ describe('discovery persistence', () => {
       eth: [{ index: 1, address: '0xother' }],
     });
     const stored = JSON.parse(
-      localStorage.getItem('bawa-discovered-receive:v1') ?? '{}',
+      localStorage.getItem('chameleonkit-discovered-receive:v1') ?? '{}',
     ) as { accounts?: Record<string, unknown> };
     expect(Object.keys(stored.accounts ?? {}).sort()).toEqual(['0:0', '1:0']);
   });
@@ -307,7 +307,7 @@ describe('stored discovery bounds (iter45)', () => {
       })),
     ];
     localStorage.setItem(
-      'bawa-discovered-receive:v1',
+      'chameleonkit-discovered-receive:v1',
       JSON.stringify({
         version: 2,
         accounts: { '0:0': { chains: { eth: entries } } },

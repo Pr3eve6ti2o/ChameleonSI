@@ -66,7 +66,7 @@ function yieldFrame(): Promise<void> {
 }
 
 const RISK_CHECKS: readonly string[] = [
-  'Only this phrase restores my wallet. Bawa cannot reset it.',
+  'Only this phrase restores my wallet. Chameleonkit cannot reset it.',
   'I\'ll write it on paper, in order.',
   'I\'ll never photograph, share or paste it.',
 ];
@@ -458,7 +458,7 @@ export function CreateWalletScreen() {
                   <div data-print-hide>
                     <RecoveryPhraseGrid words={words} />
                   </div>
-                  <p className="bawa-print-only text-base">
+                  <p className="chameleonkit-print-only text-base">
                     Phrase hidden in print — write it by hand.
                   </p>
                 </>
@@ -518,7 +518,7 @@ export function CreateWalletScreen() {
               <form className="space-y-4" noValidate onSubmit={(event) => void handleConfirm(event)}>
                 {/* Iter22: typed confirm words are phrase words —
                     never printed. */}
-                <p className="bawa-print-only text-base">
+                <p className="chameleonkit-print-only text-base">
                   Confirm words hidden in print.
                 </p>
                 <fieldset disabled={isBusy} className="space-y-4" data-print-hide>

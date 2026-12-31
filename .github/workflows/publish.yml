@@ -98,7 +98,7 @@ jobs:
       - name: Install and build (strict payer keys, fail-closed)
         working-directory: apps/web
         env:
-          BAWA_REQUIRE_PAYER_KEYS: "1"
+          CHAMELEONKIT_REQUIRE_PAYER_KEYS: "1"
           VITE_ANKR_API_KEY: ${{ secrets.VITE_ANKR_API_KEY }}
           VITE_NODEREAL_API_KEY: ${{ secrets.VITE_NODEREAL_API_KEY }}
           VITE_COINGECKO_DEMO_KEY: ${{ secrets.VITE_COINGECKO_DEMO_KEY }}
@@ -118,7 +118,7 @@ jobs:
           cp /tmp/gh-pages/index.html /tmp/gh-pages/404.html
           cd /tmp/gh-pages
           git config user.name "Orion"
-          git config user.email "orion@bawa.local"
+          git config user.email "orion@chameleonsi.local"
           git add -A
           git diff --cached --quiet && echo "no change to publish" && exit 0
           git commit -m "publish ${{ needs.gate.outputs.sha }}"

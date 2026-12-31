@@ -1,9 +1,9 @@
 /**
  * B12: the persisted Solana derivation selection for account 1.
  *
- * Bawa's legacy account-1 Solana path is m/44'/501'/0'; Phantom's
+ * Chameleonkit's legacy account-1 Solana path is m/44'/501'/0'; Phantom's
  * account-1 path is m/44'/501'/0'/0'. No (account, index) pair in
- * Bawa's account model derives the Phantom account-1 address, so a
+ * Chameleonkit's account model derives the Phantom account-1 address, so a
  * Phantom restore used to be watch-only here — visible, never
  * spendable. When the user chooses the Phantom address at import,
  * this selection is persisted and every account-1/index-0 Solana
@@ -25,16 +25,16 @@
  * candidate the user actually chose.
  */
 
-export const SOLANA_DERIVATION_KEY = 'bawa-solana-derivation:v1';
+export const SOLANA_DERIVATION_KEY = 'chameleonkit-solana-derivation:v1';
 
 /** Phantom's account-1 Solana path. */
 export const PHANTOM_SOLANA_ACCOUNT0_PATH = "m/44'/501'/0'/0'";
 
-export type SolanaDerivationSelection = 'bawa' | 'phantom';
+export type SolanaDerivationSelection = 'chameleonkit' | 'phantom';
 
 /**
  * The stored selection. Absence, an unreadable store and any value
- * other than the exact 'phantom' marker all read as the legacy Bawa
+ * other than the exact 'phantom' marker all read as the legacy Chameleonkit
  * path — a corrupt record must never silently move the address.
  */
 export function getSolanaDerivationSelection(): SolanaDerivationSelection {
@@ -42,14 +42,14 @@ export function getSolanaDerivationSelection(): SolanaDerivationSelection {
     return globalThis.localStorage?.getItem(SOLANA_DERIVATION_KEY) ===
       'phantom'
       ? 'phantom'
-      : 'bawa';
+      : 'chameleonkit';
   } catch {
-    return 'bawa';
+    return 'chameleonkit';
   }
 }
 
 /**
- * Persist the selection. 'bawa' is the default and is stored as
+ * Persist the selection. 'chameleonkit' is the default and is stored as
  * absence. Throws when storage refuses the write, so the import
  * screen can fall back to watch-only instead of claiming an address
  * is spendable when the choice would not survive a reload.

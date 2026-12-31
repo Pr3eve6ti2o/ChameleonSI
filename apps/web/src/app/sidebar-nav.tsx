@@ -2,12 +2,12 @@ import { NavLink } from "react-router";
 
 import { filterTemplateGroups } from "../wallet/template";
 import { anyBuyProviderUsable } from "../wallet/buy-providers";
-import { BawaIcon, type BawaIconName } from "../ui/components/icons";
+import { ChameleonkitIcon, type ChameleonkitIconName } from "../ui/components/icons";
 
 type NavItem = {
   to: string;
   label: string;
-  icon: BawaIconName;
+  icon: ChameleonkitIconName;
   end?: boolean;
 };
 
@@ -145,18 +145,18 @@ export function SidebarNav({
             aria-hidden="true"
             className="flex size-10 shrink-0 items-center justify-center rounded-flat-sm border border-ink bg-paper text-ink"
           >
-            <BawaIcon name="wallet" className="size-6" />
+            <ChameleonkitIcon name="wallet" className="size-6" />
           </div>
         )}
         {/* Brand wordmark (Lane 1): the desktop shell showed the name
-            "Bawa" nowhere above the fold — the sidebar had a bare icon
+            "Chameleonkit" nowhere above the fold — the sidebar had a bare icon
             tile and the header only the account link. The wordmark
             renders only when expanded; collapsed stays icon-only, and
             it is a plain label, not a nav item (no route or order
             change — the 14 links below are untouched). */}
         {!collapsed && (
           <span className="truncate font-display text-xl font-bold tracking-tight text-ink">
-            Bawa
+            Chameleonkit
           </span>
         )}
       </div>
@@ -210,7 +210,7 @@ export function SidebarNav({
                       />
                     )}
                     <span aria-hidden="true" className="shrink-0 text-ink">
-                      <BawaIcon name={item.icon} className="size-5" />
+                      <ChameleonkitIcon name={item.icon} className="size-5" />
                     </span>
 
                     <span
@@ -264,7 +264,7 @@ export function SidebarNav({
           ].join(" ")}
         >
           <span aria-hidden="true" className="shrink-0 text-ink">
-            <BawaIcon
+            <ChameleonkitIcon
               name={collapsed ? "expand" : "collapse"}
               className="size-5"
             />

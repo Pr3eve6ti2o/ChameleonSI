@@ -208,7 +208,7 @@ export async function fetchIconBytes(url, source, fetchImpl = fetch) {
 export async function convertToIconPng(bytes, kind, execImpl = execFileAsync) {
   const { mkdtemp, rm } = await import('node:fs/promises');
   const { tmpdir } = await import('node:os');
-  const dir = await mkdtemp(path.join(tmpdir(), 'bawa-icon-'));
+  const dir = await mkdtemp(path.join(tmpdir(), 'chameleonkit-icon-'));
   try {
     const input = path.join(dir, 'in.' + kind);
     const output = path.join(dir, 'out.png');

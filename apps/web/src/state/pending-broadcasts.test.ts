@@ -79,7 +79,7 @@ describe('pending-broadcasts', () => {
     // A hand-edited or older record must never be reconciled as a
     // live broadcast; the one valid record survives.
     localStorage.setItem(
-      'bawa-pending-broadcasts',
+      'chameleonkit-pending-broadcasts',
       JSON.stringify([
         { txHash: '0xgood', chain: 'eth', nonce: 3, recordedAt: 1, status: 'unknown' },
         { txHash: '0xbadstatus', chain: 'eth', recordedAt: 1, status: 'confirmed' },
@@ -150,9 +150,9 @@ describe('pending-broadcasts storage probe (Lane B C4)', () => {
     vi.resetModules();
     try {
       await import('./pending-broadcasts');
-      expect(localStorage.getItem('bawa-pending-broadcasts')).toBeNull();
-      expect(localStorage.getItem('bawa-pending-broadcasts-devnet')).toBeNull();
-      expect(localStorage.getItem('__bawa_storage_probe__')).toBeNull();
+      expect(localStorage.getItem('chameleonkit-pending-broadcasts')).toBeNull();
+      expect(localStorage.getItem('chameleonkit-pending-broadcasts-devnet')).toBeNull();
+      expect(localStorage.getItem('__chameleonkit_storage_probe__')).toBeNull();
     } finally {
       vi.resetModules();
     }
@@ -175,7 +175,7 @@ describe('pending-broadcasts stored shape (iter44)', () => {
         ...good, txHash: '0x' + i,
       })),
     ];
-    localStorage.setItem('bawa-pending-broadcasts', JSON.stringify(rows));
+    localStorage.setItem('chameleonkit-pending-broadcasts', JSON.stringify(rows));
     const listed = listPendingBroadcasts();
     expect(listed).toHaveLength(50);
     expect(listed.some((row) => row.chain === ('zzz' as never))).toBe(false);

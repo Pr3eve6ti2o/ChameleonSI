@@ -54,7 +54,7 @@ export function bundledComponents(lock, readLocalPackage) {
 
 export function renderBundledNotices(components) {
   const lines = [
-    'Bundled dependency notices — Bawa web wallet',
+    'Bundled dependency notices — Chameleonkit web wallet',
     '',
     'The published web build bundles the production npm dependencies',
     'listed below (name, version, licence), derived from',

@@ -13,7 +13,7 @@ import {
   type ReactNode,
 } from 'react';
 import { isRecord } from '../wallet/guards';
-import type { ChainId, DerivedAddress, UiState, WatchOnlyWallet } from '@bawa/contracts';
+import type { ChainId, DerivedAddress, UiState, WatchOnlyWallet } from '@chameleonsi/contracts';
 import { availableFor, canRotateReceiveAddress, CHAINS, SUPPORTED_CHAINS } from '../wallet/chains';
 import { EVM_TX_CHAINS, isEvmTxChain, watchOnlyFamilyChains } from '../engine/watch-only-families';
 import { reconcilePendingBroadcastsNow } from './pending-broadcast-reconcile';
@@ -140,7 +140,7 @@ export { ensureAdapters, ensureDevnetAdapters };
 // BIP-39 mnemonic, a 40-character Z85 key) or a secret fragment still
 // fits — see REPORT.md. The label input also carries maxLength={40}.
 // localStorage contains public watch-only data only (xpubs and labels), never secrets.
-const STORAGE_KEY = 'bawa-watch-only-xpubs';
+const STORAGE_KEY = 'chameleonkit-watch-only-xpubs';
 export const LABEL_MAX_LENGTH = 40;
 type PerChain<T> = Record<ChainId, T>;
 // Kept as a literal list, not SUPPORTED_CHAINS: the screen tests mock
@@ -168,14 +168,14 @@ export type VaultState = 'no-vault' | 'locked' | 'unlocked';
 // are never written here. The stored record is versioned (vercel-react-best-practices
 // client-localstorage-schema: version and minimise localStorage data) and is
 // only trusted when it matches the stored vault-account selection.
-const VAULT_ADDRESSES_KEY = 'bawa-vault-addresses:v1';
+const VAULT_ADDRESSES_KEY = 'chameleonkit-vault-addresses:v1';
 // TEMPORARY devnet mode: devnet addresses persist under a separate key
 // and never overwrite the mainnet record.
-const VAULT_ADDRESSES_KEY_DEVNET = 'bawa-vault-addresses-devnet:v1';
+const VAULT_ADDRESSES_KEY_DEVNET = 'chameleonkit-vault-addresses-devnet:v1';
 // Last-good balances cache (the usePrices() pattern, prices.ts): public
 // balance values with the address they belong to, so a boot never shows
 // another account's balance. Entries older than this are ignored.
-const BALANCE_CACHE_KEY = 'bawa:balances-cache:v1';
+const BALANCE_CACHE_KEY = 'chameleonkit:balances-cache:v1';
 const BALANCE_CACHE_MAX_AGE_MS = 10 * 60 * 1000;
 // Last-good history cache (Lane 3C, §72 performance recovery): the same
 // shape as the balances cache, so history renders from cache first and
@@ -183,7 +183,7 @@ const BALANCE_CACHE_MAX_AGE_MS = 10 * 60 * 1000;
 // TTL — history goes stale at the same rate as the balances it is shown
 // beside. History's own limiter (below) caps it at 2 concurrent calls,
 // so it never takes one of the 4 balance slots.
-const HISTORY_CACHE_KEY = 'bawa:history-cache:v1';
+const HISTORY_CACHE_KEY = 'chameleonkit:history-cache:v1';
 const HISTORY_CACHE_MAX_AGE_MS = 10 * 60 * 1000;
 // M-26 (fix-audit-2 Lane C): a chain whose history fetch fails is not
 // re-fetched by the automatic refreshes (boot, 45 s poll, screen
@@ -204,7 +204,7 @@ const HISTORY_FAILURE_COOLDOWN_MS = 5 * 60 * 1000;
 // mode (token reads are mainnet reads — see refreshTokenBalances).
 // Iteration 54: token identity keys changed (case-exact Solana/TON),
 // so the v1 cache is abandoned rather than misread.
-const TOKEN_BALANCE_CACHE_KEY = 'bawa:token-balances-cache:v2';
+const TOKEN_BALANCE_CACHE_KEY = 'chameleonkit:token-balances-cache:v2';
 const TOKEN_BALANCE_CACHE_MAX_AGE_MS = 10 * 60 * 1000;
 
 /**
@@ -1185,7 +1185,7 @@ function persistVaultAddresses(
 // that create or delete a vault), and on account switch.
 type ReceiveIndices = Partial<Record<ChainId, number>>;
 
-export const RECEIVE_INDEX_KEY = 'bawa-receive-index:v1';
+export const RECEIVE_INDEX_KEY = 'chameleonkit-receive-index:v1';
 
 export function readReceiveIndices(): ReceiveIndices {
   try {
@@ -5695,7 +5695,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       }
     }
     sessionStartedAtRef.current = Date.now();
-    // Iter70: ask the browser not to evict Bawa storage, once
+    // Iter70: ask the browser not to evict Chameleonkit storage, once
     // per profile (see storage-persistence.ts). Never blocks
     // or fails the unlock.
     void requestStoragePersistenceOnce().catch(() => undefined);

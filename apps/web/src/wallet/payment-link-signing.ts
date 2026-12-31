@@ -7,7 +7,7 @@
  * return URL, and the payer page renders the rewritten invoice.
  * This module adds integrity: the merchant wallet signs the
  * parameter set with an Ed25519 key derived from the seed in a
- * domain separated from the bwk_ API key, and appends pk/kid/sig.
+ * domain separated from the chk_ API key, and appends pk/kid/sig.
  * Old parsers ignore unknown keys, so signed links still pay in
  * old builds; links without sig/pk are legacy unsigned and keep
  * working exactly as before.
@@ -191,7 +191,7 @@ export function canonicalPaymentLinkBytes(
 ): Uint8Array {
   const form = params.get('mode') === 'multi' ? 'multi' : 'single';
   const chunks: Uint8Array[] = [
-    utf8ToBytes(`bawa/payment-link/v2\n${form}\n`),
+    utf8ToBytes(`chameleonkit/payment-link/v2\n${form}\n`),
   ];
   for (const [key, value] of sortedEntries(params)) {
     const keyBytes = utf8ToBytes(key);
@@ -377,7 +377,7 @@ export async function signPaymentLinkForVault(
 // simply stays unpinned (first-seen limit) instead of silently
 // unpinning a known merchant.
 
-export const PAYMENT_IDENTITY_PINS_KEY = 'bawa-payment-identity-pins:v1';
+export const PAYMENT_IDENTITY_PINS_KEY = 'chameleonkit-payment-identity-pins:v1';
 export const PAYMENT_IDENTITY_PINS_CAP = 1000;
 
 export type PaymentIdentityPinState =

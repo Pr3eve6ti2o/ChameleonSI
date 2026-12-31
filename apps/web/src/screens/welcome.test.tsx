@@ -214,7 +214,7 @@ describe('welcome screen \u2014 Popular chains strip removed (Lane J)', () => {
       expect(text).not.toContain('0.123 BTC');
       expect(text).not.toContain('Zero balance');
       expect(text).not.toContain('per ETH');
-      expect(text).toContain('Welcome to Bawa');
+      expect(text).toContain('Welcome to Chameleonkit');
       expect(text).toContain('Create a wallet');
       expect(text).toContain('Import a wallet');
     } finally {
@@ -241,7 +241,7 @@ describe('welcome screen — logo, description, two actions (owner 2026-12-24)',
     const mounted = await mountIntro();
     try {
       const text = mounted.div.textContent ?? '';
-      expect(text).toContain('Welcome to Bawa');
+      expect(text).toContain('Welcome to Chameleonkit');
       // The one line (plan P0-4): the whole intro is this sentence.
       expect(text).toContain(
         'Keys stay on this device.',
@@ -249,9 +249,9 @@ describe('welcome screen — logo, description, two actions (owner 2026-12-24)',
       // The essay is gone: no intro paragraphs, no "What this wallet
       // does" list, no guide-for-AI-agents paragraph, no mode aside.
       expect(text).not.toContain(
-        'Bawa is a self-custodial wallet that runs in your browser',
+        'Chameleonkit is a self-custodial wallet that runs in your browser',
       );
-      expect(text).not.toContain('Bawa is also a guide for humans and AI agents');
+      expect(text).not.toContain('Chameleonkit is also a guide for humans and AI agents');
       expect(text).not.toContain('What this wallet does');
       expect(text).not.toContain('Receive on 95 chains');
       expect(text).toContain('Real balances and live prices');
@@ -298,8 +298,8 @@ describe('welcome screen — logo, description, two actions (owner 2026-12-24)',
         expect(link?.className).toContain('h-14');
       }
       // No hand-drawn hero or marker highlight.
-      expect(mounted.div.querySelector('.rounded-bawa')).toBeNull();
-      expect(mounted.div.querySelector('.bawa-marker')).toBeNull();
+      expect(mounted.div.querySelector('.rounded-chameleonkit')).toBeNull();
+      expect(mounted.div.querySelector('.chameleonkit-marker')).toBeNull();
       expect(mounted.div.querySelector('.font-display')).toBeNull();
     } finally {
       await mounted.cleanup();

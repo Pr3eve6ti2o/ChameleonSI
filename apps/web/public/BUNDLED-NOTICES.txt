@@ -1,4 +1,4 @@
-Bundled dependency notices — Bawa web wallet
+Bundled dependency notices — Chameleonkit web wallet
 
 The published web build bundles the production npm dependencies
 listed below (name, version, licence), derived from
@@ -11,7 +11,7 @@ the package tarballs named by the lockfile.
 104 bundled packages:
 
 @adraffy/ens-normalize@1.11.1 — MIT
-@bawa/contracts@0.1.0 — MIT
+@chameleonsi/contracts@0.1.0 — MIT
 @fontsource-variable/baloo-2@5.3.0 — OFL-1.1
 @fontsource-variable/noto-sans@5.2.10 — OFL-1.1
 @fontsource/inter@5.2.8 — OFL-1.1

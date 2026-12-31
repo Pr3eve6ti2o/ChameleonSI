@@ -41,7 +41,7 @@ export function hashDirectory(dir) {
 export function renderManifest(dir) {
   const files = hashDirectory(dir);
   return {
-    format: 'bawa-build-hashes/1',
+    format: 'chameleonkit-build-hashes/1',
     fileCount: files.length,
     totalBytes: files.reduce((sum, file) => sum + file.size, 0),
     files,

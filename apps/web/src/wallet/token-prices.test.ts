@@ -893,7 +893,7 @@ describe('token price cache', () => {
     };
   }
 
-  // Lane B C10: a cached record for a chain Bawa does not know is
+  // Lane B C10: a cached record for a chain Chameleonkit does not know is
   // skipped instead of loading under a bogus chain.
   it('skips a cached record for an unknown chain', () => {
     const entries = parseTokenPriceResponse(

@@ -10,7 +10,7 @@
       "markdownlint-cli2"
     ],
     "apps/web/package.json": [
-      "@bawa/contracts",
+      "@chameleonsi/contracts",
       "@eslint/js",
       "@fontsource-variable/baloo-2",
       "@fontsource-variable/noto-sans",

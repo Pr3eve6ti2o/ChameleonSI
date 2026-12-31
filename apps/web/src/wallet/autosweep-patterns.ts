@@ -1,5 +1,5 @@
 // Clean-room invoice / webhook / payout patterns for the optional
-// auto-sweep module. Original Bawa code implementing widely used
+// auto-sweep module. Original Chameleonkit code implementing widely used
 // payment-gateway behaviours (idempotent external IDs, explicit
 // invoice states, HMAC webhooks acknowledged with HTTP 202,
 // reserve-before-call payouts, per-chain adapters). No third-party
@@ -264,7 +264,7 @@ export interface WebhookDelivery {
  * Build one signed delivery. The signature is the existing
  * payment-webhook scheme — HMAC-SHA256 over
  * "<timestamp>.<rawBody>" with a server-generated per-endpoint
- * secret (never derived from a seed phrase, never a bwk_ key) —
+ * secret (never derived from a seed phrase, never a chk_ key) —
  * so receivers verify with `verifyWebhook`. The event ID rides
  * as an idempotency key: receivers dedupe on it, because
  * delivery is at-least-once by design.
@@ -280,8 +280,8 @@ export function buildWebhookDelivery(
     body: rawBody,
     headers: {
       'content-type': 'application/json',
-      'bawa-signature': signWebhook(secret, timestampSeconds, rawBody),
-      'bawa-event-id': eventId,
+      'chameleonkit-signature': signWebhook(secret, timestampSeconds, rawBody),
+      'chameleonkit-event-id': eventId,
     },
   };
 }

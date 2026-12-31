@@ -20,7 +20,7 @@ import { SUPPORTED_CHAINS } from './chains';
 
 const FULL: TemplateConfig = resolveTemplateConfig({
   id: 'web-wallet',
-  name: 'Bawa web wallet (full)',
+  name: 'Chameleonkit web wallet (full)',
   chains: 'curated',
   allowedChains: 'all',
   features: {

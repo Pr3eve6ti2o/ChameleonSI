@@ -374,7 +374,7 @@ describe.sequential('BackupScreen (recovery phrase only)', () => {
       expect(items).toHaveLength(30);
       for (const item of items) {
         const name = item.querySelector('span > span')?.textContent ?? '';
-        expect(name).not.toMatch(/^bawa-/);
+        expect(name).not.toMatch(/^chameleonkit-/);
       }
     } finally {
       await cleanup();

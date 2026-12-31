@@ -1,4 +1,4 @@
-// env-file.js — the one shared .env parser for the Bawa tools.
+// env-file.js — the one shared .env parser for the Chameleonkit tools.
 //
 // Both readers of a wallet .env file use these rules, so a file one tool
 // writes is read back identically by the other:

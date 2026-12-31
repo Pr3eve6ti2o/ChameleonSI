@@ -17,7 +17,7 @@
 import type {
   ExtendedKeyValidation,
   TonAddressValidation,
-} from '@bawa/contracts';
+} from '@chameleonsi/contracts';
 import { expectTypeOf } from 'vitest';
 
 import {
@@ -208,7 +208,7 @@ void function boundaryTypeContracts(
     | 'provenance'
     | 'hyperliquid'
   >();
-  expectTypeOf<ChainId>().toEqualTypeOf<import('@bawa/contracts').ChainId>();
+  expectTypeOf<ChainId>().toEqualTypeOf<import('@chameleonsi/contracts').ChainId>();
 
   expectTypeOf<'btc'>().toMatchTypeOf<ChainId>();
   expectTypeOf<'eth'>().toMatchTypeOf<ChainId>();

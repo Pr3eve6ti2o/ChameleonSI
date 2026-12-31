@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // generate-llms-txt.mjs — generate apps/web/public/llms.txt + llms-full.txt.
 //
-// Bawa adopts llms.txt as the agent-readable map (Lane F teaching
+// Chameleonkit adopts llms.txt as the agent-readable map (Lane F teaching
 // resource, adopted 2026-11-29 by the bughunt fix-phase Lane D (docs)).
 // The files are GENERATED: never hand-edit them. Regenerate with
 // `node scripts/generate-llms-txt.mjs` from the repo root; check
@@ -22,7 +22,7 @@ import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const BRANCH = "main";
-const GH = `https://github.com/Pr3eve6ti2o/bawa/blob/${BRANCH}`;
+const GH = `https://github.com/Pr3eve6ti2o/ChameleonSI/blob/${BRANCH}`;
 
 const read = (rel) => readFileSync(join(root, rel), "utf8");
 
@@ -35,14 +35,14 @@ const decisionsMaxSection = Math.max(
   ),
 );
 
-const llmsTxt = `# Bawa
+const llmsTxt = `# ChameleonSI
 
-> Bawa is the AI Wallet Builder guide and kit: one plain request builds a real, buildable crypto wallet project, and the web and Android wallets in the repo are functional examples of what it builds. Offline signing exists for 69 chains (65 EVM-transaction chains plus BTC, TRX, TON and SOL); mainnet Send broadcast is implemented for EVM chains behind the user's explicit Send tap, and Swap execution broadcasts signed STON.fi orders to TON mainnet. Watch-only is mainnet-only. Describe each capability by its evidence label (see AGENTS.md §5).
+> Chameleonkit is the AI Wallet Builder guide and kit: one plain request builds a real, buildable crypto wallet project, and the web and Android wallets in the repo are functional examples of what it builds. Offline signing exists for 69 chains (65 EVM-transaction chains plus BTC, TRX, TON and SOL); mainnet Send broadcast is implemented for EVM chains behind the user's explicit Send tap, and Swap execution broadcasts signed STON.fi orders to TON mainnet. Watch-only is mainnet-only. Describe each capability by its evidence label (see AGENTS.md §5).
 
 ## Start here
 
 - [AGENTS.md](${GH}/AGENTS.md): Repository instructions — read first. Honesty state, routing table, fixed policy, evidence vocabulary, definition of done.
-- [Documentation index](${GH}/docs/index.md): The single entry point for Bawa documentation; Diátaxis map (tutorials, how-to, reference, explanation).
+- [Documentation index](${GH}/docs/index.md): The single entry point for Chameleonkit documentation; Diátaxis map (tutorials, how-to, reference, explanation).
 - [Build with prompts](${GH}/docs/BUILD-WITH-PROMPTS.md): The ordered copy-paste prompt sequence for building the web or Android wallet, with per-step inputs, expected outputs and gates. Start here to build.
 - [Create-this spec](${GH}/docs/CREATE-THIS-SPEC.md): The canonical guide (§0–§33) — every capability as explicit, ordered, machine-readable instructions, each section traced to repo evidence. §32 covers payment pages (/pay) and the per-phrase API key (bwk_, HKDF-SHA256-derived, one per phrase); §33 covers the maturity ladder, hard rules and optional features.
 - [Documentation system](${GH}/docs/DOCUMENTATION.md): How the docs are organised, written and checked (Diátaxis spine, context engineering, docs-as-code, the checks).
@@ -55,17 +55,17 @@ const llmsTxt = `# Bawa
 - [Capability map](${GH}/docs/CAPABILITY-MAP.md): What the wallet can and cannot do, by capability.
 - [Free or Paid guide](${GH}/docs/FREE-PAID-GUIDE.md): Free and Paid paths side by side for every chain and service — per-chain decision table for the 33 payable chains, copy-pasteable setup, and the BSC/Base lesson.
 - [Testing guide](${GH}/docs/TESTING.md): Test commands, scope and dated verification records.
-- [Style guide](${GH}/docs/STYLE-GUIDE.md): Bawa writing style (Google developer docs style guide, adapted to en-GB).
+- [Style guide](${GH}/docs/STYLE-GUIDE.md): Chameleonkit writing style (Google developer docs style guide, adapted to en-GB).
 
 ## How-to
 
 - [Create the example web wallet](${GH}/docs/CREATE-EXAMPLE-WALLET.md): Install and build the example wallet on Node 22.
 - [Send-flow reference](${GH}/docs/SEND-FLOW.md): The Send flow at AI-usable depth, including the live-send record (§11.7).
-- [Android wallet skill](${GH}/.agents/skills/perfect-android-wallet/SKILL.md): Canonical Android build skill. The full Bawa Android wallet is in apps/android (merged 2026-12-24, com.bawa.wallet, 29 EVM built-ins plus custom networks); state/stack in [apps/android/README.md](${GH}/apps/android/README.md). docs/android-wallet/ANDROID-GUIDE.md is the historical starter guide.
+- [Android wallet skill](${GH}/.agents/skills/perfect-android-wallet/SKILL.md): Canonical Android build skill. The full Chameleonkit Android wallet is in apps/android (merged 2026-12-24, com.bawa.wallet, 29 EVM built-ins plus custom networks); state/stack in [apps/android/README.md](${GH}/apps/android/README.md). docs/android-wallet/ANDROID-GUIDE.md is the historical starter guide.
 
 ## Optional
 
-- [llms-full.txt](/bawa/llms-full.txt): The full text of AGENTS.md, docs/index.md, docs/DOCUMENTATION.md and docs/STYLE-GUIDE.md in one file, in read order.
+- [llms-full.txt](/ChameleonSI/llms-full.txt): The full text of AGENTS.md, docs/index.md, docs/DOCUMENTATION.md and docs/STYLE-GUIDE.md in one file, in read order.
 `;
 
 const fullParts = [

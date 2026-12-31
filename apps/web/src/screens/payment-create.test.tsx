@@ -63,8 +63,8 @@ const testGlobal = globalThis as typeof globalThis & {
   IS_REACT_ACT_ENVIRONMENT?: boolean;
 };
 
-// Fake test key (47 chars: 'bwk_' + 43), never a real key.
-const KEY_A = `bwk_${'a'.repeat(39)}0001`;
+// Fake test key (47 chars: 'chk_' + 43), never a real key.
+const KEY_A = `chk_${'a'.repeat(39)}0001`;
 const BTC_GENESIS = '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa';
 const ETH_ADDRESS = '0x742d35Cc6634C0532925a3b844Bc454e4438f44e';
 
@@ -135,7 +135,7 @@ async function mount(initialEntry = '/pay/create') {
 
 beforeEach(() => {
   globalThis.localStorage?.removeItem(PAYMENT_PAGE_RECORDS_KEY);
-  globalThis.sessionStorage?.removeItem('bawa:pay-draft');
+  globalThis.sessionStorage?.removeItem('chameleonkit:pay-draft');
   vi.clearAllMocks();
 });
 
@@ -247,7 +247,7 @@ describe('payment create wizard', () => {
       // values are not in textContent.
       await waitTick();
       const keyInput = document.querySelector<HTMLInputElement>('#payment-api-key');
-      expect(keyInput?.value).toBe('bwk_••••••••0001');
+      expect(keyInput?.value).toBe('chk_••••••••0001');
       expect(document.body.textContent).not.toContain('Created 02/12/2026');
     } finally {
       await cleanup();
@@ -346,7 +346,7 @@ describe('payment create wizard', () => {
       expect(snippet?.value).toContain('<a href="');
       expect(snippet?.value).toContain('Pay with crypto</a>');
       expect(document.body.textContent).toContain('Share with a bot');
-      expect(document.body.textContent).toContain('bwk_••••••••0001');
+      expect(document.body.textContent).toContain('chk_••••••••0001');
       expect(document.body.textContent).toContain('Recent payment links');
       expect(document.body.textContent).toContain('S6 test payment');
       // Both "Open" links are 44px targets (Lane 6A: prose-link pattern).
@@ -733,7 +733,7 @@ describe('shouldRenderPaymentQr', () => {
     // under the old 2,000 guard) overflowed QRCodeSVG, which threw
     // RangeError "Data too long" and crashed creation to the error
     // boundary with no link shown.
-    const allPayableLength = `https://example.invalid/bawa/pay?mode=multi&all=1&${'a_eth=0x0000000000000000000000000000000000000000&'.repeat(38)}label=Manual+test+item`;
+    const allPayableLength = `https://example.invalid/chameleonkit/pay?mode=multi&all=1&${'a_eth=0x0000000000000000000000000000000000000000&'.repeat(38)}label=Manual+test+item`;
     expect(allPayableLength.length).toBeGreaterThan(1000);
     expect(allPayableLength.length).toBeLessThan(2000);
     expect(shouldRenderPaymentQr(allPayableLength)).toBe(false);
@@ -769,7 +769,7 @@ describe('PaymentQr', () => {
 
   it('renders a QR svg for a short link', async () => {
     const { svgCount, cleanup } = await renderQr(
-      'https://example.invalid/bawa/pay?mode=multi&price=0.001',
+      'https://example.invalid/chameleonkit/pay?mode=multi&price=0.001',
     );
     try {
       expect(svgCount).toBeGreaterThan(0);
@@ -779,7 +779,7 @@ describe('PaymentQr', () => {
   });
 
   it('shows the too-long state instead of throwing for an over-capacity link', async () => {
-    const overCapacity = `https://example.invalid/bawa/pay?${'x'.repeat(3000)}`;
+    const overCapacity = `https://example.invalid/chameleonkit/pay?${'x'.repeat(3000)}`;
     const { text, svgCount, cleanup } = await renderQr(overCapacity);
     try {
       expect(text).toContain('too long for a QR code');

@@ -107,7 +107,7 @@ def run_derive(node, tools_dir, chain, index, key):
 def run_compare(node, tools_dir, env_file):
     """Run compare.js as a black box; return the CompletedProcess."""
     env = dict(os.environ)
-    env["BAWA_ENV_FILE"] = env_file
+    env["CHAMELEONKIT_ENV_FILE"] = env_file
     return subprocess.run(
         [node, os.path.join(tools_dir, "compare.js")],
         capture_output=True,

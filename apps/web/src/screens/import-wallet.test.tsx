@@ -723,7 +723,7 @@ describe.sequential('ImportWalletScreen recovery phrase (Phase 1.3)', () => {
       }
       expect(div.textContent).toContain('0x7E5F4552091A69125d5DfCb7b8C2659029395Bdf');
       expect(div.querySelector<HTMLInputElement>('#private-key-input')?.value).toBe('');
-      const stored = localStorage.getItem('bawa-imported-keys:v1') ?? '';
+      const stored = localStorage.getItem('chameleonkit-imported-keys:v1') ?? '';
       expect(stored).not.toContain('0000000000000000000000000000000000000000000000000000000000000001');
       await clickButton(div, 'Remove');
       expect(div.textContent).not.toContain('Imported keys on this device');
@@ -842,14 +842,14 @@ describe.sequential('ImportWalletScreen recovery phrase (Phase 1.3)', () => {
         (div.textContent ?? '').includes('Solana addresses for this phrase'),
       );
       expect(div.textContent).toContain(
-        'choose it to spend from it in Bawa',
+        'choose it to spend from it in Chameleonkit',
       );
       const radios = [
         ...div.querySelectorAll<HTMLInputElement>(
           'input[name="solana-import-choice"]',
         ),
       ];
-      // Bawa account 1 first, Phantom account 1 second.
+      // Chameleonkit account 1 first, Phantom account 1 second.
       expect(radios.length).toBeGreaterThan(1);
       await act(async () => {
         radios[1]!.click();
@@ -868,11 +868,11 @@ describe.sequential('ImportWalletScreen recovery phrase (Phase 1.3)', () => {
       await waitFor(div, () =>
         (div.textContent ?? '').includes('Wallet restored'),
       );
-      expect(localStorage.getItem('bawa-solana-derivation:v1')).toBe(
+      expect(localStorage.getItem('chameleonkit-solana-derivation:v1')).toBe(
         'phantom',
       );
       expect(div.textContent).toContain(
-        'now your account 1 Solana address in Bawa',
+        'now your account 1 Solana address in Chameleonkit',
       );
       expect(div.textContent).toContain('you can spend from it here');
       expect(div.textContent).not.toContain('followed watch-only');
@@ -1197,7 +1197,7 @@ describe.sequential('ImportWalletScreen recovery phrase (Phase 1.3)', () => {
     // create-wallet ready screen does, not drop the link. The
     // create flow had this; the import flow never got it.
     sessionStorage.setItem(
-      'bawa-pending-send-link',
+      'chameleonkit-pending-send-link',
       'chain=eth&to=0x742d35Cc6634C0532925a3b844Bc454e4438f44e&amount=0.5',
     );
     const { div, cleanup } = await mountImportScreen();
@@ -1229,13 +1229,13 @@ describe.sequential('ImportWalletScreen recovery phrase (Phase 1.3)', () => {
       expect(link).not.toBeNull();
       expect(link?.textContent).toContain('Continue to send');
     } finally {
-      sessionStorage.removeItem('bawa-pending-send-link');
+      sessionStorage.removeItem('chameleonkit-pending-send-link');
       await cleanup();
     }
   }, 30_000);
 
   it('shows no continue-to-send link after restoring without a pending send link', async () => {
-    sessionStorage.removeItem('bawa-pending-send-link');
+    sessionStorage.removeItem('chameleonkit-pending-send-link');
     const { div, cleanup } = await mountImportScreen();
     try {
       await openPhraseMode(div);

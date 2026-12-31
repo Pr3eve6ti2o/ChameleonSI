@@ -17,7 +17,7 @@ import { DEVNET_ENABLED_KEY } from '../wallet/devnet';
 import type { AdapterTx, ChainAdapter } from '../wallet/adapters/types';
 
 // Lane 3C (§72 performance recovery): history is cached like balances
-// (last-good `bawa:history-cache:v1`, 10-minute TTL), runs on its own
+// (last-good `chameleonkit:history-cache:v1`, 10-minute TTL), runs on its own
 // 2-slot limiter, and only starts after balances settle at boot. The
 // capability registry is mocked to verified so the adapter path is
 // exercised. Only availableFor is overridden — the rest comes from the
@@ -42,10 +42,10 @@ const TEST_PROFILES = [
   'bawa-trx-bip44-v1',
   'bawa-ton-v4r2-v1',
 ];
-const HISTORY_CACHE_KEY = 'bawa:history-cache:v1';
+const HISTORY_CACHE_KEY = 'chameleonkit:history-cache:v1';
 // TEMPORARY devnet mode: vault addresses persist under a separate key
 // (wallet-context VAULT_ADDRESSES_KEY_DEVNET, not exported).
-const VAULT_ADDRESSES_KEY_DEVNET = 'bawa-vault-addresses-devnet:v1';
+const VAULT_ADDRESSES_KEY_DEVNET = 'chameleonkit-vault-addresses-devnet:v1';
 const OTHER_ADDRESS = '0x0000000000000000000000000000000000000001';
 
 const testGlobal = globalThis as typeof globalThis & {

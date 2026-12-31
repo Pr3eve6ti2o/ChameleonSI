@@ -22,7 +22,7 @@ const watch: WatchRecord = {
   tokenContract: null,
   expectedBaseUnits: '1000000',
   createdAtMs: 1_700_000_000_000,
-  webhookUrl: 'https://merchant.example/hooks/bawa',
+  webhookUrl: 'https://merchant.example/hooks/chameleonkit',
 };
 
 function result(
@@ -123,7 +123,7 @@ describe('validateWatchRecord', () => {
       'https://192.168.1.5/hooks',
       'https://169.254.169.254/latest/meta-data',
       'https://[::1]/hooks',
-      'https://hooks.local/bawa',
+      'https://hooks.local/chameleonkit',
     ]) {
       expect(
         validateWatchRecord({ ...watch, webhookUrl }).length,

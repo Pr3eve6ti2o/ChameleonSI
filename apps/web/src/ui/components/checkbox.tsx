@@ -2,10 +2,10 @@ import * as React from "react"
 import * as CheckboxPrimitive from "@radix-ui/react-checkbox"
 
 import { cn } from "../lib/utils"
-import { BawaIcon } from "./icons"
+import { ChameleonkitIcon } from "./icons"
 
 // Lane T (P1 UI/UX build, item 4): one checkbox size, 24x24px
-// (was 16x16). The check glyph is 16px — the smallest BawaIcon size.
+// (was 16x16). The check glyph is 16px — the smallest ChameleonkitIcon size.
 // Lane A (wobbly-cards): flat shape — 1px hairline border + uniform
 // 8px radius.
 // 1B-F06 (recorded exception, not a resize): the box is 24px, below
@@ -34,7 +34,7 @@ function Checkbox({
         data-slot="checkbox-indicator"
         className="flex items-center justify-center text-ink transition-none"
       >
-        <BawaIcon name="check" className="size-4" aria-hidden="true" />
+        <ChameleonkitIcon name="check" className="size-4" aria-hidden="true" />
       </CheckboxPrimitive.Indicator>
     </CheckboxPrimitive.Root>
   )

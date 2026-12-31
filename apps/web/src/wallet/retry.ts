@@ -7,7 +7,7 @@
 // give-up to the caller; no retry runs forever or swallows the final
 // error.
 
-import { BawaError, WalletErrorCodes } from './errors';
+import { ChameleonkitError, WalletErrorCodes } from './errors';
 
 export interface RetryEvent {
   kind: 'retry_attempt' | 'retry_success' | 'retry_give_up';
@@ -31,7 +31,7 @@ interface RetryOptions {
 }
 
 export function classifyRetryableError(error: unknown): boolean {
-  if (error instanceof BawaError) {
+  if (error instanceof ChameleonkitError) {
     switch (error.code) {
       case WalletErrorCodes.PROVIDER_NETWORK:
       case WalletErrorCodes.PROVIDER_TIMEOUT:
@@ -142,7 +142,7 @@ export async function withRetry<T>(
     } catch (error) {
       throwIfAborted(signal);
 
-      const errorCode = error instanceof BawaError ? error.code : null;
+      const errorCode = error instanceof ChameleonkitError ? error.code : null;
       const giveUp = (): never => {
         emitRetryEvent(options, {
           kind: 'retry_give_up',
@@ -164,7 +164,7 @@ export async function withRetry<T>(
       }
 
       const context =
-        error instanceof BawaError &&
+        error instanceof ChameleonkitError &&
         error.code === WalletErrorCodes.PROVIDER_RATE_LIMITED
           ? error.context
           : undefined;

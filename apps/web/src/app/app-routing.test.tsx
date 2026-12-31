@@ -25,7 +25,7 @@ async function mountApp(path: string) {
     const text = div.textContent ?? '';
     if (
       text.includes('Details') ||
-      text.includes('Welcome to Bawa') ||
+      text.includes('Welcome to Chameleonkit') ||
       text.includes('Create a wallet') ||
       text.includes('No wallet yet') ||
       // P1 (Lane S1): the old sidebar carried a literal 'Create wallet'
@@ -85,7 +85,7 @@ describe('app routing — asset detail (Lane B)', () => {
     // loads.
     const mounted = await mountApp('/');
     try {
-      expect(mounted.div.textContent).toContain('Welcome to Bawa');
+      expect(mounted.div.textContent).toContain('Welcome to Chameleonkit');
       act(() => {
         window.history.pushState({}, '', '/assets/btc');
         window.dispatchEvent(new PopStateEvent('popstate'));
@@ -98,7 +98,7 @@ describe('app routing — asset detail (Lane B)', () => {
         '[data-testid="route-skeleton"]',
       );
       expect(skeleton?.getAttribute('data-route')).toBe('asset-detail');
-      expect(mounted.div.textContent).not.toContain('Welcome to Bawa');
+      expect(mounted.div.textContent).not.toContain('Welcome to Chameleonkit');
       expect(mounted.div.textContent).not.toContain('Bitcoin');
       // Then the chunk loads and the detail renders.
       for (let i = 0; i < 50; i += 1) {
@@ -120,7 +120,7 @@ describe('app routing — asset detail (Lane B)', () => {
       expect(mounted.div.textContent).not.toContain('Balance unavailable');
       expect(mounted.div.textContent).not.toContain('Loading…');
       expect(mounted.div.textContent).not.toContain(
-        'Welcome to Bawa',
+        'Welcome to Chameleonkit',
       );
     } finally {
       await mounted.cleanup();
@@ -162,13 +162,13 @@ describe('app routing — subpath basename (UI/UX round 2, deep-link fix)', () =
     sessionStorage.clear();
   });
 
-  it.skipIf(!templateAllowsFeature('send'))('renders the Send screen for a /bawa/send deep link when built with base /bawa/', async () => {
-    // The Pages build serves the app under /bawa/. Without a matching
-    // BrowserRouter basename the router sees /bawa/send, matches
+  it.skipIf(!templateAllowsFeature('send'))('renders the Send screen for a /ChameleonSI/send deep link when built with base /ChameleonSI/', async () => {
+    // The Pages build serves the app under /ChameleonSI/. Without a matching
+    // BrowserRouter basename the router sees /ChameleonSI/send, matches
     // nothing, and renders the app's own "Page not found".
-    vi.stubEnv('BASE_URL', '/bawa/');
+    vi.stubEnv('BASE_URL', '/ChameleonSI/');
     const mounted = await mountApp(
-      '/bawa/send?chain=eth&to=0x742d35Cc6634C0532925a3b844Bc454e4438f44e&amount=0.5',
+      '/ChameleonSI/send?chain=eth&to=0x742d35Cc6634C0532925a3b844Bc454e4438f44e&amount=0.5',
     );
     try {
       expect(mounted.div.textContent).toContain('Send');
@@ -182,11 +182,11 @@ describe('app routing — subpath basename (UI/UX round 2, deep-link fix)', () =
     }
   });
 
-  it('renders Page not found for a /bawa/send link when built for the domain root', async () => {
-    // Control: with the root build the basename is '/', so /bawa/send
+  it('renders Page not found for a /ChameleonSI/send link when built for the domain root', async () => {
+    // Control: with the root build the basename is '/', so /ChameleonSI/send
     // is not a route at all.
     const mounted = await mountApp(
-      '/bawa/send?chain=eth&to=0x742d35Cc6634C0532925a3b844Bc454e4438f44e&amount=0.5',
+      '/ChameleonSI/send?chain=eth&to=0x742d35Cc6634C0532925a3b844Bc454e4438f44e&amount=0.5',
     );
     try {
       expect(mounted.div.textContent).toContain('Page not found');

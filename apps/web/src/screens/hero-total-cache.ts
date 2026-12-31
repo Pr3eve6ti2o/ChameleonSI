@@ -22,9 +22,9 @@ import { watchIdentity } from '../wallet/identity';
 // 1B-F07: the strict dollar parse lives in the ui NumberTicker now.
 import { parseDollarAmount } from '../ui/components/number-ticker';
 
-export const HERO_TOTAL_CACHE_KEY = 'bawa:hero-total-cache:v1';
+export const HERO_TOTAL_CACHE_KEY = 'chameleonkit:hero-total-cache:v1';
 
-// Same max age as the balance cache (bawa:balances-cache:v1) and the
+// Same max age as the balance cache (chameleonkit:balances-cache:v1) and the
 // price quotes (MAX_QUOTE_AGE_MS): the hero is only as fresh as the
 // balances and prices it was computed from.
 export const HERO_TOTAL_CACHE_MAX_AGE_MS = 10 * 60 * 1000;

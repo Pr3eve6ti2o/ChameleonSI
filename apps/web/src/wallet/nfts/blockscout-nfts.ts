@@ -42,7 +42,7 @@ interface BlockscoutNftChain {
   evmChainId?: number;
 }
 
-/** Bawa chain to its keyless Blockscout origin (probed 2026-12-14). */
+/** Chameleonkit chain to its keyless Blockscout origin (probed 2026-12-14). */
 export const BLOCKSCOUT_NFT_CHAINS: Partial<
   Record<ChainId, BlockscoutNftChain>
 > = {

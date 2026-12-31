@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://bawa.example/registry/schemas/profile.schema.json",
+  "$id": "https://chameleonsi.example/registry/schemas/profile.schema.json",
   "type": "object",
   "definitions": {
     "operationStatus": {

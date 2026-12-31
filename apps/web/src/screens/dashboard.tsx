@@ -10,7 +10,7 @@
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { Link } from 'react-router';
-import { BawaIcon } from '../ui/components/icons';
+import { ChameleonkitIcon } from '../ui/components/icons';
 import { useOverlayBackToClose } from '../ui/components/overlay-history';
 import { useWallet, type BalanceState } from '../state/wallet-context';
 import { isTemplateActionEnabled } from '../wallet/template';
@@ -134,11 +134,11 @@ function tokenContributionFor(
 // the one Activity destination is now the link to /transactions in
 // the Assets header below, not a tile.
 const ACTION_LINKS = [
-  { to: '/send', icon: <BawaIcon name="send" className="size-6" />, label: 'Send' },
-  { to: '/receive', icon: <BawaIcon name="receive" className="size-6" />, label: 'Receive' },
-  { to: '/swap', icon: <BawaIcon name="swap" className="size-6" />, label: 'Swap' },
-  { to: '/buy', icon: <BawaIcon name="arrow-down-left" className="size-6" />, label: 'Buy' },
-  { to: '/track', icon: <BawaIcon name="search" className="size-6" />, label: 'Track' },
+  { to: '/send', icon: <ChameleonkitIcon name="send" className="size-6" />, label: 'Send' },
+  { to: '/receive', icon: <ChameleonkitIcon name="receive" className="size-6" />, label: 'Receive' },
+  { to: '/swap', icon: <ChameleonkitIcon name="swap" className="size-6" />, label: 'Swap' },
+  { to: '/buy', icon: <ChameleonkitIcon name="arrow-down-left" className="size-6" />, label: 'Buy' },
+  { to: '/track', icon: <ChameleonkitIcon name="search" className="size-6" />, label: 'Track' },
 ] as const;
 
 /**
@@ -1615,9 +1615,9 @@ export function DashboardScreen() {
       {/* P3-B (style B): the hero is a flat card — uniform 12px radius,
           1px hairline border, no hard shadow. The balance figure is
           Inter tabular numerals with NO yellow highlighter (the
-          bawa-marker span is gone: the number the owner checks first
+          chameleonkit-marker span is gone: the number the owner checks first
           must feel exact, not annotated). */}
-      <div className="bawa-hero-polish space-y-1 rounded-flat-lg border bg-paper p-5 max-desktop:space-y-0.5 max-desktop:p-4 desktop:p-6">
+      <div className="chameleonkit-hero-polish space-y-1 rounded-flat-lg border bg-paper p-5 max-desktop:space-y-0.5 max-desktop:p-4 desktop:p-6">
         {/* Hero-switcher fix: "Portfolio balance" is a small muted
             caption now, not a second heading — the wallet-name button
             below it is the title of the balance (Phantom's pattern:
@@ -1645,9 +1645,9 @@ export function DashboardScreen() {
               className="flex size-11 -my-1.5 items-center justify-center rounded-flat-sm text-ink hover:bg-sun"
             >
               {hideBalance ? (
-                <BawaIcon name="eye-off" className="size-4" />
+                <ChameleonkitIcon name="eye-off" className="size-4" />
               ) : (
-                <BawaIcon name="eye" className="size-4" />
+                <ChameleonkitIcon name="eye" className="size-4" />
               )}
             </button>
           </div>
@@ -1723,7 +1723,7 @@ export function DashboardScreen() {
             className="flex min-h-11 min-w-0 max-w-full items-center gap-1.5 rounded-flat-sm text-base font-semibold text-ink"
           >
             <span className="min-w-0 truncate">{heroButtonLabel}</span>
-            <BawaIcon
+            <ChameleonkitIcon
               name="chevron-down"
               className={`size-5 shrink-0 transition-transform ${switcherOpen ? 'rotate-180' : ''}`}
               aria-hidden="true"
@@ -1755,7 +1755,7 @@ export function DashboardScreen() {
                     onClick={() => closeSwitcher()}
                     className="flex size-11 items-center justify-center rounded-flat-sm text-ink hover:bg-sun"
                   >
-                    <BawaIcon name="close" className="size-5" aria-hidden="true" />
+                    <ChameleonkitIcon name="close" className="size-5" aria-hidden="true" />
                   </button>
                 </div>
                 {heroOptions.map((option, index) => {
@@ -1775,7 +1775,7 @@ export function DashboardScreen() {
                     >
                       <span className="flex min-w-0 items-center gap-2">
                         {selected ? (
-                          <BawaIcon name="check" className="size-4 shrink-0" aria-hidden="true" />
+                          <ChameleonkitIcon name="check" className="size-4 shrink-0" aria-hidden="true" />
                         ) : (
                           <span className="size-4 shrink-0" aria-hidden="true" />
                         )}
@@ -1902,7 +1902,7 @@ export function DashboardScreen() {
               {/* Iter72: the full address is real text, not only a
                   hover title — find-in-page and screen readers get
                   the whole value, as on Receive. */}
-              <span className="sr-only bawa-print-full">{heroAddress}</span>
+              <span className="sr-only chameleonkit-print-full">{heroAddress}</span>
             </span>
             {heroAddressIsWatchOnly ? (
               <Badge size="sm" className="whitespace-nowrap">Watch-only</Badge>
@@ -2044,7 +2044,7 @@ export function DashboardScreen() {
             </>
           );
           const tileClassName =
-            'bawa-action-tile flex min-w-0 cursor-pointer flex-col items-center gap-2 rounded-flat-lg border bg-paper px-1 py-3 hover:bg-sun/50 active:bg-sun desktop:py-4';
+            'chameleonkit-action-tile flex min-w-0 cursor-pointer flex-col items-center gap-2 rounded-flat-lg border bg-paper px-1 py-3 hover:bg-sun/50 active:bg-sun desktop:py-4';
           return unavailable ? (
             <button
               key={to}

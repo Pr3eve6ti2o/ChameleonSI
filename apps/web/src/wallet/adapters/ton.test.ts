@@ -856,7 +856,7 @@ describe('ton adapter — wallet version (item 4)', () => {
   });
 
   it('throws at construction on an unknown version', () => {
-    // assertTonWalletVersion throws BawaError INVALID_INPUT ('Invalid input.').
+    // assertTonWalletVersion throws ChameleonkitError INVALID_INPUT ('Invalid input.').
     expect(
       () => createTonAdapter({ version: 'v9' as unknown as TonWalletVersion }),
     ).toThrow('Invalid input.');

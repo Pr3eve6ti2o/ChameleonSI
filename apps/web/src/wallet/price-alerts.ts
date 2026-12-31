@@ -4,7 +4,7 @@
 // The wallet lets the user set a price alert on a held token and be
 // notified when it crosses the threshold. The survey found no
 // production-grade open-source price-alert implementation to adopt,
-// so Bawa builds it — and V1 is foreground-only, honestly: there is
+// so Chameleonkit builds it — and V1 is foreground-only, honestly: there is
 // no server to deliver a push while the app is closed, so an alert
 // fires only while the app is open (see the limit note on the Price
 // alerts screen and in the guide, CREATE-THIS-SPEC.md §15.3).
@@ -19,7 +19,7 @@
 // anywhere else, and it never fetches on its own.
 //
 // Storage is local only (same versioned-JSON pattern as
-// bawa:address-book:v1): a label snapshot, a chain, a threshold, a
+// chameleonkit:address-book:v1): a label snapshot, a chain, a threshold, a
 // direction. No secret of any kind — a threshold is public market
 // data about the user's own holdings, and it never leaves the device.
 //
@@ -45,7 +45,7 @@ import { SUPPORTED_CHAINS, chainConfig } from './chains';
 import { isFreshQuote, type PriceEntry } from './prices';
 import { tokenKey } from './tokens';
 
-export const PRICE_ALERTS_KEY = 'bawa:price-alerts:v1';
+export const PRICE_ALERTS_KEY = 'chameleonkit:price-alerts:v1';
 
 /** Hard cap: alerts are a short watchlist, not a dump. */
 export const MAX_PRICE_ALERTS = 50;

@@ -18,9 +18,9 @@ const SEED = new Uint8Array(64).map((_, i) => (i * 7 + 3) % 256);
 const OTHER_SEED = new Uint8Array(64).map((_, i) => (i * 11 + 5) % 256);
 
 const SINGLE =
-  'https://example.invalid/bawa/pay?chain=btc&to=1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa&amount=0.01&label=Test+payment&name=Test+Merchant&iat=1766000000&id=inv-1';
+  'https://example.invalid/chameleonkit/pay?chain=btc&to=1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa&amount=0.01&label=Test+payment&name=Test+Merchant&iat=1766000000&id=inv-1';
 const MULTI =
-  'https://example.invalid/bawa/pay?mode=multi&price=25&pchain=eth&opt=eth%7CETH%7C%7C&aevm=0x742d35Cc6634C0532925a3b844Bc454e4438f44e&label=Test&iat=1766000000&id=inv-2';
+  'https://example.invalid/chameleonkit/pay?mode=multi&price=25&pchain=eth&opt=eth%7CETH%7C%7C&aevm=0x742d35Cc6634C0532925a3b844Bc454e4438f44e&label=Test&iat=1766000000&id=inv-2';
 
 function check(link: string) {
   return checkPaymentLinkSignature(new URL(link).searchParams);
@@ -211,7 +211,7 @@ describe('signed payment links', () => {
     expect(paymentKeyId(paymentSigningPublicKey(rotated))).not.toBe(
       paymentKeyId(paymentSigningPublicKey(a)),
     );
-    // Signing seed bytes never appear in the bwk_ API key text.
+    // Signing seed bytes never appear in the chk_ API key text.
     expect(deriveApiKey(SEED, 0)).not.toContain(
       Buffer.from(a).toString('base64url'),
     );

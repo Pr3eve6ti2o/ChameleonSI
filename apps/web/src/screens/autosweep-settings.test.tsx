@@ -106,7 +106,7 @@ describe("AutosweepSettingsSection", () => {
     expect(save?.disabled).toBe(false);
     act(() => save?.click());
     expect(container.textContent).toContain("Saved.");
-    const stored = window.localStorage.getItem("bawa-autosweep-config") ?? "";
+    const stored = window.localStorage.getItem("chameleonkit-autosweep-config") ?? "";
     expect(stored).toContain(DEST);
     const parsed = JSON.parse(stored) as { chainIds?: number[] };
     expect(parsed.chainIds).toEqual([11155111, 84532, 421614, 11155420, 80002, 97]);
@@ -151,7 +151,7 @@ describe("AutosweepSettingsSection", () => {
     expect(container.textContent).not.toContain("Automatic.");
     act(() => saveButton(container)?.click());
     const stored = JSON.parse(
-      window.localStorage.getItem("bawa-autosweep-config") ?? "{}",
+      window.localStorage.getItem("chameleonkit-autosweep-config") ?? "{}",
     ) as { destination?: string };
     expect(stored.destination).toBe(DEST);
     // Saved config does not itself sweep: the status must say the
@@ -196,7 +196,7 @@ describe("AutosweepSettingsSection", () => {
     expect(saveButton(container)?.disabled).toBe(false);
     act(() => saveButton(container)?.click());
     const stored = JSON.parse(
-      window.localStorage.getItem("bawa-autosweep-config") ?? "{}",
+      window.localStorage.getItem("chameleonkit-autosweep-config") ?? "{}",
     ) as { enabled?: boolean };
     expect(stored.enabled).toBe(false);
     expect(container.textContent).toContain("Off.");

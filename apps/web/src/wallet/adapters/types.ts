@@ -1,5 +1,5 @@
 import type { ChainId } from '../../engine/boundary';
-import { BawaError, WalletErrorCodes } from '../errors';
+import { ChameleonkitError, WalletErrorCodes } from '../errors';
 import { readBoundedBodyJson } from '../guards';
 
 /**
@@ -212,7 +212,7 @@ export function assertTonWalletVersion(version: string): TonWalletVersion {
   ) {
     return version;
   }
-  throw new BawaError(WalletErrorCodes.INVALID_INPUT, {
+  throw new ChameleonkitError(WalletErrorCodes.INVALID_INPUT, {
     operation: 'ton.version',
   });
 }

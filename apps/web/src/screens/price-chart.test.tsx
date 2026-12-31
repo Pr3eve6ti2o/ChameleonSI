@@ -20,7 +20,7 @@ describe('price chart', () => {
       const keys: string[] = [];
       for (let i = 0; i < localStorage.length; i += 1) {
         const key = localStorage.key(i);
-        if (key !== null && key.startsWith('bawa:chart-cache:')) {
+        if (key !== null && key.startsWith('chameleonkit:chart-cache:')) {
           keys.push(key);
         }
       }
@@ -1360,7 +1360,7 @@ describe('price chart', () => {
   // rate-limited, instead of an error screen.
   it('keeps the persisted stale chart when the refresh rate-limits', async () => {
     localStorage.setItem(
-      'bawa:chart-cache:v1:bitcoin:7d',
+      'chameleonkit:chart-cache:v1:bitcoin:7d',
       JSON.stringify({
         status: 'ready',
         source: 'CoinGecko',
@@ -1394,7 +1394,7 @@ describe('price chart', () => {
   // check), so a crafted cache suppressed refresh for ever.
   it('a future-stamped persisted chart is not served', async () => {
     localStorage.setItem(
-      'bawa:chart-cache:v1:bitcoin:7d',
+      'chameleonkit:chart-cache:v1:bitcoin:7d',
       JSON.stringify({
         status: 'ready',
         source: 'CoinGecko',

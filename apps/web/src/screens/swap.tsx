@@ -93,7 +93,7 @@ import { Badge } from '../ui/components/badge';
 import { Button } from '../ui/components/button';
 import { PageHeader } from '../ui/components/patterns';
 import { CopyButton } from '../ui/components/copy-button';
-import { BawaIcon } from '../ui/components/icons';
+import { ChameleonkitIcon } from '../ui/components/icons';
 import { Input } from '../ui/components/input';
 import {
   FOCUSABLE_SELECTOR,
@@ -394,9 +394,9 @@ function SkeletonBar({ className }: { className: string }) {
       style={{
         display: 'block',
         borderRadius: '999px',
-        backgroundColor: 'var(--bawa-ink)',
+        backgroundColor: 'var(--chameleonkit-ink)',
         opacity: 0.18,
-        animation: 'bawa-skeleton-pulse 1.4s ease-in-out infinite',
+        animation: 'chameleonkit-skeleton-pulse 1.4s ease-in-out infinite',
       }}
     />
   );
@@ -463,7 +463,7 @@ function RouteVisual({
   const connector = (
     <span
       aria-hidden="true"
-      className={`bawa-route-connector${flowing ? ' bawa-route-flowing' : ''}`}
+      className={`chameleonkit-route-connector${flowing ? ' chameleonkit-route-flowing' : ''}`}
     />
   );
   return (
@@ -883,7 +883,7 @@ type RefuelExecuteState =
 // Launch-loop-again iter9: the typed amount survives in-app
 // navigation away and back (sessionStorage only, dies with the
 // tab, cleared while locked). It used to be silently discarded.
-const SWAP_DRAFT_KEY = 'bawa:swap-draft-amount';
+const SWAP_DRAFT_KEY = 'chameleonkit:swap-draft-amount';
 function readSwapDraft(
   devnet: boolean,
   account: number | null,
@@ -1038,7 +1038,7 @@ export function SwapScreen() {
   const [recipient, setRecipient] = useState(() => {
     // Iter44: bound the restored draft to a real address field.
     try {
-      const draft = sessionStorage.getItem('bawa:swap-draft-recipient') ?? '';
+      const draft = sessionStorage.getItem('chameleonkit:swap-draft-recipient') ?? '';
       return draft.length <= 512 ? draft : '';
     } catch { return ''; }
   });
@@ -1129,7 +1129,7 @@ export function SwapScreen() {
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [slippageOpen]);
   const [recipientEditing, setRecipientEditing] = useState(() => {
-    try { return (sessionStorage.getItem('bawa:swap-draft-recipient') ?? '') !== ''; } catch { return false; }
+    try { return (sessionStorage.getItem('chameleonkit:swap-draft-recipient') ?? '') !== ''; } catch { return false; }
   });
   // Launch-loop-again iter12: Escape closes the recipient editor,
   // like the slippage disclosure and token picker. It used to stay
@@ -1331,9 +1331,9 @@ export function SwapScreen() {
   useEffect(() => {
     try {
       if (recipient === '' || recipient === lastAutoRecipient.current) {
-        sessionStorage.removeItem('bawa:swap-draft-recipient');
+        sessionStorage.removeItem('chameleonkit:swap-draft-recipient');
       } else {
-        sessionStorage.setItem('bawa:swap-draft-recipient', recipient);
+        sessionStorage.setItem('chameleonkit:swap-draft-recipient', recipient);
       }
     } catch { /* storage unavailable */ }
   }, [recipient]);
@@ -4461,7 +4461,7 @@ export function SwapScreen() {
       )}
 
       <div className="space-y-0">
-        <section aria-labelledby="swap-from-heading" className="bawa-polish-panel space-y-1 rounded-flat-lg border bg-paper p-4">
+        <section aria-labelledby="swap-from-heading" className="chameleonkit-polish-panel space-y-1 rounded-flat-lg border bg-paper p-4">
         <div className="flex items-baseline justify-between gap-3">
           <h2 id="swap-from-heading" className="text-sm font-semibold">From</h2>
           <p className="min-w-0 truncate text-sm text-muted-foreground">
@@ -4521,12 +4521,12 @@ export function SwapScreen() {
       </section>
 
       <div className="relative z-10 -my-3 flex justify-center">
-        <button type="button" aria-label="Switch direction" onClick={handleFlip} className="bawa-polish-pill inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border bg-sun text-ink transition-transform active:scale-95">
-          <BawaIcon name="swap" className="size-6 text-ink" aria-hidden="true" />
+        <button type="button" aria-label="Switch direction" onClick={handleFlip} className="chameleonkit-polish-pill inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border bg-sun text-ink transition-transform active:scale-95">
+          <ChameleonkitIcon name="swap" className="size-6 text-ink" aria-hidden="true" />
         </button>
       </div>
 
-      <section aria-labelledby="swap-to-heading" className="bawa-polish-panel space-y-1 rounded-flat-lg border bg-paper p-4 pt-5">
+      <section aria-labelledby="swap-to-heading" className="chameleonkit-polish-panel space-y-1 rounded-flat-lg border bg-paper p-4 pt-5">
         <div className="flex items-baseline justify-between gap-3">
           <h2 id="swap-to-heading" className="text-sm font-semibold">To</h2>
           <span className="min-w-0 truncate font-mono text-sm text-muted-foreground">{recipient === '' ? '' : recipient.length > 14 ? `${recipient.slice(0, 8)}\u2026${recipient.slice(-6)}` : recipient}</span>
@@ -5111,8 +5111,8 @@ export function SwapScreen() {
                     internals stay provider-trusted. */}
                 <span className="block text-xs text-muted-foreground">
                   {execState.provider === 'velora'
-                    ? 'Pinned Velora router — the contract the swap calls. The approval spender, the contract allowed to spend your token, is pinned to this same address. Bawa refuses any other router, and separately refuses any other approval spender.'
-                    : 'Pinned LI.FI diamond for this network — the contract the swap calls. The approval spender, the contract allowed to spend your token, is pinned to this same diamond. Bawa refuses any other router, and separately refuses any other approval spender.'}
+                    ? 'Pinned Velora router — the contract the swap calls. The approval spender, the contract allowed to spend your token, is pinned to this same address. Chameleonkit refuses any other router, and separately refuses any other approval spender.'
+                    : 'Pinned LI.FI diamond for this network — the contract the swap calls. The approval spender, the contract allowed to spend your token, is pinned to this same diamond. Chameleonkit refuses any other router, and separately refuses any other approval spender.'}
                 </span>
               </QuoteRow>
               <QuoteRow label="Sends to">
@@ -5755,7 +5755,7 @@ export function SwapScreen() {
                                   Forget this secret
                                 </Button>
                                 </div>
-                                <p className="bawa-print-only text-base">
+                                <p className="chameleonkit-print-only text-base">
                                   Settlement secret hidden in print.
                                 </p>
                               </>

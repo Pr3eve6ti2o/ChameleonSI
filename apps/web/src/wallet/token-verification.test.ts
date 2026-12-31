@@ -998,12 +998,12 @@ describe('UNISWAP_DEFAULT_CHAIN_IDS', () => {
     ]) {
       expect(UNISWAP_DEFAULT_CHAIN_IDS.has(id)).toBe(true);
     }
-    // Chains Bawa carries that the list does not: scroll, pulsechain,
+    // Chains Chameleonkit carries that the list does not: scroll, pulsechain,
     // fantom, cronos, mantle, mode, berachain, taiko.
     for (const id of [534352, 369, 250, 25, 5000, 34443, 80094, 167000]) {
       expect(UNISWAP_DEFAULT_CHAIN_IDS.has(id)).toBe(false);
     }
-    // Testnets are excluded from the pin (Bawa is mainnet-only).
+    // Testnets are excluded from the pin (Chameleonkit is mainnet-only).
     for (const id of [3, 4, 5, 42, 80001, 11155111]) {
       expect(UNISWAP_DEFAULT_CHAIN_IDS.has(id)).toBe(false);
     }

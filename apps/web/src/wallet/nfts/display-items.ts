@@ -33,7 +33,7 @@ export const DEFAULT_DISPLAY_WATCH: DisplayWatch = {
   address: 'UQDYzZmfsrGzhObKJUw4gzdeIxEai3jAFbiGKGwxvxHinf4K',
 };
 
-export const NFT_DISPLAY_PREFS_KEY = 'bawa:nft-display:v1';
+export const NFT_DISPLAY_PREFS_KEY = 'chameleonkit:nft-display:v1';
 
 export interface NftDisplayPrefs {
   watch: DisplayWatch;

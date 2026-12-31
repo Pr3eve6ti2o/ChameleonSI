@@ -789,7 +789,7 @@ describe('transaction history screen', () => {
       source: 'stub',
       fetchedAt: 1,
     });
-    window.localStorage.setItem('bawa:activity-wallet', 'vault');
+    window.localStorage.setItem('chameleonkit:activity-wallet', 'vault');
     setWalletWithWatchOnly();
     const mounted = await mountScreen();
     try {

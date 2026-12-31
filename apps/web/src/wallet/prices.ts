@@ -519,7 +519,7 @@ function resolvePriceWait(
   );
 }
 
-export const PRICE_CACHE_KEY = 'bawa:prices-cache:v1';
+export const PRICE_CACHE_KEY = 'chameleonkit:prices-cache:v1';
 
 type PriceCacheStore = {
   getItem(key: string): string | null;

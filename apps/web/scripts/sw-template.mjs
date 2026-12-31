@@ -1,6 +1,6 @@
-// Bawa app-shell service worker (Lane 3D, Rank 4). Hand-rolled, no
+// Chameleonkit app-shell service worker (Lane 3D, Rank 4). Hand-rolled, no
 // Workbox: the precache manifest is injected at build time by the
-// `bawa-sw` plugin in vite.config.ts, which replaces the two placeholder
+// `chameleonkit-sw` plugin in vite.config.ts, which replaces the two placeholder
 // lines below (SW_VERSION, PRECACHE_URLS) and fails the build if the
 // replacement does not happen. This file is never executed by Node — it
 // is served as dist/sw.js, a separate static file, never bundled into
@@ -29,30 +29,30 @@
 //   the download and the second is compile-only.
 // - Everything else (RPC/API/provider fetches, sw.js itself): pass
 //   through untouched.
-// Caches are versioned (bawa-shell-<version> per deploy,
-// bawa-wasm-<wasm hash> per wallet-core build); activate deletes
-// older bawa-* caches but keeps the most recent previous shell
+// Caches are versioned (chameleonkit-shell-<version> per deploy,
+// chameleonkit-wasm-<wasm hash> per wallet-core build); activate deletes
+// older chameleonkit-* caches but keeps the most recent previous shell
 // cache, so a page still running the old shell can fetch its
 // lazy chunks after a deploy (iter66). The CSP (script-src
 // 'self') allows this same-origin worker script; the frame-buster in
 // index.html is unaffected.
 
-// __BAWA_SW_VERSION__: replaced at build time
+// __CHAMELEONKIT_SW_VERSION__: replaced at build time
 const SW_VERSION = 'dev';
-// __BAWA_WASM_VERSION__: replaced at build time
+// __CHAMELEONKIT_WASM_VERSION__: replaced at build time
 const WASM_VERSION = 'dev';
-// __BAWA_PRECACHE_URLS__: replaced at build time
+// __CHAMELEONKIT_PRECACHE_URLS__: replaced at build time
 const PRECACHE_URLS = [];
 
-const SHELL_CACHE = `bawa-shell-${SW_VERSION}`;
+const SHELL_CACHE = `chameleonkit-shell-${SW_VERSION}`;
 // Iter66: the WASM cache is keyed by the wasm bytes, not the
 // shell version. Keyed by shell version, every deploy deleted
 // it and the next derivation re-downloaded 10.36 MB of pinned,
 // unchanged wasm.
-const WASM_CACHE = `bawa-wasm-${WASM_VERSION}`;
+const WASM_CACHE = `chameleonkit-wasm-${WASM_VERSION}`;
 // The manifest always carries <base>index.html and <base>offline.html
 // (the plugin guarantees both). The base is derived from the index
-// URL so the same worker works under /bawa/ and under / (e2e build).
+// URL so the same worker works under /ChameleonSI/ and under / (e2e build).
 const INDEX_URL = PRECACHE_URLS.find((url) => url.endsWith('/index.html'));
 const OFFLINE_URL = PRECACHE_URLS.find((url) => url.endsWith('/offline.html'));
 const BASE_PATH =
@@ -62,17 +62,18 @@ const PRECACHE_SET = new Set(PRECACHE_URLS);
 const scope = globalThis;
 
 // W-07 kill switch: a page (or a future emergency build) can post
-// { type: 'BAWA_SW_KILL' } to unregister this worker and drop every
-// bawa-* cache, so a bad shell cannot persist. No UI sends it today.
+// { type: 'CHAMELEONKIT_SW_KILL' } to unregister this worker and drop every
+// chameleonkit-* cache, so a bad shell cannot persist. No UI sends it today.
 scope.addEventListener('message', (event) => {
-  if (event.data?.type !== 'BAWA_SW_KILL') return;
+  // BAWA_SW_KILL is the pre-rebrand spelling; accept both.
+  if (event.data?.type !== 'CHAMELEONKIT_SW_KILL' && event.data?.type !== 'BAWA_SW_KILL') return;
   event.waitUntil(
     scope.caches
       .keys()
       .then((keys) =>
         Promise.all(
           keys
-            .filter((key) => key.startsWith('bawa-'))
+            .filter((key) => key.startsWith('chameleonkit-') || key.startsWith('bawa-'))
             .map((key) => scope.caches.delete(key)),
         ),
       )
@@ -100,13 +101,13 @@ scope.addEventListener('activate', (event) => {
         // deleting its cache at once left its not-yet-fetched
         // lazy chunks 404ing on the replaced server tree.
         const previousShell = keys
-          .filter((key) => key.startsWith('bawa-shell-') && key !== SHELL_CACHE)
+          .filter((key) => key.startsWith('chameleonkit-shell-') && key !== SHELL_CACHE)
           .pop();
         return Promise.all(
           keys
             .filter(
               (key) =>
-                key.startsWith('bawa-') &&
+                (key.startsWith('chameleonkit-') || key.startsWith('bawa-')) &&
                 key !== SHELL_CACHE &&
                 key !== WASM_CACHE &&
                 key !== previousShell,
@@ -240,7 +241,7 @@ async function handleNavigation() {
     });
     if (offline !== undefined) return offline;
   }
-  return new Response('Bawa Web Wallet is offline.', { status: 503 });
+  return new Response('Chameleonkit Web Wallet is offline.', { status: 503 });
 }
 
 scope.addEventListener('fetch', (event) => {

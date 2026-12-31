@@ -11,17 +11,17 @@
       "scope": "production",
       "default": "unset: Banxa buy path hidden"
     },
-    "VITE_BAWA_D2_HISTORY": {
+    "VITE_CHAMELEONKIT_D2_HISTORY": {
       "kind": "flag",
       "scope": "preview-only",
       "default": "off unless exactly 1"
     },
-    "VITE_BAWA_PRIVATE_KEY_IMPORT": {
+    "VITE_CHAMELEONKIT_PRIVATE_KEY_IMPORT": {
       "kind": "flag",
       "scope": "production",
       "default": "on unless exactly 0"
     },
-    "VITE_BAWA_SOLANA_NFT": {
+    "VITE_CHAMELEONKIT_SOLANA_NFT": {
       "kind": "flag",
       "scope": "preview-only",
       "default": "off unless exactly 1"

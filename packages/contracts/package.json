@@ -1,8 +1,8 @@
 {
-  "name": "@bawa/contracts",
+  "name": "@chameleonsi/contracts",
   "private": true,
   "version": "0.1.0",
-  "description": "Shared contract types for the Bawa web wallet: supported chains, derivation paths and extended-key validation shapes.",
+  "description": "Shared contract types for the Chameleonkit web wallet: supported chains, derivation paths and extended-key validation shapes.",
   "type": "module",
   "main": "src/index.ts",
   "types": "src/index.ts",

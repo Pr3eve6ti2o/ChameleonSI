@@ -212,7 +212,7 @@ export async function fetchHederaNfts(options: {
   now?: () => number;
 }): Promise<ExtraNftFetchResult> {
   const now = options.now ?? Date.now;
-  // A fresh Bawa Hedera address is 0.0.<hex public-key alias>:
+  // A fresh Chameleonkit Hedera address is 0.0.<hex public-key alias>:
   // no on-ledger account exists until it is created/funded, and
   // the mirror node rejects the alias form with HTTP 400
   // (root-caused live 2026-12-14). That is not a failed source

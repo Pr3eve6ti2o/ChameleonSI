@@ -60,7 +60,7 @@ function asset(overrides: Record<string, unknown> = {}): Record<string, unknown>
 function page(items: unknown[], total?: number): Record<string, unknown> {
   return {
     jsonrpc: '2.0',
-    id: 'bawa-solana-nfts',
+    id: 'chameleonkit-solana-nfts',
     result: { total: total ?? items.length, limit: SOLANA_NFT_PAGE_SIZE, page: 1, items },
   };
 }

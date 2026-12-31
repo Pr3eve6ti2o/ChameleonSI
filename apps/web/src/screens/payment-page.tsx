@@ -23,7 +23,7 @@
 // `completed` means confirmed.
 //
 // The page never holds funds and never converts or settles anything:
-// "Payments go directly to the merchant's wallet. Bawa never holds
+// "Payments go directly to the merchant's wallet. Chameleonkit never holds
 // funds." Amounts show the human form in headlines (exact in
 // QR/Copy/print/technical details). No fiat figure anywhere: the
 // link carries none, and a live-rate estimate is never shown as
@@ -48,7 +48,7 @@ import { ensureAdapters } from '../state/ensure-adapters';
 import { humanReasonMessage } from '../state/wallet-context';
 import { fetchTokenBalance } from '../wallet/adapters/token-balances';
 import type { AdapterTx } from '../wallet/adapters/types';
-import { buildBawaSendLink, buildPaymentUri } from '../wallet/payment-links';
+import { buildChameleonkitSendLink, buildPaymentUri } from '../wallet/payment-links';
 import {
   checkPaymentIdentityPin,
   checkPaymentLinkSignature,
@@ -309,7 +309,7 @@ export function PaymentPageScreen() {
     // status-less title here overwrote "Waiting — Pay …" on
     // mount and only a later status change restored it.
     if (!parsed.ok || signature.state === 'altered' || identityBlocked) {
-      document.title = 'Invalid payment link — Bawa Web Wallet';
+      document.title = 'Invalid payment link — Chameleonkit Web Wallet';
     }
   }, [parsed, signature, identityBlocked]);
 
@@ -941,7 +941,7 @@ function PayerPage({
   useEffect(() => {
     const who = params.merchantName ?? params.label;
     document.title =
-      `${paymentStatusLabel(status.status, paidLate, paidLateObserved, status.balanceDetected)} — Pay ${who.slice(0, 60)} — Bawa Web Wallet`;
+      `${paymentStatusLabel(status.status, paidLate, paidLateObserved, status.balanceDetected)} — Pay ${who.slice(0, 60)} — Chameleonkit Web Wallet`;
   }, [status.status, paidLate, paidLateObserved, params.merchantName, params.label]);
   // B-03: when a transition unmounts the focused control (QR card
   // on pending/partial -> settling/completed/expired), focus drops
@@ -1029,7 +1029,7 @@ function PayerPage({
     // TRON and Starknet have no payment-request URI standard: the QR
     // opens this app's Send screen with the payment prefilled instead.
     return {
-      uri: buildBawaSendLink(window.location.origin, {
+      uri: buildChameleonkitSendLink(window.location.origin, {
         chain,
         to: params.address,
         amount: owedMachineAmount,
@@ -1350,7 +1350,7 @@ function PayerPage({
                   )}
                   {!paymentUri.walletDeepLink && firstCheckSettled && (
                     <p className="pay-alert-neutral rounded-[14px] px-[13px] py-[9px] text-[13px] leading-[1.45] text-ink">
-                      This code opens Bawa Send with the exact {status.status === 'partial' ? 'remaining ' : ''}amount filled in — {config.displayName} has no wallet payment code. To pay from your own wallet, copy the amount and address. Network fees are paid separately.
+                      This code opens Chameleonkit Send with the exact {status.status === 'partial' ? 'remaining ' : ''}amount filled in — {config.displayName} has no wallet payment code. To pay from your own wallet, copy the amount and address. Network fees are paid separately.
                     </p>
                   )}
                   {status.earlierTxs.length > 0 && (
@@ -1369,7 +1369,7 @@ function PayerPage({
                       <Button type="button" variant="primary" size="md" asChild className="pay-cta-pill min-h-[52px] w-full whitespace-nowrap px-4 text-base font-semibold">
                         <a
                           href={paymentUri.uri}
-                          aria-label={`${paymentUri.walletDeepLink ? 'Open in wallet' : 'Open Bawa Send'}, pay ${groupExactAmountText(owedHumanAmount)} ${symbol}`}
+                          aria-label={`${paymentUri.walletDeepLink ? 'Open in wallet' : 'Open Chameleonkit Send'}, pay ${groupExactAmountText(owedHumanAmount)} ${symbol}`}
                           className="flex items-center justify-center gap-[9px]"
                         >
                           <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" className="shrink-0">
@@ -1377,7 +1377,7 @@ function PayerPage({
                             <path d="M3 8l14-3v3" />
                             <circle cx="16.5" cy="13.5" r="1.1" fill="currentColor" />
                           </svg>
-                          {paymentUri.walletDeepLink ? 'Open in wallet' : 'Open Bawa Send'}
+                          {paymentUri.walletDeepLink ? 'Open in wallet' : 'Open Chameleonkit Send'}
                         </a>
                       </Button>
                     </div>
@@ -1393,7 +1393,7 @@ function PayerPage({
                   <>
                     <section aria-label="Payment QR code" className="pay-area-qr print:hidden">
                       <h2 className="sr-only">
-                        {status.failedTxs.length > 0 ? 'Try again' : status.status === 'partial' ? 'Still to send' : paymentUri.walletDeepLink ? 'Scan to pay' : 'Scan to open Bawa Send'}
+                        {status.failedTxs.length > 0 ? 'Try again' : status.status === 'partial' ? 'Still to send' : paymentUri.walletDeepLink ? 'Scan to pay' : 'Scan to open Chameleonkit Send'}
                       </h2>
                       <div className="flex justify-center px-0 py-1.5">
                         <div className="pay-qr-plate relative max-w-full rounded-[20px] border border-ink/[0.13] bg-white p-3.5">
@@ -1416,19 +1416,19 @@ function PayerPage({
                                 title={
                                   paymentUri.walletDeepLink
                                     ? `Pay ${owedHumanAmount} ${symbol} on ${config.displayName} to ${params.address}`
-                                    : `Open Bawa Send to pay ${owedHumanAmount} ${symbol} on ${config.displayName}`
+                                    : `Open Chameleonkit Send to pay ${owedHumanAmount} ${symbol} on ${config.displayName}`
                                 }
                                 aria-label={
                                   paymentUri.walletDeepLink
                                     ? `QR code to pay ${owedHumanAmount} ${symbol} on ${config.displayName}`
-                                    : `QR code to open Bawa Send with ${owedHumanAmount} ${symbol} on ${config.displayName} filled in`
+                                    : `QR code to open Chameleonkit Send with ${owedHumanAmount} ${symbol} on ${config.displayName} filled in`
                                 }
                               />
                             </button>
                           ) : (
                             <p className="max-w-[208px] text-center text-sm text-ink">
                               This amount is too long for a QR code — use{' '}
-                              {paymentUri.walletDeepLink ? 'Open in wallet' : 'Open Bawa Send'}{' '}
+                              {paymentUri.walletDeepLink ? 'Open in wallet' : 'Open Chameleonkit Send'}{' '}
                               or copy the exact amount and address.
                             </p>
                           )}
@@ -1681,8 +1681,8 @@ function PayerPage({
           {payable && (
             <p className="pb-1 pt-0.5 text-center text-xs leading-[1.45] text-muted-foreground">
               {params.merchantName !== undefined && params.merchantName.trim() !== ''
-                ? 'Direct to merchant, Bawa never holds funds.'
-                : 'Direct to link wallet, Bawa never holds funds.'}
+                ? 'Direct to merchant, Chameleonkit never holds funds.'
+                : 'Direct to link wallet, Chameleonkit never holds funds.'}
             </p>
           )}
           <PaymentStepper status={status.status} receivedPartial={status.receivedBaseUnits !== '0'} tone="light" failedAttempt={status.failedTxs.length > 0} paidLate={paidLate} paidLateObserved={paidLateObserved} balanceDetected={status.balanceDetected} />

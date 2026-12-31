@@ -12,7 +12,7 @@
 // that is a denial of service only, and same-origin script is
 // already trusted with far more.
 
-export const LOCK_SIGNAL_KEY = 'bawa-lock-signal:v1';
+export const LOCK_SIGNAL_KEY = 'chameleonkit-lock-signal:v1';
 
 export function broadcastManualLock(
   storage: Pick<Storage, 'setItem'>,

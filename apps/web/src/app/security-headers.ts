@@ -1,4 +1,4 @@
-// Shared security-header policy for the Bawa Web starter (T47).
+// Shared security-header policy for the Chameleonkit Web starter (T47).
 //
 // One source of truth, used by:
 // - vite.config.ts: `preview.headers` (served with `vite preview`) and the

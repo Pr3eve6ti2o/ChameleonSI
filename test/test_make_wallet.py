@@ -226,8 +226,8 @@ class TestAssertBundleVerified(unittest.TestCase):
 class TestResolveSecretsDir(unittest.TestCase):
     def test_new_name_alone(self):
         self.assertEqual(
-            resolve_secrets_dir({"BAWA_SECRETS_DIR": "/tmp/bawa-secrets"}),
-            "/tmp/bawa-secrets",
+            resolve_secrets_dir({"CHAMELEONKIT_SECRETS_DIR": "/tmp/chameleonkit-secrets"}),
+            "/tmp/chameleonkit-secrets",
         )
 
     def test_old_name_alone_warns(self):
@@ -242,7 +242,7 @@ class TestResolveSecretsDir(unittest.TestCase):
     def test_both_conflicting_refuses(self):
         with self.assertRaises(SystemExit):
             resolve_secrets_dir({
-                "BAWA_SECRETS_DIR": "/tmp/a",
+                "CHAMELEONKIT_SECRETS_DIR": "/tmp/a",
                 "NOVA_SECRETS_DIR": "/tmp/b",
             })
 
@@ -253,7 +253,7 @@ class TestResolveSecretsDir(unittest.TestCase):
         buf = io.StringIO()
         with contextlib.redirect_stderr(buf):
             result = resolve_secrets_dir({
-                "BAWA_SECRETS_DIR": "/tmp/same",
+                "CHAMELEONKIT_SECRETS_DIR": "/tmp/same",
                 "NOVA_SECRETS_DIR": "/tmp/same",
             })
         self.assertEqual(result, "/tmp/same")
@@ -961,7 +961,7 @@ class TestRunGeneratorPassFds(unittest.TestCase):
         key = os.urandom(32)
         body = (
             "import os, sys\n"
-            "fd = int(os.environ['BAWA_DATA_KEY_FD'])\n"
+            "fd = int(os.environ['CHAMELEONKIT_DATA_KEY_FD'])\n"
             "data = os.read(fd, 32)\n"
             "sys.stdout.write('got:%d:%s' % (len(data), data.hex()))\n"
         )
@@ -976,7 +976,7 @@ class TestRunGeneratorPassFds(unittest.TestCase):
             finally:
                 os.close(key_w)
             env = dict(os.environ)
-            env["BAWA_DATA_KEY_FD"] = str(key_r)
+            env["CHAMELEONKIT_DATA_KEY_FD"] = str(key_r)
             try:
                 out = run_generator(
                     [sys.executable, path], env, pass_fds=(key_r,)
@@ -1028,7 +1028,7 @@ class TestDataKeyPipe(unittest.TestCase):
         key = os.urandom(32)
         body = (
             "import os, sys\n"
-            "fd = int(os.environ['BAWA_DATA_KEY_FD'])\n"
+            "fd = int(os.environ['CHAMELEONKIT_DATA_KEY_FD'])\n"
             "data = os.read(fd, 32)\n"
             "sys.stdout.write('got:%d:%s' % (len(data), data.hex()))\n"
         )
@@ -1038,7 +1038,7 @@ class TestDataKeyPipe(unittest.TestCase):
                 f.write(body)
             with _data_key_pipe(key) as key_r:
                 env = dict(os.environ)
-                env["BAWA_DATA_KEY_FD"] = str(key_r)
+                env["CHAMELEONKIT_DATA_KEY_FD"] = str(key_r)
                 out = run_generator(
                     [sys.executable, path], env, pass_fds=(key_r,)
                 )
@@ -1046,32 +1046,32 @@ class TestDataKeyPipe(unittest.TestCase):
 
 
 class TestResolveNode(unittest.TestCase):
-    _INVALID_BAWA_NODE_MESSAGE = (
-        "BAWA_NODE must be an absolute path to an existing file"
+    _INVALID_CHAMELEONKIT_NODE_MESSAGE = (
+        "CHAMELEONKIT_NODE must be an absolute path to an existing file"
     )
     _WRONG_VERSION_MESSAGE = (
-        "BAWA_NODE must report Node v22 (engines >=22 <23); "
-        "set BAWA_NODE to a Node 22 executable"
+        "CHAMELEONKIT_NODE must report Node v22 (engines >=22 <23); "
+        "set CHAMELEONKIT_NODE to a Node 22 executable"
     )
     _DIR_OWNER_MESSAGE = (
         "refusing node executable in a directory "
-        "not owned by you or root; set BAWA_NODE to a trusted absolute node path"
+        "not owned by you or root; set CHAMELEONKIT_NODE to a trusted absolute node path"
     )
     _DIR_NON_STICKY_MESSAGE = (
         "refusing node executable in a non-sticky group/other-writable "
-        "directory; set BAWA_NODE to a trusted absolute node path"
+        "directory; set CHAMELEONKIT_NODE to a trusted absolute node path"
     )
     _FILE_OWNER_MESSAGE = (
         "refusing node executable not owned by you or root; "
-        "set BAWA_NODE to a trusted absolute node path"
+        "set CHAMELEONKIT_NODE to a trusted absolute node path"
     )
     _FILE_WRITABLE_MESSAGE = (
         "refusing group/other-writable node executable; "
-        "set BAWA_NODE to a trusted absolute node path"
+        "set CHAMELEONKIT_NODE to a trusted absolute node path"
     )
     _FILE_UNINSPECTABLE_MESSAGE = (
         "refusing node executable that cannot be inspected; "
-        "set BAWA_NODE to a trusted absolute node path"
+        "set CHAMELEONKIT_NODE to a trusted absolute node path"
     )
 
     @contextlib.contextmanager
@@ -1090,21 +1090,21 @@ class TestResolveNode(unittest.TestCase):
             os.chmod(node, 0o755)
             yield node
 
-    def test_bawa_node_absolute_existing_file(self):
+    def test_chameleonkit_node_absolute_existing_file(self):
         with self._trusted_node_file() as node, mock.patch.dict(
-            os.environ, {"BAWA_NODE": node}, clear=True
+            os.environ, {"CHAMELEONKIT_NODE": node}, clear=True
         ), mock.patch("make_wallet.shutil.which", return_value=None), mock.patch(
             "make_wallet._node_version_ok", return_value=True
         ):
             self.assertEqual(_resolve_node(), node)
 
-    def test_bawa_node_wrong_version_is_refused(self):
+    def test_chameleonkit_node_wrong_version_is_refused(self):
         # M-09: an explicit override must still report Node 22.
         # (Merged: the override is trust-checked first, then
         # version-checked; the trusted fixture passes the trust
         # check, so the mocked version failure is what raises.)
         with self._trusted_node_file() as node, mock.patch.dict(
-            os.environ, {"BAWA_NODE": node}, clear=True
+            os.environ, {"CHAMELEONKIT_NODE": node}, clear=True
         ), mock.patch("make_wallet.shutil.which", return_value=None), mock.patch(
             "make_wallet._node_version_ok", return_value=False
         ):
@@ -1112,8 +1112,8 @@ class TestResolveNode(unittest.TestCase):
                 _resolve_node()
         self.assertEqual(str(raised.exception), self._WRONG_VERSION_MESSAGE)
 
-    def test_bawa_node_group_writable_executable_is_refused(self):
-        # Phase 4, F-16: the BAWA_NODE override gets the same trust
+    def test_chameleonkit_node_group_writable_executable_is_refused(self):
+        # Phase 4, F-16: the CHAMELEONKIT_NODE override gets the same trust
         # checks as the PATH lookup — a group/other-writable executable
         # is refused even though it is an absolute path to an existing
         # file.
@@ -1123,27 +1123,27 @@ class TestResolveNode(unittest.TestCase):
                 handle.write("#!/bin/sh\nexit 0\n")
             os.chmod(node, 0o666)
             with mock.patch.dict(
-                os.environ, {"BAWA_NODE": node}, clear=True
+                os.environ, {"CHAMELEONKIT_NODE": node}, clear=True
             ), mock.patch("make_wallet.shutil.which", return_value=None):
                 with self.assertRaises(SystemExit) as raised:
                     _resolve_node()
         self.assertEqual(str(raised.exception), self._FILE_WRITABLE_MESSAGE)
 
-    def test_bawa_node_relative_path_is_refused(self):
+    def test_chameleonkit_node_relative_path_is_refused(self):
         with mock.patch.dict(
-            os.environ, {"BAWA_NODE": "node"}, clear=True
+            os.environ, {"CHAMELEONKIT_NODE": "node"}, clear=True
         ), mock.patch("make_wallet.shutil.which", return_value=None):
             with self.assertRaises(SystemExit) as raised:
                 _resolve_node()
-        self.assertEqual(str(raised.exception), self._INVALID_BAWA_NODE_MESSAGE)
+        self.assertEqual(str(raised.exception), self._INVALID_CHAMELEONKIT_NODE_MESSAGE)
 
-    def test_bawa_node_nonexistent_absolute_path_is_refused(self):
+    def test_chameleonkit_node_nonexistent_absolute_path_is_refused(self):
         with mock.patch.dict(
-            os.environ, {"BAWA_NODE": "/nonexistent/node"}, clear=True
+            os.environ, {"CHAMELEONKIT_NODE": "/nonexistent/node"}, clear=True
         ), mock.patch("make_wallet.shutil.which", return_value=None):
             with self.assertRaises(SystemExit) as raised:
                 _resolve_node()
-        self.assertEqual(str(raised.exception), self._INVALID_BAWA_NODE_MESSAGE)
+        self.assertEqual(str(raised.exception), self._INVALID_CHAMELEONKIT_NODE_MESSAGE)
 
     def test_which_node_in_self_owned_private_directory(self):
         node = "/trusted/node"

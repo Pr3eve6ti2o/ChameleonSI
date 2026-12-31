@@ -392,7 +392,7 @@ describe('wallet context — adapter-backed balances and history', () => {
     // restore xpubs.sol, derive its address, and load its balance.
     const SOL_ADDRESS = '4uQeVj5tqViQh7yWWGStvkEG1Zmhx6uasJtWCJziofM';
     localStorage.setItem(
-      'bawa-watch-only-xpubs',
+      'chameleonkit-watch-only-xpubs',
       JSON.stringify({
         btc: null, eth: null, trx: null, ton: null,
         sol: { chain: 'sol', xpub: SOL_ADDRESS, label: '', derivedCount: 5 },

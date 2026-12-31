@@ -3,7 +3,7 @@
 // is invisible to advisory scanners that match the published
 // package: a future upstream release — security fix or new
 // advisory — would not surface here. This check records the fork
-// provenance in the package manifest (bawaFork) and, online,
+// provenance in the package manifest (chameleonkitFork) and, online,
 // fails when the npm registry's latest upstream version moves
 // past the last reviewed one, so the fork is re-reviewed instead
 // of silently ageing. It runs in the weekly security audit;
@@ -26,13 +26,13 @@ export function compareVersions(a, b) {
 
 export function validateForkManifest(pkg, patchNotes) {
   const failures = [];
-  const fork = pkg.bawaFork;
-  if (!fork) return ['packages/bigint-buffer/package.json has no bawaFork provenance'];
+  const fork = pkg.chameleonkitFork;
+  if (!fork) return ['packages/bigint-buffer/package.json has no chameleonkitFork provenance'];
   for (const field of ['upstreamPackage', 'baseVersion', 'reviewedUpstreamVersion', 'advisory']) {
-    if (!fork[field]) failures.push(`bawaFork.${field} is missing`);
+    if (!fork[field]) failures.push(`chameleonkitFork.${field} is missing`);
   }
   if (fork.upstreamPackage && fork.upstreamPackage !== pkg.name) {
-    failures.push(`bawaFork.upstreamPackage ${fork.upstreamPackage} != package name ${pkg.name}`);
+    failures.push(`chameleonkitFork.upstreamPackage ${fork.upstreamPackage} != package name ${pkg.name}`);
   }
   if (fork.baseVersion && compareVersions(pkg.version, fork.baseVersion) <= 0) {
     failures.push(`fork version ${pkg.version} is not ahead of upstream base ${fork.baseVersion}`);
@@ -46,12 +46,12 @@ export function validateForkManifest(pkg, patchNotes) {
 export async function checkForkUpstream({ pkg, patchNotes, fetchLatest }) {
   const failures = validateForkManifest(pkg, patchNotes);
   if (failures.length > 0 || !fetchLatest) return failures;
-  const latest = await fetchLatest(pkg.bawaFork.upstreamPackage);
-  if (compareVersions(latest, pkg.bawaFork.reviewedUpstreamVersion) > 0) {
+  const latest = await fetchLatest(pkg.chameleonkitFork.upstreamPackage);
+  if (compareVersions(latest, pkg.chameleonkitFork.reviewedUpstreamVersion) > 0) {
     failures.push(
-      `upstream ${pkg.bawaFork.upstreamPackage} latest is ${latest}, ` +
-        `past the reviewed ${pkg.bawaFork.reviewedUpstreamVersion} — ` +
-        're-review the fork (advisories and fixes) and update bawaFork.reviewedUpstreamVersion',
+      `upstream ${pkg.chameleonkitFork.upstreamPackage} latest is ${latest}, ` +
+        `past the reviewed ${pkg.chameleonkitFork.reviewedUpstreamVersion} — ` +
+        're-review the fork (advisories and fixes) and update chameleonkitFork.reviewedUpstreamVersion',
     );
   }
   return failures;
@@ -80,7 +80,7 @@ if (resolve(process.argv[1] ?? '') === fileURLToPath(import.meta.url)) {
   }
   console.log(
     `fork-upstream: OK (bigint-buffer fork ${pkg.version} of upstream ` +
-      `${pkg.bawaFork.baseVersion}, reviewed to ${pkg.bawaFork.reviewedUpstreamVersion}` +
+      `${pkg.chameleonkitFork.baseVersion}, reviewed to ${pkg.chameleonkitFork.reviewedUpstreamVersion}` +
       `${offline ? ', offline' : ''})`,
   );
 }

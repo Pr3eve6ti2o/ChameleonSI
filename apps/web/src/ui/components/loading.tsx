@@ -1,4 +1,4 @@
-type BawaLoadingProps = {
+type ChameleonkitLoadingProps = {
   label?: string;
   className?: string;
   // Compact row loader for fixed-height containers (skeletons): the
@@ -13,11 +13,11 @@ type BawaLoadingProps = {
 // P0-6 (one error pattern everywhere): a bare "Loading…" on a lazy
 // route says nothing about where the user is going. When no explicit
 // label is passed — the app shell's Suspense fallback renders
-// <BawaLoading /> with none — the route name rides along as a second
+// <ChameleonkitLoading /> with none — the route name rides along as a second
 // line under the literal "Loading…" label, so the existing
 // 'Loading…' assertions (app.test.tsx settle loop,
 // app-routing.test.tsx first-navigation test) keep matching while
-// the user sees which screen is loading. The basename (/bawa/) is
+// the user sees which screen is loading. The basename (/ChameleonSI/) is
 // stripped: BrowserRouter serves every route under it.
 const ROUTE_NAMES: Record<string, string> = {
   '': 'Home',
@@ -51,7 +51,8 @@ const ROUTE_NAMES: Record<string, string> = {
 function routeNameFromPath(pathname: string): string | null {
   if (typeof window === 'undefined') return null;
   const segments = pathname.split('/').filter(Boolean);
-  if (segments[0] === 'bawa') segments.shift();
+  // Deployment subpath segment (legacy 'bawa' on old links too).
+  if (segments[0] === 'ChameleonSI' || segments[0] === 'bawa') segments.shift();
   const [first, second] = segments;
   if (first === undefined) return 'Home';
   if (first === 'transactions' && second !== undefined) return 'Transaction details';
@@ -59,11 +60,11 @@ function routeNameFromPath(pathname: string): string | null {
   return ROUTE_NAMES[first] ?? first.charAt(0).toUpperCase() + first.slice(1);
 }
 
-export function BawaLoading({
+export function ChameleonkitLoading({
   label,
   className,
   compact = false,
-}: BawaLoadingProps) {
+}: ChameleonkitLoadingProps) {
   const size = compact ? 24 : 48;
   // An explicit label always wins. With none, the loader says
   // "Loading…" and names the route underneath (see
@@ -81,7 +82,7 @@ export function BawaLoading({
       role="status"
       aria-live="polite"
       aria-atomic="true"
-      className={["bawa-loading", compact && "bawa-loading-compact", className]
+      className={["chameleonkit-loading", compact && "chameleonkit-loading-compact", className]
         .filter(Boolean)
         .join(" ")}
       style={{
@@ -90,8 +91,8 @@ export function BawaLoading({
         alignItems: "center",
         justifyContent: "center",
         gap: "0.5rem",
-        color: "var(--bawa-ink)",
-        backgroundColor: "var(--bawa-paper)",
+        color: "var(--chameleonkit-ink)",
+        backgroundColor: "var(--chameleonkit-paper)",
       }}
     >
       <svg
@@ -102,7 +103,7 @@ export function BawaLoading({
         height={size}
       >
         <path
-          className="bawa-draw-circle"
+          className="chameleonkit-draw-circle"
           d="M24 5 C35 3 44 14 42 25 C44 36 33 44 23 42 C12 44 4 33 6 22 C4 11 14 4 24 5 Z"
           pathLength={100}
           stroke="currentColor"
@@ -121,7 +122,7 @@ export function BawaLoading({
         {[0, 150, 300].map((delay) => (
           <span
             key={delay}
-            className="bawa-dot"
+            className="chameleonkit-dot"
             style={{ animationDelay: `${delay}ms` }}
           />
         ))}

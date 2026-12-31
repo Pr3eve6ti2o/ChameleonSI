@@ -331,7 +331,7 @@ test('non-EVM contracts are accepted (base58 mint, TON address)', () => {
 });
 
 test('validateAll fails on a temp registry with a malformed tokens.json', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'bawa-registry-'));
+  const dir = mkdtempSync(join(tmpdir(), 'chameleonkit-registry-'));
   try {
     cpSync(REGISTRY_DIR, join(dir, 'registry'), { recursive: true });
     const tokensPath = join(dir, 'registry', 'tokens.json');
@@ -348,7 +348,7 @@ test('validateAll fails on a temp registry with a malformed tokens.json', () => 
 });
 
 test('validateAll fails on a temp registry with a bad chains.json RPC URL', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'bawa-registry-'));
+  const dir = mkdtempSync(join(tmpdir(), 'chameleonkit-registry-'));
   try {
     cpSync(REGISTRY_DIR, join(dir, 'registry'), { recursive: true });
     const chainsPath = join(dir, 'registry', 'chains.json');
@@ -366,7 +366,7 @@ test('validateAll fails on a temp registry with a bad chains.json RPC URL', () =
 // 1E-F08: a missing generator and a missing toolchain both skip with a
 // warning; a generator that exists and throws fails the run.
 test('validateCapabilityDrift skips when the generator file is absent', async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'bawa-registry-'));
+  const dir = mkdtempSync(join(tmpdir(), 'chameleonkit-registry-'));
   try {
     const result = await validateCapabilityDrift(join(dir, 'registry'), dir);
     assert.equal(result.skipped, true);
@@ -378,7 +378,7 @@ test('validateCapabilityDrift skips when the generator file is absent', async ()
 });
 
 test('validateAll fails on a temp registry with a chain missing a schema-required field', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'bawa-registry-'));
+  const dir = mkdtempSync(join(tmpdir(), 'chameleonkit-registry-'));
   try {
     cpSync(REGISTRY_DIR, join(dir, 'registry'), { recursive: true });
     const chainsPath = join(dir, 'registry', 'chains.json');
@@ -395,7 +395,7 @@ test('validateAll fails on a temp registry with a chain missing a schema-require
 
 
 test('validateCapabilityDrift fails when the generator throws', async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'bawa-registry-'));
+  const dir = mkdtempSync(join(tmpdir(), 'chameleonkit-registry-'));
   try {
     const genDir = join(dir, 'apps', 'web', 'scripts');
     mkdirSync(genDir, { recursive: true });
@@ -413,7 +413,7 @@ test('validateCapabilityDrift fails when the generator throws', async () => {
 });
 
 test('validateCapabilityDrift skips when the generator cannot load typescript', async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'bawa-registry-'));
+  const dir = mkdtempSync(join(tmpdir(), 'chameleonkit-registry-'));
   try {
     const genDir = join(dir, 'apps', 'web', 'scripts');
     mkdirSync(genDir, { recursive: true });
@@ -434,7 +434,7 @@ test('validateCapabilityDrift skips when the generator cannot load typescript', 
 function tonCoin(overrides = {}) {
   return {
     registryId: 'ton',
-    bawaChainId: 'ton',
+    chameleonkitChainId: 'ton',
     coinTypeName: 'ton',
     coinId: 607,
     slip44: null,
@@ -464,7 +464,7 @@ function tonCoin(overrides = {}) {
 function coinFixture(overrides = {}) {
   return {
     registryId: 'bitcoin',
-    bawaChainId: 'btc',
+    chameleonkitChainId: 'btc',
     coinTypeName: 'bitcoin',
     coinId: 0,
     slip44: null,
@@ -545,7 +545,7 @@ test('1E-F25: a coin missing slip44 fails the generator side too', async () => {
   );
 });
 
-test('R59 (Lane D2): the generator emits only the 4 supported coins; a prospective coin may carry a bawaChainId', async () => {
+test('R59 (Lane D2): the generator emits only the 4 supported coins; a prospective coin may carry a chameleonkitChainId', async () => {
   const { validateCoins: generateChainsValidateCoins } = await import(
     '../apps/web/scripts/generate-chains.mjs'
   );
@@ -553,24 +553,24 @@ test('R59 (Lane D2): the generator emits only the 4 supported coins; a prospecti
     readFileSync(join(REGISTRY_DIR, 'capabilities.json'), 'utf8'),
   );
   // The live registry passes validation (before R59 --check exited 1
-  // on the 35 prospective coins carrying a bawaChainId).
+  // on the 35 prospective coins carrying a chameleonkitChainId).
   const supported = generateChainsValidateCoins(registry);
   assert.deepEqual(
-    supported.map((entry) => entry.bawaChainId),
+    supported.map((entry) => entry.chameleonkitChainId),
     ['btc', 'eth', 'trx', 'ton'],
   );
-  // A prospective coin with a bawaChainId is accepted, not an error:
+  // A prospective coin with a chameleonkitChainId is accepted, not an error:
   // validated alongside a supported coin, it adds no error and is not
   // emitted (validateCoins throws on a registry with no supported entry
   // at all, so the prospective coin is checked in company, not alone).
   const prospective = registry.coins.base;
   assert.equal(prospective.status, 'prospective');
-  assert.equal(prospective.bawaChainId, 'base');
+  assert.equal(prospective.chameleonkitChainId, 'base');
   const again = generateChainsValidateCoins({
     coins: { bitcoin: coinFixture(), base: prospective },
   });
   assert.deepEqual(
-    again.map((entry) => entry.bawaChainId),
+    again.map((entry) => entry.chameleonkitChainId),
     ['btc'],
   );
 });

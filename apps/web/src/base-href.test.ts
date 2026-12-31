@@ -60,9 +60,9 @@ describe('web document base (T21 WASM deep-route regression)', () => {
 
 // Regression test for the `vite dev` wallet-creation failure (2026-11-28):
 // vite.config's transformIndexHtml used to early-return when ctx.server was
-// set, so the <base> rebase to the served base (/bawa/) only ran at build
+// set, so the <base> rebase to the served base (/ChameleonSI/) only ran at build
 // time. In dev the served page kept <base href="/"> while Vite served
-// public/ (wallet-core.wasm) under /bawa/, so the Emscripten loader
+// public/ (wallet-core.wasm) under /ChameleonSI/, so the Emscripten loader
 // requested /wallet-core.wasm (404) and wallet creation failed with "The
 // wallet could not be generated". The rebase must run in dev too; the CSP
 // meta and build stamp stay build-only (a dev CSP would block Vite's
@@ -73,33 +73,33 @@ describe('vite config base rewrite (dev WASM regression)', () => {
     viteConfig.plugins as Array<{ name?: string } | Array<{ name?: string }>>
   )
     .flat()
-    .find((p) => p?.name === 'bawa-csp-meta') as unknown as {
+    .find((p) => p?.name === 'chameleonkit-csp-meta') as unknown as {
     configResolved: (config: unknown) => void;
     transformIndexHtml: (html: string, ctx: { server?: unknown }) => string;
   };
 
-  it('finds the bawa-csp-meta plugin in vite.config', () => {
+  it('finds the chameleonkit-csp-meta plugin in vite.config', () => {
     expect(plugin).toBeDefined();
     expect(typeof plugin.transformIndexHtml).toBe('function');
   });
 
-  it('rewrites <base> and the favicon to /bawa/ in dev (ctx.server set)', () => {
-    plugin.configResolved({ base: '/bawa/' });
+  it('rewrites <base> and the favicon to /ChameleonSI/ in dev (ctx.server set)', () => {
+    plugin.configResolved({ base: '/ChameleonSI/' });
     const out = plugin.transformIndexHtml(indexHtml, { server: {} });
-    expect(out).toContain('<base href="/bawa/" />');
-    expect(out).toContain('href="/bawa/favicon.svg"');
+    expect(out).toContain('<base href="/ChameleonSI/" />');
+    expect(out).toContain('href="/ChameleonSI/favicon.svg"');
     // Build-only injections stay out of dev.
     expect(out).not.toContain('Content-Security-Policy');
-    expect(out).not.toContain('data-bawa-build');
+    expect(out).not.toContain('data-chameleonkit-build');
   });
 
   it('rewrites <base> and injects the CSP meta at build (no ctx.server)', () => {
-    plugin.configResolved({ base: '/bawa/' });
+    plugin.configResolved({ base: '/ChameleonSI/' });
     const out = plugin.transformIndexHtml(indexHtml, {});
-    expect(out).toContain('<base href="/bawa/" />');
-    expect(out).toContain('href="/bawa/favicon.svg"');
+    expect(out).toContain('<base href="/ChameleonSI/" />');
+    expect(out).toContain('href="/ChameleonSI/favicon.svg"');
     expect(out).toContain('Content-Security-Policy');
-    expect(out).toContain('data-bawa-build');
+    expect(out).toContain('data-chameleonkit-build');
   });
 
   it('leaves a root base (vite build --base /) as "/"', () => {
@@ -113,7 +113,7 @@ describe('vite config base rewrite (dev WASM regression)', () => {
   // silently when index.html drifted — the build shipped with the
   // wrong base or no stamp. Each now throws instead.
   it('throws when <base href="/" /> is absent (drifted index.html)', () => {
-    plugin.configResolved({ base: '/bawa/' });
+    plugin.configResolved({ base: '/ChameleonSI/' });
     const drifted = indexHtml.replace(
       '<base href="/" />',
       '<base href="/other/" />',
@@ -124,7 +124,7 @@ describe('vite config base rewrite (dev WASM regression)', () => {
   });
 
   it('throws when <html lang="en-GB"> is absent at build', () => {
-    plugin.configResolved({ base: '/bawa/' });
+    plugin.configResolved({ base: '/ChameleonSI/' });
     const drifted = indexHtml.replace('<html lang="en-GB">', '<html lang="fr">');
     expect(() => plugin.transformIndexHtml(drifted, {})).toThrow(
       /<html lang="en-GB"> not found/,
@@ -132,7 +132,7 @@ describe('vite config base rewrite (dev WASM regression)', () => {
   });
 
   it('throws when </head> is absent at build (CSP meta has nowhere to go)', () => {
-    plugin.configResolved({ base: '/bawa/' });
+    plugin.configResolved({ base: '/ChameleonSI/' });
     const drifted = indexHtml.replace('</head>', '');
     expect(() => plugin.transformIndexHtml(drifted, {})).toThrow(
       /<\/head> not found/,
@@ -141,22 +141,22 @@ describe('vite config base rewrite (dev WASM regression)', () => {
 
   // 1E-F27: Vite rewrites <link href> asset URLs to the served base
   // BEFORE user transformIndexHtml hooks run, so in a real build the
-  // hook receives the favicon already rebased to /bawa/favicon.svg —
+  // hook receives the favicon already rebased to /ChameleonSI/favicon.svg —
   // the source form never matches there. That form must be accepted
   // (left alone), not thrown on.
   it('accepts the favicon already rebased by Vite (real-pipeline form)', () => {
-    plugin.configResolved({ base: '/bawa/' });
+    plugin.configResolved({ base: '/ChameleonSI/' });
     const preprocessed = indexHtml.replace(
       'href="/favicon.svg"',
-      'href="/bawa/favicon.svg"',
+      'href="/ChameleonSI/favicon.svg"',
     );
     const out = plugin.transformIndexHtml(preprocessed, { server: {} });
-    expect(out).toContain('href="/bawa/favicon.svg"');
-    expect(out).toContain('<base href="/bawa/" />');
+    expect(out).toContain('href="/ChameleonSI/favicon.svg"');
+    expect(out).toContain('<base href="/ChameleonSI/" />');
   });
 
   it('throws when the favicon href is absent in both forms', () => {
-    plugin.configResolved({ base: '/bawa/' });
+    plugin.configResolved({ base: '/ChameleonSI/' });
     const drifted = indexHtml.replace('href="/favicon.svg"', 'href="/other.svg"');
     expect(() => plugin.transformIndexHtml(drifted, { server: {} })).toThrow(
       /href="\/favicon\.svg" not found/,
@@ -164,7 +164,7 @@ describe('vite config base rewrite (dev WASM regression)', () => {
   });
 });
 
-// 1E-F27: SW_VERSION was the constant 'bawa-sw-v1', so the shell/WASM
+// 1E-F27: SW_VERSION was the constant 'chameleonkit-sw-v1', so the shell/WASM
 // cache names never changed and activate never cleaned an old cache.
 // The version is now a content hash of the precache manifest + worker
 // template: same content, same version; different shell, different
@@ -174,7 +174,7 @@ describe('vite config service worker version', () => {
     viteConfig.plugins as Array<{ name?: string } | Array<{ name?: string }>>
   )
     .flat()
-    .find((p) => p?.name === 'bawa-sw') as unknown as {
+    .find((p) => p?.name === 'chameleonkit-sw') as unknown as {
     configResolved: (config: unknown) => void;
     generateBundle: (
       this: { emitFile: (file: unknown) => void },
@@ -190,8 +190,8 @@ describe('vite config service worker version', () => {
   function emitSw(bundle: Record<string, unknown>): string {
     const emitted: Array<{ fileName?: string; source?: string }> = [];
     plugin.configResolved({
-      base: '/bawa/',
-      root: '/tmp/bawa-sw-test',
+      base: '/ChameleonSI/',
+      root: '/tmp/chameleonkit-sw-test',
       build: { outDir: 'dist' },
     });
     plugin.generateBundle.call(
@@ -210,19 +210,19 @@ describe('vite config service worker version', () => {
     return match[1]!;
   }
 
-  it('finds the bawa-sw plugin in vite.config', () => {
+  it('finds the chameleonkit-sw plugin in vite.config', () => {
     expect(plugin).toBeDefined();
     expect(typeof plugin.generateBundle).toBe('function');
   });
 
-  it('derives a content-hashed version, not the constant bawa-sw-v1', () => {
+  it('derives a content-hashed version, not the constant chameleonkit-sw-v1', () => {
     const source = emitSw({ 'assets/index-abc.js': entryChunk('assets/index-abc.js') });
     const version = swVersion(source);
-    expect(version).not.toBe('bawa-sw-v1');
-    expect(version).toMatch(/^bawa-sw-[0-9a-f]{12}$/);
-    expect(source).not.toContain('__BAWA_SW_VERSION__');
-    expect(source).not.toContain('__BAWA_WASM_VERSION__');
-    expect(source).not.toContain('__BAWA_PRECACHE_URLS__');
+    expect(version).not.toBe('chameleonkit-sw-v1');
+    expect(version).toMatch(/^chameleonkit-sw-[0-9a-f]{12}$/);
+    expect(source).not.toContain('__CHAMELEONKIT_SW_VERSION__');
+    expect(source).not.toContain('__CHAMELEONKIT_WASM_VERSION__');
+    expect(source).not.toContain('__CHAMELEONKIT_PRECACHE_URLS__');
     // Iter66: the WASM cache version is a hash of the wasm bytes,
     // stable across shell-only changes.
     const wasm = /const WASM_VERSION = ["']([^"']+)["'];/.exec(source);
@@ -264,7 +264,7 @@ describe('web document head browser hints (iter67)', () => {
       /<meta name="apple-mobile-web-app-capable" content="yes" \/>/,
     );
     expect(head).toMatch(
-      /<meta name="apple-mobile-web-app-title" content="Bawa" \/>/,
+      /<meta name="apple-mobile-web-app-title" content="Chameleonkit" \/>/,
     );
   });
 });

@@ -1,6 +1,6 @@
 import type { ReactElement } from "react";
 
-export const BAWA_ICON_NAMES = [
+export const CHAMELEONKIT_ICON_NAMES = [
   "wallet",
   "home",
   "coins",
@@ -33,14 +33,14 @@ export const BAWA_ICON_NAMES = [
   "more",
 ] as const;
 
-export type BawaIconName = (typeof BAWA_ICON_NAMES)[number];
+export type ChameleonkitIconName = (typeof CHAMELEONKIT_ICON_NAMES)[number];
 
 // Geometric glyphs, hand-authored on the 24x24 grid: straight lines and
 // true circular arcs only, no quadratic or cubic curves. All geometry was
 // drawn from scratch for this file — no path data copied from any icon
 // library. The "link" glyph below is the one exception: it is the
 // pre-existing lucide-style pair of arcs, kept unchanged.
-const ICON_PATHS: Record<BawaIconName, readonly string[]> = {
+const ICON_PATHS: Record<ChameleonkitIconName, readonly string[]> = {
   wallet: [
     "M11 8 V4.5 A1 1 0 0 1 12 3.5 H16 A1 1 0 0 1 17 4.5 V8 M8.2 4.8 L7.1 3.3 M19.2 5.2 L20.6 3.9",
     "M4 8 H20 A1 1 0 0 1 21 9 V19 A1 1 0 0 1 20 20 H4 A1 1 0 0 1 3 19 V9 A1 1 0 0 1 4 8 Z",
@@ -207,7 +207,7 @@ const ICON_PATHS: Record<BawaIconName, readonly string[]> = {
   ],
 };
 
-export function BawaIcon({
+export function ChameleonkitIcon({
   name,
   className,
   // DA-131: call sites pass aria-hidden and the props type did not
@@ -217,7 +217,7 @@ export function BawaIcon({
   // caller says otherwise.
   'aria-hidden': ariaHidden = true,
 }: {
-  name: BawaIconName;
+  name: ChameleonkitIconName;
   className?: string;
   'aria-hidden'?: boolean | 'true' | 'false';
 }): ReactElement {
@@ -241,18 +241,18 @@ export function BawaIcon({
 
 // Scan glyph from the owner's reference: a solid dark disc with white
 // corner brackets and a centre scan line. It is deliberately not a
-// BawaIconName — BawaIcon is a single-colour stroke set, and this glyph
+// ChameleonkitIconName — ChameleonkitIcon is a single-colour stroke set, and this glyph
 // needs a filled disc (currentColor, so callers render it with text-ink)
 // plus white marks. Bracket and line proportions are measured from the
 // reference image: the bracket square spans about a third of the disc,
 // the centre line about five sixths of the bracket square.
 // NOTE (UI polish programme, 2026-12-08): the stroke "scan" glyph was
-// added to BawaIcon for the small price-card icon, where the filled
+// added to ChameleonkitIcon for the small price-card icon, where the filled
 // disc collapses into a blob at 16px. This component is left unchanged
 // here because its test (icons.test.tsx) asserts the filled-disc
 // design and that test file could not be updated in this run; the
 // Send scanner tiles keep the disc, the price card uses the stroke
-// BawaIcon "scan". Unifying them is a follow-up, not done here.
+// ChameleonkitIcon "scan". Unifying them is a follow-up, not done here.
 export function ScanIcon({ className }: { className?: string }): ReactElement {
   return (
     <svg

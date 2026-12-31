@@ -80,7 +80,7 @@ function categoryForCode(code: WalletErrorCode): WalletErrorCategory {
   return 'confirmation';
 }
 
-export class BawaError extends Error {
+export class ChameleonkitError extends Error {
   readonly code: WalletErrorCode;
   readonly category: WalletErrorCategory;
   readonly context: Readonly<Record<string, string | number | boolean>>;
@@ -95,7 +95,7 @@ export class BawaError extends Error {
     super(ERROR_MESSAGES[code]);
     Object.setPrototypeOf(this, new.target.prototype);
 
-    this.name = 'BawaError';
+    this.name = 'ChameleonkitError';
     this.code = code;
     this.category = categoryForCode(code);
     this.context = Object.freeze({ ...context });
@@ -118,7 +118,7 @@ export class BawaError extends Error {
 export function createWalletError(
   code: WalletErrorCode,
   context?: Readonly<Record<string, string | number | boolean>>,
-): BawaError {
-  return new BawaError(code, context);
+): ChameleonkitError {
+  return new ChameleonkitError(code, context);
 }
 

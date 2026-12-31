@@ -1,4 +1,4 @@
-# bigint-buffer 1.1.6 — Bawa security fork of 1.1.5
+# bigint-buffer 1.1.6 — Chameleonkit security fork of 1.1.5
 
 ## What this is
 

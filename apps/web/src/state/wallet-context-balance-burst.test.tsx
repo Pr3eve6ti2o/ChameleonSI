@@ -309,7 +309,7 @@ describe('balance burst — fresh-cache skip', () => {
       // so a same-instance call after clearing the cache would still
       // return early. A reload (fresh provider, fresh guard) proves
       // the skip is cache-driven, not guard-driven.
-      window.localStorage.removeItem('bawa:balances-cache:v1');
+      window.localStorage.removeItem('chameleonkit:balances-cache:v1');
       for (const adapter of Object.values(fakeAdapters)) {
         adapter?.getBalance.mockClear();
       }

@@ -19,7 +19,7 @@ import {
 } from '../wallet/adapters/token-balances';
 
 // Lane W (§75 still-open (4)): token balances are cached like chain
-// balances (last-good `bawa:token-balances-cache:v2`, 10-minute TTL),
+// balances (last-good `chameleonkit:token-balances-cache:v2`, 10-minute TTL),
 // so a repeat open renders the token rows from cache first (marked
 // stale) instead of loading skeletons. The capability registry is
 // mocked to verified so the vault path is exercised. Only
@@ -85,7 +85,7 @@ const TEST_PROFILES = [
   'bawa-trx-bip44-v1',
   'bawa-ton-v4r2-v1',
 ];
-const TOKEN_BALANCE_CACHE_KEY = 'bawa:token-balances-cache:v2';
+const TOKEN_BALANCE_CACHE_KEY = 'chameleonkit:token-balances-cache:v2';
 const USDC_KEY = tokenKey('eth', '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48');
 const OTHER_ADDRESS = '0x0000000000000000000000000000000000000001';
 
@@ -376,7 +376,7 @@ describe('wallet context — token-balances cache (Lane W, §75 still-open (4))'
     // TEMPORARY devnet mode: token balances are mainnet reads, so the
     // refresh resolves devnet-no-tokens — the cache must not smuggle a
     // mainnet value onto the first paint either (same leakage rule).
-    localStorage.setItem('bawa-devnet-enabled', '1');
+    localStorage.setItem('chameleonkit-devnet-enabled', '1');
     localStorage.setItem(
       TOKEN_BALANCE_CACHE_KEY,
       JSON.stringify({

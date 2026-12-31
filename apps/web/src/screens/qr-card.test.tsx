@@ -131,7 +131,7 @@ describe('qr card title and subtitle (Lane 5 full-card redesign)', () => {
     );
   });
 
-  it('has one footer line in Bawa’s own words', () => {
+  it('has one footer line in Chameleonkit’s own words', () => {
     expect(QR_CARD_FOOTER).toBe('Share the card, keep the keys.');
   });
 });
@@ -265,12 +265,12 @@ describe('QrCard', () => {
       // Lane B (2026-11-28): the QR sits in its own clean tile —
       // a paper panel with a 1 px hairline and a 20 px radius, no
       // ink frame and no hard offset shadow. The wobbly radius and
-      // the --bawa-shadow are gone from the card.
+      // the --chameleonkit-shadow are gone from the card.
       const tile = mounted.div.querySelector('[data-testid="qr-card-tile"]');
       expect(tile).not.toBeNull();
       expect(tile?.querySelector('#qr-card-qr svg')).not.toBeNull();
       expect(tile?.className).toContain('rounded-[20px]');
-      expect(tile?.className).not.toContain('shadow-[var(--bawa-shadow)]');
+      expect(tile?.className).not.toContain('shadow-[var(--chameleonkit-shadow)]');
       expect(tile?.className).not.toContain('border-2');
       // The header — not a badge riding the tile's edge any more —
       // carries both marks, and the address reads in its own soft
@@ -496,7 +496,7 @@ describe('QrCard templates (QR-cards programme, Lane E)', () => {
     try {
       const card = mounted.div.querySelector('[data-testid="qr-card"]');
       expect(card?.getAttribute('data-template')).toBe('b');
-      expect(card?.textContent).toContain('Bawa Wallet');
+      expect(card?.textContent).toContain('Chameleonkit Wallet');
       expect(card?.querySelector('[data-testid="qr-card-footer"]')?.textContent).toBe(
         'Share the card, keep the keys.',
       );
@@ -559,13 +559,13 @@ describe('QrCard templates (QR-cards programme, Lane E)', () => {
       expect(card?.querySelector('[data-testid="qr-card-title"]')).toBeNull();
       expect(card?.querySelector('[data-testid="qr-card-subtitle"]')).toBeNull();
       expect(card?.querySelector('[data-testid="qr-card-footer"]')).toBeNull();
-      expect(card?.textContent).not.toContain('Open the Bawa link');
+      expect(card?.textContent).not.toContain('Open the Chameleonkit link');
       // The amount, the full address and the brand row stay in the card.
       expect(card?.textContent).toContain('0.5 ETH');
       expect(card?.textContent).toContain(
         '0x27Ef5cDBe01777D62438AfFeb695e33fC2335979',
       );
-      expect(card?.textContent).toContain('Bawa Wallet');
+      expect(card?.textContent).toContain('Chameleonkit Wallet');
       // D2: the hairline spans the full card width (it bleeds past
       // the card padding), and the band is one row — the copy button
       // shares its parent with the address lines.
@@ -595,7 +595,7 @@ describe('QrCard templates (QR-cards programme, Lane E)', () => {
       const brand = [...(card?.querySelectorAll('div') ?? [])].find(
         (div) =>
           div.className.includes('border-t') &&
-          div.textContent?.includes('Bawa Wallet'),
+          div.textContent?.includes('Chameleonkit Wallet'),
       );
       expect(brand).not.toBeUndefined();
       expect(brand?.className).toContain('border-qr-hairline-teal');
@@ -605,7 +605,7 @@ describe('QrCard templates (QR-cards programme, Lane E)', () => {
     }
   });
 
-  it('renders Minimal with the instruction line and the Bawa wordmark', async () => {
+  it('renders Minimal with the instruction line and the Chameleonkit wordmark', async () => {
     const mounted = await mountCard({ ...baseProps, template: 'c' });
     try {
       const card = mounted.div.querySelector('[data-testid="qr-card"]');
@@ -615,7 +615,7 @@ describe('QrCard templates (QR-cards programme, Lane E)', () => {
       expect(
         card?.querySelector('[data-testid="qr-card-instruction"]')?.textContent,
       ).toBe('Scan or share this QR code to receive crypto.');
-      expect(card?.textContent).toContain('Bawa');
+      expect(card?.textContent).toContain('Chameleonkit');
       // Lane B: C carries the footer tagline too now, above the wordmark.
       expect(card?.querySelector('[data-testid="qr-card-footer"]')?.textContent).toBe(
         'Share the card, keep the keys.',
@@ -634,7 +634,7 @@ describe('QrCard templates (QR-cards programme, Lane E)', () => {
       expect(qrSvg?.getAttribute('width')).toBe('222');
       expect(card?.querySelector('.bg-sun')).not.toBeNull();
       expect(card?.querySelector('.bg-ink')).not.toBeNull();
-      expect(card?.textContent).toContain('Bawa Wallet');
+      expect(card?.textContent).toContain('Chameleonkit Wallet');
       // Lane B: D carries the footer tagline too now, under the strip.
       expect(card?.querySelector('[data-testid="qr-card-footer"]')?.textContent).toBe(
         'Share the card, keep the keys.',
@@ -654,7 +654,7 @@ describe('QrCard templates (QR-cards programme, Lane E)', () => {
       // The sun field is the card root itself, not a descendant.
       expect(card?.className).toContain('bg-sun');
       expect(card?.querySelector('.bg-ink')).not.toBeNull();
-      expect(card?.textContent).toContain('Bawa Wallet');
+      expect(card?.textContent).toContain('Chameleonkit Wallet');
       // Lane B: E carries the footer tagline too now, under the strip.
       expect(card?.querySelector('[data-testid="qr-card-footer"]')?.textContent).toBe(
         'Share the card, keep the keys.',
@@ -674,7 +674,7 @@ describe('QrCard templates (QR-cards programme, Lane E)', () => {
       // The ink field is the card root itself, not a descendant.
       expect(card?.className).toContain('bg-ink');
       expect(card?.querySelector('.bg-white')).not.toBeNull();
-      expect(card?.textContent).toContain('Bawa Wallet');
+      expect(card?.textContent).toContain('Chameleonkit Wallet');
       // Lane B: F carries the footer tagline too now, under the strip.
       expect(card?.querySelector('[data-testid="qr-card-footer"]')?.textContent).toBe(
         'Share the card, keep the keys.',
@@ -693,7 +693,7 @@ describe('QrCard templates (QR-cards programme, Lane E)', () => {
       expect(qrSvg?.getAttribute('width')).toBe('216');
       expect(card?.querySelector('.border-dashed')).not.toBeNull();
       expect(card?.querySelector('.bg-sun')).not.toBeNull();
-      expect(card?.textContent).toContain('Bawa Wallet');
+      expect(card?.textContent).toContain('Chameleonkit Wallet');
       // Lane B: G carries the footer tagline too now, in the sun stub.
       expect(card?.querySelector('[data-testid="qr-card-footer"]')?.textContent).toBe(
         'Share the card, keep the keys.',

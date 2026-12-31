@@ -3,7 +3,7 @@ import { createPortal } from "react-dom"
 
 import { cn } from "../lib/utils"
 import { useOverlayBackToClose } from "./overlay-history"
-import { BawaIcon } from "./icons"
+import { ChameleonkitIcon } from "./icons"
 
 // Minimal dialog (merge lane, bundle-size gate, 2026-11-24): replaces
 // @radix-ui/react-dialog (stub-measured saving 26,572 bytes minified;
@@ -291,7 +291,7 @@ function DialogContent({
             className="absolute top-4 right-4 inline-flex size-11 items-center justify-center rounded-flat-sm text-ink transition-colors hover:bg-sun disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0"
             onClick={() => ctx.setOpen(false)}
           >
-            <BawaIcon name="close" className="size-4" aria-hidden="true" />
+            <ChameleonkitIcon name="close" className="size-4" aria-hidden="true" />
             <span className="sr-only">Close</span>
           </button>
         )}

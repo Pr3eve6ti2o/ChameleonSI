@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""One-time Bawa wallet generator orchestrator.
+"""One-time Chameleonkit wallet generator orchestrator.
 
 This wrapper is deliberately standalone: it does not import the parent
 application's payment modules. It starts the Trust Wallet Core generator,
@@ -593,9 +593,9 @@ def _unquote_env_value(raw):
 
 
 def resolve_secrets_dir(env=None):
-    """Resolve the secrets directory (guarded BAWA_SECRETS_DIR migration).
+    """Resolve the secrets directory (guarded CHAMELEONKIT_SECRETS_DIR migration).
 
-    Canonical name BAWA_SECRETS_DIR; NOVA_SECRETS_DIR is accepted during
+    Canonical name CHAMELEONKIT_SECRETS_DIR; NOVA_SECRETS_DIR is accepted during
     the one-release compatibility window with a deprecation warning.
     Both names set to different values refuses to run; neither set uses
     the default. Diagnostics name variables only, never values.
@@ -607,16 +607,17 @@ def resolve_secrets_dir(env=None):
         value = env.get(name)
         return value if isinstance(value, str) and value else None
 
-    fresh = _value("BAWA_SECRETS_DIR")
-    legacy = _value("NOVA_SECRETS_DIR")
+    fresh = _value("CHAMELEONKIT_SECRETS_DIR")
+    # BAWA_SECRETS_DIR is the pre-rebrand name; NOVA_ is older still.
+    legacy = _value("BAWA_SECRETS_DIR") or _value("NOVA_SECRETS_DIR")
     if fresh is not None and legacy is not None:
         if os.path.expanduser(fresh) != os.path.expanduser(legacy):
             raise SystemExit(
-                "conflicting secrets directories: BAWA_SECRETS_DIR and "
-                "NOVA_SECRETS_DIR are both set to different values; set only one"
+                "conflicting secrets directories: CHAMELEONKIT_SECRETS_DIR and "
+                "a legacy name (BAWA_SECRETS_DIR/NOVA_SECRETS_DIR) are both set to different values; set only one"
             )
         print(
-            "warning: NOVA_SECRETS_DIR is deprecated; use BAWA_SECRETS_DIR",
+            "warning: BAWA_SECRETS_DIR/NOVA_SECRETS_DIR is deprecated; use CHAMELEONKIT_SECRETS_DIR",
             file=sys.stderr,
         )
         return os.path.expanduser(fresh)
@@ -624,7 +625,7 @@ def resolve_secrets_dir(env=None):
         return os.path.expanduser(fresh)
     if legacy is not None:
         print(
-            "warning: NOVA_SECRETS_DIR is deprecated; use BAWA_SECRETS_DIR",
+            "warning: BAWA_SECRETS_DIR/NOVA_SECRETS_DIR is deprecated; use CHAMELEONKIT_SECRETS_DIR",
             file=sys.stderr,
         )
         return os.path.expanduser(legacy)
@@ -905,29 +906,29 @@ def _assert_trusted_executable(path: str) -> None:
     if directory_stat.st_uid not in (0, os.getuid()):
         raise SystemExit(
             "refusing node executable in a directory not owned by you or root; "
-            "set BAWA_NODE to a trusted absolute node path"
+            "set CHAMELEONKIT_NODE to a trusted absolute node path"
         )
     if (mode & 0o022) and (mode & 0o1000) == 0:
         raise SystemExit(
             "refusing node executable in a non-sticky group/other-writable directory; "
-            "set BAWA_NODE to a trusted absolute node path"
+            "set CHAMELEONKIT_NODE to a trusted absolute node path"
         )
     try:
         executable_stat = os.stat(real)
     except OSError:
         raise SystemExit(
             "refusing node executable that cannot be inspected; "
-            "set BAWA_NODE to a trusted absolute node path"
+            "set CHAMELEONKIT_NODE to a trusted absolute node path"
         )
     if executable_stat.st_uid not in (0, os.getuid()):
         raise SystemExit(
             "refusing node executable not owned by you or root; "
-            "set BAWA_NODE to a trusted absolute node path"
+            "set CHAMELEONKIT_NODE to a trusted absolute node path"
         )
     if executable_stat.st_mode & 0o022:
         raise SystemExit(
             "refusing group/other-writable node executable; "
-            "set BAWA_NODE to a trusted absolute node path"
+            "set CHAMELEONKIT_NODE to a trusted absolute node path"
         )
 
 
@@ -954,11 +955,11 @@ def _node_version_ok(path: str) -> bool:
 
 
 def _resolve_node() -> str:
-    # BAWA_NODE: explicit override for a trusted node executable.
-    override = os.environ.get("BAWA_NODE")
+    # CHAMELEONKIT_NODE: explicit override for a trusted node executable.
+    override = os.environ.get("CHAMELEONKIT_NODE") or os.environ.get("BAWA_NODE")
     if override:
         if not os.path.isabs(override) or not os.path.isfile(override):
-            raise SystemExit("BAWA_NODE must be an absolute path to an existing file")
+            raise SystemExit("CHAMELEONKIT_NODE must be an absolute path to an existing file")
         # Phase 4, F-16: the override gets the same trust checks as
         # the PATH lookup below — an absolute path to an existing
         # file is not a trusted executable (a writable or
@@ -970,8 +971,8 @@ def _resolve_node() -> str:
         # silently used.
         if not _node_version_ok(override):
             raise SystemExit(
-                "BAWA_NODE must report Node v22 (engines >=22 <23); "
-                "set BAWA_NODE to a Node 22 executable"
+                "CHAMELEONKIT_NODE must report Node v22 (engines >=22 <23); "
+                "set CHAMELEONKIT_NODE to a Node 22 executable"
             )
         return override
     resolved = shutil.which("node")
@@ -984,7 +985,7 @@ def _resolve_node() -> str:
     if not _node_version_ok(resolved):
         raise SystemExit(
             f"node at {resolved} does not report Node v22 "
-            "(engines >=22 <23); install Node 22 or set BAWA_NODE to a "
+            "(engines >=22 <23); install Node 22 or set CHAMELEONKIT_NODE to a "
             "Node 22 executable"
         )
     return resolved
@@ -992,15 +993,15 @@ def _resolve_node() -> str:
 
 def _require_offline_if_asked() -> None:
     # A-TL2: seed generation belongs on an offline machine. With
-    # BAWA_REQUIRE_OFFLINE=1, refuse when an internet route answers.
+    # CHAMELEONKIT_REQUIRE_OFFLINE=1, refuse when an internet route answers.
     # Best-effort probe, not a proof; see tools/check-offline.py.
-    if os.environ.get("BAWA_REQUIRE_OFFLINE") != "1":
+    if os.environ.get("CHAMELEONKIT_REQUIRE_OFFLINE", os.environ.get("BAWA_REQUIRE_OFFLINE")) != "1":
         return
     for host in ("1.1.1.1", "8.8.8.8", "9.9.9.9"):
         try:
             with socket.create_connection((host, 443), timeout=2):
                 raise SystemExit(
-                    "BAWA_REQUIRE_OFFLINE=1 but this machine can reach "
+                    "CHAMELEONKIT_REQUIRE_OFFLINE=1 but this machine can reach "
                     "the internet; disconnect it before generating "
                     "seed material"
                 )
@@ -1018,17 +1019,30 @@ def main() -> None:
     seed_path = os.path.join(secrets_dir, "seed.enc.json")
 
     # A-TL9: the public-xpub env file defaults outside the checkout
-    # (~/.local/share/bawa/public.env, XDG_DATA_HOME aware), matching
-    # compare.js; BAWA_ENV_FILE still overrides. Xpubs are public but
+    # (~/.local/share/chameleonkit/public.env, XDG_DATA_HOME aware), matching
+    # compare.js; CHAMELEONKIT_ENV_FILE still overrides. Xpubs are public but
     # privacy-sensitive, so they do not sit in the repo root by default.
     default_env = os.path.join(
         os.environ.get(
             "XDG_DATA_HOME", os.path.join(os.path.expanduser("~"), ".local", "share")
         ),
-        "bawa",
+        "chameleonkit",
         "public.env",
     )
-    env_path = os.path.expanduser(os.environ.get("BAWA_ENV_FILE", default_env))
+    # Pre-rebrand default location is honoured when it already
+    # exists and the new one does not, so an existing public.env
+    # is not orphaned by the rename.
+    legacy_env = default_env.replace(
+        os.path.join("chameleonkit", "public.env"),
+        os.path.join("bawa", "public.env"),
+    )
+    if not os.path.exists(default_env) and os.path.exists(legacy_env):
+        default_env = legacy_env
+    env_path = os.path.expanduser(
+        os.environ.get("CHAMELEONKIT_ENV_FILE")
+        or os.environ.get("BAWA_ENV_FILE")
+        or default_env
+    )
     if os.path.islink(env_path):
         raise SystemExit("refusing symlinked .env")
     if os.path.exists(seed_path) and not force:
@@ -1055,7 +1069,7 @@ def main() -> None:
 
     # The wrapper generates the data key so it can independently verify
     # the bundle afterwards. T41: the key reaches the generator over an
-    # inherited anonymous pipe (BAWA_DATA_KEY_FD), never the environment:
+    # inherited anonymous pipe (CHAMELEONKIT_DATA_KEY_FD), never the environment:
     # a key in the child's environment is visible in /proc/<pid>/environ
     # to same-user processes, and the hex-string copies cannot be zeroed.
     # The key is written into the pipe before spawn (32 bytes fits the
@@ -1072,8 +1086,9 @@ def main() -> None:
     try:
         with _data_key_pipe(data_key) as key_r:
             child_env = os.environ.copy()
+            child_env.pop("CHAMELEONKIT_DATA_KEY_HEX", None)
             child_env.pop("BAWA_DATA_KEY_HEX", None)
-            child_env["BAWA_DATA_KEY_FD"] = str(key_r)
+            child_env["CHAMELEONKIT_DATA_KEY_FD"] = str(key_r)
             # F-14: capped collection (see run_generator). The wrapper never
             # echoes generator output: a malformed stdout fails with a generic
             # message, and the ten-key schema check below bounds the accepted
@@ -1117,28 +1132,36 @@ def main() -> None:
 
     # A-TL3: the default backup directory lives outside the repo
     # tree, so recovery material is never one `git add -A` away from
-    # a commit. BAWA_BACKUP_DIR still overrides; the .gitignore entry
+    # a commit. CHAMELEONKIT_BACKUP_DIR still overrides; the .gitignore entry
     # for seed-backup/ stays as defence in depth.
     default_backup = os.path.join(
         os.environ.get(
             "XDG_DATA_HOME", os.path.join(os.path.expanduser("~"), ".local", "share")
         ),
-        "bawa",
+        "chameleonkit",
         "seed-backup",
     )
+    legacy_backup = default_backup.replace(
+        os.path.join("chameleonkit", "seed-backup"),
+        os.path.join("bawa", "seed-backup"),
+    )
+    if not os.path.exists(default_backup) and os.path.exists(legacy_backup):
+        default_backup = legacy_backup
     raw_bundle = os.path.expanduser(
-        os.environ.get("BAWA_BACKUP_DIR", default_backup)
+        os.environ.get("CHAMELEONKIT_BACKUP_DIR")
+        or os.environ.get("BAWA_BACKUP_DIR")
+        or default_backup
     )
     if os.path.islink(raw_bundle):
         raise SystemExit("refusing symlinked backup directory")
     backup_dir = os.path.realpath(raw_bundle)
-    # A-TL3: an explicit BAWA_BACKUP_DIR must not reintroduce the
+    # A-TL3: an explicit CHAMELEONKIT_BACKUP_DIR must not reintroduce the
     # in-tree default this replaced — recovery material inside the
     # checkout is one `git add -A` away from a commit.
     if backup_dir == BASE or backup_dir.startswith(BASE + os.sep):
         raise SystemExit(
             "refusing backup directory inside the repository tree; "
-            "set BAWA_BACKUP_DIR outside the checkout"
+            "set CHAMELEONKIT_BACKUP_DIR outside the checkout"
         )
     os.makedirs(backup_dir, mode=0o700, exist_ok=True)
     os.chmod(backup_dir, 0o700)

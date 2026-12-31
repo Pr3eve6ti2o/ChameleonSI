@@ -69,8 +69,8 @@ export default defineConfig({
     // (`npm run build:e2e`, ADR-0011), served by `preview:e2e`
     // (`vite preview --base /`): the preview server takes its base
     // from the Vite config, not from dist/, so a plain `preview`
-    // would still mount the root-base dist under `/bawa/`. The Pages
-    // build (base '/bawa/') 404s every root-absolute spec route —
+    // would still mount the root-base dist under `/ChameleonSI/`. The Pages
+    // build (base '/ChameleonSI/') 404s every root-absolute spec route —
     // specs start with page.goto('/create-wallet') — so the suite
     // fails at boot.
     // Port 4193 (not Vite's default 4173): other lanes on this shared

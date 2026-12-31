@@ -2,7 +2,7 @@
 // 2026-11-19 in 149.9s). Non-secret metadata only: records that a
 // passphrase was used, so unlock can require it. The passphrase itself is
 // never persisted here — it lives only in the vault's unlocked session.
-const PASSPHRASE_USED_KEY = 'bawa-vault-passphrase-used';
+const PASSPHRASE_USED_KEY = 'chameleonkit-vault-passphrase-used';
 
 export function isPassphraseUsed(): boolean {
   try {
@@ -69,7 +69,7 @@ export function normalizeMnemonic(mnemonic: string): string {
  */
 export const PASSPHRASE_NFKD_MIGRATION_WARNING =
   'Passphrases are normalised (NFKD) before use, as BIP-39 requires. ' +
-  'If you created a wallet in an older Bawa with a composed-form ' +
+  'If you created a wallet in an older Chameleonkit with a composed-form ' +
   'passphrase (for example café typed with a single é character) and ' +
   'it now looks empty, stop and check before sending anything to the ' +
   'addresses shown: the older version derived different addresses ' +

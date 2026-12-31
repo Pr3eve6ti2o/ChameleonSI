@@ -54,7 +54,7 @@ import {
 import { BTC_PROFILE_ID, EVM_PROFILE_ID } from '../state/test-helpers';
 import { createPartialSigner } from './core';
 import { createTransactionIntent } from './signing-intent';
-import { BawaError, ERROR_MESSAGES, WalletErrorCodes } from './errors';
+import { ChameleonkitError, ERROR_MESSAGES, WalletErrorCodes } from './errors';
 import { LOCK_SIGNAL_KEY } from './lock-signal';
 
 // Merge 2 (layout-rebuild into the deleted adopt-proper branch) - Lane A2: the optional
@@ -610,8 +610,8 @@ describe('vault migration', () => {
       } catch (error) {
         caught = error;
       }
-      expect(caught).toBeInstanceOf(BawaError);
-      expect((caught as BawaError).code).toBe(
+      expect(caught).toBeInstanceOf(ChameleonkitError);
+      expect((caught as ChameleonkitError).code).toBe(
         WalletErrorCodes.VAULT_UNKNOWN_VERSION,
       );
       expect((caught as Error).message).toBe('Vault version is not supported.');
@@ -650,8 +650,8 @@ describe('vault migration', () => {
     } catch (error) {
       caught = error;
     }
-    expect(caught).toBeInstanceOf(BawaError);
-    expect((caught as BawaError).code).toBe(
+    expect(caught).toBeInstanceOf(ChameleonkitError);
+    expect((caught as ChameleonkitError).code).toBe(
       WalletErrorCodes.VAULT_UNKNOWN_VERSION,
     );
     expect(() => migrateEnvelope('just a string')).toThrow(
@@ -661,7 +661,7 @@ describe('vault migration', () => {
 });
 
 describe('vault errors', () => {
-  it('rejects a wrong password with a BawaError carrying code 1001', async () => {
+  it('rejects a wrong password with a ChameleonkitError carrying code 1001', async () => {
     await createVault(TEST_MNEMONIC, TEST_PASSWORD, TEST_PROFILES);
     localStorage.removeItem(VAULT_STORAGE_KEY);
     let caught: unknown;
@@ -670,8 +670,8 @@ describe('vault errors', () => {
     } catch (error) {
       caught = error;
     }
-    expect(caught).toBeInstanceOf(BawaError);
-    expect((caught as BawaError).code).toBe(
+    expect(caught).toBeInstanceOf(ChameleonkitError);
+    expect((caught as ChameleonkitError).code).toBe(
       WalletErrorCodes.VAULT_WRONG_PASSWORD,
     );
     expect((caught as Error).message).toBe(
@@ -698,7 +698,7 @@ describe('vault errors', () => {
     expect(safeVaultProfiles()).toEqual(TEST_PROFILES);
   });
 
-  it('throws a plain Error, not a BawaError, when no mnemonic is available', async () => {
+  it('throws a plain Error, not a ChameleonkitError, when no mnemonic is available', async () => {
     // No vault at all: withMnemonic has nothing to run with. The throw is
     // deliberately a plain Error ('Vault is not unlocked.'), not the
     // catalogue's VAULT_LOCKED ('Vault is locked.'): the same throw covers
@@ -712,7 +712,7 @@ describe('vault errors', () => {
       caught = error;
     }
     expect(caught).toBeInstanceOf(Error);
-    expect(caught).not.toBeInstanceOf(BawaError);
+    expect(caught).not.toBeInstanceOf(ChameleonkitError);
     expect((caught as Error).message).toBe('Vault is not unlocked.');
     await expect(withMnemonicAsync(async () => 'never')).rejects.toThrow(
       'Vault is not unlocked.',
@@ -1252,12 +1252,12 @@ describe('vault stored shape (iter44)', () => {
 
   it('drops absurd account indices and names', () => {
     localStorage.setItem(
-      'bawa-vault-accounts:v1',
+      'chameleonkit-vault-accounts:v1',
       JSON.stringify({ version: 1, accounts: [0, 1, 9007199254740991] }),
     );
     expect(readVaultAccounts()).toEqual([0, 1]);
     localStorage.setItem(
-      'bawa-vault-account-names:v1',
+      'chameleonkit-vault-account-names:v1',
       JSON.stringify({
         version: 1,
         names: { 0: 'Main', 9007199254740991: 'Bogus' },
@@ -1269,9 +1269,9 @@ describe('vault stored shape (iter44)', () => {
 
 describe('stored raw-size caps (Iter50)', () => {
   it('reads oversized account and name records as absent', () => {
-    localStorage.setItem('bawa-vault-accounts:v1', 'x'.repeat(70_000));
+    localStorage.setItem('chameleonkit-vault-accounts:v1', 'x'.repeat(70_000));
     expect(readVaultAccounts()).toEqual([]);
-    localStorage.setItem('bawa-vault-account-names:v1', 'x'.repeat(70_000));
+    localStorage.setItem('chameleonkit-vault-account-names:v1', 'x'.repeat(70_000));
     expect(readVaultAccountNames()).toEqual({});
   });
 });
@@ -1279,9 +1279,9 @@ describe('stored raw-size caps (Iter50)', () => {
 
 describe('delete clears imported keys, payment pages, address book (P1.3)', () => {
   const KEYS = [
-    'bawa-imported-keys:v1',
-    'bawa-payment-pages:v1',
-    'bawa:address-book:v1',
+    'chameleonkit-imported-keys:v1',
+    'chameleonkit-payment-pages:v1',
+    'chameleonkit:address-book:v1',
   ];
 
   it('deleteVault removes all three stores', async () => {
@@ -1304,9 +1304,9 @@ describe('replace preserves delete-only stores (P1.3 boundary)', () => {
   it('replaceVault keeps imported keys, payment pages, address book', async () => {
     await createVault(TEST_MNEMONIC, TEST_PASSWORD, TEST_PROFILES);
     const keys = [
-      'bawa-imported-keys:v1',
-      'bawa-payment-pages:v1',
-      'bawa:address-book:v1',
+      'chameleonkit-imported-keys:v1',
+      'chameleonkit-payment-pages:v1',
+      'chameleonkit:address-book:v1',
     ];
     for (const key of keys) localStorage.setItem(key, 'sentinel');
     await replaceVault(TEST_MNEMONIC, TEST_PASSWORD, TEST_PROFILES);

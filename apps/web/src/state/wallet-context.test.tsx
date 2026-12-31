@@ -979,24 +979,24 @@ describe('wallet context — temporary devnet mode', () => {
       });
       expect(exposed!.devnetEnabled).toBe(false);
       expect(exposed!.vaultAddresses.btc[0]).toMatch(/^bc1q/);
-      const mainnetStored = localStorage.getItem('bawa-vault-addresses:v1');
+      const mainnetStored = localStorage.getItem('chameleonkit-vault-addresses:v1');
       expect(mainnetStored).toContain('bc1q');
-      expect(localStorage.getItem('bawa-vault-addresses-devnet:v1')).toBeNull();
+      expect(localStorage.getItem('chameleonkit-vault-addresses-devnet:v1')).toBeNull();
 
       await act(async () => {
         await exposed!.setDevnetEnabled(true);
       });
       expect(exposed!.devnetEnabled).toBe(true);
-      expect(localStorage.getItem('bawa-devnet-enabled')).toBe('1');
+      expect(localStorage.getItem('chameleonkit-devnet-enabled')).toBe('1');
       expect(exposed!.vaultAddresses.btc[0]).toMatch(/^tb1q/);
       expect(exposed!.vaultAddresses.ton[0]).toMatch(/^0Q/);
       expect(exposed!.vaultAddresses.eth[0]).toBe(VECTOR_ETH);
       const devnetStored = localStorage.getItem(
-        'bawa-vault-addresses-devnet:v1',
+        'chameleonkit-vault-addresses-devnet:v1',
       );
       expect(devnetStored).toContain('tb1q');
       // The mainnet record is untouched by the devnet derivation.
-      expect(localStorage.getItem('bawa-vault-addresses:v1')).toBe(
+      expect(localStorage.getItem('chameleonkit-vault-addresses:v1')).toBe(
         mainnetStored,
       );
 
@@ -1004,7 +1004,7 @@ describe('wallet context — temporary devnet mode', () => {
         await exposed!.setDevnetEnabled(false);
       });
       expect(exposed!.devnetEnabled).toBe(false);
-      expect(localStorage.getItem('bawa-devnet-enabled')).toBe('0');
+      expect(localStorage.getItem('chameleonkit-devnet-enabled')).toBe('0');
       expect(exposed!.vaultAddresses.btc[0]).toMatch(/^bc1q/);
       expect(exposed!.vaultAddresses.ton[0]).toMatch(/^UQ/);
     } finally {
@@ -1362,7 +1362,7 @@ describe('receive indices', () => {
     // Counter and discovered records lost (storage eviction, partial
     // clear); the registry alone remembers index 1 was issued.
     localStorage.removeItem(RECEIVE_INDEX_KEY);
-    localStorage.removeItem('bawa-discovered-receive:v1');
+    localStorage.removeItem('chameleonkit-discovered-receive:v1');
     const second = await mountProvider();
     try {
       await act(async () => {

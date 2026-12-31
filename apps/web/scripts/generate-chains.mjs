@@ -10,7 +10,7 @@
 // checks). So `--check` guards those 4 chains' facts, not all 95 —
 // that is the design, not a gap; a registry promotion that adds a
 // fifth supported coin changes the block and fails --check until it is
-// regenerated. A prospective coin may carry a bawaChainId naming the
+// regenerated. A prospective coin may carry a chameleonkitChainId naming the
 // app chain it maps to (35 do); it is not emitted.
 //
 // Usage (from apps/web):
@@ -52,7 +52,7 @@ const REGENERATE_COMMAND = 'node scripts/generate-chains.mjs';
 // trusted when diffed against this file, never from memory.
 export const REQUIRED_FIELDS = [
   'registryId',
-  'bawaChainId',
+  'chameleonkitChainId',
   'coinTypeName',
   'coinId',
   'slip44',
@@ -107,7 +107,7 @@ function label(key, field) {
 }
 
 // Validate every entry of the registry coins section. Returns the list of
-// supported entries (status supported, bawaChainId non-null) in registry
+// supported entries (status supported, chameleonkitChainId non-null) in registry
 // order. Collects every violation and throws one error naming each entry
 // and field, instead of stopping at the first.
 export function validateCoins(registry) {
@@ -125,7 +125,7 @@ export function validateCoins(registry) {
     );
   }
   const supported = [];
-  const seenBawaChainIds = new Map();
+  const seenChameleonkitChainIds = new Map();
   for (const key of keys) {
     const entry = coins[key];
     const entryLabel = `coins.${key}`;
@@ -160,31 +160,31 @@ export function validateCoins(registry) {
     }
     const isSupported = entry.status === 'supported';
     const isProspective = entry.status === 'prospective';
-    if (entry.bawaChainId !== undefined) {
-      if (isSupported && !isNonEmptyString(entry.bawaChainId)) {
+    if (entry.chameleonkitChainId !== undefined) {
+      if (isSupported && !isNonEmptyString(entry.chameleonkitChainId)) {
         errors.push(
-          `generate-chains: registry/capabilities.json ${label(key, 'bawaChainId')}: a supported entry needs a non-empty bawaChainId`,
+          `generate-chains: registry/capabilities.json ${label(key, 'chameleonkitChainId')}: a supported entry needs a non-empty chameleonkitChainId`,
         );
       }
       // R59 (Lane D2, 2026-12-10): a prospective coin MAY carry a
-      // bawaChainId — 35 do on the live registry, naming the app chain
+      // chameleonkitChainId — 35 do on the live registry, naming the app chain
       // the coin maps to (scroll, base, ...). The old rule (prospective
       // needs null) made `node scripts/generate-chains.mjs --check`
       // exit 1 with 35 errors while scripts/validate-registry.mjs
       // accepts the shape. Uniqueness is still enforced below, and
       // only status 'supported' coins are emitted (see the header).
-      if (isProspective && entry.bawaChainId !== null && !isNonEmptyString(entry.bawaChainId)) {
+      if (isProspective && entry.chameleonkitChainId !== null && !isNonEmptyString(entry.chameleonkitChainId)) {
         errors.push(
-          `generate-chains: registry/capabilities.json ${label(key, 'bawaChainId')}: a prospective bawaChainId must be null or a non-empty string`,
+          `generate-chains: registry/capabilities.json ${label(key, 'chameleonkitChainId')}: a prospective chameleonkitChainId must be null or a non-empty string`,
         );
       }
-      if (isNonEmptyString(entry.bawaChainId)) {
-        if (seenBawaChainIds.has(entry.bawaChainId)) {
+      if (isNonEmptyString(entry.chameleonkitChainId)) {
+        if (seenChameleonkitChainIds.has(entry.chameleonkitChainId)) {
           errors.push(
-            `generate-chains: registry/capabilities.json ${label(key, 'bawaChainId')}: '${entry.bawaChainId}' is already used by coins.${seenBawaChainIds.get(entry.bawaChainId)}`,
+            `generate-chains: registry/capabilities.json ${label(key, 'chameleonkitChainId')}: '${entry.chameleonkitChainId}' is already used by coins.${seenChameleonkitChainIds.get(entry.chameleonkitChainId)}`,
           );
         } else {
-          seenBawaChainIds.set(entry.bawaChainId, key);
+          seenChameleonkitChainIds.set(entry.chameleonkitChainId, key);
         }
       }
     }
@@ -313,7 +313,7 @@ export function validateCoins(registry) {
         }
       }
     }
-    if (isSupported && isNonEmptyString(entry.bawaChainId)) {
+    if (isSupported && isNonEmptyString(entry.chameleonkitChainId)) {
       supported.push(entry);
     }
   }
@@ -356,9 +356,9 @@ function generateBlock(supported) {
   // not ChainId: the other listed chains have no generated facts, so
   // Record<ChainId, ...> would demand entries that do not exist (TS2740
   // once ChainId grew past the four supported chains). A prospective coin
-  // may carry a bawaChainId (35 do) without being emitted.
+  // may carry a chameleonkitChainId (35 do) without being emitted.
   const chainUnion = supported
-    .map((entry) => `'${entry.bawaChainId}'`)
+    .map((entry) => `'${entry.chameleonkitChainId}'`)
     .join(' | ');
   const lines = [
     BEGIN_MARKER,
@@ -367,7 +367,7 @@ function generateBlock(supported) {
     '// Capabilities, evidence, enablement and derivation behaviour stay',
     '// hand-written in chains.ts — only the eight static facts per chain below',
     '// are generated. The registry mixes upstream Wallet Core registry.json',
-    '// values with Bawa-added fields (profileId, rpcEndpoints, xpubVersion',
+    '// values with Chameleonkit-added fields (profileId, rpcEndpoints, xpubVersion',
     '// from SLIP-0132 version bytes — the upstream registry carries xpub',
     '// labels only).',
     '// Scope (R59): only the registry\'s 4 \'supported\' coins (btc/eth/trx/ton) —',
@@ -389,7 +389,7 @@ function generateBlock(supported) {
     '> = {',
   ];
   for (const entry of supported) {
-    lines.push(`  ${entry.bawaChainId}: {`);
+    lines.push(`  ${entry.chameleonkitChainId}: {`);
     for (const field of EMITTED_FIELDS) {
       lines.push(`    ${field}: ${tsValue(field, entry[field])},`);
     }

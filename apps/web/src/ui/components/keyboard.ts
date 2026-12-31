@@ -1,4 +1,4 @@
-// Iter71: typing itself decides whether Bawa can be operated.
+// Iter71: typing itself decides whether Chameleonkit can be operated.
 // No handler read isComposing, so an Enter that only confirms
 // an IME candidate (CJK input) also picked a chain, ran a
 // search, submitted an address or saved a rename, and an

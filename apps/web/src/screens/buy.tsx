@@ -10,7 +10,7 @@
 // provider configured the screen is one honest panel — the tile and
 // nav entry stay hidden (anyBuyProviderUsable), this route stays
 // for deep links. Amount and currency are chosen inside each
-// provider's widget; Bawa never quotes or holds the purchase.
+// provider's widget; Chameleonkit never quotes or holds the purchase.
 
 import { useState } from 'react';
 import { Link } from 'react-router';

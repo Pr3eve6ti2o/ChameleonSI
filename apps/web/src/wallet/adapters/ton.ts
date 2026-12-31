@@ -27,7 +27,7 @@ import {
   type TxInput,
 } from './types';
 import { isRecord } from '../guards';
-import { BawaError, WalletErrorCodes } from '../errors';
+import { ChameleonkitError, WalletErrorCodes } from '../errors';
 import { withRetry } from '../retry';
 import { bytesToBase64Url, crc16Xmodem } from '../../engine/address-codecs';
 import { DEFAULT_TOKENS } from '../tokens';
@@ -124,11 +124,11 @@ function isTonAddress(address: string, acceptTestnet = false): boolean {
  * only call site needing them, and a dependency for three small shapes
  * would be heavier than the validators themselves (recorded lane decision:
  * no new dependency; review the reasoning in the P1 lane report). Each
- * validator throws BawaError PROVIDER_INVALID_RESPONSE; call sites convert
+ * validator throws ChameleonkitError PROVIDER_INVALID_RESPONSE; call sites convert
  * that into an AdapterResult error — adapter methods never throw.
  */
-function invalidTonResponse(operation: string): BawaError {
-  return new BawaError(WalletErrorCodes.PROVIDER_INVALID_RESPONSE, {
+function invalidTonResponse(operation: string): ChameleonkitError {
+  return new ChameleonkitError(WalletErrorCodes.PROVIDER_INVALID_RESPONSE, {
     operation,
   });
 }
@@ -570,7 +570,7 @@ export function createTonAdapter(
     overrides.version ?? DEFAULT_TON_WALLET_VERSION,
   );
   // Per-adapter serial gate (Phase 3, Lane H): TonCenter's keyless tier
-  // allows ~1 req/s, and Bawa fires the identity check, the balance and
+  // allows ~1 req/s, and Chameleonkit fires the identity check, the balance and
   // the history back-to-back — three calls inside ~1 s, so history 429s
   // twice before recovering. Every rpc() call runs through one promise
   // chain, and every HTTP attempt waits until ~1100 ms after the previous

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://bawa.example/registry/schemas/registry.schema.json",
+  "$id": "https://chameleonsi.example/registry/schemas/registry.schema.json",
   "type": "object",
   "required": [
     "registry",
@@ -53,7 +53,7 @@
     },
     "coins": {
       "type": "object",
-      "description": "Trust Wallet coin-type snapshot keyed by registry coin id (see registry/capabilities.json 'coins'); each value is a coin record with bawaChainId null until the coin is mapped to a Bawa chain id.",
+      "description": "Trust Wallet coin-type snapshot keyed by registry coin id (see registry/capabilities.json 'coins'); each value is a coin record with chameleonkitChainId null until the coin is mapped to a Bawa chain id.",
       "additionalProperties": {
         "type": "object"
       }

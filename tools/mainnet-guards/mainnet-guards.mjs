@@ -1,4 +1,4 @@
-// Mainnet guards (T25, Bawa workstream 3).
+// Mainnet guards (T25, Chameleonkit workstream 3).
 //
 // Purpose: gate mainnet test work so temporary unfunded credentials can
 // never leak and no mainnet state can ever change. Three guards:

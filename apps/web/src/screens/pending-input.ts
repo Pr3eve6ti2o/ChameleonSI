@@ -1,4 +1,4 @@
-// Iter69: input that arrives from outside Bawa — a dropped QR
+// Iter69: input that arrives from outside Chameleonkit — a dropped QR
 // image or address, or text shared into the installed app — is
 // handed to Send through session storage, the same way a send
 // link survives the trip to unlock. The payload is consumed once
@@ -6,8 +6,8 @@
 // amount prefilled, with the outside-input warning shown. It is
 // never persisted beyond the tab.
 
-const PENDING_INPUT_KEY = 'bawa-pending-input:v1';
-export const PENDING_INPUT_EVENT = 'bawa-pending-input';
+const PENDING_INPUT_KEY = 'chameleonkit-pending-input:v1';
+export const PENDING_INPUT_EVENT = 'chameleonkit-pending-input';
 const MAX_PAYLOAD_LENGTH = 8_192;
 
 export function savePendingInput(payload: string): boolean {

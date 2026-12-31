@@ -86,9 +86,9 @@ describe('useOverlayBackToClose', () => {
     const { div, unmount } = await mount(<Harness label="picker" />);
     await click(div, 'open-picker');
     const openState = window.history.state as {
-      bawaOverlay?: unknown;
+      chameleonkitOverlay?: unknown;
     } | null;
-    expect(typeof openState?.bawaOverlay).toBe('number');
+    expect(typeof openState?.chameleonkitOverlay).toBe('number');
     await click(div, 'close-picker');
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 20));
@@ -97,8 +97,8 @@ describe('useOverlayBackToClose', () => {
     expect(window.location.pathname).toBe('/swap');
     // The overlay entry was consumed by the close: the current
     // entry no longer carries an overlay id.
-    const state = window.history.state as { bawaOverlay?: unknown } | null;
-    expect(state?.bawaOverlay).toBeUndefined();
+    const state = window.history.state as { chameleonkitOverlay?: unknown } | null;
+    expect(state?.chameleonkitOverlay).toBeUndefined();
     await unmount();
   });
 

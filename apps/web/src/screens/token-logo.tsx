@@ -261,7 +261,7 @@ const TOKEN_SYMBOL_ALIASES: Record<string, string> = {
  * opBNB, Metis, Aurora, Fantom).
  * Lane 80-APP (2026-11-24) adds the thirty-four expanded-chain logos
  * from the same source and pinned commit, with directory corrections
- * where the Bawa key differs from the Trust Wallet directory: Kava is
+ * where the Chameleonkit key differs from the Trust Wallet directory: Kava is
  * blockchains/kavaevm, Sei (EVM) is blockchains/seievm while Sei
  * (Cosmos) is blockchains/sei, IoTeX is blockchains/iotexevm, Conflux
  * is blockchains/cfxevm, Ethereum Classic is blockchains/classic,

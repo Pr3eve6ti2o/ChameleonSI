@@ -28,24 +28,24 @@
 @source "../../../apps/**/*.{ts,tsx}";
 @source "../**/*.{ts,tsx}";
 
-/* Bawa design tokens, formalised in the instalanding.ai Linework
+/* Chameleonkit design tokens, formalised in the instalanding.ai Linework
  * structure (dot-grid paper + architectural line drawing, 66 tokens),
  * restyled under style B (owner decision 2026-11-27, P3-B):
- *   Paper    — the page and every surface (--bawa-paper, and every
+ *   Paper    — the page and every surface (--chameleonkit-paper, and every
  *              --surface-* / --card / --popover alias, all paper).
  *   Ink      — the one drawing colour: all text, borders, marks
- *              (--bawa-ink and every --foreground/--border alias).
+ *              (--chameleonkit-ink and every --foreground/--border alias).
  *   Accent   — the two drawing inks used sparingly, never as text on
  *              paper except Ink: Coral (primary action) and Sun
  *              (highlight, hover, the action-tile disc).
  *   Semantic — restored by P3-B: green success, red error, grey
- *              secondary text (--bawa-success / --bawa-error /
- *              --bawa-muted). Status is now carried by colour AND
+ *              secondary text (--chameleonkit-success / --chameleonkit-error /
+ *              --chameleonkit-muted). Status is now carried by colour AND
  *              label, never by colour alone.
  *   Shape    — flat, not hand-drawn: 1px hairline borders, uniform
  *              12/10/8px radii (--radius-flat-lg / --radius-flat /
  *              --radius-flat-sm), no hard offset shadow. The wobbly
- *              --bawa-radius tokens survive only for the QR card and
+ *              --chameleonkit-radius tokens survive only for the QR card and
  *              the Welcome illustration, which own them.
  * Only Ink is text on Paper, plus the semantic colours above. No
  * token value changes with this comment.
@@ -54,10 +54,10 @@
   /* Iter67: light-only design; keep browser-rendered controls,
      scrollbars and canvas light on a dark OS. */
   color-scheme: light;
-  /* Bawa design tokens — formalised after instalanding.ai's Linework
+  /* Chameleonkit design tokens — formalised after instalanding.ai's Linework
      system (dot-grid paper, architectural line drawing, 66 tokens):
      Linework's structure is paper / ink / accent / mono annotation;
-     Bawa's four colours do the same jobs under a hard 4-colour cap,
+     Chameleonkit's four colours do the same jobs under a hard 4-colour cap,
      and the Fintech palette system (uupm.cc) maps them as
      Background / Text+Border / CTA / Selected. One colour, one job:
      - Paper (#FFFDF7): the background — the page and every card.
@@ -69,15 +69,15 @@
      - Sun (#FFD93B): Selected — the current choice, highlight.
      P3-B (style B): the hard 4-colour cap is lifted for semantic
      colour only — green success, red error, grey secondary text
-     (see --bawa-success / --bawa-error / --bawa-muted above).
+     (see --chameleonkit-success / --chameleonkit-error / --chameleonkit-muted above).
      The shadow is the Oishi system's hard offset shadow (cream
      paper, ink borders, hard offset shadows): one fixed offset in
      ink, never a blur. P3-B: the hard shadow is retired on
      functional surfaces (flat + hairline, no shadow); the token
      survives for the QR card, which owns it. */
-  --bawa-paper: #FFFDF7;
-  --bawa-ink: #2B2B2B;
-  --bawa-coral: #FF6B4A;
+  --chameleonkit-paper: #FFFDF7;
+  --chameleonkit-ink: #2B2B2B;
+  --chameleonkit-coral: #FF6B4A;
   /* S4 (UI/UX next-phase, 2026-12-02; decision in docs/DECISIONS.md,
      S4 section): the primary HOVER fill — one step darker than coral.
      Darkening coral lowers ink-on-fill contrast (ink is dark), so the
@@ -86,7 +86,7 @@
      5.03:1; the next darker steps fall to 4.60:1 and 4.01:1 — both too
      thin or failing, so they are not used). The active/pressed state
      keeps the same fill; the press scale marks it. */
-  --bawa-coral-dark: #F76847;
+  --chameleonkit-coral-dark: #F76847;
   /* P3-B (style B, 2026-11-28; decision in docs/DECISIONS.md §42):
      semantic colours, restored. The 4-colour cap collapsed success
      and warning into the same yellow and left errors with no colour
@@ -98,21 +98,21 @@
      #5B5850 6.98:1 (all pass AA normal 4.5:1); green on the tint
      #E7F3EA 5.22:1. Green on sun is only 4.32:1, so green text never
      sits on a sun fill — success surfaces use the tint, not sun. */
-  --bawa-success: #177245;
-  --bawa-error: #B42318;
-  --bawa-muted: #5B5850;
-  --bawa-success-surface: #E7F3EA;
+  --chameleonkit-success: #177245;
+  --chameleonkit-error: #B42318;
+  --chameleonkit-muted: #5B5850;
+  --chameleonkit-success-surface: #E7F3EA;
   /* Lane T2 (F1/F4, 2026-11-28): deep coral is the LINK-TEXT colour
      only. Coral text on paper is 2.77:1, below WCAG AA 4.5:1 for
      normal text (and below 3:1 for the destructive icon), so link
      text and destructive text use this darker burnt shade instead:
      #C23A1D on paper #FFFDF7 is 5.27:1, computed first-hand. The
      CTA button keeps bg-coral + ink text (5.03:1) and is unaffected. */
-  --bawa-coral-deep: #C23A1D;
-  --bawa-sun: #FFD93B;
+  --chameleonkit-coral-deep: #C23A1D;
+  --chameleonkit-sun: #FFD93B;
 
   /* QR-card template colours (QR-cards programme, Lane E,
-     2026-11-25; design/DESIGN.md in bawa-qr-cards). The 4-colour
+     2026-11-25; design/DESIGN.md in chameleonkit-qr-cards). The 4-colour
      cap above still governs the whole app — these seven values are
      the one confined exception, used ONLY by the Receive QR card's
      seven templates (screens/qr-card.tsx) and the PNG exporter that
@@ -155,149 +155,149 @@
   --pay-black: #000;
   --pay-backdrop: #201C18;
 
-  --bawa-border: 2px solid var(--bawa-ink);
-  --bawa-shadow: 4px 4px 0 var(--bawa-ink);
-  --bawa-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
-  --bawa-radius-sm: 15px 225px 15px 255px / 255px 15px 225px 15px;
+  --chameleonkit-border: 2px solid var(--chameleonkit-ink);
+  --chameleonkit-shadow: 4px 4px 0 var(--chameleonkit-ink);
+  --chameleonkit-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+  --chameleonkit-radius-sm: 15px 225px 15px 255px / 255px 15px 225px 15px;
 
-  --background: var(--bawa-paper);
-  --card: var(--bawa-paper);
-  --popover: var(--bawa-paper);
-  --secondary: var(--bawa-paper);
-  --muted: var(--bawa-paper);
-  --input: var(--bawa-paper);
-  --input-background: var(--bawa-paper);
-  --switch-background: var(--bawa-paper);
-  --surface-page: var(--bawa-paper);
-  --surface-blue: var(--bawa-paper);
-  --surface-blue-info: var(--bawa-paper);
-  --surface-cool: var(--bawa-paper);
-  --surface-light: var(--bawa-paper);
-  --surface-ai-tinted: var(--bawa-paper);
-  --surface-glass-page: var(--bawa-paper);
-  --surface-glass-elevated: var(--bawa-paper);
-  --surface-glass-modal: var(--bawa-paper);
-  --progress-track: var(--bawa-paper);
-  --info-surface: var(--bawa-paper);
-  --ai-subtle-bg: var(--bawa-paper);
-  --chart-4: var(--bawa-paper);
-  --primary-disabled: var(--bawa-paper);
+  --background: var(--chameleonkit-paper);
+  --card: var(--chameleonkit-paper);
+  --popover: var(--chameleonkit-paper);
+  --secondary: var(--chameleonkit-paper);
+  --muted: var(--chameleonkit-paper);
+  --input: var(--chameleonkit-paper);
+  --input-background: var(--chameleonkit-paper);
+  --switch-background: var(--chameleonkit-paper);
+  --surface-page: var(--chameleonkit-paper);
+  --surface-blue: var(--chameleonkit-paper);
+  --surface-blue-info: var(--chameleonkit-paper);
+  --surface-cool: var(--chameleonkit-paper);
+  --surface-light: var(--chameleonkit-paper);
+  --surface-ai-tinted: var(--chameleonkit-paper);
+  --surface-glass-page: var(--chameleonkit-paper);
+  --surface-glass-elevated: var(--chameleonkit-paper);
+  --surface-glass-modal: var(--chameleonkit-paper);
+  --progress-track: var(--chameleonkit-paper);
+  --info-surface: var(--chameleonkit-paper);
+  --ai-subtle-bg: var(--chameleonkit-paper);
+  --chart-4: var(--chameleonkit-paper);
+  --primary-disabled: var(--chameleonkit-paper);
 
-  --foreground: var(--bawa-ink);
-  --card-foreground: var(--bawa-ink);
-  --popover-foreground: var(--bawa-ink);
-  --secondary-foreground: var(--bawa-ink);
-  --primary-disabled-foreground: var(--bawa-ink);
-  --step-pending-text: var(--bawa-ink);
+  --foreground: var(--chameleonkit-ink);
+  --card-foreground: var(--chameleonkit-ink);
+  --popover-foreground: var(--chameleonkit-ink);
+  --secondary-foreground: var(--chameleonkit-ink);
+  --primary-disabled-foreground: var(--chameleonkit-ink);
+  --step-pending-text: var(--chameleonkit-ink);
   /* P3-B (style B): secondary text is the grey, not ink — ink for
      secondary copy destroyed the hierarchy (primary and secondary
      read as the same weight). 6.98:1 on paper, AA. */
-  --muted-foreground: var(--bawa-muted);
-  --text-secondary-gray: var(--bawa-muted);
-  --placeholder: var(--bawa-muted);
-  --text-tertiary: var(--bawa-muted);
-  --text-disabled: var(--bawa-ink);
-  --ai-text: var(--bawa-ink);
+  --muted-foreground: var(--chameleonkit-muted);
+  --text-secondary-gray: var(--chameleonkit-muted);
+  --placeholder: var(--chameleonkit-muted);
+  --text-tertiary: var(--chameleonkit-muted);
+  --text-disabled: var(--chameleonkit-ink);
+  --ai-text: var(--chameleonkit-ink);
   /* P3-B (style B): error text is the red, not ink — an error must
      read as an error, not an emphasis. 6.46:1 on paper, AA. */
-  --error-text: var(--bawa-error);
-  --error: var(--bawa-error);
-  --success-text: var(--bawa-success);
-  --warning-text: var(--bawa-ink);
-  --info: var(--bawa-ink);
-  --positive: var(--bawa-success);
-  --tx-dropped: var(--bawa-ink);
-  --chart-1: var(--bawa-ink);
-  --chart-5: var(--bawa-ink);
-  --brand-deep: var(--bawa-ink);
-  --border: var(--bawa-ink);
-  --border-strong: var(--bawa-ink);
-  --border-subtle: var(--bawa-ink);
+  --error-text: var(--chameleonkit-error);
+  --error: var(--chameleonkit-error);
+  --success-text: var(--chameleonkit-success);
+  --warning-text: var(--chameleonkit-ink);
+  --info: var(--chameleonkit-ink);
+  --positive: var(--chameleonkit-success);
+  --tx-dropped: var(--chameleonkit-ink);
+  --chart-1: var(--chameleonkit-ink);
+  --chart-5: var(--chameleonkit-ink);
+  --brand-deep: var(--chameleonkit-ink);
+  --border: var(--chameleonkit-ink);
+  --border-strong: var(--chameleonkit-ink);
+  --border-subtle: var(--chameleonkit-ink);
   /* P3-B: --success-border lives in the semantic block below (green);
      it is not defined here any more — one definition, no duplicate. */
-  --warning-border: var(--bawa-ink);
-  --info-border: var(--bawa-ink);
-  --ai-subtle-border: var(--bawa-ink);
+  --warning-border: var(--chameleonkit-ink);
+  --info-border: var(--chameleonkit-ink);
+  --ai-subtle-border: var(--chameleonkit-ink);
 
-  --primary: var(--bawa-coral);
-  --link: var(--bawa-coral-deep);
+  --primary: var(--chameleonkit-coral);
+  --link: var(--chameleonkit-coral-deep);
   /* S4: hover is one step darker than the resting fill (research
      pattern 4) — the old aliases were coral, i.e. no hover change
      at all. --primary-active stays coral: the press scale marks it. */
-  --primary-hover: var(--bawa-coral-dark);
-  --primary-active: var(--bawa-coral);
-  --primary-solid: var(--bawa-coral);
-  --primary-solid-hover: var(--bawa-coral-dark);
-  --primary-solid-active: var(--bawa-coral);
-  --destructive: var(--bawa-coral);
-  --destructive-hover: var(--bawa-coral-dark);
-  --brand: var(--bawa-coral);
-  --brand-hover: var(--bawa-coral-dark);
-  --ai-primary: var(--bawa-coral);
-  --ai-emphasis: var(--bawa-coral);
-  --chart-2: var(--bawa-coral);
-  --danger-border: var(--bawa-coral);
+  --primary-hover: var(--chameleonkit-coral-dark);
+  --primary-active: var(--chameleonkit-coral);
+  --primary-solid: var(--chameleonkit-coral);
+  --primary-solid-hover: var(--chameleonkit-coral-dark);
+  --primary-solid-active: var(--chameleonkit-coral);
+  --destructive: var(--chameleonkit-coral);
+  --destructive-hover: var(--chameleonkit-coral-dark);
+  --brand: var(--chameleonkit-coral);
+  --brand-hover: var(--chameleonkit-coral-dark);
+  --ai-primary: var(--chameleonkit-coral);
+  --ai-emphasis: var(--chameleonkit-coral);
+  --chart-2: var(--chameleonkit-coral);
+  --danger-border: var(--chameleonkit-coral);
   /* L-07: the default ring is ink, not coral — the coral ring was
      2.77:1, below the 3:1 bar. Focus is the solid 2px ink outline
      in :focus-visible below; no local ring class may re-add coral. */
-  --ring: var(--bawa-ink);
+  --ring: var(--chameleonkit-ink);
 
-  --primary-foreground: var(--bawa-ink);
-  --destructive-foreground: var(--bawa-ink);
+  --primary-foreground: var(--chameleonkit-ink);
+  --destructive-foreground: var(--chameleonkit-ink);
 
-  --accent: var(--bawa-sun);
-  --primary-soft: var(--bawa-sun);
+  --accent: var(--chameleonkit-sun);
+  --primary-soft: var(--chameleonkit-sun);
   /* P3-B (style B): success is the green, not sun — success and
      warning were the same yellow. Confirmed transactions, up-moves
      and success states read green; warning/pending stay sun. */
-  --success: var(--bawa-success);
-  --success-surface: var(--bawa-success-surface);
-  --success-surface-tint: var(--bawa-success-surface);
-  --success-border: var(--bawa-success);
-  --warning: var(--bawa-sun);
-  --warning-surface: var(--bawa-sun);
-  --positive-surface: var(--bawa-success-surface);
-  --tx-pending: var(--bawa-sun);
-  --tx-confirmed: var(--bawa-success);
+  --success: var(--chameleonkit-success);
+  --success-surface: var(--chameleonkit-success-surface);
+  --success-surface-tint: var(--chameleonkit-success-surface);
+  --success-border: var(--chameleonkit-success);
+  --warning: var(--chameleonkit-sun);
+  --warning-surface: var(--chameleonkit-sun);
+  --positive-surface: var(--chameleonkit-success-surface);
+  --tx-pending: var(--chameleonkit-sun);
+  --tx-confirmed: var(--chameleonkit-success);
   /* P3-B (style B): a failed transaction is the red, not coral —
      coral is the primary-action colour, and a failure must not look
      like a CTA. */
-  --tx-failed: var(--bawa-error);
-  --chart-3: var(--bawa-sun);
-  --brand-secondary: var(--bawa-sun);
+  --tx-failed: var(--chameleonkit-error);
+  --chart-3: var(--chameleonkit-sun);
+  --brand-secondary: var(--chameleonkit-sun);
   /* P3-B (style B): error surfaces are paper, not sun — a yellow
      error box reads as a warning. The red border/text carries it. */
-  --error-surface: var(--bawa-paper);
-  --surface-blue-light: var(--bawa-sun);
-  --surface-blue-dim: var(--bawa-sun);
+  --error-surface: var(--chameleonkit-paper);
+  --surface-blue-light: var(--chameleonkit-sun);
+  --surface-blue-dim: var(--chameleonkit-sun);
 
-  --text-inverse: var(--bawa-paper);
+  --text-inverse: var(--chameleonkit-paper);
 
-  --sidebar: var(--bawa-paper);
-  --sidebar-foreground: var(--bawa-ink);
-  --sidebar-primary: var(--bawa-coral);
-  --sidebar-primary-foreground: var(--bawa-ink);
-  --sidebar-accent: var(--bawa-sun);
-  --sidebar-accent-foreground: var(--bawa-ink);
-  --sidebar-border: var(--bawa-ink);
-  --sidebar-ring: var(--bawa-coral);
+  --sidebar: var(--chameleonkit-paper);
+  --sidebar-foreground: var(--chameleonkit-ink);
+  --sidebar-primary: var(--chameleonkit-coral);
+  --sidebar-primary-foreground: var(--chameleonkit-ink);
+  --sidebar-accent: var(--chameleonkit-sun);
+  --sidebar-accent-foreground: var(--chameleonkit-ink);
+  --sidebar-border: var(--chameleonkit-ink);
+  --sidebar-ring: var(--chameleonkit-coral);
 
   /*
    * Deprecated panel shims: only so old screens keep rendering on Paper;
-   * new code uses --bawa-*; screen lanes delete them.
+   * new code uses --chameleonkit-*; screen lanes delete them.
    */
-  --panel-border: var(--bawa-ink);
-  --panel-text: var(--bawa-ink);
+  --panel-border: var(--chameleonkit-ink);
+  --panel-text: var(--chameleonkit-ink);
   /* P3-B (style B): panel secondary text is the grey too — the same
      hierarchy fix as --muted-foreground above. */
-  --panel-text-muted: var(--bawa-muted);
-  --panel-text-soft: var(--bawa-muted);
-  --panel-accent: var(--bawa-coral);
-  --panel-success-pill-bg: var(--bawa-sun);
-  --panel-success-pill-text: var(--bawa-ink);
-  --panel-hover: var(--bawa-paper);
+  --panel-text-muted: var(--chameleonkit-muted);
+  --panel-text-soft: var(--chameleonkit-muted);
+  --panel-accent: var(--chameleonkit-coral);
+  --panel-success-pill-bg: var(--chameleonkit-sun);
+  --panel-success-pill-text: var(--chameleonkit-ink);
+  --panel-hover: var(--chameleonkit-paper);
 
-  --dark-surface: var(--bawa-ink);
+  --dark-surface: var(--chameleonkit-ink);
 }
 
 :root {
@@ -430,17 +430,17 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
 
-  --color-paper: var(--bawa-paper);
-  --color-ink: var(--bawa-ink);
-  --color-coral: var(--bawa-coral);
+  --color-paper: var(--chameleonkit-paper);
+  --color-ink: var(--chameleonkit-ink);
+  --color-coral: var(--chameleonkit-coral);
   /* S4: the hover fill (#F76847, ink on it 4.74:1) and the deep coral
      as a fill/border token (#C23A1D, 5.27:1 on paper) — the switch
      track and the step-card active border use it, since bright coral
      at 2.77:1 fails the 3:1 UI bar. --color-link already maps the
      same value for text; this is the fill/border spelling. */
-  --color-coral-dark: var(--bawa-coral-dark);
-  --color-coral-deep: var(--bawa-coral-deep);
-  --color-sun: var(--bawa-sun);
+  --color-coral-dark: var(--chameleonkit-coral-dark);
+  --color-coral-deep: var(--chameleonkit-coral-deep);
+  --color-sun: var(--chameleonkit-sun);
 
   /* QR-card template colours — see the --qr-* note in :root above.
      Utilities: bg-qr-teal, text-qr-muted, and so on. */
@@ -452,38 +452,38 @@
   --color-qr-faint: var(--qr-faint);
   --color-qr-nearblack: var(--qr-nearblack);
 
-  --radius-bawa: var(--bawa-radius);
-  --radius-bawa-sm: var(--bawa-radius-sm);
+  --radius-chameleonkit: var(--chameleonkit-radius);
+  --radius-chameleonkit-sm: var(--chameleonkit-radius-sm);
 
   /* P3-A (style B, 2026-11-28) + P3-B: flat radii for the whole app
      under style B. Every --radius-* token above still resolves to
-     the wobbly --bawa-radius — the QR card and the Welcome
+     the wobbly --chameleonkit-radius — the QR card and the Welcome
      illustration own those tokens now — so no clean radius exists in
      the token set; these three flat tokens are the clean variant
      every functional surface uses (tiles 8px, buttons 10px, cards
      12px). Components default to them (Card radius="flat",
-     Button flat); raw rounded-bawa classes survive only inside the
+     Button flat); raw rounded-chameleonkit classes survive only inside the
      QR card and the Welcome illustration. */
   --radius-flat-sm: 12px;
   --radius-flat: 14px;
   --radius-flat-lg: 20px;
 
-  --shadow-bawa: var(--bawa-shadow);
-  --radius-xs: var(--bawa-radius-sm);
-  --radius-sm: var(--bawa-radius-sm);
-  --radius-10: var(--bawa-radius-sm);
-  --radius-md: var(--bawa-radius);
-  --radius-lg: var(--bawa-radius);
-  --radius-xl: var(--bawa-radius);
-  --radius-2xl: var(--bawa-radius);
-  --radius-3xl: var(--bawa-radius);
-  --radius-4xl: var(--bawa-radius);
-  --radius-pill: var(--bawa-radius);
-  --radius-full-pill: var(--bawa-radius);
-  --radius-18: var(--bawa-radius);
-  --radius-20: var(--bawa-radius);
-  --radius-28: var(--bawa-radius);
-  --radius-34: var(--bawa-radius);
+  --shadow-chameleonkit: var(--chameleonkit-shadow);
+  --radius-xs: var(--chameleonkit-radius-sm);
+  --radius-sm: var(--chameleonkit-radius-sm);
+  --radius-10: var(--chameleonkit-radius-sm);
+  --radius-md: var(--chameleonkit-radius);
+  --radius-lg: var(--chameleonkit-radius);
+  --radius-xl: var(--chameleonkit-radius);
+  --radius-2xl: var(--chameleonkit-radius);
+  --radius-3xl: var(--chameleonkit-radius);
+  --radius-4xl: var(--chameleonkit-radius);
+  --radius-pill: var(--chameleonkit-radius);
+  --radius-full-pill: var(--chameleonkit-radius);
+  --radius-18: var(--chameleonkit-radius);
+  --radius-20: var(--chameleonkit-radius);
+  --radius-28: var(--chameleonkit-radius);
+  --radius-34: var(--chameleonkit-radius);
 
   --font-sans: "Inter", "Noto Sans SC", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-heading: "Inter", "Noto Sans SC", ui-sans-serif, system-ui, -apple-system, sans-serif;
@@ -556,8 +556,8 @@
     /* Visual polish 2026-12-27 (owner dashboard ideas): warm sun wash
        over paper, no new colour literals — color-mix of existing tokens. */
     background-image:
-      radial-gradient(60rem 28rem at 85% -8rem, color-mix(in srgb, var(--bawa-sun) 34%, transparent), transparent 65%),
-      linear-gradient(180deg, color-mix(in srgb, var(--bawa-sun) 10%, var(--bawa-paper)), var(--bawa-paper) 22rem);
+      radial-gradient(60rem 28rem at 85% -8rem, color-mix(in srgb, var(--chameleonkit-sun) 34%, transparent), transparent 65%),
+      linear-gradient(180deg, color-mix(in srgb, var(--chameleonkit-sun) 10%, var(--chameleonkit-paper)), var(--chameleonkit-paper) 22rem);
     background-attachment: fixed;
     font-family: var(--font-sans);
     font-size: var(--text-body-lg);
@@ -613,8 +613,8 @@
   }
 
   ::selection {
-    background-color: var(--bawa-sun);
-    color: var(--bawa-ink);
+    background-color: var(--chameleonkit-sun);
+    color: var(--chameleonkit-ink);
   }
 
   /* S4: headings render in Inter (see the type-scale comment above).
@@ -680,7 +680,7 @@
      the squiggle is gone everywhere. No other focus rule may add a
      wavy underline back. */
   :focus-visible {
-    outline: 2px solid var(--bawa-ink);
+    outline: 2px solid var(--chameleonkit-ink);
     outline-offset: 2px;
   }
 
@@ -736,7 +736,7 @@
     font-size: 1.25rem;
     font-weight: 600;
     line-height: 1;
-    color: var(--bawa-ink);
+    color: var(--chameleonkit-ink);
     transition: transform var(--motion-spatial-fast);
   }
 
@@ -756,17 +756,17 @@
 }
 
 @layer utilities {
-  /* P3-B (style B): .bawa-marker stays — the Welcome title keeps its
+  /* P3-B (style B): .chameleonkit-marker stays — the Welcome title keeps its
      highlighter (a brand moment, not money). It is gone from the
      balance figure and every other money/security surface. */
-  .bawa-marker {
-    background-color: var(--bawa-sun);
+  .chameleonkit-marker {
+    background-color: var(--chameleonkit-sun);
     -webkit-box-decoration-break: clone;
     box-decoration-break: clone;
     padding: 0 0.15em;
   }
 
-  /* P3-B (style B): .bawa-squiggle-underline is DELETED — it was the
+  /* P3-B (style B): .chameleonkit-squiggle-underline is DELETED — it was the
      wavy coral underline on every form error, link, active nav item
      and focus state, and P3-B removed the last usage (Send/Swap/
      Receive errors, the ghost button, the bottom nav, the focus
@@ -774,7 +774,7 @@
      plainly, nav selection is a tinted fill, focus is the solid
      2px outline. Do not re-add it. */
 
-  @keyframes bawa-draw {
+  @keyframes chameleonkit-draw {
     from {
       stroke-dashoffset: 100;
     }
@@ -784,7 +784,7 @@
     }
   }
 
-  @keyframes bawa-dot-hop {
+  @keyframes chameleonkit-dot-hop {
     0%,
     100% {
       transform: translateY(0);
@@ -795,49 +795,49 @@
     }
   }
 
-  .bawa-draw-circle {
+  .chameleonkit-draw-circle {
     stroke-dasharray: 100;
-    animation: bawa-draw 1.2s ease-in-out infinite;
+    animation: chameleonkit-draw 1.2s ease-in-out infinite;
   }
 
-  .bawa-dot {
-    animation: bawa-dot-hop 0.9s ease-in-out infinite;
+  .chameleonkit-dot {
+    animation: chameleonkit-dot-hop 0.9s ease-in-out infinite;
   }
 
-  .bawa-dot:nth-child(2) {
+  .chameleonkit-dot:nth-child(2) {
     animation-delay: 0.15s;
   }
 
-  .bawa-dot:nth-child(3) {
+  .chameleonkit-dot:nth-child(3) {
     animation-delay: 0.3s;
   }
 
-  /* DA-136: BawaLoading's and Skeleton's keyframes used to be
+  /* DA-136: ChameleonkitLoading's and Skeleton's keyframes used to be
      injected as a <style> element by every mounted instance (N
      loaders = N copies of the same keyframes). They live here now,
      once, in the global stylesheet. The scoped selectors are the
      ones loading.tsx used to inject; they win over the unscoped
-     .bawa-draw-circle/.bawa-dot above by specificity, as before. */
-  .bawa-loading .bawa-draw-circle {
-    animation: bawa-loading-draw 1.6s linear infinite;
+     .chameleonkit-draw-circle/.chameleonkit-dot above by specificity, as before. */
+  .chameleonkit-loading .chameleonkit-draw-circle {
+    animation: chameleonkit-loading-draw 1.6s linear infinite;
   }
 
-  .bawa-loading .bawa-dot {
+  .chameleonkit-loading .chameleonkit-dot {
     display: inline-block;
     width: 6px;
     height: 6px;
     border-radius: 45% 55% 52% 48% / 55% 48% 52% 45%;
     background-color: currentColor;
-    animation: bawa-loading-dot 1.2s ease-in-out infinite;
+    animation: chameleonkit-loading-dot 1.2s ease-in-out infinite;
   }
 
-  @keyframes bawa-loading-draw {
+  @keyframes chameleonkit-loading-draw {
     to {
       stroke-dashoffset: -100;
     }
   }
 
-  @keyframes bawa-loading-dot {
+  @keyframes chameleonkit-loading-dot {
     0%,
     60%,
     100% {
@@ -849,7 +849,7 @@
     }
   }
 
-  @keyframes bawa-skeleton-pulse {
+  @keyframes chameleonkit-skeleton-pulse {
     0%,
     100% {
       opacity: 0.12;
@@ -861,20 +861,20 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .bawa-loading .bawa-draw-circle,
-    .bawa-loading .bawa-dot {
+    .chameleonkit-loading .chameleonkit-draw-circle,
+    .chameleonkit-loading .chameleonkit-dot {
       animation: none;
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .bawa-draw-circle,
-    .bawa-dot {
+    .chameleonkit-draw-circle,
+    .chameleonkit-dot {
       animation: none;
     }
 
     /* UX-major Lane 2 (Front-End-Checklist motion rule): the two
-       bawa animations above were the only ones that switched off.
+       chameleonkit animations above were the only ones that switched off.
        Everything else — sidebar width, button press scale, hover
        transitions — now also renders at once for reduced-motion
        users. No visual change otherwise. */
@@ -892,7 +892,7 @@
      Transform/opacity only on the M3 standard spatial token;
      the backdrop fades on the effects token (paired elements). The global
      reduced-motion rule above collapses both to an instant render. */
-  @keyframes bawa-sheet-in {
+  @keyframes chameleonkit-sheet-in {
     from {
       opacity: 0;
       transform: translateY(24px);
@@ -904,7 +904,7 @@
     }
   }
 
-  @keyframes bawa-backdrop-in {
+  @keyframes chameleonkit-backdrop-in {
     from {
       opacity: 0;
     }
@@ -914,12 +914,12 @@
     }
   }
 
-  .bawa-sheet-in {
-    animation: bawa-sheet-in var(--motion-spatial-default);
+  .chameleonkit-sheet-in {
+    animation: chameleonkit-sheet-in var(--motion-spatial-default);
   }
 
-  .bawa-backdrop-in {
-    animation: bawa-backdrop-in var(--motion-effects-default);
+  .chameleonkit-backdrop-in {
+    animation: chameleonkit-backdrop-in var(--motion-effects-default);
   }
 
   /* Enable-all Batch 3 (2026-12-13): QR animation shell. The frame
@@ -930,7 +930,7 @@
      quiet zone inside it; nothing crosses the code. Settled, the
      plate is pixel-static. Reduced motion: no entrance travel, no
      pulse (the global rule above also collapses durations). */
-  @keyframes bawa-qr-frame-in {
+  @keyframes chameleonkit-qr-frame-in {
     from {
       opacity: 0;
       transform: translateY(8px);
@@ -942,7 +942,7 @@
     }
   }
 
-  @keyframes bawa-qr-bracket-pulse {
+  @keyframes chameleonkit-qr-bracket-pulse {
     0%,
     100% {
       opacity: 0.45;
@@ -953,26 +953,26 @@
     }
   }
 
-  .bawa-qr-frame {
+  .chameleonkit-qr-frame {
     position: relative;
     display: inline-block;
-    animation: bawa-qr-frame-in var(--motion-spatial-default);
+    animation: chameleonkit-qr-frame-in var(--motion-spatial-default);
   }
 
-  .bawa-qr-frame > svg {
+  .chameleonkit-qr-frame > svg {
     display: block;
   }
 
-  .bawa-qr-bracket {
+  .chameleonkit-qr-bracket {
     position: absolute;
     width: 18px;
     height: 18px;
-    border: 0 solid var(--bawa-coral);
+    border: 0 solid var(--chameleonkit-coral);
     pointer-events: none;
-    animation: bawa-qr-bracket-pulse 2.4s ease-in-out infinite;
+    animation: chameleonkit-qr-bracket-pulse 2.4s ease-in-out infinite;
   }
 
-  .bawa-qr-bracket-tl {
+  .chameleonkit-qr-bracket-tl {
     top: -9px;
     left: -9px;
     border-top-width: 3px;
@@ -980,7 +980,7 @@
     border-top-left-radius: 8px;
   }
 
-  .bawa-qr-bracket-tr {
+  .chameleonkit-qr-bracket-tr {
     top: -9px;
     right: -9px;
     border-top-width: 3px;
@@ -989,7 +989,7 @@
     animation-delay: 0.3s;
   }
 
-  .bawa-qr-bracket-bl {
+  .chameleonkit-qr-bracket-bl {
     bottom: -9px;
     left: -9px;
     border-bottom-width: 3px;
@@ -998,7 +998,7 @@
     animation-delay: 0.9s;
   }
 
-  .bawa-qr-bracket-br {
+  .chameleonkit-qr-bracket-br {
     right: -9px;
     bottom: -9px;
     border-right-width: 3px;
@@ -1008,8 +1008,8 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .bawa-qr-frame,
-    .bawa-qr-bracket {
+    .chameleonkit-qr-frame,
+    .chameleonkit-qr-bracket {
       animation: none;
     }
   }
@@ -1019,29 +1019,29 @@
      dot travels it (state-driven only — idle/quoted/stale hold
      still). Reduced motion: no travel; the status text beside the
      route carries the same meaning. Monetary digits never animate. */
-  .bawa-route-connector {
+  .chameleonkit-route-connector {
     position: relative;
     flex: 1 1 0;
     min-width: 24px;
     height: 2px;
     margin-top: 20px;
-    background: var(--bawa-ink);
+    background: var(--chameleonkit-ink);
     opacity: 0.35;
   }
 
-  .bawa-route-connector::after {
+  .chameleonkit-route-connector::after {
     content: '';
     position: absolute;
     right: -1px;
     top: 50%;
     width: 7px;
     height: 7px;
-    border-top: 2px solid var(--bawa-ink);
-    border-right: 2px solid var(--bawa-ink);
+    border-top: 2px solid var(--chameleonkit-ink);
+    border-right: 2px solid var(--chameleonkit-ink);
     transform: translateY(-50%) rotate(45deg);
   }
 
-  .bawa-route-flowing::before {
+  .chameleonkit-route-flowing::before {
     content: '';
     position: absolute;
     top: 50%;
@@ -1049,12 +1049,12 @@
     width: 8px;
     height: 8px;
     border-radius: 999px;
-    background: var(--bawa-coral);
+    background: var(--chameleonkit-coral);
     transform: translate(-50%, -50%);
-    animation: bawa-route-flow 1.2s ease-in-out infinite;
+    animation: chameleonkit-route-flow 1.2s ease-in-out infinite;
   }
 
-  @keyframes bawa-route-flow {
+  @keyframes chameleonkit-route-flow {
     0% {
       left: 0;
       opacity: 0;
@@ -1075,7 +1075,7 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .bawa-route-flowing::before {
+    .chameleonkit-route-flowing::before {
       animation: none;
       left: 50%;
       opacity: 1;
@@ -1101,14 +1101,14 @@
    New link code should use text-link directly.
    P3-B (style B, 2026-11-28): error text is the semantic red, not
    the link colour — T2 mapped .text-destructive onto --link because
-   no red existed yet; now one does (see --bawa-error above). */
+   no red existed yet; now one does (see --chameleonkit-error above). */
 @layer utilities {
   .text-primary {
     color: var(--link);
   }
 
   .text-destructive {
-    color: var(--bawa-error);
+    color: var(--chameleonkit-error);
   }
 }
 
@@ -1122,7 +1122,7 @@
    Ghost buttons never get .btn-flat: ghost is borderless by
    contract, and .btn-flat would add a border to it — they get
    .btn-flat-ghost (radius only) instead, so the size variant's
-   rounded-bawa does not show on the :focus-visible outline. */
+   rounded-chameleonkit does not show on the :focus-visible outline. */
 @layer utilities {
   .btn-flat {
     border: 1px solid var(--border);
@@ -1132,7 +1132,7 @@
   /* P3-B: the flat GHOST shape — radius only, never a border. Ghost
      is borderless by contract, so it never gets .btn-flat (which
      would add a border), but its size variant still emits
-     rounded-bawa — and that wobble shows on the :focus-visible
+     rounded-chameleonkit — and that wobble shows on the :focus-visible
      outline, which follows the border radius. .btn-flat-ghost
      overrides the radius the same way .btn-flat does (same layer,
      later in the file), and adds nothing else. */
@@ -1157,43 +1157,43 @@
      cards/buttons/hero/action tiles (globals.test.ts pins the list).
      Existing tokens only; no decorative art, no new colours. */
   [data-slot='card'] {
-    border-color: color-mix(in srgb, var(--bawa-ink) 14%, transparent);
-    box-shadow: 0 12px 32px color-mix(in srgb, var(--bawa-ink) 7%, transparent);
+    border-color: color-mix(in srgb, var(--chameleonkit-ink) 14%, transparent);
+    box-shadow: 0 12px 32px color-mix(in srgb, var(--chameleonkit-ink) 7%, transparent);
   }
   [data-slot='card'].border-link {
-    border-color: var(--bawa-coral-deep);
+    border-color: var(--chameleonkit-coral-deep);
   }
   .btn-flat {
-    box-shadow: 0 6px 18px color-mix(in srgb, var(--bawa-ink) 8%, transparent);
+    box-shadow: 0 6px 18px color-mix(in srgb, var(--chameleonkit-ink) 8%, transparent);
   }
-  .bawa-hero-polish {
-    background-image: linear-gradient(120deg, color-mix(in srgb, var(--bawa-sun) 72%, var(--bawa-paper)), color-mix(in srgb, var(--bawa-sun) 28%, var(--bawa-paper)) 58%, var(--bawa-paper));
-    border-color: color-mix(in srgb, var(--bawa-ink) 16%, transparent);
-    box-shadow: 0 16px 40px color-mix(in srgb, var(--bawa-sun) 38%, transparent);
+  .chameleonkit-hero-polish {
+    background-image: linear-gradient(120deg, color-mix(in srgb, var(--chameleonkit-sun) 72%, var(--chameleonkit-paper)), color-mix(in srgb, var(--chameleonkit-sun) 28%, var(--chameleonkit-paper)) 58%, var(--chameleonkit-paper));
+    border-color: color-mix(in srgb, var(--chameleonkit-ink) 16%, transparent);
+    box-shadow: 0 16px 40px color-mix(in srgb, var(--chameleonkit-sun) 38%, transparent);
   }
-  .bawa-action-tile {
-    border-color: color-mix(in srgb, var(--bawa-ink) 14%, transparent);
-    box-shadow: 0 10px 26px color-mix(in srgb, var(--bawa-ink) 7%, transparent);
+  .chameleonkit-action-tile {
+    border-color: color-mix(in srgb, var(--chameleonkit-ink) 14%, transparent);
+    box-shadow: 0 10px 26px color-mix(in srgb, var(--chameleonkit-ink) 7%, transparent);
   }
   /* Additional polish 2026-12-28 (owner Settings/Swap/Activity/Send/
      Receive ideas; Help & support excluded): soft panels, pill
      tabs/filters, warm strips and rows. Existing tokens only; no
      fake Track/Limit/support surfaces, no decorative art. */
-  .bawa-polish-panel {
-    background-image: linear-gradient(180deg, var(--bawa-paper), color-mix(in srgb, var(--bawa-sun) 6%, var(--bawa-paper)));
-    border-color: color-mix(in srgb, var(--bawa-ink) 12%, transparent);
-    box-shadow: 0 14px 36px color-mix(in srgb, var(--bawa-ink) 8%, transparent);
+  .chameleonkit-polish-panel {
+    background-image: linear-gradient(180deg, var(--chameleonkit-paper), color-mix(in srgb, var(--chameleonkit-sun) 6%, var(--chameleonkit-paper)));
+    border-color: color-mix(in srgb, var(--chameleonkit-ink) 12%, transparent);
+    box-shadow: 0 14px 36px color-mix(in srgb, var(--chameleonkit-ink) 8%, transparent);
   }
-  .bawa-polish-pill {
-    border-color: color-mix(in srgb, var(--bawa-ink) 14%, transparent);
-    box-shadow: 0 4px 14px color-mix(in srgb, var(--bawa-ink) 6%, transparent);
+  .chameleonkit-polish-pill {
+    border-color: color-mix(in srgb, var(--chameleonkit-ink) 14%, transparent);
+    box-shadow: 0 4px 14px color-mix(in srgb, var(--chameleonkit-ink) 6%, transparent);
   }
-  .bawa-polish-strip {
-    background-image: linear-gradient(120deg, color-mix(in srgb, var(--bawa-sun) 22%, var(--bawa-paper)), var(--bawa-paper));
-    border-color: color-mix(in srgb, var(--bawa-ink) 12%, transparent);
+  .chameleonkit-polish-strip {
+    background-image: linear-gradient(120deg, color-mix(in srgb, var(--chameleonkit-sun) 22%, var(--chameleonkit-paper)), var(--chameleonkit-paper));
+    border-color: color-mix(in srgb, var(--chameleonkit-ink) 12%, transparent);
   }
-  .bawa-polish-row {
-    border-color: color-mix(in srgb, var(--bawa-ink) 10%, transparent);
+  .chameleonkit-polish-row {
+    border-color: color-mix(in srgb, var(--chameleonkit-ink) 10%, transparent);
   }
 }
 
@@ -1239,19 +1239,19 @@
   /* NFT card/detail motion on the tokens: card lift and artwork
      scale are spatial-fast; artwork fade-in is effects-fast;
      detail entrance is spatial-default (fade + small rise). */
-  .bawa-nft-card {
+  .chameleonkit-nft-card {
     transition:
       transform var(--motion-spatial-fast),
       border-color var(--motion-effects-fast);
   }
 
-  .bawa-nft-art {
+  .chameleonkit-nft-art {
     transition:
       transform var(--motion-spatial-fast),
       opacity var(--motion-effects-fast);
   }
 
-  @keyframes bawa-detail-in {
+  @keyframes chameleonkit-detail-in {
     from {
       opacity: 0;
       transform: translateY(8px);
@@ -1263,12 +1263,12 @@
     }
   }
 
-  .bawa-detail-in {
-    animation: bawa-detail-in var(--motion-spatial-default);
+  .chameleonkit-detail-in {
+    animation: chameleonkit-detail-in var(--motion-spatial-default);
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .bawa-detail-in {
+    .chameleonkit-detail-in {
       animation: none;
     }
   }
@@ -1278,7 +1278,7 @@
    A4 document (portalled beside #root, screens/payment-invoice.tsx)
    that is hidden on screen; printing shows only that document —
    no app chrome, navigation, buttons or webpage screenshot. */
-.bawa-print-invoice {
+.chameleonkit-print-invoice {
   display: none;
 }
 
@@ -1316,27 +1316,27 @@
     display: none !important;
   }
 
-  body:has(.bawa-print-invoice) #root {
+  body:has(.chameleonkit-print-invoice) #root {
     display: none !important;
   }
 
-  .bawa-print-invoice {
+  .chameleonkit-print-invoice {
     display: block !important;
     color: #111111;
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
   }
 
-  .bawa-print-invoice *,
-  .bawa-print-invoice *::before,
-  .bawa-print-invoice *::after {
+  .chameleonkit-print-invoice *,
+  .chameleonkit-print-invoice *::before,
+  .chameleonkit-print-invoice *::after {
     animation: none !important;
     transition: none !important;
   }
 
   /* Iter21: text that only makes sense on paper (for example where
      a revealed phrase is print-hidden). */
-  .bawa-print-only {
+  .chameleonkit-print-only {
     display: block !important;
   }
 
@@ -1360,12 +1360,12 @@
     display: none !important;
   }
 
-  .bawa-shell {
+  .chameleonkit-shell {
     min-height: 0 !important;
     padding: 0 !important;
   }
 
-  .bawa-shell-frame {
+  .chameleonkit-shell-frame {
     max-width: none !important;
     min-height: 0 !important;
     border: 0 !important;
@@ -1386,7 +1386,7 @@
     display: block;
   }
 
-  .bawa-print-full {
+  .chameleonkit-print-full {
     position: static !important;
     width: auto !important;
     height: auto !important;
@@ -1420,8 +1420,8 @@
   /* Iter18: A4 pagination — the print invoice's QR figure, rows
      and footer move whole to the next page instead of splitting
      the code from its caption or a row from its term. */
-  .bawa-print-invoice figure,
-  .bawa-print-invoice dl > div {
+  .chameleonkit-print-invoice figure,
+  .chameleonkit-print-invoice dl > div {
     break-inside: avoid;
   }
 
@@ -1438,11 +1438,11 @@
   }
 }
 
-.bawa-print-only {
+.chameleonkit-print-only {
   display: none;
 }
 
-/* Iter68: the operating system decides how Bawa's states look.
+/* Iter68: the operating system decides how Chameleonkit's states look.
    Selected chips, the active nav tile and the active chain-search
    option are a sun fill and a checked switch track is green; in
    forced-colours mode those backgrounds are stripped, so a sighted
@@ -1506,10 +1506,10 @@ svg[aria-label^='QR code'] {
    and allowlisted in globals.test.ts and the palette audit. */
 @media (prefers-contrast: more) {
   :root {
-    --bawa-muted: #3F3D37;
-    --bawa-coral-deep: #A32E16;
-    --bawa-success: #0F5A33;
-    --bawa-error: #8F1D12;
+    --chameleonkit-muted: #3F3D37;
+    --chameleonkit-coral-deep: #A32E16;
+    --chameleonkit-success: #0F5A33;
+    --chameleonkit-error: #8F1D12;
   }
 }
 
@@ -1519,16 +1519,16 @@ svg[aria-label^='QR code'] {
    and unblurred. */
 @media (prefers-reduced-transparency: reduce) {
   [data-slot='dialog-overlay'],
-  .bawa-backdrop-in,
+  .chameleonkit-backdrop-in,
   .pay-page .pay-backdrop,
   .pay-page .pay-qr-dialog {
-    background-color: var(--bawa-ink);
+    background-color: var(--chameleonkit-ink);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
   }
   /* Round14 F6: sticky CTA bar solid paper, no blur. */
   .pay-page .pay-cta-bar {
-    background-color: var(--bawa-paper);
+    background-color: var(--chameleonkit-paper);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
   }
@@ -1544,56 +1544,56 @@ svg[aria-label^='QR code'] {
    Screen only: print keeps the A4 invoice. */
 @media screen {
   .pay-page {
-    background-color: color-mix(in srgb, var(--bawa-ink) 4%, var(--pay-white));
+    background-color: color-mix(in srgb, var(--chameleonkit-ink) 4%, var(--pay-white));
     font-family: var(--font-sans);
   }
   .pay-hero {
     position: relative;
     overflow: hidden;
     border-radius: 20px;
-    background-color: var(--bawa-paper);
-    color: var(--bawa-ink);
-    border: 1px solid color-mix(in srgb, var(--bawa-ink) 12%, transparent);
+    background-color: var(--chameleonkit-paper);
+    color: var(--chameleonkit-ink);
+    border: 1px solid color-mix(in srgb, var(--chameleonkit-ink) 12%, transparent);
   }
   .pay-hero > * {
     position: relative;
     z-index: 1;
   }
   .pay-hero :focus-visible {
-    outline: 2px solid var(--bawa-coral-deep);
+    outline: 2px solid var(--chameleonkit-coral-deep);
     outline-offset: 2px;
   }
   .pay-card {
     border-radius: 20px;
-    background-color: var(--bawa-paper);
-    border: 1px solid color-mix(in srgb, var(--bawa-ink) 12%, transparent);
+    background-color: var(--chameleonkit-paper);
+    border: 1px solid color-mix(in srgb, var(--chameleonkit-ink) 12%, transparent);
   }
   .pay-card-soft {
     border-radius: 20px;
-    background-color: var(--bawa-paper);
-    border: 1px solid color-mix(in srgb, var(--bawa-ink) 12%, transparent);
+    background-color: var(--chameleonkit-paper);
+    border: 1px solid color-mix(in srgb, var(--chameleonkit-ink) 12%, transparent);
   }
   /* Iter2 declutter: accent lives in the header rule/avatar and
      the primary action; status pill fills stay semantic/neutral
      on the now-white hero (white/70 read as no fill at all). */
   .pay-page .pay-avatar {
-    background-color: color-mix(in srgb, var(--bawa-ink) 7%, var(--bawa-paper));
-    color: var(--bawa-ink);
+    background-color: color-mix(in srgb, var(--chameleonkit-ink) 7%, var(--chameleonkit-paper));
+    color: var(--chameleonkit-ink);
   }
   /* Disabled primary (tx-help Check before a valid ID) was pale
      coral with near-invisible text; neutral disabled instead. */
   .pay-page [data-slot='button'].bg-coral:disabled {
-    background-color: color-mix(in srgb, var(--bawa-ink) 7%, var(--pay-white));
+    background-color: color-mix(in srgb, var(--chameleonkit-ink) 7%, var(--pay-white));
     border-color: transparent;
-    color: var(--bawa-muted);
+    color: var(--chameleonkit-muted);
   }
   .pay-page .pay-status-pending,
   .pay-page .pay-status-settling,
   .pay-page .pay-status-partial {
-    background-color: color-mix(in srgb, var(--bawa-ink) 6%, var(--pay-white));
+    background-color: color-mix(in srgb, var(--chameleonkit-ink) 6%, var(--pay-white));
   }
   /* Iter35 P1-3: rounded-xl/2xl/lg resolve to the hand-drawn
-     --bawa-radius wobble, which tilted the wizard QR plate (the
+     --chameleonkit-radius wobble, which tilted the wizard QR plate (the
      payer plate already overrode it). Flat 12px on payment
      surfaces only. */
   .pay-page .rounded-xl,
@@ -1607,15 +1607,15 @@ svg[aria-label^='QR code'] {
   .pay-qr-plate {
     border-radius: 14px;
     background-color: var(--pay-white);
-    border: 1px solid color-mix(in srgb, var(--bawa-ink) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--chameleonkit-ink) 12%, transparent);
   }
   .pay-warning {
     border-radius: 12px;
     /* Iter35: wrong-network is the one warning that can lose
        funds — amber, not the same grey as info text. */
-    background-color: color-mix(in srgb, var(--bawa-sun) 16%, var(--bawa-paper));
-    border: 1px solid color-mix(in srgb, var(--bawa-sun) 55%, var(--bawa-paper));
-    color: var(--bawa-ink);
+    background-color: color-mix(in srgb, var(--chameleonkit-sun) 16%, var(--chameleonkit-paper));
+    border: 1px solid color-mix(in srgb, var(--chameleonkit-sun) 55%, var(--chameleonkit-paper));
+    color: var(--chameleonkit-ink);
     /* Iter44: at 412 the warning orphaned "funds." on its own
        line; balance the two lines instead. */
     text-wrap: balance;
@@ -1628,26 +1628,26 @@ svg[aria-label^='QR code'] {
      hover flash. */
   .pay-page [data-slot='button'] {
     border-width: 1px;
-    border-color: color-mix(in srgb, var(--bawa-ink) 22%, transparent);
+    border-color: color-mix(in srgb, var(--chameleonkit-ink) 22%, transparent);
     border-radius: 12px;
   }
   .pay-page [data-slot='button'].bg-coral {
-    background-color: var(--bawa-coral);
-    border-color: var(--bawa-coral);
-    color: var(--bawa-ink);
+    background-color: var(--chameleonkit-coral);
+    border-color: var(--chameleonkit-coral);
+    color: var(--chameleonkit-ink);
   }
   .pay-page [data-slot='button'].bg-coral:hover {
     background-color: #f76847;
   }
   .pay-page [data-slot='button']:hover {
-    background-color: color-mix(in srgb, var(--bawa-ink) 6%, var(--pay-white));
+    background-color: color-mix(in srgb, var(--chameleonkit-ink) 6%, var(--pay-white));
   }
   /* Iter33 cream unification: secondary buttons, chips and discs
      are white/grey on payment surfaces, never warm cream against
      white cards. */
   .pay-page [data-slot='button']:not(.bg-coral) {
-    background-color: var(--bawa-paper);
-    color: var(--bawa-ink);
+    background-color: var(--chameleonkit-paper);
+    color: var(--chameleonkit-ink);
   }
   .pay-page .bg-paper {
     background-color: var(--pay-white);
@@ -1664,19 +1664,19 @@ svg[aria-label^='QR code'] {
   .pay-page button.pay-quiet-button {
     border-color: transparent;
     background-color: transparent;
-    color: var(--bawa-muted);
+    color: var(--chameleonkit-muted);
   }
   .pay-page [data-slot='button'].pay-quiet-button:hover,
   .pay-page button.pay-quiet-button:hover {
-    background-color: color-mix(in srgb, var(--bawa-ink) 5%, var(--pay-white));
-    color: var(--bawa-ink);
+    background-color: color-mix(in srgb, var(--chameleonkit-ink) 5%, var(--pay-white));
+    color: var(--chameleonkit-ink);
   }
   /* Iter44: copied/failed feedback holds the pill without hover
      (phones have none) — same surface as the hover state. */
   .pay-page [data-slot='button'].pay-quiet-button.pay-copy-done,
   .pay-page button.pay-quiet-button.pay-copy-done {
-    background-color: color-mix(in srgb, var(--bawa-ink) 5%, var(--pay-white));
-    color: var(--bawa-ink);
+    background-color: color-mix(in srgb, var(--chameleonkit-ink) 5%, var(--pay-white));
+    color: var(--chameleonkit-ink);
   }
   /* Iter42: transaction Copy was plain text beside the hash —
      the one copy action with no button shape. Same quiet pill
@@ -1686,20 +1686,20 @@ svg[aria-label^='QR code'] {
   .pay-page button.pay-copy-pill {
     border-color: transparent;
     border-radius: 999px;
-    background-color: color-mix(in srgb, var(--bawa-ink) 5%, var(--pay-white));
-    color: var(--bawa-ink);
+    background-color: color-mix(in srgb, var(--chameleonkit-ink) 5%, var(--pay-white));
+    color: var(--chameleonkit-ink);
     font-weight: 600;
   }
   .pay-page [data-slot='button'].pay-copy-pill:hover,
   .pay-page button.pay-copy-pill:hover {
-    background-color: color-mix(in srgb, var(--bawa-ink) 9%, var(--pay-white));
+    background-color: color-mix(in srgb, var(--chameleonkit-ink) 9%, var(--pay-white));
   }
   /* Iter33 wizard: same ink/white/grey system as the payer page.
      Scoped to the wizard root, plus the app chrome around it only
      while the wizard route is mounted (body:has), so the rest of
      the app keeps its own colours. */
   body:has(.pay-wizard) {
-    background-color: color-mix(in srgb, var(--bawa-ink) 4%, var(--pay-white));
+    background-color: color-mix(in srgb, var(--chameleonkit-ink) 4%, var(--pay-white));
   }
   body:has(.pay-wizard) .bg-paper {
     background-color: var(--pay-white);
@@ -1707,36 +1707,36 @@ svg[aria-label^='QR code'] {
   body:has(.pay-wizard) .bg-sun,
   body:has(.pay-wizard) .bg-accent {
     background-color: var(--pay-white);
-    color: var(--bawa-ink);
-    border-color: color-mix(in srgb, var(--bawa-ink) 22%, transparent);
+    color: var(--chameleonkit-ink);
+    border-color: color-mix(in srgb, var(--chameleonkit-ink) 22%, transparent);
   }
   body:has(.pay-wizard) .pay-wizard .bg-sun,
   body:has(.pay-wizard) .pay-wizard .bg-accent {
-    background-color: var(--bawa-ink);
+    background-color: var(--chameleonkit-ink);
     color: var(--pay-white);
-    border-color: var(--bawa-ink);
+    border-color: var(--chameleonkit-ink);
   }
   .pay-wizard [data-slot='button'] {
     border-width: 1px;
-    border-color: color-mix(in srgb, var(--bawa-ink) 22%, transparent);
+    border-color: color-mix(in srgb, var(--chameleonkit-ink) 22%, transparent);
     border-radius: 12px;
     background-color: var(--pay-white);
-    color: var(--bawa-ink);
+    color: var(--chameleonkit-ink);
   }
   .pay-wizard [data-slot='button'].bg-coral {
-    background-color: var(--bawa-ink);
-    border-color: var(--bawa-ink);
+    background-color: var(--chameleonkit-ink);
+    border-color: var(--chameleonkit-ink);
     color: var(--pay-white);
   }
   .pay-wizard [data-slot='button']:hover {
-    background-color: color-mix(in srgb, var(--bawa-ink) 6%, var(--pay-white));
+    background-color: color-mix(in srgb, var(--chameleonkit-ink) 6%, var(--pay-white));
   }
   .pay-wizard [data-slot='button'].bg-coral:hover {
-    background-color: color-mix(in srgb, var(--bawa-ink) 86%, var(--pay-white));
+    background-color: color-mix(in srgb, var(--chameleonkit-ink) 86%, var(--pay-white));
   }
   .pay-wizard [data-slot='button'].bg-coral:disabled {
     opacity: 1;
-    background-color: color-mix(in srgb, var(--bawa-ink) 45%, var(--pay-white));
+    background-color: color-mix(in srgb, var(--chameleonkit-ink) 45%, var(--pay-white));
     border-color: transparent;
     color: var(--pay-white);
   }
@@ -1744,45 +1744,45 @@ svg[aria-label^='QR code'] {
   .pay-wizard select,
   .pay-wizard textarea {
     background-color: var(--pay-white);
-    border-color: color-mix(in srgb, var(--bawa-ink) 22%, transparent);
+    border-color: color-mix(in srgb, var(--chameleonkit-ink) 22%, transparent);
     border-radius: 12px;
-    color: var(--bawa-ink);
+    color: var(--chameleonkit-ink);
   }
   .pay-wizard input[type='checkbox'],
   .pay-wizard input[type='radio'] {
-    accent-color: var(--bawa-ink);
+    accent-color: var(--chameleonkit-ink);
   }
   .pay-wizard label,
   .pay-wizard section,
   .pay-wizard [data-slot='alert'] {
-    border-color: color-mix(in srgb, var(--bawa-ink) 16%, transparent);
+    border-color: color-mix(in srgb, var(--chameleonkit-ink) 16%, transparent);
   }
   .pay-wizard [data-slot='alert'] {
     background-color: var(--pay-white);
-    color: var(--bawa-ink);
+    color: var(--chameleonkit-ink);
     /* Iter47: step2 spendable warning orphaned "moved." alone. */
     text-wrap: pretty;
   }
   .pay-wizard a {
-    color: var(--bawa-ink);
+    color: var(--chameleonkit-ink);
   }
   .pay-wizard button:focus-visible,
   .pay-wizard a:focus-visible,
   .pay-wizard input:focus-visible,
   .pay-wizard select:focus-visible,
   .pay-wizard textarea:focus-visible {
-    outline: 2px solid var(--bawa-ink);
+    outline: 2px solid var(--chameleonkit-ink);
     outline-offset: 2px;
   }
   .pay-alert-error {
     border-radius: 12px;
-    background-color: color-mix(in srgb, var(--bawa-error) 6%, var(--pay-white));
-    border: 1px solid color-mix(in srgb, var(--bawa-error) 30%, var(--pay-white));
+    background-color: color-mix(in srgb, var(--chameleonkit-error) 6%, var(--pay-white));
+    border: 1px solid color-mix(in srgb, var(--chameleonkit-error) 30%, var(--pay-white));
   }
   .pay-alert-neutral {
     border-radius: 12px;
-    background-color: color-mix(in srgb, var(--bawa-ink) 4%, var(--pay-white));
-    border: 1px solid color-mix(in srgb, var(--bawa-ink) 14%, transparent);
+    background-color: color-mix(in srgb, var(--chameleonkit-ink) 4%, var(--pay-white));
+    border: 1px solid color-mix(in srgb, var(--chameleonkit-ink) 14%, transparent);
   }
   .pay-checking {
     background-color: var(--pay-white);
@@ -1790,7 +1790,7 @@ svg[aria-label^='QR code'] {
   .pay-page .pay-progress-fill {
     /* Round14 F12: coral fill was 2.34:1 on the track, under
        the 3:1 non-text bar; coral-deep is the same family. */
-    background-color: var(--bawa-coral-deep);
+    background-color: var(--chameleonkit-coral-deep);
     transition: width 500ms ease-out;
   }
   .pay-qr-button {
@@ -1798,26 +1798,26 @@ svg[aria-label^='QR code'] {
     transition: transform 120ms ease-out, background-color 120ms ease-out;
   }
   .pay-qr-button:hover {
-    background-color: color-mix(in srgb, var(--bawa-ink) 4%, transparent);
+    background-color: color-mix(in srgb, var(--chameleonkit-ink) 4%, transparent);
   }
   .pay-qr-button:active {
     transform: scale(0.985);
   }
   .pay-qr-button:focus-visible {
-    outline: 2px solid var(--bawa-ink);
+    outline: 2px solid var(--chameleonkit-ink);
     outline-offset: 3px;
   }
   .pay-disclosure {
     transition: background-color 120ms ease-out, transform 120ms ease-out;
   }
   .pay-disclosure:hover {
-    background-color: color-mix(in srgb, var(--bawa-ink) 4%, transparent);
+    background-color: color-mix(in srgb, var(--chameleonkit-ink) 4%, transparent);
   }
   .pay-disclosure:active {
     transform: scale(0.995);
   }
   .pay-disclosure:focus-visible {
-    outline: 2px solid var(--bawa-ink);
+    outline: 2px solid var(--chameleonkit-ink);
     outline-offset: 2px;
   }
   /* Iter50: payer token filter showed both the native search
@@ -1954,97 +1954,97 @@ svg[aria-label^='QR code'] {
   html:has(.pay-page) { background-color: #14110d; }
   .pay-page {
     color-scheme: dark;
-    --bawa-paper: #211d17;
-    --bawa-ink: #f6f1e7;
-    --bawa-muted: #c9bfa9;
-    --bawa-success: #5fc98b;
-    --bawa-error: #ff9b8a;
-    --bawa-success-surface: #1e3325;
-    --bawa-coral-deep: #ffa184;
+    --chameleonkit-paper: #211d17;
+    --chameleonkit-ink: #f6f1e7;
+    --chameleonkit-muted: #c9bfa9;
+    --chameleonkit-success: #5fc98b;
+    --chameleonkit-error: #ff9b8a;
+    --chameleonkit-success-surface: #1e3325;
+    --chameleonkit-coral-deep: #ffa184;
     --background: #14110d;
-    --foreground: var(--bawa-ink);
-    --card: var(--bawa-paper);
-    --card-foreground: var(--bawa-ink);
-    --popover: var(--bawa-paper);
-    --popover-foreground: var(--bawa-ink);
-    --muted-foreground: var(--bawa-muted);
-    --border: var(--bawa-ink);
-    --input: var(--bawa-paper);
-    --success: var(--bawa-success);
-    --success-text: var(--bawa-success);
-    --success-surface: var(--bawa-success-surface);
-    --error: var(--bawa-error);
-    --error-text: var(--bawa-error);
-    --link: var(--bawa-coral-deep);
-    --ring: var(--bawa-coral-deep);
+    --foreground: var(--chameleonkit-ink);
+    --card: var(--chameleonkit-paper);
+    --card-foreground: var(--chameleonkit-ink);
+    --popover: var(--chameleonkit-paper);
+    --popover-foreground: var(--chameleonkit-ink);
+    --muted-foreground: var(--chameleonkit-muted);
+    --border: var(--chameleonkit-ink);
+    --input: var(--chameleonkit-paper);
+    --success: var(--chameleonkit-success);
+    --success-text: var(--chameleonkit-success);
+    --success-surface: var(--chameleonkit-success-surface);
+    --error: var(--chameleonkit-error);
+    --error-text: var(--chameleonkit-error);
+    --link: var(--chameleonkit-coral-deep);
+    --ring: var(--chameleonkit-coral-deep);
     --color-background: var(--background);
-    --color-foreground: var(--bawa-ink);
-    --color-card: var(--bawa-paper);
-    --color-card-foreground: var(--bawa-ink);
-    --color-popover: var(--bawa-paper);
-    --color-popover-foreground: var(--bawa-ink);
-    --color-muted-foreground: var(--bawa-muted);
-    --color-border: var(--bawa-ink);
-    --color-input: var(--bawa-paper);
-    --color-success: var(--bawa-success);
-    --color-success-text: var(--bawa-success);
-    --color-success-surface: var(--bawa-success-surface);
-    --color-error: var(--bawa-error);
-    --color-error-text: var(--bawa-error);
-    --color-paper: var(--bawa-paper);
-    --color-ink: var(--bawa-ink);
-    --color-coral-deep: var(--bawa-coral-deep);
-    --color-link: var(--bawa-coral-deep);
-    --color-ring: var(--bawa-coral-deep);
+    --color-foreground: var(--chameleonkit-ink);
+    --color-card: var(--chameleonkit-paper);
+    --color-card-foreground: var(--chameleonkit-ink);
+    --color-popover: var(--chameleonkit-paper);
+    --color-popover-foreground: var(--chameleonkit-ink);
+    --color-muted-foreground: var(--chameleonkit-muted);
+    --color-border: var(--chameleonkit-ink);
+    --color-input: var(--chameleonkit-paper);
+    --color-success: var(--chameleonkit-success);
+    --color-success-text: var(--chameleonkit-success);
+    --color-success-surface: var(--chameleonkit-success-surface);
+    --color-error: var(--chameleonkit-error);
+    --color-error-text: var(--chameleonkit-error);
+    --color-paper: var(--chameleonkit-paper);
+    --color-ink: var(--chameleonkit-ink);
+    --color-coral-deep: var(--chameleonkit-coral-deep);
+    --color-link: var(--chameleonkit-coral-deep);
+    --color-ring: var(--chameleonkit-coral-deep);
     background-color: #14110d;
-    color: var(--bawa-ink);
+    color: var(--chameleonkit-ink);
   }
   /* Light payer rules that hard-mix with white, re-pointed. */
-  .pay-page .bg-paper { background-color: var(--bawa-paper); }
-  .pay-page .text-paper { color: var(--bawa-paper); }
+  .pay-page .bg-paper { background-color: var(--chameleonkit-paper); }
+  .pay-page .text-paper { color: var(--chameleonkit-paper); }
   .pay-page .pay-status-pending,
   .pay-page .pay-status-settling,
   .pay-page .pay-status-partial {
-    background-color: color-mix(in srgb, var(--bawa-ink) 10%, var(--bawa-paper));
+    background-color: color-mix(in srgb, var(--chameleonkit-ink) 10%, var(--chameleonkit-paper));
   }
   .pay-page [data-slot='button'].bg-coral { color: #2b2b2b; }
   .pay-page [data-slot='button'].bg-coral:disabled {
-    background-color: color-mix(in srgb, var(--bawa-ink) 10%, var(--bawa-paper));
-    color: var(--bawa-muted);
+    background-color: color-mix(in srgb, var(--chameleonkit-ink) 10%, var(--chameleonkit-paper));
+    color: var(--chameleonkit-muted);
   }
   .pay-page [data-slot='button']:hover {
-    background-color: color-mix(in srgb, var(--bawa-ink) 12%, var(--bawa-paper));
+    background-color: color-mix(in srgb, var(--chameleonkit-ink) 12%, var(--chameleonkit-paper));
   }
   .pay-page [data-slot='button'].bg-coral:hover { background-color: #f76847; }
   .pay-page [data-slot='button'].pay-quiet-button:hover,
   .pay-page button.pay-quiet-button:hover,
   .pay-page [data-slot='button'].pay-quiet-button.pay-copy-done,
   .pay-page button.pay-quiet-button.pay-copy-done {
-    background-color: color-mix(in srgb, var(--bawa-ink) 10%, var(--bawa-paper));
-    color: var(--bawa-ink);
+    background-color: color-mix(in srgb, var(--chameleonkit-ink) 10%, var(--chameleonkit-paper));
+    color: var(--chameleonkit-ink);
   }
   .pay-page [data-slot='button'].pay-copy-pill,
   .pay-page button.pay-copy-pill {
-    background-color: color-mix(in srgb, var(--bawa-ink) 8%, var(--bawa-paper));
+    background-color: color-mix(in srgb, var(--chameleonkit-ink) 8%, var(--chameleonkit-paper));
   }
   .pay-page [data-slot='button'].pay-copy-pill:hover,
   .pay-page button.pay-copy-pill:hover {
-    background-color: color-mix(in srgb, var(--bawa-ink) 14%, var(--bawa-paper));
+    background-color: color-mix(in srgb, var(--chameleonkit-ink) 14%, var(--chameleonkit-paper));
   }
   .pay-page .pay-alert-error {
-    background-color: color-mix(in srgb, var(--bawa-error) 14%, var(--bawa-paper));
-    border-color: color-mix(in srgb, var(--bawa-error) 45%, var(--bawa-paper));
+    background-color: color-mix(in srgb, var(--chameleonkit-error) 14%, var(--chameleonkit-paper));
+    border-color: color-mix(in srgb, var(--chameleonkit-error) 45%, var(--chameleonkit-paper));
   }
   .pay-page .pay-alert-neutral {
-    background-color: color-mix(in srgb, var(--bawa-ink) 6%, var(--bawa-paper));
+    background-color: color-mix(in srgb, var(--chameleonkit-ink) 6%, var(--chameleonkit-paper));
   }
-  .pay-page .pay-checking { background-color: var(--bawa-paper); }
+  .pay-page .pay-checking { background-color: var(--chameleonkit-paper); }
   /* Backdrops stay dark; semantic discs take dark glyphs. */
   .pay-page .bg-ink\/50 { background-color: color-mix(in srgb, var(--pay-black) 55%, transparent); }
   .pay-page .bg-ink\/70 { background-color: color-mix(in srgb, var(--pay-black) 70%, transparent); }
   .pay-page .bg-success,
   .pay-page .bg-error { color: #1d130b; }
-  .pay-page .bg-ink { color: var(--bawa-paper); }
+  .pay-page .bg-ink { color: var(--chameleonkit-paper); }
   .pay-page input { color-scheme: dark; }
 }
 
@@ -2054,7 +2054,7 @@ svg[aria-label^='QR code'] {
    row reads as scrollable. Payer-scoped only. */
 @media screen {
   .pay-page .pay-hero-amount {
-    border-bottom: 1px solid color-mix(in srgb, var(--bawa-ink) 12%, transparent);
+    border-bottom: 1px solid color-mix(in srgb, var(--chameleonkit-ink) 12%, transparent);
     padding-bottom: 6px;
   }
   .pay-page .pay-qr-expand {
@@ -2072,14 +2072,14 @@ svg[aria-label^='QR code'] {
     transform: scale(2);
   }
   .pay-page .pay-chooser-sheet {
-    mask-image: linear-gradient(to bottom, var(--bawa-ink) calc(100% - 28px), transparent 100%);
+    mask-image: linear-gradient(to bottom, var(--chameleonkit-ink) calc(100% - 28px), transparent 100%);
   }
 }
 @media screen and (prefers-color-scheme: dark) {
   /* C8: amber warning separates from the dark card. */
   .pay-page .pay-warning {
-    background-color: color-mix(in srgb, var(--bawa-sun) 24%, var(--bawa-paper));
-    border-color: color-mix(in srgb, var(--bawa-sun) 65%, var(--bawa-paper));
+    background-color: color-mix(in srgb, var(--chameleonkit-sun) 24%, var(--chameleonkit-paper));
+    border-color: color-mix(in srgb, var(--chameleonkit-sun) 65%, var(--chameleonkit-paper));
   }
 }
 @media (forced-colors: active) {
@@ -2096,9 +2096,9 @@ svg[aria-label^='QR code'] {
 @media screen {
   .pay-page [data-slot='button'].bg-coral:disabled {
     opacity: 1;
-    background-color: color-mix(in srgb, var(--bawa-ink) 14%, var(--pay-white));
-    border-color: color-mix(in srgb, var(--bawa-ink) 22%, transparent);
-    color: var(--bawa-ink);
+    background-color: color-mix(in srgb, var(--chameleonkit-ink) 14%, var(--pay-white));
+    border-color: color-mix(in srgb, var(--chameleonkit-ink) 22%, transparent);
+    color: var(--chameleonkit-ink);
   }
   .pay-page .pay-chain-mark-base {
     position: relative;
@@ -2114,11 +2114,11 @@ svg[aria-label^='QR code'] {
     background-color: var(--pay-white);
   }
   .pay-page .pay-chooser-sheet {
-    mask-image: linear-gradient(to bottom, var(--bawa-ink) calc(100% - 28px), transparent 100%);
+    mask-image: linear-gradient(to bottom, var(--chameleonkit-ink) calc(100% - 28px), transparent 100%);
     padding-bottom: 48px;
   }
   .pay-page .pay-sheet {
-    background-color: var(--bawa-paper);
+    background-color: var(--chameleonkit-paper);
   }
 }
 @media screen and (max-width: 400px) {
@@ -2130,9 +2130,9 @@ svg[aria-label^='QR code'] {
 }
 @media screen and (prefers-color-scheme: dark) {
   .pay-page [data-slot='button'].bg-coral:disabled {
-    background-color: color-mix(in srgb, var(--bawa-ink) 16%, var(--bawa-paper));
-    border-color: color-mix(in srgb, var(--bawa-ink) 28%, transparent);
-    color: var(--bawa-ink);
+    background-color: color-mix(in srgb, var(--chameleonkit-ink) 16%, var(--chameleonkit-paper));
+    border-color: color-mix(in srgb, var(--chameleonkit-ink) 28%, transparent);
+    color: var(--chameleonkit-ink);
   }
 }
 
@@ -2301,8 +2301,8 @@ svg[aria-label^='QR code'] {
   .pay-page .pay-hero,
   .pay-page .pay-card,
   .pay-page .pay-card-soft {
-    box-shadow: 0 1px 2px color-mix(in srgb, var(--bawa-ink) 5%, transparent),
-      0 16px 32px -20px color-mix(in srgb, var(--bawa-ink) 22%, transparent);
+    box-shadow: 0 1px 2px color-mix(in srgb, var(--chameleonkit-ink) 5%, transparent),
+      0 16px 32px -20px color-mix(in srgb, var(--chameleonkit-ink) 22%, transparent);
   }
   /* Section gap does the dividing; the faint hairline read as a
      smudge and orphaned in terminal states. */
@@ -2319,7 +2319,7 @@ svg[aria-label^='QR code'] {
   }
   .pay-page .pay-sheet { border-radius: 20px 20px 0 0; }
   .pay-page .pay-progress {
-    background-color: color-mix(in srgb, var(--bawa-ink) 10%, transparent);
+    background-color: color-mix(in srgb, var(--chameleonkit-ink) 10%, transparent);
   }
   /* Iter3 text-zoom guards (200% root font overflowed 159px):
      rows wrap instead of squeezing/overflowing. Basis in rem
@@ -2345,15 +2345,15 @@ svg[aria-label^='QR code'] {
 }
 @media screen and (forced-colors: none) {
   .pay-page :focus-visible {
-    outline: 2px solid var(--bawa-coral-deep);
+    outline: 2px solid var(--chameleonkit-coral-deep);
     outline-offset: 2px;
   }
 }
 @media screen and (prefers-color-scheme: dark) {
   /* Warning proportion only: less saturated olive, same token. */
   .pay-page .pay-warning {
-    background-color: color-mix(in srgb, var(--bawa-sun) 16%, var(--bawa-paper));
-    border-color: color-mix(in srgb, var(--bawa-sun) 42%, var(--bawa-paper));
+    background-color: color-mix(in srgb, var(--chameleonkit-sun) 16%, var(--chameleonkit-paper));
+    border-color: color-mix(in srgb, var(--chameleonkit-sun) 42%, var(--chameleonkit-paper));
   }
   .pay-page .pay-hero,
   .pay-page .pay-card,
@@ -2390,7 +2390,7 @@ svg[aria-label^='QR code'] {
   /* Joined hero+QR card: no seam line across the join. */
   .pay-page section[aria-label='Payment QR code'] {
     border-top: none;
-    box-shadow: 0 16px 32px -20px color-mix(in srgb, var(--bawa-ink) 22%, transparent);
+    box-shadow: 0 16px 32px -20px color-mix(in srgb, var(--chameleonkit-ink) 22%, transparent);
   }
   /* Invoice actions: two equal buttons in one row at every width. */
   .pay-page .pay-invoice-actions > [data-slot='button'] {
@@ -2425,25 +2425,25 @@ svg[aria-label^='QR code'] {
    address pill joins the bordered-button system instead of the
    grey-pill family, devnet alert takes the one border token. */
 @media screen and (forced-colors: none) {
-  .pay-page .pay-progress-fill { background-color: var(--bawa-ink); }
+  .pay-page .pay-progress-fill { background-color: var(--chameleonkit-ink); }
 }
 @media screen {
   .pay-page .pay-chooser-sheet {
     padding-bottom: max(24px, calc(env(safe-area-inset-bottom) + 8px));
-    mask-image: linear-gradient(to bottom, var(--bawa-ink) calc(100% - 16px), transparent 100%);
+    mask-image: linear-gradient(to bottom, var(--chameleonkit-ink) calc(100% - 16px), transparent 100%);
   }
   .pay-page .pay-address-pill {
-    background-color: var(--bawa-paper);
-    border: 1px solid color-mix(in srgb, var(--bawa-ink) 22%, transparent);
+    background-color: var(--chameleonkit-paper);
+    border: 1px solid color-mix(in srgb, var(--chameleonkit-ink) 22%, transparent);
   }
   .pay-page .pay-address-pill:hover {
-    background-color: color-mix(in srgb, var(--bawa-ink) 4%, var(--bawa-paper));
+    background-color: color-mix(in srgb, var(--chameleonkit-ink) 4%, var(--chameleonkit-paper));
   }
   .pay-page .pay-hero [data-slot='alert'] {
     border-radius: 14px;
-    border: 1px solid color-mix(in srgb, var(--bawa-ink) 14%, transparent);
-    background-color: color-mix(in srgb, var(--bawa-ink) 3%, var(--bawa-paper));
-    color: var(--bawa-ink);
+    border: 1px solid color-mix(in srgb, var(--chameleonkit-ink) 14%, transparent);
+    background-color: color-mix(in srgb, var(--chameleonkit-ink) 3%, var(--chameleonkit-paper));
+    color: var(--chameleonkit-ink);
   }
 }
 
@@ -2554,14 +2554,14 @@ svg[aria-label^='QR code'] {
    wizard/shell/icon untouched. */
 @media screen {
   .pay-page {
-    background-color: color-mix(in srgb, var(--bawa-coral) 5%, var(--bawa-paper));
+    background-color: color-mix(in srgb, var(--chameleonkit-coral) 5%, var(--chameleonkit-paper));
   }
   .pay-page .pay-main-card {
-    background-color: var(--bawa-paper);
-    border: 1px solid color-mix(in srgb, var(--bawa-ink) 13%, transparent);
+    background-color: var(--chameleonkit-paper);
+    border: 1px solid color-mix(in srgb, var(--chameleonkit-ink) 13%, transparent);
     border-radius: 24px;
-    box-shadow: 0 1px 2px color-mix(in srgb, var(--bawa-ink) 5%, transparent),
-      0 12px 32px -12px color-mix(in srgb, var(--bawa-ink) 14%, transparent);
+    box-shadow: 0 1px 2px color-mix(in srgb, var(--chameleonkit-ink) 5%, transparent),
+      0 12px 32px -12px color-mix(in srgb, var(--chameleonkit-ink) 14%, transparent);
   }
   .pay-page .pay-layout {
     display: grid;
@@ -2581,42 +2581,42 @@ svg[aria-label^='QR code'] {
   .pay-page .pay-area-cta { grid-area: cta; min-width: 0; }
   /* Peach network warning (design), amber retired on payer page. */
   .pay-page .pay-warning {
-    background-color: color-mix(in srgb, var(--bawa-coral) 9%, var(--bawa-paper));
+    background-color: color-mix(in srgb, var(--chameleonkit-coral) 9%, var(--chameleonkit-paper));
     border: 1px solid transparent;
     text-wrap: balance;
   }
   .pay-page .pay-alert-neutral {
-    background-color: color-mix(in srgb, var(--bawa-ink) 5%, var(--bawa-paper));
-    border: 1px solid color-mix(in srgb, var(--bawa-ink) 13%, transparent);
+    background-color: color-mix(in srgb, var(--chameleonkit-ink) 5%, var(--chameleonkit-paper));
+    border: 1px solid color-mix(in srgb, var(--chameleonkit-ink) 13%, transparent);
   }
   .pay-page .pay-alert-error {
-    background-color: color-mix(in srgb, var(--bawa-error) 5%, var(--pay-white));
-    border: 1px solid color-mix(in srgb, var(--bawa-error) 22%, var(--pay-white));
+    background-color: color-mix(in srgb, var(--chameleonkit-error) 5%, var(--pay-white));
+    border: 1px solid color-mix(in srgb, var(--chameleonkit-error) 22%, var(--pay-white));
   }
   .pay-page .pay-progress {
-    background-color: color-mix(in srgb, var(--bawa-ink) 12%, transparent);
+    background-color: color-mix(in srgb, var(--chameleonkit-ink) 12%, transparent);
   }
-  .pay-page .pay-progress-fill { background-color: var(--bawa-coral); }
+  .pay-page .pay-progress-fill { background-color: var(--chameleonkit-coral); }
   /* One coral pill CTA; quiet copy text links. */
   .pay-page [data-slot='button'].pay-cta-pill {
     border-radius: 999px;
-    border: 1px solid var(--bawa-coral-deep);
+    border: 1px solid var(--chameleonkit-coral-deep);
   }
   .pay-page [data-slot='button'].pay-quiet-link {
     border-color: transparent;
     background-color: transparent;
-    color: var(--bawa-muted);
+    color: var(--chameleonkit-muted);
     text-decoration: underline;
     text-underline-offset: 3px;
   }
   .pay-page [data-slot='button'].pay-quiet-link:hover {
     background-color: transparent;
-    color: var(--bawa-ink);
+    color: var(--chameleonkit-ink);
   }
   .pay-page .pay-qr-button { border-radius: 8px; }
   .pay-page .pay-qr-button svg { width: min(204px, 62vw); height: auto; }
   .pay-page .pay-address-pill {
-    background-color: color-mix(in srgb, var(--bawa-ink) 5%, var(--bawa-paper));
+    background-color: color-mix(in srgb, var(--chameleonkit-ink) 5%, var(--chameleonkit-paper));
     border-radius: 999px;
   }
   .pay-page .pay-backdrop {
@@ -2634,10 +2634,10 @@ svg[aria-label^='QR code'] {
   .pay-page .pay-invoice-record .pay-inv-row { padding-block: 5px; }
   .pay-page .pay-sheet .pay-inv-row {
     padding-block: 9px;
-    border-bottom: 1px solid color-mix(in srgb, var(--bawa-ink) 13%, transparent);
+    border-bottom: 1px solid color-mix(in srgb, var(--chameleonkit-ink) 13%, transparent);
   }
   .pay-page .pay-sheet .pay-inv-addr-row {
-    border-bottom: 1px solid color-mix(in srgb, var(--bawa-ink) 13%, transparent);
+    border-bottom: 1px solid color-mix(in srgb, var(--chameleonkit-ink) 13%, transparent);
     padding-bottom: 9px;
   }
   .pay-page .pay-token-row { border-radius: 15px; }
@@ -2648,8 +2648,8 @@ svg[aria-label^='QR code'] {
     padding-inline: 0;
   }
   .pay-page .pay-invalid-disc {
-    background-color: color-mix(in srgb, var(--bawa-ink) 5%, var(--bawa-paper));
-    color: var(--bawa-ink);
+    background-color: color-mix(in srgb, var(--chameleonkit-ink) 5%, var(--chameleonkit-paper));
+    color: var(--chameleonkit-ink);
   }
   .pay-page .pay-qr-button { line-height: 0; }
   .pay-page .pay-qr-button svg { display: block; }
@@ -2738,7 +2738,7 @@ svg[aria-label^='QR code'] {
   .pay-page .pay-col-main .pay-area-cta { margin-top: auto; }
   .pay-page .pay-col-side {
     flex: 0.88;
-    border-inline-start: 1px solid color-mix(in srgb, var(--bawa-ink) 13%, transparent);
+    border-inline-start: 1px solid color-mix(in srgb, var(--chameleonkit-ink) 13%, transparent);
     padding-inline-start: 40px;
     justify-content: center;
   }
@@ -2797,24 +2797,24 @@ svg[aria-label^='QR code'] {
 @media screen and (prefers-color-scheme: dark) {
   html:has(.pay-page) { background-color: #14120f; }
   .pay-page {
-    --bawa-paper: #211e1a;
-    --bawa-ink: #fffdf7;
-    --bawa-muted: #b9b3a8;
+    --chameleonkit-paper: #211e1a;
+    --chameleonkit-ink: #fffdf7;
+    --chameleonkit-muted: #b9b3a8;
     --background: #14120f;
     background-color: #14120f;
   }
   .pay-page .pay-warning {
-    background-color: color-mix(in srgb, var(--bawa-coral) 16%, var(--bawa-paper));
+    background-color: color-mix(in srgb, var(--chameleonkit-coral) 16%, var(--chameleonkit-paper));
     border-color: transparent;
   }
   .pay-page .pay-alert-error {
-    background-color: color-mix(in srgb, var(--bawa-error) 14%, var(--bawa-paper));
-    border-color: color-mix(in srgb, var(--bawa-error) 35%, transparent);
+    background-color: color-mix(in srgb, var(--chameleonkit-error) 14%, var(--chameleonkit-paper));
+    border-color: color-mix(in srgb, var(--chameleonkit-error) 35%, transparent);
   }
   .pay-page .pay-address-pill {
-    background-color: color-mix(in srgb, var(--bawa-ink) 8%, var(--bawa-paper));
+    background-color: color-mix(in srgb, var(--chameleonkit-ink) 8%, var(--chameleonkit-paper));
   }
-  .pay-page [data-slot='button'].pay-cta-pill { border-color: var(--bawa-coral); }
+  .pay-page [data-slot='button'].pay-cta-pill { border-color: var(--chameleonkit-coral); }
 }
 @media (forced-colors: active) {
   .pay-page .pay-main-card,

@@ -106,18 +106,18 @@ class TestReadKey(unittest.TestCase):
     def test_env_key_warns_and_names_only_the_variable(self):
         key = os.urandom(32)
         buf = io.StringIO()
-        with mock.patch.dict(os.environ, {"BAWA_DATA_KEY": key.hex(), "BAWA_ALLOW_ENV_DATA_KEY": "1"}):
+        with mock.patch.dict(os.environ, {"CHAMELEONKIT_DATA_KEY": key.hex(), "CHAMELEONKIT_ALLOW_ENV_DATA_KEY": "1"}):
             with contextlib.redirect_stderr(buf):
                 self.assertEqual(_read_key(), key)
         warning = buf.getvalue()
-        self.assertIn("BAWA_DATA_KEY", warning)
+        self.assertIn("CHAMELEONKIT_DATA_KEY", warning)
         self.assertIn("prefer the non-echoing prompt", warning)
         self.assertNotIn(key.hex(), warning)
 
     def test_prompt_path_reads_without_warning(self):
         key = os.urandom(32)
         env = dict(os.environ)
-        env.pop("BAWA_DATA_KEY", None)
+        env.pop("CHAMELEONKIT_DATA_KEY", None)
         buf = io.StringIO()
         with mock.patch.dict(os.environ, env, clear=True):
             with mock.patch("getpass.getpass", return_value=key.hex()):
@@ -130,7 +130,7 @@ class TestMainStdout(unittest.TestCase):
     def _run_cli(self, plaintext, key):
         with tempfile.TemporaryDirectory() as tmp:
             path = _write_bundle(plaintext, key, tmp)
-            env = dict(os.environ, BAWA_DATA_KEY=key.hex(), BAWA_ALLOW_ENV_DATA_KEY="1")
+            env = dict(os.environ, CHAMELEONKIT_DATA_KEY=key.hex(), CHAMELEONKIT_ALLOW_ENV_DATA_KEY="1")
             result = subprocess.run(
                 [sys.executable, os.path.join(TOOLS_DIR, "decrypt_seed.py"),
                  "--stdout", "--allow-plaintext-export", path],
@@ -146,7 +146,7 @@ class TestMainStdout(unittest.TestCase):
         key = os.urandom(32)
         with tempfile.TemporaryDirectory() as tmp:
             path = _write_bundle(_MNEMONIC_24.encode("utf-8"), key, tmp)
-            env = dict(os.environ, BAWA_DATA_KEY=key.hex())
+            env = dict(os.environ, CHAMELEONKIT_DATA_KEY=key.hex())
             result = subprocess.run(
                 [sys.executable, os.path.join(TOOLS_DIR, "decrypt_seed.py"),
                  "--stdout", path],
@@ -175,7 +175,7 @@ class TestMainStdout(unittest.TestCase):
         wrong_key = os.urandom(32)
         with tempfile.TemporaryDirectory() as tmp:
             path = _write_bundle(_MNEMONIC_24.encode("utf-8"), key, tmp)
-            env = dict(os.environ, BAWA_DATA_KEY=wrong_key.hex(), BAWA_ALLOW_ENV_DATA_KEY="1")
+            env = dict(os.environ, CHAMELEONKIT_DATA_KEY=wrong_key.hex(), CHAMELEONKIT_ALLOW_ENV_DATA_KEY="1")
             result = subprocess.run(
                 [sys.executable, os.path.join(TOOLS_DIR, "decrypt_seed.py"),
                  "--stdout", "--allow-plaintext-export", path],
@@ -196,7 +196,7 @@ class TestMainOutput(unittest.TestCase):
     def _run_cli_output(self, plaintext, key, out_path, extra_env=None):
         with tempfile.TemporaryDirectory() as tmp:
             path = _write_bundle(plaintext, key, tmp)
-            env = dict(os.environ, BAWA_DATA_KEY=key.hex(), BAWA_ALLOW_ENV_DATA_KEY="1")
+            env = dict(os.environ, CHAMELEONKIT_DATA_KEY=key.hex(), CHAMELEONKIT_ALLOW_ENV_DATA_KEY="1")
             if extra_env:
                 env.update(extra_env)
             result = subprocess.run(
@@ -260,7 +260,7 @@ class TestMainOutput(unittest.TestCase):
             out_path = os.path.join(output_dir, "recovered.txt")
             argv = ["decrypt_seed.py", "--output", out_path, "--allow-plaintext-export", bundle_path]
             with mock.patch.object(sys, "argv", argv):
-                with mock.patch.dict(os.environ, {"BAWA_DATA_KEY": key.hex(), "BAWA_ALLOW_ENV_DATA_KEY": "1"}):
+                with mock.patch.dict(os.environ, {"CHAMELEONKIT_DATA_KEY": key.hex(), "CHAMELEONKIT_ALLOW_ENV_DATA_KEY": "1"}):
                     with mock.patch("os.link", side_effect=FileExistsError):
                         with self.assertRaises(SystemExit) as caught:
                             main()
@@ -270,7 +270,7 @@ class TestMainOutput(unittest.TestCase):
             )
             self.assertFalse(
                 any(
-                    name.startswith("bawa-seed-") and name.endswith(".tmp")
+                    name.startswith("chameleonkit-seed-") and name.endswith(".tmp")
                     for name in os.listdir(output_dir)
                 )
             )
@@ -287,7 +287,7 @@ class TestMainOutput(unittest.TestCase):
             argv = ["decrypt_seed.py", "--output", out_path, "--allow-plaintext-export", bundle_path]
             real_lexists = os.path.lexists
             with mock.patch.object(sys, "argv", argv):
-                with mock.patch.dict(os.environ, {"BAWA_DATA_KEY": key.hex(), "BAWA_ALLOW_ENV_DATA_KEY": "1"}):
+                with mock.patch.dict(os.environ, {"CHAMELEONKIT_DATA_KEY": key.hex(), "CHAMELEONKIT_ALLOW_ENV_DATA_KEY": "1"}):
                     with mock.patch(
                         "os.path.lexists",
                         side_effect=lambda p: (
@@ -304,7 +304,7 @@ class TestMainOutput(unittest.TestCase):
                 self.assertEqual(fh.read(), "previous recovery — must survive\n")
             self.assertFalse(
                 any(
-                    name.startswith("bawa-seed-") and name.endswith(".tmp")
+                    name.startswith("chameleonkit-seed-") and name.endswith(".tmp")
                     for name in os.listdir(output_dir)
                 )
             )
@@ -342,7 +342,7 @@ class TestMainOutput(unittest.TestCase):
 
             err = io.StringIO()
             with mock.patch.object(sys, "argv", argv):
-                with mock.patch.dict(os.environ, {"BAWA_DATA_KEY": key.hex(), "BAWA_ALLOW_ENV_DATA_KEY": "1"}):
+                with mock.patch.dict(os.environ, {"CHAMELEONKIT_DATA_KEY": key.hex(), "CHAMELEONKIT_ALLOW_ENV_DATA_KEY": "1"}):
                     with mock.patch("os.fsync", side_effect=fake_fsync):
                         with contextlib.redirect_stderr(err):
                             self.assertEqual(main(), 0)
@@ -467,17 +467,17 @@ class TestReadKeyInvalidEnv(unittest.TestCase):
     def test_invalid_hex_env_falls_through_to_prompt(self):
         key = os.urandom(32)
         buf = io.StringIO()
-        with mock.patch.dict(os.environ, {"BAWA_DATA_KEY": "not-hex!!", "BAWA_ALLOW_ENV_DATA_KEY": "1"}):
+        with mock.patch.dict(os.environ, {"CHAMELEONKIT_DATA_KEY": "not-hex!!", "CHAMELEONKIT_ALLOW_ENV_DATA_KEY": "1"}):
             with mock.patch("getpass.getpass", return_value=key.hex()):
                 with contextlib.redirect_stderr(buf):
                     self.assertEqual(_read_key(), key)
-        self.assertIn("BAWA_DATA_KEY", buf.getvalue())
+        self.assertIn("CHAMELEONKIT_DATA_KEY", buf.getvalue())
         self.assertIn("ignoring it", buf.getvalue())
 
     def test_wrong_length_env_falls_through_to_prompt(self):
         key = os.urandom(32)
         buf = io.StringIO()
-        with mock.patch.dict(os.environ, {"BAWA_DATA_KEY": "abcd", "BAWA_ALLOW_ENV_DATA_KEY": "1"}):
+        with mock.patch.dict(os.environ, {"CHAMELEONKIT_DATA_KEY": "abcd", "CHAMELEONKIT_ALLOW_ENV_DATA_KEY": "1"}):
             with mock.patch("getpass.getpass", return_value=key.hex()):
                 with contextlib.redirect_stderr(buf):
                     self.assertEqual(_read_key(), key)
@@ -493,7 +493,7 @@ class TestStaleTemporaryCleanup(unittest.TestCase):
         argv = ["decrypt_seed.py", "--output", out_path, "--allow-plaintext-export", bundle_path]
         err = io.StringIO()
         with mock.patch.object(sys, "argv", argv):
-            with mock.patch.dict(os.environ, {"BAWA_DATA_KEY": key.hex(), "BAWA_ALLOW_ENV_DATA_KEY": "1"}):
+            with mock.patch.dict(os.environ, {"CHAMELEONKIT_DATA_KEY": key.hex(), "CHAMELEONKIT_ALLOW_ENV_DATA_KEY": "1"}):
                 with contextlib.redirect_stderr(err):
                     self.assertEqual(main(), 0)
         return err.getvalue()
@@ -517,7 +517,7 @@ class TestStaleTemporaryCleanup(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             output_dir = os.path.join(tmp, "output")
             os.mkdir(output_dir, 0o700)
-            stale = os.path.join(output_dir, "bawa-seed-ABCDEFGH.tmp")
+            stale = os.path.join(output_dir, "chameleonkit-seed-ABCDEFGH.tmp")
             with open(stale, "w") as f:
                 f.write("stale plaintext from an interrupted run\n")
             out_path = os.path.join(output_dir, "recovered.txt")
@@ -535,13 +535,13 @@ class TestStaleTemporaryCleanup(unittest.TestCase):
             output_dir = os.path.join(tmp, "output")
             os.mkdir(output_dir, 0o777)
             os.chmod(output_dir, 0o777)  # mkdir mode is masked by umask
-            stale = os.path.join(output_dir, "bawa-seed-ABCDEFGH.tmp")
+            stale = os.path.join(output_dir, "chameleonkit-seed-ABCDEFGH.tmp")
             with open(stale, "w") as f:
                 f.write("stale plaintext from an interrupted run\n")
             out_path = os.path.join(output_dir, "recovered.txt")
             argv = ["decrypt_seed.py", "--output", out_path, "--allow-plaintext-export", bundle_path]
             with mock.patch.object(sys, "argv", argv):
-                with mock.patch.dict(os.environ, {"BAWA_DATA_KEY": key.hex(), "BAWA_ALLOW_ENV_DATA_KEY": "1"}):
+                with mock.patch.dict(os.environ, {"CHAMELEONKIT_DATA_KEY": key.hex(), "CHAMELEONKIT_ALLOW_ENV_DATA_KEY": "1"}):
                     with self.assertRaises(SystemExit) as caught:
                         main()
             self.assertEqual(
@@ -559,7 +559,7 @@ class TestStaleTemporaryCleanup(unittest.TestCase):
             victim = os.path.join(output_dir, "victim.txt")
             with open(victim, "w") as f:
                 f.write("victim — must survive\n")
-            link = os.path.join(output_dir, "bawa-seed-LINKED123.tmp")
+            link = os.path.join(output_dir, "chameleonkit-seed-LINKED123.tmp")
             os.symlink(victim, link)
             out_path = os.path.join(output_dir, "recovered.txt")
             self._run_output(tmp, out_path)
@@ -571,7 +571,7 @@ class TestStaleTemporaryCleanup(unittest.TestCase):
 class TestResolveSecretsDir(unittest.TestCase):
     """M-05: the default bundle path honours the secrets directory."""
 
-    def test_bawa_secrets_dir_selects_bundle(self):
+    def test_chameleonkit_secrets_dir_selects_bundle(self):
         key = os.urandom(32)
         with tempfile.TemporaryDirectory() as tmp:
             secrets = os.path.join(tmp, "secrets")
@@ -585,7 +585,7 @@ class TestResolveSecretsDir(unittest.TestCase):
             with mock.patch.object(sys, "argv", argv):
                 with mock.patch.dict(
                     os.environ,
-                    {"BAWA_DATA_KEY": key.hex(), "BAWA_ALLOW_ENV_DATA_KEY": "1", "BAWA_SECRETS_DIR": secrets},
+                    {"CHAMELEONKIT_DATA_KEY": key.hex(), "CHAMELEONKIT_ALLOW_ENV_DATA_KEY": "1", "CHAMELEONKIT_SECRETS_DIR": secrets},
                     clear=False,
                 ):
                     with contextlib.redirect_stdout(out):
@@ -601,8 +601,8 @@ class TestResolveSecretsDir(unittest.TestCase):
             _write_bundle(_MNEMONIC_24.encode("utf-8"), key, secrets)
             argv = ["decrypt_seed.py", "--stdout", "--allow-plaintext-export"]
             out, err = io.StringIO(), io.StringIO()
-            env = dict(os.environ, BAWA_DATA_KEY=key.hex(), BAWA_ALLOW_ENV_DATA_KEY="1")
-            env.pop("BAWA_SECRETS_DIR", None)
+            env = dict(os.environ, CHAMELEONKIT_DATA_KEY=key.hex(), CHAMELEONKIT_ALLOW_ENV_DATA_KEY="1")
+            env.pop("CHAMELEONKIT_SECRETS_DIR", None)
             env["NOVA_SECRETS_DIR"] = secrets
             with mock.patch.object(sys, "argv", argv):
                 with mock.patch.dict(os.environ, env, clear=True):
@@ -615,7 +615,7 @@ class TestResolveSecretsDir(unittest.TestCase):
     def test_conflicting_secrets_dirs_refuse(self):
         with self.assertRaises(SystemExit):
             resolve_secrets_dir(
-                {"BAWA_SECRETS_DIR": "/tmp/a", "NOVA_SECRETS_DIR": "/tmp/b"}
+                {"CHAMELEONKIT_SECRETS_DIR": "/tmp/a", "NOVA_SECRETS_DIR": "/tmp/b"}
             )
 
     def test_neither_uses_repo_default(self):

@@ -574,7 +574,7 @@ export function ActivityTimelineScreen() {
                     y={barRect.y}
                     width={barRect.width}
                     height={barRect.height}
-                    fill="var(--bawa-sun)"
+                    fill="var(--chameleonkit-sun)"
                     stroke="currentColor"
                     strokeWidth="1"
                   >

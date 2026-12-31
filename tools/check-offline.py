@@ -3,7 +3,7 @@
 
 Seed generation is meant to happen on an offline machine, but nothing
 enforced that. Run this before tools/make_wallet.py, or set
-BAWA_REQUIRE_OFFLINE=1 and call require_offline() from a wrapper.
+CHAMELEONKIT_REQUIRE_OFFLINE=1 and call require_offline() from a wrapper.
 
 The check is a best-effort probe, not a proof: it tries to open TCP
 connections to a few well-known anycast addresses. If any connects,
@@ -31,9 +31,9 @@ def is_online(timeout=2.0):
 
 
 def require_offline():
-    if os.environ.get("BAWA_REQUIRE_OFFLINE") == "1" and is_online():
+    if os.environ.get("CHAMELEONKIT_REQUIRE_OFFLINE", os.environ.get("BAWA_REQUIRE_OFFLINE")) == "1" and is_online():
         raise SystemExit(
-            "BAWA_REQUIRE_OFFLINE=1 but this machine can reach the "
+            "CHAMELEONKIT_REQUIRE_OFFLINE=1 but this machine can reach the "
             "internet; disconnect it before generating seed material"
         )
 

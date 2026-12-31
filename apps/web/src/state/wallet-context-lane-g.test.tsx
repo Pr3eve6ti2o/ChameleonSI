@@ -368,7 +368,7 @@ describe('wallet context — boot rehydration (Lane G)', () => {
 
   it('starts at loading when a stored xpub may yield an address', async () => {
     localStorage.setItem(
-      'bawa-watch-only-xpubs',
+      'chameleonkit-watch-only-xpubs',
       JSON.stringify({ eth: { xpub: 'xpub6TestWallet1234567890abcdef', label: '' } }),
     );
     const mounted = await mountProvider();
@@ -399,7 +399,7 @@ describe('wallet context — boot rehydration (Lane G)', () => {
       await waitFor(() => latest?.balances.eth.status === 'zero');
       expect(latest?.balances.eth.status).toBe('zero');
 
-      const raw = localStorage.getItem('bawa-vault-addresses:v1');
+      const raw = localStorage.getItem('chameleonkit-vault-addresses:v1');
       expect(raw).not.toBeNull();
       const stored: unknown = JSON.parse(raw ?? '{}');
       expect(stored).toMatchObject({ version: 1, account: 0, index: 0 });

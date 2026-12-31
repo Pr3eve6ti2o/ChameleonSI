@@ -25,10 +25,10 @@
 // after every history pass from state/wallet-context.tsx.
 //
 // TEMPORARY devnet mode: the devnet record lives under a separate key
-// (bawa-pending-broadcasts-devnet) with parallel record/list/remove/
+// (chameleonkit-pending-broadcasts-devnet) with parallel record/list/remove/
 // reconcile functions, so a devnet broadcast is never reconciled
 // against mainnet observations or vice versa.
-import type { ChainId } from '@bawa/contracts';
+import type { ChainId } from '@chameleonsi/contracts';
 import { SUPPORTED_CHAINS } from '../wallet/chains';
 import type { ConfirmationState } from '../engine/confirmation-policy';
 
@@ -50,8 +50,8 @@ export interface PendingBroadcast {
   confirmationState?: ConfirmationState;
 }
 
-const STORAGE_KEY = 'bawa-pending-broadcasts';
-const DEVNET_STORAGE_KEY = 'bawa-pending-broadcasts-devnet';
+const STORAGE_KEY = 'chameleonkit-pending-broadcasts';
+const DEVNET_STORAGE_KEY = 'chameleonkit-pending-broadcasts-devnet';
 const MAX_ENTRIES = 50;
 
 // One storage backend, decided once: localStorage when it works, an
@@ -67,7 +67,7 @@ function storageWorks(): boolean {
     // Lane B C4: probe with a throwaway key, never the real one —
     // the old probe wrote STORAGE_KEY with '' when it was absent,
     // leaving a junk key behind (readStored then JSON.parse('')→[]).
-    const probeKey = '__bawa_storage_probe__';
+    const probeKey = '__chameleonkit_storage_probe__';
     window.localStorage.setItem(probeKey, '1');
     window.localStorage.removeItem(probeKey);
     return true;

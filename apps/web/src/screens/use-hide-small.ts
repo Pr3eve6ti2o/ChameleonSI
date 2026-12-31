@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-const KEY = 'bawa:hide-small:v1';
+const KEY = 'chameleonkit:hide-small:v1';
 /** Small-balance threshold in fiat minor units (cents): under $1. */
 export const SMALL_BALANCE_MINOR_UNITS = 100;
 

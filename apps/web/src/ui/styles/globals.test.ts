@@ -61,9 +61,9 @@ function hexPalette(rules: CssRule[]): string {
 
 describe('globals.css', () => {
   it('uses exactly the permitted palette colours, case-insensitively', () => {
-    // The four Bawa colours, plus the seven QR-card template colours
+    // The four Chameleonkit colours, plus the seven QR-card template colours
     // (QR-cards programme, Lane E, 2026-11-25; design/DESIGN.md in
-    // bawa-qr-cards). The --qr-* tokens are the one confined
+    // chameleonkit-qr-cards). The --qr-* tokens are the one confined
     // exception to the 4-colour cap, used only by the Receive QR
     // card's seven templates and its PNG exporter; see the --qr-*
     // note in :root and scripts/palette-audit.mjs. Plus deep coral
@@ -100,10 +100,10 @@ describe('globals.css', () => {
 
     expect(rootBlocks).toMatch(
       containingAll(
-        /--bawa-paper\s*:\s*#FFFDF7\s*[;}]/,
-        /--bawa-ink\s*:\s*#2B2B2B\s*[;}]/,
-        /--bawa-coral\s*:\s*#FF6B4A\s*[;}]/,
-        /--bawa-sun\s*:\s*#FFD93B\s*[;}]/,
+        /--chameleonkit-paper\s*:\s*#FFFDF7\s*[;}]/,
+        /--chameleonkit-ink\s*:\s*#2B2B2B\s*[;}]/,
+        /--chameleonkit-coral\s*:\s*#FF6B4A\s*[;}]/,
+        /--chameleonkit-sun\s*:\s*#FFD93B\s*[;}]/,
       ),
     );
   });
@@ -128,11 +128,11 @@ describe('globals.css', () => {
   it('keeps paper free of screen controls (iter73)', () => {
     const print = css.slice(css.indexOf('@media print'));
     expect(print).toMatch(/\[role='dialog'\]/);
-    expect(print).toMatch(/\.bawa-shell-frame/);
+    expect(print).toMatch(/\.chameleonkit-shell-frame/);
     expect(print).toMatch(/#root label/);
     expect(print).toMatch(/summary::after/);
     expect(print).toMatch(/details:not\(\[open\]\)::details-content/);
-    expect(print).toMatch(/\.bawa-print-full/);
+    expect(print).toMatch(/\.chameleonkit-print-full/);
     expect(print).toMatch(/a\[target='_blank'\]::after/);
   });
 
@@ -141,7 +141,7 @@ describe('globals.css', () => {
     // soft card/button elevation and hero gradient — existing tokens
     // via color-mix only, pinned to these selectors. No rgb/hsl or
     // text-shadow anywhere in the shell.
-    const allowed = /^(body|\[data-slot='card'\](\.border-link)?|\.btn-flat|\.bawa-hero-polish|\.bawa-action-tile|\.bawa-polish-panel|\.bawa-polish-pill|\.bawa-polish-strip|\.bawa-polish-row)$/;
+    const allowed = /^(body|\[data-slot='card'\](\.border-link)?|\.btn-flat|\.chameleonkit-hero-polish|\.chameleonkit-action-tile|\.chameleonkit-polish-panel|\.chameleonkit-polish-pill|\.chameleonkit-polish-strip|\.chameleonkit-polish-row)$/;
     const effectRules = shellRules.filter((rule) =>
       /gradient|box-shadow/i.test(rule.body),
     );
@@ -171,11 +171,11 @@ describe('globals.css', () => {
     expect(css).toMatch(/--breakpoint-desktop\s*:\s*61\.25rem\s*;/);
   });
 
-  it('defines --radius-bawa and --radius-bawa-sm', () => {
+  it('defines --radius-chameleonkit and --radius-chameleonkit-sm', () => {
     expect(css).toMatch(
       containingAll(
-        /--radius-bawa\s*:/,
-        /--radius-bawa-sm\s*:/,
+        /--radius-chameleonkit\s*:/,
+        /--radius-chameleonkit-sm\s*:/,
       ),
     );
   });
@@ -232,17 +232,17 @@ describe('globals.css', () => {
   });
 
   it('defines the S4 primary hover fill and its theme utilities', () => {
-    // --bawa-coral-dark #F76847: the darkest coral that still clears
+    // --chameleonkit-coral-dark #F76847: the darkest coral that still clears
     // AA for ink text (4.74:1) — the primary hover fill, one step
     // darker than coral. --color-coral-deep is the same deep coral
     // as --color-link, spelled for fills/borders (switch track,
     // step-card active border).
     expect(css).toMatch(
       containingAll(
-        /--bawa-coral-dark\s*:\s*#F76847\s*[;}]/,
-        /--primary-hover\s*:\s*var\(--bawa-coral-dark\)\s*[;}]/,
-        /--color-coral-dark\s*:\s*var\(--bawa-coral-dark\)\s*[;}]/,
-        /--color-coral-deep\s*:\s*var\(--bawa-coral-deep\)\s*[;}]/,
+        /--chameleonkit-coral-dark\s*:\s*#F76847\s*[;}]/,
+        /--primary-hover\s*:\s*var\(--chameleonkit-coral-dark\)\s*[;}]/,
+        /--color-coral-dark\s*:\s*var\(--chameleonkit-coral-dark\)\s*[;}]/,
+        /--color-coral-deep\s*:\s*var\(--chameleonkit-coral-deep\)\s*[;}]/,
       ),
     );
   });
@@ -268,8 +268,8 @@ describe('globals.css', () => {
   expect(css).toMatch(/@media \(inverted-colors: inverted\)/);
   // More contrast darkens only the text tokens.
   expect(css).toMatch(/@media \(prefers-contrast: more\)/);
-  expect(css).toMatch(/--bawa-muted: #3F3D37;/);
-  expect(css).toMatch(/--bawa-coral-deep: #A32E16;/);
+  expect(css).toMatch(/--chameleonkit-muted: #3F3D37;/);
+  expect(css).toMatch(/--chameleonkit-coral-deep: #A32E16;/);
   // Reduced transparency makes the overlays solid and unblurred.
   expect(css).toMatch(/@media \(prefers-reduced-transparency: reduce\)/);
   expect(css).toMatch(/\[data-slot='dialog-overlay'\]/);
@@ -308,7 +308,7 @@ describe('link colour contrast (DECISIONS section 85)', () => {
     expect(contrast('#C23A1D', '#FFFDF7')).toBeGreaterThanOrEqual(4.5);
     expect(contrast('#C23A1D', '#FFFDF7')).toBeCloseTo(5.27, 1);
     expect(contrast('#FF6B4A', '#FFFDF7')).toBeLessThan(4.5);
-    expect(css).toMatch(/--link:\s*var\(--bawa-coral-deep\)/);
+    expect(css).toMatch(/--link:\s*var\(--chameleonkit-coral-deep\)/);
   });
 
   it('no text-primary remains in app source (links use text-link)', async () => {

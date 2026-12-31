@@ -180,11 +180,11 @@ export function splitMnemonicAndPassphrase(input: string): SplitMnemonic {
   // B11: a non-exact count with no valid BIP-39 prefix is exactly
   // where a Monero (25) or Electrum/Monero-legacy (13) phrase lands.
   // Name those candidates instead of a bare failure, and say plainly
-  // that Bawa cannot restore them as those schemes.
+  // that Chameleonkit cannot restore them as those schemes.
   const detection = detectImportSchemes(input);
   const hint = detection.candidates.length > 0
     ? ' This could be: ' + detection.candidates.join(', ') +
-      '. Bawa restores BIP-39 phrases only, so it cannot restore ' +
+      '. Chameleonkit restores BIP-39 phrases only, so it cannot restore ' +
       'another scheme as that scheme.'
     : '';
   throw new Error(

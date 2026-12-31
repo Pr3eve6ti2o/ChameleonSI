@@ -1,4 +1,4 @@
-// Bawa auto-sweep relayer core.
+// Chameleonkit auto-sweep relayer core.
 //
 // One gas-only key, one immutable collection destination per factory,
 // fresh CREATE2 deposit address per invoice. The relayer can only pay
@@ -64,8 +64,8 @@ export function usageSalt(usage, externalId) {
     throw new Error("invoice externalId must not start with 'deposit:' (reserved for deposit addresses)");
   }
   const text = usage === 'deposit'
-    ? `bawa-autosweep:deposit:${externalId}`
-    : `bawa-autosweep:${externalId}`;
+    ? `chameleonkit-autosweep:deposit:${externalId}`
+    : `chameleonkit-autosweep:${externalId}`;
   return bytesToHex(keccak256(new TextEncoder().encode(text)));
 }
 
@@ -178,7 +178,7 @@ export function loadConfig(env = process.env) {
   }
   const allowUnverifiedPredict = env.AUTOSWEEP_ALLOW_UNVERIFIED_PREDICT === '1';
   if (!forwarderInitCodeHash && !allowUnverifiedPredict) {
-    throw new Error('deposit-address verification is required: set AUTOSWEEP_FORWARDER_CREATION_CODE (BawaForwarder creation bytecode from your compile) or AUTOSWEEP_FORWARDER_INIT_CODE_HASH so predict() is cross-checked against local CREATE2 before any payer sees an address; AUTOSWEEP_ALLOW_UNVERIFIED_PREDICT=1 opts out and trusts one RPC answer');
+    throw new Error('deposit-address verification is required: set AUTOSWEEP_FORWARDER_CREATION_CODE (ChameleonkitForwarder creation bytecode from your compile) or AUTOSWEEP_FORWARDER_INIT_CODE_HASH so predict() is cross-checked against local CREATE2 before any payer sees an address; AUTOSWEEP_ALLOW_UNVERIFIED_PREDICT=1 opts out and trusts one RPC answer');
   }
   const rpcTimeoutMs = parseTimeoutMs('AUTOSWEEP_RPC_TIMEOUT_MS', env.AUTOSWEEP_RPC_TIMEOUT_MS);
   const checkRpc = (chainId, rpc) => {
@@ -339,8 +339,8 @@ export class Relayer {
    * would silently sweep somewhere other than AUTOSWEEP_DESTINATION,
    * or predict garbage addresses from an empty eth_call result.
    * Note: destination() matching is a consistency check, not proof
-   * the bytecode is BawaForwarderFactory — verify the deployed code
-   * against contracts/autosweep/BawaForwarder.sol before funding.
+   * the bytecode is ChameleonkitForwarderFactory — verify the deployed code
+   * against contracts/autosweep/ChameleonkitForwarder.sol before funding.
    */
   async verifyFactory(chainId) {
     const id = Number(chainId);
@@ -608,7 +608,7 @@ export class Relayer {
 
   /**
    * Deploy the factory once per chain. Bytecode is operator-supplied
-   * (compile contracts/autosweep/BawaForwarder.sol; see README) so this
+   * (compile contracts/autosweep/ChameleonkitForwarder.sol; see README) so this
    * service never ships unaudited bytecode it cannot show the source of.
    * The deployed address is deterministic only if the relayer nonce and
    * bytecode match across chains — configure AUTOSWEEP_FACTORY to the

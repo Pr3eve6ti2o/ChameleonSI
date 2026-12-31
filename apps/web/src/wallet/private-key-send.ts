@@ -32,7 +32,7 @@
  *   instead of returning a transaction from somewhere else.
  * - Devnet: Ethereum Sepolia only, exactly like the phrase EVM
  *   signers. Any other chain in devnet mode is refused.
- * - The kill switch (VITE_BAWA_PRIVATE_KEY_IMPORT=0) refuses here
+ * - The kill switch (VITE_CHAMELEONKIT_PRIVATE_KEY_IMPORT=0) refuses here
  *   too, via withImportedPrivateKey.
  *
  * Tests use disposable keys only. No real key or funds were used to

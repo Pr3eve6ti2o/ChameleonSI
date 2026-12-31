@@ -128,7 +128,7 @@ describe('display items (watch address)', () => {
     expect(read.watch.kind).toBe('evm');
     expect(read.removedIds).toEqual(['display:x']);
     expect(read.hidden).toBe(true);
-    map.set('bawa:nft-display:v1', 'not json');
+    map.set('chameleonkit:nft-display:v1', 'not json');
     expect(readDisplayPrefs(storage).watch).toEqual(DEFAULT_DISPLAY_WATCH);
   });
 });
@@ -635,7 +635,7 @@ describe('lookupNfts Solana DAS wiring (2026-12-13)', () => {
   });
 
   it('with flag and DAS key Solana is checked and leaves the unchecked list', async () => {
-    vi.stubEnv('VITE_BAWA_SOLANA_NFT', '1');
+    vi.stubEnv('VITE_CHAMELEONKIT_SOLANA_NFT', '1');
     vi.stubEnv('VITE_HELIUS_API_KEY', 'test-das-key');
     const dasPage = {
       result: {

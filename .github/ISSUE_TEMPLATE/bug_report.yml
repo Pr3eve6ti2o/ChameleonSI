@@ -9,7 +9,7 @@ body:
         Never include a recovery phrase, private key, password or API key.
         Use a disposable wallet when reproducing wallet problems.
         Security vulnerability? Do not open a public issue — report it
-        privately at https://github.com/Pr3eve6ti2o/bawa/security/advisories/new
+        privately at https://github.com/Pr3eve6ti2o/ChameleonSI/security/advisories/new
   - type: dropdown
     id: surface
     attributes:

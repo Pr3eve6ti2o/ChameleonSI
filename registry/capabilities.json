@@ -1698,7 +1698,7 @@
   "coins": {
     "bitcoin": {
       "registryId": "bitcoin",
-      "bawaChainId": "btc",
+      "chameleonkitChainId": "btc",
       "coinTypeName": "bitcoin",
       "coinId": 0,
       "slip44": null,
@@ -1721,7 +1721,7 @@
     },
     "ethereum": {
       "registryId": "ethereum",
-      "bawaChainId": "eth",
+      "chameleonkitChainId": "eth",
       "coinTypeName": "ethereum",
       "coinId": 60,
       "slip44": null,
@@ -1744,7 +1744,7 @@
     },
     "tron": {
       "registryId": "tron",
-      "bawaChainId": "trx",
+      "chameleonkitChainId": "trx",
       "coinTypeName": "tron",
       "coinId": 195,
       "slip44": null,
@@ -1767,7 +1767,7 @@
     },
     "ton": {
       "registryId": "ton",
-      "bawaChainId": "ton",
+      "chameleonkitChainId": "ton",
       "coinTypeName": "ton",
       "coinId": 607,
       "slip44": null,
@@ -1789,7 +1789,7 @@
     },
     "solana": {
       "registryId": "solana",
-      "bawaChainId": null,
+      "chameleonkitChainId": null,
       "coinTypeName": "solana",
       "coinId": 501,
       "slip44": null,
@@ -1809,7 +1809,7 @@
     },
     "scroll": {
       "registryId": "scroll",
-      "bawaChainId": "scroll",
+      "chameleonkitChainId": "scroll",
       "coinTypeName": "scroll",
       "coinId": 534352,
       "slip44": 60,
@@ -1829,7 +1829,7 @@
     },
     "smartchain": {
       "registryId": "smartchain",
-      "bawaChainId": null,
+      "chameleonkitChainId": null,
       "coinTypeName": "smartChain",
       "coinId": 20000714,
       "slip44": 714,
@@ -1849,7 +1849,7 @@
     },
     "polygon": {
       "registryId": "polygon",
-      "bawaChainId": null,
+      "chameleonkitChainId": null,
       "coinTypeName": "polygon",
       "coinId": 966,
       "slip44": null,
@@ -1869,7 +1869,7 @@
     },
     "arbitrum": {
       "registryId": "arbitrum",
-      "bawaChainId": null,
+      "chameleonkitChainId": null,
       "coinTypeName": "arbitrum",
       "coinId": 10042221,
       "slip44": 60,
@@ -1889,7 +1889,7 @@
     },
     "mantle": {
       "registryId": "mantle",
-      "bawaChainId": "mantle",
+      "chameleonkitChainId": "mantle",
       "coinTypeName": "mantle",
       "coinId": 5000,
       "slip44": null,
@@ -1909,7 +1909,7 @@
     },
     "metis": {
       "registryId": "metis",
-      "bawaChainId": "metis",
+      "chameleonkitChainId": "metis",
       "coinTypeName": "metis",
       "coinId": 10001088,
       "slip44": null,
@@ -1929,7 +1929,7 @@
     },
     "opbnb": {
       "registryId": "opbnb",
-      "bawaChainId": "opbnb",
+      "chameleonkitChainId": "opbnb",
       "coinTypeName": "opBNB",
       "coinId": 204,
       "slip44": null,
@@ -1949,7 +1949,7 @@
     },
     "optimism": {
       "registryId": "optimism",
-      "bawaChainId": null,
+      "chameleonkitChainId": null,
       "coinTypeName": "optimism",
       "coinId": 10000070,
       "slip44": 60,
@@ -1969,7 +1969,7 @@
     },
     "base": {
       "registryId": "base",
-      "bawaChainId": "base",
+      "chameleonkitChainId": "base",
       "coinTypeName": "base",
       "coinId": 8453,
       "slip44": null,
@@ -1989,7 +1989,7 @@
     },
     "aurora": {
       "registryId": "aurora",
-      "bawaChainId": "aurora",
+      "chameleonkitChainId": "aurora",
       "coinTypeName": "aurora",
       "coinId": 1323161554,
       "slip44": null,
@@ -2009,7 +2009,7 @@
     },
     "avalanchec": {
       "registryId": "avalanchec",
-      "bawaChainId": null,
+      "chameleonkitChainId": null,
       "coinTypeName": "avalancheCChain",
       "coinId": 10009000,
       "slip44": null,
@@ -2029,7 +2029,7 @@
     },
     "fantom": {
       "registryId": "fantom",
-      "bawaChainId": "fantom",
+      "chameleonkitChainId": "fantom",
       "coinTypeName": "fantom",
       "coinId": 10000250,
       "slip44": null,
@@ -2049,7 +2049,7 @@
     },
     "linea": {
       "registryId": "linea",
-      "bawaChainId": "linea",
+      "chameleonkitChainId": "linea",
       "coinTypeName": "linea",
       "coinId": 59144,
       "slip44": null,
@@ -2069,7 +2069,7 @@
     },
     "litecoin": {
       "registryId": "litecoin",
-      "bawaChainId": null,
+      "chameleonkitChainId": null,
       "coinTypeName": "litecoin",
       "coinId": 2,
       "slip44": null,
@@ -2089,7 +2089,7 @@
     },
     "celo": {
       "registryId": "celo",
-      "bawaChainId": "celo",
+      "chameleonkitChainId": "celo",
       "coinTypeName": "celo",
       "coinId": 52752,
       "slip44": null,
@@ -2109,7 +2109,7 @@
     },
     "doge": {
       "registryId": "doge",
-      "bawaChainId": "doge",
+      "chameleonkitChainId": "doge",
       "coinTypeName": "dogecoin",
       "coinId": 3,
       "slip44": null,
@@ -2129,7 +2129,7 @@
     },
     "xdai": {
       "registryId": "xdai",
-      "bawaChainId": null,
+      "chameleonkitChainId": null,
       "coinTypeName": "xdai",
       "coinId": 10000100,
       "slip44": null,
@@ -2149,7 +2149,7 @@
     },
     "zksync": {
       "registryId": "zksync",
-      "bawaChainId": "zksync",
+      "chameleonkitChainId": "zksync",
       "coinTypeName": "zksync",
       "coinId": 10000324,
       "slip44": null,
@@ -2169,7 +2169,7 @@
     },
     "cronos": {
       "registryId": "cronos",
-      "bawaChainId": "cronos",
+      "chameleonkitChainId": "cronos",
       "coinTypeName": "cronos",
       "coinId": 10000025,
       "slip44": null,
@@ -2189,7 +2189,7 @@
     },
     "kavaevm": {
       "registryId": "kavaevm",
-      "bawaChainId": null,
+      "chameleonkitChainId": null,
       "coinTypeName": "kavaevm",
       "coinId": 10002222,
       "slip44": null,
@@ -2209,7 +2209,7 @@
     },
     "filecoin": {
       "registryId": "filecoin",
-      "bawaChainId": "filecoin",
+      "chameleonkitChainId": "filecoin",
       "coinTypeName": "filecoin",
       "coinId": 461,
       "slip44": null,
@@ -2229,7 +2229,7 @@
     },
     "seievm": {
       "registryId": "seievm",
-      "bawaChainId": "sei",
+      "chameleonkitChainId": "sei",
       "coinTypeName": "seievm",
       "coinId": 1329,
       "slip44": null,
@@ -2249,7 +2249,7 @@
     },
     "arbitrumnova": {
       "registryId": "arbitrumnova",
-      "bawaChainId": null,
+      "chameleonkitChainId": null,
       "coinTypeName": "arbitrumnova",
       "coinId": 10042170,
       "slip44": null,
@@ -2269,7 +2269,7 @@
     },
     "manta": {
       "registryId": "manta",
-      "bawaChainId": "manta",
+      "chameleonkitChainId": "manta",
       "coinTypeName": "manta",
       "coinId": 169,
       "slip44": null,
@@ -2289,7 +2289,7 @@
     },
     "sonic": {
       "registryId": "sonic",
-      "bawaChainId": "sonic",
+      "chameleonkitChainId": "sonic",
       "coinTypeName": "sonic",
       "coinId": 10000146,
       "slip44": null,
@@ -2309,7 +2309,7 @@
     },
     "hyperevm": {
       "registryId": "hyperevm",
-      "bawaChainId": "hyperevm",
+      "chameleonkitChainId": "hyperevm",
       "coinTypeName": "hyperevm",
       "coinId": 10000999,
       "slip44": null,
@@ -2329,7 +2329,7 @@
     },
     "monad": {
       "registryId": "monad",
-      "bawaChainId": "monad",
+      "chameleonkitChainId": "monad",
       "coinTypeName": "monad",
       "coinId": 10143,
       "slip44": null,
@@ -2349,7 +2349,7 @@
     },
     "ronin": {
       "registryId": "ronin",
-      "bawaChainId": "ronin",
+      "chameleonkitChainId": "ronin",
       "coinTypeName": "ronin",
       "coinId": 10002020,
       "slip44": null,
@@ -2369,7 +2369,7 @@
     },
     "tfuelevm": {
       "registryId": "tfuelevm",
-      "bawaChainId": null,
+      "chameleonkitChainId": null,
       "coinTypeName": "tfuelevm",
       "coinId": 361,
       "slip44": null,
@@ -2389,7 +2389,7 @@
     },
     "iotexevm": {
       "registryId": "iotexevm",
-      "bawaChainId": null,
+      "chameleonkitChainId": null,
       "coinTypeName": "iotexevm",
       "coinId": 10004689,
       "slip44": null,
@@ -2409,7 +2409,7 @@
     },
     "boba": {
       "registryId": "boba",
-      "bawaChainId": "boba",
+      "chameleonkitChainId": "boba",
       "coinTypeName": "boba",
       "coinId": 10000288,
       "slip44": null,
@@ -2429,7 +2429,7 @@
     },
     "cfxevm": {
       "registryId": "cfxevm",
-      "bawaChainId": null,
+      "chameleonkitChainId": null,
       "coinTypeName": "cfxevm",
       "coinId": 1030,
       "slip44": null,
@@ -2449,7 +2449,7 @@
     },
     "rootstock": {
       "registryId": "rootstock",
-      "bawaChainId": "rootstock",
+      "chameleonkitChainId": "rootstock",
       "coinTypeName": "rootstock",
       "coinId": 137,
       "slip44": null,
@@ -2469,7 +2469,7 @@
     },
     "classic": {
       "registryId": "classic",
-      "bawaChainId": null,
+      "chameleonkitChainId": null,
       "coinTypeName": "classic",
       "coinId": 61,
       "slip44": null,
@@ -2489,7 +2489,7 @@
     },
     "zetaevm": {
       "registryId": "zetaevm",
-      "bawaChainId": null,
+      "chameleonkitChainId": null,
       "coinTypeName": "zetaevm",
       "coinId": 20007000,
       "slip44": null,
@@ -2509,7 +2509,7 @@
     },
     "cosmos": {
       "registryId": "cosmos",
-      "bawaChainId": "cosmos",
+      "chameleonkitChainId": "cosmos",
       "coinTypeName": "cosmos",
       "coinId": 118,
       "slip44": null,
@@ -2529,7 +2529,7 @@
     },
     "osmosis": {
       "registryId": "osmosis",
-      "bawaChainId": "osmosis",
+      "chameleonkitChainId": "osmosis",
       "coinTypeName": "osmosis",
       "coinId": 10000118,
       "slip44": null,
@@ -2549,7 +2549,7 @@
     },
     "ripple": {
       "registryId": "ripple",
-      "bawaChainId": null,
+      "chameleonkitChainId": null,
       "coinTypeName": "ripple",
       "coinId": 144,
       "slip44": null,
@@ -2569,7 +2569,7 @@
     },
     "stellar": {
       "registryId": "stellar",
-      "bawaChainId": "stellar",
+      "chameleonkitChainId": "stellar",
       "coinTypeName": "stellar",
       "coinId": 148,
       "slip44": null,
@@ -2589,7 +2589,7 @@
     },
     "polkadot": {
       "registryId": "polkadot",
-      "bawaChainId": "polkadot",
+      "chameleonkitChainId": "polkadot",
       "coinTypeName": "polkadot",
       "coinId": 354,
       "slip44": null,
@@ -2609,7 +2609,7 @@
     },
     "near": {
       "registryId": "near",
-      "bawaChainId": "near",
+      "chameleonkitChainId": "near",
       "coinTypeName": "near",
       "coinId": 397,
       "slip44": null,
@@ -2629,7 +2629,7 @@
     },
     "aptos": {
       "registryId": "aptos",
-      "bawaChainId": "aptos",
+      "chameleonkitChainId": "aptos",
       "coinTypeName": "aptos",
       "coinId": 637,
       "slip44": null,
@@ -2649,7 +2649,7 @@
     },
     "tezos": {
       "registryId": "tezos",
-      "bawaChainId": "tezos",
+      "chameleonkitChainId": "tezos",
       "coinTypeName": "tezos",
       "coinId": 1729,
       "slip44": null,
@@ -2669,7 +2669,7 @@
     },
     "algorand": {
       "registryId": "algorand",
-      "bawaChainId": "algorand",
+      "chameleonkitChainId": "algorand",
       "coinTypeName": "algorand",
       "coinId": 283,
       "slip44": null,
@@ -2689,7 +2689,7 @@
     },
     "hedera": {
       "registryId": "hedera",
-      "bawaChainId": "hedera",
+      "chameleonkitChainId": "hedera",
       "coinTypeName": "hedera",
       "coinId": 3030,
       "slip44": null,
@@ -2709,7 +2709,7 @@
     },
     "nativeinjective": {
       "registryId": "nativeinjective",
-      "bawaChainId": null,
+      "chameleonkitChainId": null,
       "coinTypeName": "nativeinjective",
       "coinId": 10000060,
       "slip44": null,
@@ -2729,7 +2729,7 @@
     },
     "tia": {
       "registryId": "tia",
-      "bawaChainId": null,
+      "chameleonkitChainId": null,
       "coinTypeName": "tia",
       "coinId": 21000118,
       "slip44": null,
@@ -2749,7 +2749,7 @@
     },
     "dydx": {
       "registryId": "dydx",
-      "bawaChainId": "dydx",
+      "chameleonkitChainId": "dydx",
       "coinTypeName": "dydx",
       "coinId": 22000118,
       "slip44": null,
@@ -2769,7 +2769,7 @@
     },
     "sei": {
       "registryId": "sei",
-      "bawaChainId": "seicosmos",
+      "chameleonkitChainId": "seicosmos",
       "coinTypeName": "sei",
       "coinId": 19000118,
       "slip44": null,
@@ -2789,7 +2789,7 @@
     },
     "axelar": {
       "registryId": "axelar",
-      "bawaChainId": "axelar",
+      "chameleonkitChainId": "axelar",
       "coinTypeName": "axelar",
       "coinId": 50000118,
       "slip44": null,
@@ -2809,7 +2809,7 @@
     },
     "noble": {
       "registryId": "noble",
-      "bawaChainId": "noble",
+      "chameleonkitChainId": "noble",
       "coinTypeName": "noble",
       "coinId": 18000118,
       "slip44": null,
@@ -2829,7 +2829,7 @@
     },
     "juno": {
       "registryId": "juno",
-      "bawaChainId": "juno",
+      "chameleonkitChainId": "juno",
       "coinTypeName": "juno",
       "coinId": 30000118,
       "slip44": null,

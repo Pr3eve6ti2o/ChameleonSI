@@ -121,8 +121,8 @@ export function usageSalt(usage, externalId) {
     throw new Error("invoice externalId must not start with 'deposit:' (reserved for deposit addresses)");
   }
   const text = usage === 'deposit'
-    ? `bawa-autosweep:deposit:${externalId}`
-    : `bawa-autosweep:${externalId}`;
+    ? `chameleonkit-autosweep:deposit:${externalId}`
+    : `chameleonkit-autosweep:${externalId}`;
   return bytesToHex(keccak256(new TextEncoder().encode(text)));
 }
 

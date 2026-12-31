@@ -17,7 +17,7 @@
 //
 // Method: the TS modules are loaded by transpiling them with the
 // TypeScript compiler API (typescript is a direct devDependency of
-// @bawa/web — no new dependency, no network, no esbuild/vite) into a
+// @chameleonsi/web — no new dependency, no network, no esbuild/vite) into a
 // throwaway directory under apps/web/node_modules/.cache, then
 // importing the entry modules. Loading the real modules means the
 // export reads the real values — including the evaluated pathFor
@@ -370,7 +370,7 @@ function extractAddressPatterns(addressDetectionText) {
 // ---------------------------------------------------------------------------
 
 // Map each coins entry to a chain id. Rules, in order:
-// 1. bawaChainId when the entry is supported (the registry says so);
+// 1. chameleonkitChainId when the entry is supported (the registry says so);
 // 2. an exact displayName match against exactly one chain;
 // 3. a coinTypeName match (case-insensitive) against exactly one chain.
 // A rule that matches zero chains falls through; a rule that matches
@@ -396,11 +396,11 @@ function mapCoinsToChains(coins, chainIds, displayNames, coinTypeNames) {
   for (const [registryId, entry] of Object.entries(coins)) {
     let chain;
     let rule;
-    if (typeof entry.bawaChainId === 'string' && entry.bawaChainId !== '') {
-      chain = entry.bawaChainId;
-      rule = 'bawaChainId';
+    if (typeof entry.chameleonkitChainId === 'string' && entry.chameleonkitChainId !== '') {
+      chain = entry.chameleonkitChainId;
+      rule = 'chameleonkitChainId';
       if (!chainIds.includes(chain)) {
-        errors.push(`coins.${registryId}: bawaChainId '${chain}' is not a supported chain`);
+        errors.push(`coins.${registryId}: chameleonkitChainId '${chain}' is not a supported chain`);
         continue;
       }
     } else {

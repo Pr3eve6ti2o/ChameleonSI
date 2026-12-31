@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react';
-import { BawaIcon, type BawaIconName } from '../ui/components/icons';
-import { BawaLoading } from '../ui/components/loading';
+import { ChameleonkitIcon, type ChameleonkitIconName } from '../ui/components/icons';
+import { ChameleonkitLoading } from '../ui/components/loading';
 import { Button } from '../ui/components/button';
 import { isComposingKey } from '../ui/components/keyboard';
 import { isDoubleTap } from '../ui/components/double-tap';
@@ -116,7 +116,7 @@ import { anyBuyProviderUsable } from '../wallet/buy-providers';
 // Transactions screen, renamed to match the dashboard's word for it.
 // The More menu's remaining items live under the header
 // "Account 1 ›" → Wallets screen; Track lives inside Transactions.
-const tabs: ReadonlyArray<{ to: string; label: string; icon: BawaIconName }> = [
+const tabs: ReadonlyArray<{ to: string; label: string; icon: ChameleonkitIconName }> = [
   { to: '/', label: 'Home', icon: 'home' },
   { to: '/assets', label: 'Assets', icon: 'coins' },
   { to: '/receive', label: 'Receive', icon: 'receive' },
@@ -127,7 +127,7 @@ const tabs: ReadonlyArray<{ to: string; label: string; icon: BawaIconName }> = [
 // sheet — Swap, Security, Wallets, Networks, Track, Price alerts,
 // What's new and Activity, plus Buy while a provider is usable.
 // Before this, those screens had no mobile nav entry at all.
-const moreItems: ReadonlyArray<{ to: string; label: string; icon: BawaIconName }> = [
+const moreItems: ReadonlyArray<{ to: string; label: string; icon: ChameleonkitIconName }> = [
   { to: '/swap', label: 'Swap', icon: 'swap' },
   { to: '/buy', label: 'Buy', icon: 'arrow-down-left' },
   { to: '/transactions', label: 'Activity', icon: 'activity' },
@@ -183,7 +183,7 @@ export function routeTitle(pathname: string): string {
       : normalized.startsWith('/transactions/')
         ? 'Transaction'
         : null);
-  return label === null ? 'Page not found — Bawa Web Wallet' : `${label} — Bawa Web Wallet`;
+  return label === null ? 'Page not found — Chameleonkit Web Wallet' : `${label} — Chameleonkit Web Wallet`;
 }
 
 // Phase 8: a route whose feature is switched off by the template
@@ -205,7 +205,7 @@ function HomeScreen() {
     [addresses],
   );
 
-  if (hydrating) return <BawaLoading />;
+  if (hydrating) return <ChameleonkitLoading />;
   return vaultState === 'no-vault' && !hasWatchAddresses ? <WelcomeScreen /> : <DashboardScreen />;
 }
 
@@ -224,7 +224,7 @@ function HomeScreen() {
 // /swap is narrow at every width (density fix 2026-12-14): a centred
 // 480px swap card, like every reference swap product.
 // P10: matching runs on the path with trailing slashes stripped.
-// GitHub Pages redirects /bawa/assets to /bawa/assets/, and the
+// GitHub Pages redirects /ChameleonSI/assets to /ChameleonSI/assets/, and the
 // trailing slash used to match startsWith('/assets/') and wrap the
 // asset LIST in the 480px cap. Exported so unit tests can pin the
 // classification without mounting the app.
@@ -394,8 +394,8 @@ function UpdateBanner() {
   const [available, setAvailable] = useState(false);
   useEffect(() => {
     const show = () => setAvailable(true);
-    window.addEventListener('bawa:update-available', show);
-    return () => window.removeEventListener('bawa:update-available', show);
+    window.addEventListener('chameleonkit:update-available', show);
+    return () => window.removeEventListener('chameleonkit:update-available', show);
   }, []);
   if (!available) return null;
   return (
@@ -403,7 +403,7 @@ function UpdateBanner() {
       role="status"
       className="mb-4 flex flex-wrap items-center gap-3 rounded-flat-sm border border-ink bg-sun px-3 py-2 text-sm font-semibold text-ink"
     >
-      <span>A new version of Bawa is ready.</span>
+      <span>A new version of Chameleonkit is ready.</span>
       <button
         type="button"
         onClick={() => window.location.reload()}
@@ -498,7 +498,7 @@ function AppLayout() {
       window.removeEventListener('appinstalled', onAppInstalled);
     };
   }, []);
-  // Iter69: a file or text dropped anywhere on Bawa must never
+  // Iter69: a file or text dropped anywhere on Chameleonkit must never
   // navigate the browser away to that file (losing the unlocked
   // session and any half-filled form). A dropped image is decoded
   // as a QR code and a dropped address, payment URI or link is
@@ -532,12 +532,12 @@ function AppLayout() {
             if (value !== null && savePendingInput(value)) {
               navigate('/send');
             } else {
-              savePendingInput('bawa:no-qr-found');
+              savePendingInput('chameleonkit:no-qr-found');
               navigate('/send');
             }
           })
           .catch(() => {
-            savePendingInput('bawa:no-qr-found');
+            savePendingInput('chameleonkit:no-qr-found');
             navigate('/send');
           });
         return;
@@ -568,9 +568,9 @@ function AppLayout() {
       // (2048); an overlong target clears any stale one.
       const target = `${location.pathname}${location.search}`;
       if (target.length <= 2_048) {
-        sessionStorage.setItem('bawa-lock-return-to', target);
+        sessionStorage.setItem('chameleonkit-lock-return-to', target);
       } else {
-        sessionStorage.removeItem('bawa-lock-return-to');
+        sessionStorage.removeItem('chameleonkit-lock-return-to');
       }
     } catch {
       // Private mode: the lock screen falls back to `/`.
@@ -698,15 +698,15 @@ function AppLayout() {
     // lock transition) clears them wherever the user lands.
     if (vaultState === 'locked') {
       try {
-        sessionStorage.removeItem('bawa:send-draft');
-        sessionStorage.removeItem('bawa:swap-draft-amount');
+        sessionStorage.removeItem('chameleonkit:send-draft');
+        sessionStorage.removeItem('chameleonkit:swap-draft-amount');
         // Launch-loop-again iter10: the other form drafts clear too.
-        sessionStorage.removeItem('bawa:swap-draft-recipient');
-        sessionStorage.removeItem('bawa:pay-draft');
-        sessionStorage.removeItem('bawa:alert-draft-threshold');
-        sessionStorage.removeItem('bawa:address-book-draft');
-        sessionStorage.removeItem('bawa:track-draft-hash');
-        sessionStorage.removeItem('bawa:track-draft-address');
+        sessionStorage.removeItem('chameleonkit:swap-draft-recipient');
+        sessionStorage.removeItem('chameleonkit:pay-draft');
+        sessionStorage.removeItem('chameleonkit:alert-draft-threshold');
+        sessionStorage.removeItem('chameleonkit:address-book-draft');
+        sessionStorage.removeItem('chameleonkit:track-draft-hash');
+        sessionStorage.removeItem('chameleonkit:track-draft-address');
       } catch {
         // Best-effort; storage may be unavailable.
       }
@@ -834,7 +834,7 @@ function AppLayout() {
         : displayAccountName(vaultAccount.account, vaultAccountNames ?? {});
 
   return (
-    <div className="bawa-shell min-h-dvh bg-paper sm:py-6 desktop:py-0">
+    <div className="chameleonkit-shell min-h-dvh bg-paper sm:py-6 desktop:py-0">
       {/* UX-major Lane 2: skip link (WCAG 2.4.1) — first focusable
           element, visible on focus, jumps to #main-content below. The
           focus classes are minimal on purpose: the global :focus-visible
@@ -857,7 +857,7 @@ function AppLayout() {
           caps for readability (see <main>); it just grows with the
           window now. At 1440px and below nothing changes: the cap never
           bound there. */}
-      <div className="bawa-shell-frame mx-auto flex min-h-dvh w-full max-w-[430px] flex-col bg-paper text-ink sm:max-w-[640px] sm:min-h-[720px] sm:rounded-flat-lg sm:border sm:border-ink desktop:max-w-none desktop:flex-row desktop:rounded-none desktop:border-0 desktop:min-h-dvh">
+      <div className="chameleonkit-shell-frame mx-auto flex min-h-dvh w-full max-w-[430px] flex-col bg-paper text-ink sm:max-w-[640px] sm:min-h-[720px] sm:rounded-flat-lg sm:border sm:border-ink desktop:max-w-none desktop:flex-row desktop:rounded-none desktop:border-0 desktop:min-h-dvh">
         {!isFocusedFlow && (
           <aside
             // DA-151: the sidebar width as data, not only as a class —
@@ -928,7 +928,7 @@ function AppLayout() {
             <div className="flex min-w-0 items-center gap-2.5">
               <div className="min-w-0">
                 <p className="truncate text-base font-bold leading-tight text-ink">
-                  Bawa
+                  Chameleonkit
                 </p>
                 {isLockRoute ? (
                   <span className="block truncate text-sm leading-5 text-ink">
@@ -1040,7 +1040,7 @@ function AppLayout() {
             <footer
               className={`${isChromeFitRoute ? 'hidden desktop:block ' : ''}${isReceiveRoute ? 'mt-8 desktop:mt-4' : 'mt-8'} border-t border-border pt-2 pb-2 text-center text-sm text-muted-foreground`}
             >
-              <p>Bawa · Self-custodial</p>
+              <p>Chameleonkit · Self-custodial</p>
             </footer>
           </main>
 
@@ -1093,7 +1093,7 @@ function AppLayout() {
                           isActive ? 'bg-sun text-ink' : 'bg-paper text-ink'
                         }`}
                       >
-                        <BawaIcon name={icon} className="size-4" aria-hidden="true" />
+                        <ChameleonkitIcon name={icon} className="size-4" aria-hidden="true" />
                       </span>
                       {/* Iter17: at 200% text the bare label
                           overflowed its grid cell and collided with
@@ -1115,7 +1115,7 @@ function AppLayout() {
                 <span
                   className={`flex size-6 items-center justify-center rounded-flat-sm border border-ink ${moreOpen ? 'bg-sun text-ink' : 'bg-paper text-ink'}`}
                 >
-                  <BawaIcon name="more" className="size-4" aria-hidden="true" />
+                  <ChameleonkitIcon name="more" className="size-4" aria-hidden="true" />
                 </span>
                 <span className="max-w-full truncate">More</span>
               </button>
@@ -1142,7 +1142,7 @@ function AppLayout() {
                 <div
                   aria-hidden="true"
                   data-print-hide
-                  className="bawa-backdrop-in fixed inset-0 z-40 cursor-default bg-ink/40"
+                  className="chameleonkit-backdrop-in fixed inset-0 z-40 cursor-default bg-ink/40"
                   onClick={() => {
                     setMoreOpen(false);
                     moreButtonRef.current?.focus();
@@ -1154,7 +1154,7 @@ function AppLayout() {
                   role="dialog"
                   aria-modal="true"
                   aria-labelledby="more-menu-title"
-                  className="bawa-sheet-in fixed inset-x-0 bottom-0 z-50 mx-auto max-h-[85dvh] w-full max-w-[430px] overflow-y-auto overscroll-contain rounded-t-flat-lg sm:max-w-[640px] border border-ink bg-paper p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-lg"
+                  className="chameleonkit-sheet-in fixed inset-x-0 bottom-0 z-50 mx-auto max-h-[85dvh] w-full max-w-[430px] overflow-y-auto overscroll-contain rounded-t-flat-lg sm:max-w-[640px] border border-ink bg-paper p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-lg"
                 >
                   <div className="flex items-center justify-between px-3 pb-1 pt-2">
                     <h2
@@ -1172,7 +1172,7 @@ function AppLayout() {
                       }}
                       className="flex size-11 touch-manipulation items-center justify-center rounded-flat-sm text-ink hover:bg-sun active:bg-sun"
                     >
-                      <BawaIcon name="close" className="size-5" aria-hidden="true" />
+                      <ChameleonkitIcon name="close" className="size-5" aria-hidden="true" />
                     </button>
                   </div>
                   <ul className="grid grid-cols-2 gap-2">
@@ -1187,7 +1187,7 @@ function AppLayout() {
                             `flex min-h-11 touch-manipulation items-center gap-3 rounded-flat-sm px-3 py-2.5 text-base font-semibold text-ink hover:bg-sun/40 active:bg-sun ${isActive ? 'bg-sun' : ''}`
                           }
                         >
-                          <BawaIcon name={icon} className="size-5 shrink-0" aria-hidden="true" />
+                          <ChameleonkitIcon name={icon} className="size-5 shrink-0" aria-hidden="true" />
                           <span className="min-w-0">{label}</span>
                         </NavLink>
                       </li>
@@ -1204,7 +1204,7 @@ function AppLayout() {
                           }}
                           className="flex min-h-11 w-full touch-manipulation items-center gap-3 rounded-flat-sm px-3 py-2.5 text-left text-base font-semibold text-ink hover:bg-sun/40 active:bg-sun"
                         >
-                          <BawaIcon
+                          <ChameleonkitIcon
                             name="arrow-down-left"
                             className="size-5 shrink-0"
                             aria-hidden="true"
@@ -1290,8 +1290,8 @@ export function App() {
   // Subpath deployments (UI/UX round 2, deep-link fix): Vite `base`
   // controls asset paths, BrowserRouter `basename` controls routing
   // paths, and both must match — the mined SPA-on-Pages pattern. With
-  // no basename, /bawa/send?... boots the app through the 404.html
-  // fallback but the router sees /bawa/send, matches nothing, and
+  // no basename, /ChameleonSI/send?... boots the app through the 404.html
+  // fallback but the router sees /ChameleonSI/send, matches nothing, and
   // renders the app's own "Page not found" instead of the Send screen.
   // Read at render time so tests can stub import.meta.env.BASE_URL.
   // useLocation() returns the basename-stripped path and navigate()
@@ -1346,7 +1346,7 @@ export function App() {
           <Route
             path="/pay"
             element={
-              <Suspense fallback={<BawaLoading />}>
+              <Suspense fallback={<ChameleonkitLoading />}>
                 <PaymentPageScreen />
               </Suspense>
             }

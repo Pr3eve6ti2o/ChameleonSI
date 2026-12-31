@@ -951,14 +951,14 @@ export function removeCustomTokenFromList(
 }
 
 // --- Persistence (localStorage, versioned keys, public data only) ---
-// Follows the existing precedent (bawa-watch-only-xpubs,
-// bawa-vault-addresses:v1): versioned JSON, best-effort writes, never
+// Follows the existing precedent (chameleonkit-watch-only-xpubs,
+// chameleonkit-vault-addresses:v1): versioned JSON, best-effort writes, never
 // secrets. The 23 default tokens are NOT stored here — they live in code
 // so a fresh wallet always loads the 44; this key holds user-added
 // tokens only.
 
-export const ENABLED_CHAINS_KEY = 'bawa:enabled-chains:v1';
-export const CUSTOM_TOKENS_KEY = 'bawa:custom-tokens:v1';
+export const ENABLED_CHAINS_KEY = 'chameleonkit:enabled-chains:v1';
+export const CUSTOM_TOKENS_KEY = 'chameleonkit:custom-tokens:v1';
 
 export interface TokenStore {
   getItem(key: string): string | null;

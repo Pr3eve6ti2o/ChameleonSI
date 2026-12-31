@@ -261,7 +261,7 @@ describe('wallet context — vault-backed accounts', () => {
     await mounted.cleanup();
     // Simulate the stranded reload: the toggle's derivation was killed
     // before it persisted the devnet record, so only the flag survives.
-    localStorage.removeItem('bawa-vault-addresses-devnet:v1');
+    localStorage.removeItem('chameleonkit-vault-addresses-devnet:v1');
     writeDevnetEnabled(true);
     const remounted = await mountProvider();
     try {

@@ -135,7 +135,7 @@ export function autosweepSalt(invoiceId: string): string {
   if (invoiceId.startsWith('deposit:')) {
     throw new Error("invoice id must not start with 'deposit:' (reserved for deposit addresses)");
   }
-  return `0x${bytesToHex(keccak_256(new TextEncoder().encode(`bawa-autosweep:${invoiceId}`)))}`;
+  return `0x${bytesToHex(keccak_256(new TextEncoder().encode(`chameleonkit-autosweep:${invoiceId}`)))}`;
 }
 
 /**
@@ -204,7 +204,7 @@ export function planSweeps(
   });
 }
 
-/** Calldata for BawaForwarder.sweepToken(address) / sweepNative(). */
+/** Calldata for ChameleonkitForwarder.sweepToken(address) / sweepNative(). */
 export function sweepCalldata(token: string | null): string {
   if (token === null) {
     return `0x${bytesToHex(keccak_256(new TextEncoder().encode('sweepNative()')).slice(0, 4))}`;
@@ -238,7 +238,7 @@ export function collectCalldata(token: string | null): string {
 export function autosweepUsageSalt(usage: 'invoice' | 'deposit', id: string): string {
   if (!id) throw new Error('id is required');
   if (usage === 'invoice') return autosweepSalt(id);
-  return `0x${bytesToHex(keccak_256(new TextEncoder().encode(`bawa-autosweep:deposit:${id}`)))}`;
+  return `0x${bytesToHex(keccak_256(new TextEncoder().encode(`chameleonkit-autosweep:deposit:${id}`)))}`;
 }
 
 // --- Tron -----------------------------------------------------------

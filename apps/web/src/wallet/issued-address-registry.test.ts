@@ -166,7 +166,7 @@ describe('issued-address registry (A002)', () => {
     const multiBtc = 'bc1qmultiaddressexample';
     const legacyEth = '0x3333333333333333333333333333333333333333';
     localStorage.setItem(
-      'bawa-payment-pages:v1',
+      'chameleonkit-payment-pages:v1',
       JSON.stringify([
         {
           id: 'inv-1',
@@ -221,7 +221,7 @@ describe('issued-address registry (A002)', () => {
   it('seeds nothing when there are no saved payment records (A-H2)', () => {
     expect(savedPaymentRecordAddresses()).toEqual([]);
     expect(seedIssuedRegistryFromPaymentRecords()).toBe(true);
-    localStorage.setItem('bawa-payment-pages:v1', 'not-json{');
+    localStorage.setItem('chameleonkit-payment-pages:v1', 'not-json{');
     expect(savedPaymentRecordAddresses()).toEqual([]);
     expect(seedIssuedRegistryFromPaymentRecords()).toBe(true);
   });

@@ -313,7 +313,7 @@ export const secretPatterns = [
   // caught by pattern 2 only when the name spells seed_phrase; the
   // seed_hex spelling needs this contextual pattern.
   new RegExp(
-    String.raw`(?:BAWA_DATA_KEY(?:_HEX)?|data[_ -]?key|seed[_ -]?(?:hex|phrase)?|entropy)[^0-9a-fA-F]{0,32}[0-9a-fA-F]{64,}(?![0-9a-fA-F])|\b[0-9a-fA-F]{64,}(?![0-9a-fA-F])[^0-9a-fA-F]{0,32}(?:BAWA_DATA_KEY(?:_HEX)?|data[_ -]?key|seed[_ -]?(?:hex|phrase)?|entropy)`,
+    String.raw`(?:CHAMELEONKIT_DATA_KEY(?:_HEX)?|data[_ -]?key|seed[_ -]?(?:hex|phrase)?|entropy)[^0-9a-fA-F]{0,32}[0-9a-fA-F]{64,}(?![0-9a-fA-F])|\b[0-9a-fA-F]{64,}(?![0-9a-fA-F])[^0-9a-fA-F]{0,32}(?:CHAMELEONKIT_DATA_KEY(?:_HEX)?|data[_ -]?key|seed[_ -]?(?:hex|phrase)?|entropy)`,
     'i',
   ),
 ];
@@ -1383,7 +1383,7 @@ export const secretAllowlist = [
       'absent absorb abstract absurd abuse access accident\',',
   },
   // Android merge (2026-12-24): reviewed lines from the merged
-  // Bawa Android wallet and its canonical skill. The Android tree
+  // Chameleonkit Android wallet and its canonical skill. The Android tree
   // carries its own secret scanner with allowlist
   // (apps/android/scripts/secret_scan.py, run by scripts/verify.sh);
   // these exact lines are its reviewed test fixtures / policy

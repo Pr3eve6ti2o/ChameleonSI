@@ -412,7 +412,7 @@ describe('receive screen', () => {
   it('never shows an address reserved by a saved payment link', async () => {
     const invoiceAddress = '0x742d35Cc6634C0532925a3b844Bc454e4438f44e';
     localStorage.setItem(
-      'bawa-payment-pages:v1',
+      'chameleonkit-payment-pages:v1',
       JSON.stringify([
         {
           id: 'reserved-receive-1',
@@ -525,7 +525,7 @@ describe('receive screen', () => {
     try {
       await reachDetails(mounted.div);
       expect(mounted.div.querySelector('[data-testid="qr-card"]')).not.toBeNull();
-      expect(mounted.div.textContent).toContain('Watch-only address — Bawa cannot spend from it.');
+      expect(mounted.div.textContent).toContain('Watch-only address — Chameleonkit cannot spend from it.');
       expect(mounted.div.textContent).not.toContain('Locked.');
       expect(mounted.div.textContent).not.toContain('No address for this chain.');
     } finally {
@@ -589,7 +589,7 @@ describe('receive screen', () => {
       expect(mounted.div.textContent).toContain('0xWatchOnlyEthAddress0000000000000000000');
       // Lane X (Lane D #61): "Watch-only: can receive, can't send."
       expect(mounted.div.textContent).toContain(
-        "Watch-only address — Bawa cannot spend from it.",
+        "Watch-only address — Chameleonkit cannot spend from it.",
       );
     } finally {
       await mounted.cleanup();
@@ -1275,7 +1275,7 @@ describe('receive screen', () => {
       await reachDetails(mounted.div);
       // Lane X (Lane D #61): "Watch-only: can receive, can't send."
       expect(mounted.div.textContent).toContain(
-        "Watch-only address — Bawa cannot spend from it.",
+        "Watch-only address — Chameleonkit cannot spend from it.",
       );
       expect(
         [...mounted.div.querySelectorAll('button')].some(
@@ -1458,7 +1458,7 @@ describe('receive screen — network picker (shared picker, P1 Lane S4)', () => 
 
 describe('receive screen — open on the last-used QR (P1 Lane S4, item 11)', () => {
   it('opens straight on the QR for the last-used chain, picker showing it', async () => {
-    localStorage.setItem('bawa:last-used-chain', 'eth');
+    localStorage.setItem('chameleonkit:last-used-chain', 'eth');
     setWallet();
     const mounted = await mountScreen();
     try {
@@ -1662,7 +1662,7 @@ describe('receive screen — sharing the QR as an image (UI/UX fixes, item 4)', 
       expect(args.files).toHaveLength(1);
       const file = args.files[0]!;
       expect(file).toBeInstanceOf(File);
-      expect(file.name).toBe('bawa-receive-eth.png');
+      expect(file.name).toBe('chameleonkit-receive-eth.png');
       expect(file.type).toBe('image/png');
       expect(await file.text()).toBe('png-bytes');
       expect(mounted.div.textContent).toContain('Card shared.');
@@ -1690,7 +1690,7 @@ describe('receive screen — sharing the QR as an image (UI/UX fixes, item 4)', 
         await new Promise((resolve) => setTimeout(resolve, 100));
       });
       expect(clickedAnchors).toHaveLength(1);
-      expect(clickedAnchors[0]!.download).toBe('bawa-receive-eth.png');
+      expect(clickedAnchors[0]!.download).toBe('chameleonkit-receive-eth.png');
       expect(clickedAnchors[0]!.href.startsWith('blob:')).toBe(true);
       expect(mounted.div.textContent).toContain('downloaded instead');
     } finally {
@@ -1716,7 +1716,7 @@ describe('receive screen — sharing the QR as an image (UI/UX fixes, item 4)', 
         await new Promise((resolve) => setTimeout(resolve, 100));
       });
       expect(clickedAnchors).toHaveLength(1);
-      expect(clickedAnchors[0]!.download).toBe('bawa-receive-eth.png');
+      expect(clickedAnchors[0]!.download).toBe('chameleonkit-receive-eth.png');
       expect(mounted.div.textContent).toContain('Card downloaded.');
     } finally {
       await mounted.cleanup();

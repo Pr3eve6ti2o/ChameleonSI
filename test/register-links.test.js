@@ -1,4 +1,4 @@
-// Bawa register-links regression test — Doc 4 §20/§21 (M-16–M-19).
+// Chameleonkit register-links regression test — Doc 4 §20/§21 (M-16–M-19).
 // Run via `npm test` from tools/hdwallet-gen (package.json) or directly:
 //   node test/register-links.test.js
 //

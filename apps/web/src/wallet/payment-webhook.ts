@@ -2,12 +2,12 @@
 //
 // Design (owner-gated, not shipped): a merchant-self-hosted watch-only
 // watcher holds an address list only — no seed, no xpub, no private
-// key, and never the bwk_ API key itself. A server can still verify a
-// presented bwk_ credential without seed material, against an
-// enrolled one-way hash of the key (tools/api-key-server/, A-L4);
-// that proves possession of the credential and authorises nothing
-// beyond the merchant server's own watch-only routes. The watcher
-// reuses derivePaymentStatus /
+// key, and never the chk_ API key itself. A server can still verify a
+// presented chk_ credential (legacy bwk_ keys also verify) without
+// seed material, against an enrolled one-way hash of the key
+// (tools/api-key-server/, A-L4); that proves possession of the
+// credential and authorises nothing beyond the merchant server's own
+// watch-only routes. The watcher reuses derivePaymentStatus /
 // assessPaymentTx verbatim so payer page and webhook can never
 // disagree, and sends signed webhook HINTS: a signature proves the
 // merchant's own server said it, not that the chain did. Receivers
@@ -55,7 +55,8 @@ const XPUB_LIKE =
   /^(xpub|ypub|zpub|tpub|upub|vpub|xprv|yprv|zprv|tprv|uprv|vprv|Ltub|Mtub|dgub)[1-9A-HJ-NP-Za-km-z]{50,}$/;
 
 function looksLikeSecretMaterial(value: string): boolean {
-  if (value.includes('bwk_')) return true;
+  // Both prefixes: a legacy bwk_ key is still an API key.
+  if (value.includes('chk_') || value.includes('bwk_')) return true;
   if (value.includes('-----BEGIN')) return true;
   if (XPUB_LIKE.test(value.trim())) return true;
   // A recovery phrase is 12+ lowercase words; no watch field is.
@@ -98,7 +99,7 @@ function isPrivateOrLocalHost(hostname: string): boolean {
 
 /**
  * Validate a watch record. Returns a list of problems (empty = ok).
- * Rejects bwk_-shaped, xpub-shaped and phrase-shaped values in every
+ * Rejects chk_/bwk_-shaped, xpub-shaped and phrase-shaped values in every
  * field so a secret can never land in watcher logs or storage by
  * accident, non-https webhook URLs, and non-integer amounts.
  */
@@ -284,7 +285,7 @@ export function canonicalEventBody(event: WebhookEvent): string {
 
 /**
  * Stripe-shaped signing with a server-generated per-endpoint secret
- * (never derived from the phrase, never bwk_):
+ * (never derived from the phrase, never chk_):
  * header `t=<unix>,v1=<hex HMAC-SHA256(secret, t + "." + rawBody)>`.
  */
 export function signWebhook(

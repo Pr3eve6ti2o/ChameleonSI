@@ -2,7 +2,7 @@
 // so a user ran the previous shell once after a security fix. The worker
 // now compares the network shell with the cached one and serves the fresh
 // shell at once when they differ. These tests run the REAL template
-// (scripts/sw-template.mjs, placeholders replaced the way the `bawa-sw`
+// (scripts/sw-template.mjs, placeholders replaced the way the `chameleonkit-sw`
 // vite plugin replaces them) in a vm with fake worker globals — the
 // template itself is never executed by Node and has no other test harness.
 import { readFileSync } from 'node:fs';
@@ -46,7 +46,7 @@ function navigationEvent(): NavigationEvent {
     request: {
       method: 'GET',
       mode: 'navigate',
-      url: 'https://example.com/bawa/',
+      url: 'https://example.com/ChameleonSI/',
     },
     responsePromise: null,
     respondWith: (promise) => {
@@ -56,9 +56,9 @@ function navigationEvent(): NavigationEvent {
   return event;
 }
 
-const SHELL_CACHE = 'bawa-shell-bawa-sw-test';
-const INDEX_URL = '/bawa/index.html';
-const OFFLINE_URL = '/bawa/offline.html';
+const SHELL_CACHE = 'chameleonkit-shell-chameleonkit-sw-test';
+const INDEX_URL = '/ChameleonSI/index.html';
+const OFFLINE_URL = '/ChameleonSI/offline.html';
 const OLD_SHELL = '<html>old shell</html>';
 const NEW_SHELL = '<html>new shell after the security fix</html>';
 
@@ -77,21 +77,21 @@ function loadWorker(fetchImpl: () => Promise<FakeResponse>): {
   );
   const source = template
     .replace(
-      "// __BAWA_SW_VERSION__: replaced at build time\nconst SW_VERSION = 'dev';",
-      `const SW_VERSION = 'bawa-sw-test';`,
+      "// __CHAMELEONKIT_SW_VERSION__: replaced at build time\nconst SW_VERSION = 'dev';",
+      `const SW_VERSION = 'chameleonkit-sw-test';`,
     )
     .replace(
-      "// __BAWA_WASM_VERSION__: replaced at build time\nconst WASM_VERSION = 'dev';",
+      "// __CHAMELEONKIT_WASM_VERSION__: replaced at build time\nconst WASM_VERSION = 'dev';",
       `const WASM_VERSION = 'wasmhash1';`,
     )
     .replace(
-      '// __BAWA_PRECACHE_URLS__: replaced at build time\nconst PRECACHE_URLS = [];',
-      `const PRECACHE_URLS = ${JSON.stringify([INDEX_URL, OFFLINE_URL, '/bawa/favicon.svg'])};`,
+      '// __CHAMELEONKIT_PRECACHE_URLS__: replaced at build time\nconst PRECACHE_URLS = [];',
+      `const PRECACHE_URLS = ${JSON.stringify([INDEX_URL, OFFLINE_URL, '/ChameleonSI/favicon.svg'])};`,
     );
   if (
-    source.includes('__BAWA_SW_VERSION__') ||
-    source.includes('__BAWA_WASM_VERSION__') ||
-    source.includes('__BAWA_PRECACHE_URLS__')
+    source.includes('__CHAMELEONKIT_SW_VERSION__') ||
+    source.includes('__CHAMELEONKIT_WASM_VERSION__') ||
+    source.includes('__CHAMELEONKIT_PRECACHE_URLS__')
   ) {
     throw new Error('sw-template placeholders were not replaced');
   }
@@ -124,7 +124,7 @@ function loadWorker(fetchImpl: () => Promise<FakeResponse>): {
     fetch: (_url: string): Promise<FakeResponse> => fetchImpl(),
     location: {
       origin: 'https://example.com',
-      href: 'https://example.com/bawa/',
+      href: 'https://example.com/ChameleonSI/',
     },
     setTimeout,
     clearTimeout,
@@ -261,14 +261,14 @@ describe('service worker navigation (W-18: fresh shell wins when it changed)', (
 describe('service worker update lifecycle (iter66)', () => {
   it('activate keeps the previous shell and the wasm cache, deletes older', async () => {
     const worker = loadWorker(async () => fakeResponse(OLD_SHELL));
-    await worker.seedCache('bawa-shell-oldest', INDEX_URL, fakeResponse('a'));
-    await worker.seedCache('bawa-shell-previous', INDEX_URL, fakeResponse('b'));
+    await worker.seedCache('chameleonkit-shell-oldest', INDEX_URL, fakeResponse('a'));
+    await worker.seedCache('chameleonkit-shell-previous', INDEX_URL, fakeResponse('b'));
     await worker.seedCache(SHELL_CACHE, INDEX_URL, fakeResponse('c'));
-    await worker.seedCache('bawa-wasm-wasmhash1', '/bawa/wallet-core.wasm', fakeResponse('w'));
-    await worker.seedCache('bawa-wasm-stale', '/bawa/wallet-core.wasm', fakeResponse('x'));
+    await worker.seedCache('chameleonkit-wasm-wasmhash1', '/ChameleonSI/wallet-core.wasm', fakeResponse('w'));
+    await worker.seedCache('chameleonkit-wasm-stale', '/ChameleonSI/wallet-core.wasm', fakeResponse('x'));
     await worker.dispatchActivate();
     expect(worker.cacheNames().sort()).toEqual(
-      [SHELL_CACHE, 'bawa-shell-previous', 'bawa-wasm-wasmhash1'].sort(),
+      [SHELL_CACHE, 'chameleonkit-shell-previous', 'chameleonkit-wasm-wasmhash1'].sort(),
     );
   });
 
@@ -277,7 +277,7 @@ describe('service worker update lifecycle (iter66)', () => {
     const worker = loadWorker(async () => fresh);
     worker.setPutFails(true);
     const served = await worker.dispatchAsset(
-      'https://example.com/bawa/assets/route-abc.js',
+      'https://example.com/ChameleonSI/assets/route-abc.js',
     );
     expect(served).toBe(fresh);
   });
@@ -287,7 +287,7 @@ describe('service worker update lifecycle (iter66)', () => {
     const worker = loadWorker(async () => partial);
     worker.setPutFails(true);
     const served = await worker.dispatchAsset(
-      'https://example.com/bawa/assets/route-abc.js',
+      'https://example.com/ChameleonSI/assets/route-abc.js',
     );
     expect(served).toBe(partial);
   });
@@ -296,12 +296,12 @@ describe('service worker update lifecycle (iter66)', () => {
     const kept = fakeResponse('old chunk');
     const worker = loadWorker(async () => fakeResponse('gone', false));
     await worker.seedCache(
-      'bawa-shell-previous',
-      'https://example.com/bawa/assets/route-old.js',
+      'chameleonkit-shell-previous',
+      'https://example.com/ChameleonSI/assets/route-old.js',
       kept,
     );
     const served = await worker.dispatchAsset(
-      'https://example.com/bawa/assets/route-old.js',
+      'https://example.com/ChameleonSI/assets/route-old.js',
     );
     expect(served).toBe(kept);
   });

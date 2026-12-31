@@ -5,7 +5,7 @@
 // docs) — but `POST /quote/v3` on https://api.relay.link requires a
 // secret API key or a short-lived access token on EVERY request (no
 // key returns 401 UNAUTHORIZED_QUOTE). The key is server-side only
-// and must NEVER ship in the app, and Bawa is a static site with no
+// and must NEVER ship in the app, and Chameleonkit is a static site with no
 // backend — so this client talks to a CONFIGURABLE proxy that
 // appends the key server-side (the docs' own recommendation), or
 // sends an access token minted by a backend. The proxy base URL comes
@@ -35,7 +35,7 @@
 //
 // Coverage (open verification #9, now closed — live
 // `GET https://api.relay.link/chains`, 2026-11-26; re-checked 2026-12-02,
-// fix-audit-3 Lane G): 58 chains, none disabled. Bawa chains covered: 33 EVM chains (eth, op,
+// fix-audit-3 Lane G): 58 chains, none disabled. Chameleonkit chains covered: 33 EVM chains (eth, op,
 // cronos, bsc, gnosis, unichain, matic, monad, sonic, manta,
 // xlayer, boba, zksync, worldchain, flowevm, hyperevm, metis,
 // soneium, ronin, abstract, mantle, base, apechain, mode, arb,
@@ -94,7 +94,7 @@ const RELAY_TON_CHAIN_ID = 224235520;
 const RELAY_TRON_CHAIN_ID = 728126428;
 const RELAY_XRP_CHAIN_ID = 537724;
 
-/** Bawa EVM chains in Relay's live /chains (verified 2026-11-26). */
+/** Chameleonkit EVM chains in Relay's live /chains (verified 2026-11-26). */
 const RELAY_EVM_CHAINS: ReadonlySet<ChainId> = new Set<ChainId>([
   'eth', 'op', 'cronos', 'bsc', 'gnosis', 'unichain', 'matic', 'monad',
   'sonic', 'manta', 'xlayer', 'boba', 'zksync', 'worldchain', 'flowevm',
@@ -139,7 +139,7 @@ export function relayProxyBaseUrl(): string | null {
 }
 
 /**
- * Relay chain id for a Bawa chain, or null when Relay does not list
+ * Relay chain id for a Chameleonkit chain, or null when Relay does not list
  * it (verified live 2026-11-26 — this is a coverage table, not a
  * guess: EVM chains use their own chain id only when Relay lists
  * them; the non-EVM chains use Relay's own ids).

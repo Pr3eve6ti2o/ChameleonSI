@@ -311,7 +311,7 @@ function evmResult(url: URL, call: RpcCall): unknown {
     case 'eth_syncing':
       return false;
     case 'web3_clientVersion':
-      return 'bawa-e2e-fixture';
+      return 'chameleonkit-e2e-fixture';
     case 'eth_call': {
       const tx = (params[0] ?? {}) as { to?: string; data?: string };
       const to = (tx.to ?? '').toLowerCase();

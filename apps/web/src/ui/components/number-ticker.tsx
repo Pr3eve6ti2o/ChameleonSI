@@ -1,11 +1,11 @@
 // NumberTicker — Magic UI Number Ticker pattern (source: RESEARCH.md
-// §12, magicui.design; MIT), re-implemented for Bawa's tokens: a dollar
+// §12, magicui.design; MIT), re-implemented for Chameleonkit's tokens: a dollar
 // total that counts to its value on load and ticks to its new value when
 // it changes, instead of appearing or flashing. The hero total and the
 // Watch-only section total use it — both driven by the same target, so
 // they paint the same figure (Deep Audit 4, E-F4 unification); numbers
 // elsewhere stay static (Magic UI is animation-first;
-// Bawa's style is polished and calm, so motion is spent on the numbers
+// Chameleonkit's style is polished and calm, so motion is spent on the numbers
 // the screen is about).
 //
 // Behaviour:

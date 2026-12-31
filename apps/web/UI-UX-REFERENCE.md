@@ -1,11 +1,11 @@
-# UI/UX Reference — Bawa wallet-panel fix (screen-by-screen spec)
+# UI/UX Reference — Chameleonkit wallet-panel fix (screen-by-screen spec)
 
 > **Historical record (2026-11-19).** The colour tokens and visual direction in this file are superseded. Do not build new screens from the §1 colour tokens. See "Scope and status" for details.
 
 ## Scope and status
 
 - **Lane:** UI/UX research + spec, `panel-rebuild/fix-perf-ui-b`,
- worktree `workspace/bawa-panel-rebuild/fix-perf-b/` (build-machine worktree, relative)
+ worktree `workspace/chameleonkit-panel-rebuild/fix-perf-b/` (build-machine worktree, relative)
  (removed with the programme; the worktree no longer exists), base
  `f9512b4` (`panel-rebuild/fix-preview`).
 - **Date:** 2026-11-19. **Model:** gpt-6.1-sol, API 1 only, max reasoning.
@@ -21,7 +21,7 @@
  behaviour, states, and a REMOVE list.
 
 **Status (2026-11-28 docs-audit-b, HEAD `ceade79`):** this spec is a
-dated 2026-11-19 research record. Its visual direction (Bawa Balanced /
+dated 2026-11-19 research record. Its visual direction (Chameleonkit Balanced /
 STYLE-04, dark-navy tokens in §1) is superseded: the owner picked style B
 (polished financial — flat, hairline, tabular, real semantic colour) on
 2026-11-27 (docs/DECISIONS.md §34), and the money screens were rebuilt
@@ -113,7 +113,7 @@ What IS public and interesting, each verified HTTP 200 on 2026-11-19:
 | --- | --- | --- | --- |
 | `trustwallet/wallet-core` | Apache-2.0 | Cross-platform crypto library (C++/Kotlin/Swift/WASM). `wasm/` holds `index.ts`, tests, `package.json`; `samples/` holds android/cpp/go/kmp/node/osx/rust/wasm — no UI sample. Already the rebuild's signing engine (4.9.3). | Engine confirmation only. No UI to take. |
 | `trustwallet/assets` | MIT | Token/chain asset registry: 189 blockchains under `blockchains/`. Per asset: `blockchains/<chain>/assets/<address>/info.json` + `logo.png`. Native logos verified for all four of our chains: `blockchains/<bitcoin\|ethereum\|tron\|ton>/info/logo.png` (plus `square_logo.png`, `info.json`). WETH `info.json` fields verified: name, symbol, type, decimals, description, website, explorer, status, id. | **REUSABLE with MIT attribution: real chain icons replace the ticker-letter chips (§7). The one Trust Wallet asset Lane C may copy.** |
-| `trustwallet/tw-agent-skills` | MIT | 4 agent skills (`skills/api`, `mcp`, `sdk`, `wallet`). The wallet skill documents the `twak` CLI + MCP server: create wallet, balances, send, swap, onramp, history, alerts, DCA/limit orders, ERC-20 approvals, token risk. Flags: `--auto-lock <minutes>`, `--read-only` (signing tools neither listed nor callable), WalletConnect session resume. README: "Never give an agent your main wallet's recovery phrase." | Reference-only for UI. Directly relevant to Bawa as an AI Wallet Builder: Trust Wallet's own agent story is CLI-first + MCP + read-only mode. The minutes auto-lock and read-only mode are cited as patterns in §10. |
+| `trustwallet/tw-agent-skills` | MIT | 4 agent skills (`skills/api`, `mcp`, `sdk`, `wallet`). The wallet skill documents the `twak` CLI + MCP server: create wallet, balances, send, swap, onramp, history, alerts, DCA/limit orders, ERC-20 approvals, token risk. Flags: `--auto-lock <minutes>`, `--read-only` (signing tools neither listed nor callable), WalletConnect session resume. README: "Never give an agent your main wallet's recovery phrase." | Reference-only for UI. Directly relevant to Chameleonkit as an AI Wallet Builder: Trust Wallet's own agent story is CLI-first + MCP + read-only mode. The minutes auto-lock and read-only mode are cited as patterns in §10. |
 | `trustwallet/trust-connect-sdk` | Apache-2.0 | CAIP-compliant multi-chain wallet-connection SDK. Packages: core, namespaces, react, services, types, utils. Install: `@trustwallet/connect-react` + per-network packages (`connect-eip155-react`, `connect-solana-react`, `connect-bip122-react`). | Reference-only. Dapp-facing connect, not wallet UI. |
 | `trustwallet/token-list` | Apache-2.0 | Token list data. | Reference-only. |
 | `trustwallet/bip44-constants` | MIT | BIP-44 coin constants. | Reference-only. |
@@ -122,7 +122,7 @@ What IS public and interesting, each verified HTTP 200 on 2026-11-19:
 
 Read first-hand at `f9512b4`, the app runs THREE palettes at once:
 
-1. Light Bawa Balanced tokens in `apps/web/src/ui/styles/globals.css`
+1. Light Chameleonkit Balanced tokens in `apps/web/src/ui/styles/globals.css`
  (`--primary` rgb(98 88 217), `--background` rgb(244 246 251),
  `--card` white, `--foreground` rgb(27 39 66), `--muted-foreground`
  rgb(100 113 140), `--border` rgb(214 222 237), `--ring`
@@ -235,7 +235,7 @@ reserved). Adapt the hierarchy, not biometrics or unlock functionality.
 Local baseline: `apps/web/src/screens/welcome.tsx` (82 lines, read
 first-hand).
 
-**Current state — what is wrong:** dark-navy hero card, "BAWA" eyebrow,
+**Current state — what is wrong:** dark-navy hero card, "CHAMELEONKIT" eyebrow,
 30px bold title, one paragraph, a Network row with a MAINNET pill, then
 two light Cards (Create / Import) and a footnote aside. The hero card
 and the light cards mix two surfaces; there is no brand mark beyond
@@ -244,10 +244,10 @@ values, not tokens.
 
 **Layout, top-to-bottom:**
 
-1. Shell header (existing: wallet icon tile, "Bawa Web Wallet",
+1. Shell header (existing: wallet icon tile, "Chameleonkit Web Wallet",
  "Account 01" link, Mainnet pill).
-2. Welcome brand block, reusing the existing Bawa wallet-icon tile,
-   "BAWA", "Welcome to Bawa Web Wallet" (title 30px/700 — keep the
+2. Welcome brand block, reusing the existing Chameleonkit wallet-icon tile,
+   "CHAMELEONKIT", "Welcome to Chameleonkit Web Wallet" (title 30px/700 — keep the
  current size; it maps to title-lg 28px/36px, so use title-lg), and
  the paragraph (body-md, `--panel-text-muted` on the dark surface).
 3. Network row with MAINNET pill (keep; pill is h-6 px-3 10px bold,
@@ -279,7 +279,7 @@ text-only branding with no step preview; all hardcoded colours.
 
 ## 3. Create-wallet flow
 
-**Primary pattern + exact source (SOL B1):** Bawa's own four-step
+**Primary pattern + exact source (SOL B1):** Chameleonkit's own four-step
 StepCard flow, `apps/web/src/screens/create-wallet.tsx` (412 lines,
 read first-hand). Password-entry reference only:
 `MetaMask/metamask-extension` —
@@ -836,11 +836,11 @@ testnet. **Broadcast is live for EVM chains via the single Send tap (§73): spec
  `src/background/service/preference.ts`: minutes preference, activity
  reset and persisted deadline.
 
-Patterns only; use our own implementation, wording and Bawa assets.
+Patterns only; use our own implementation, wording and Chameleonkit assets.
 
 **Current state — what is wrong:** `apps/web/src/screens/lock.tsx`
 (139 lines, read first-hand). Full-screen branded password lock —
-header "Bawa Web Wallet", centred card (max-width medium) with heading
+header "Chameleonkit Web Wallet", centred card (max-width medium) with heading
 "Unlock your wallet" (or "Set up your wallet" when no vault exists), a
 Password field, an optional BIP-39 passphrase field shown only when the
 vault was created with one, an error line, a full-width Unlock button
@@ -867,7 +867,7 @@ auto-lock control below is new.**
 **`lock.tsx`:** full-screen route with one centred, medium-max-width
 Card (max-w-md, p-6 as now, but in tokens). Vault-present order:
 
-1. Bawa brand mark and "Bawa Web Wallet". **COORDINATOR DECISION:** the
+1. Chameleonkit brand mark and "Chameleonkit Web Wallet". **COORDINATOR DECISION:** the
  brand mark is the existing header wallet-icon tile (36px rounded-xl,
  `--panel-accent-gradient`, Wallet lucide icon) — our own existing
  asset; no new mark is designed in this lane.
@@ -927,7 +927,7 @@ content on the light surface.
  `preference.ts`, read first-hand; the settings UI choices were not
  read — do not copy numbers from Rabby.)
 - **Manual lock:** applies the same vault restrictions while preserving
- watch-only access. Do not promise lock-on-close; Bawa browser-close
+ watch-only access. Do not promise lock-on-close; Chameleonkit browser-close
  handling is NOT SPECIFIED.
 
 **REMOVE:** lock-screen slate-950/slate-900/slate-800 styling, "Back to

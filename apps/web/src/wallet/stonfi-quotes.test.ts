@@ -126,7 +126,7 @@ describe('stonfiCoversPair', () => {
 });
 
 describe('STON.fi coverage counts (Lane B V5)', () => {
-  it('lists 10 Bawa chains, 8 of them EVM, and says so in the copy', () => {
+  it('lists 10 Chameleonkit chains, 8 of them EVM, and says so in the copy', () => {
     // A new chain added to STONFI_ASSETS must update the user-facing
     // copy in stonfiCoversPair — this test fails first if it does not.
     const chains = Object.keys(STONFI_ASSETS);

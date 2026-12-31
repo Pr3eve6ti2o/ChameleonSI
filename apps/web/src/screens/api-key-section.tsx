@@ -26,7 +26,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '../ui/components/dialog';
-import { BawaIcon } from '../ui/components/icons';
+import { ChameleonkitIcon } from '../ui/components/icons';
 import { Input } from '../ui/components/input';
 import { Label } from '../ui/components/label';
 import {
@@ -241,9 +241,9 @@ export function ApiKeySection() {
                   className="flex size-11 shrink-0 items-center justify-center rounded-flat-sm border border-ink bg-paper text-ink hover:bg-sun"
                 >
                   {revealed ? (
-                    <BawaIcon name="eye-off" className="size-5" />
+                    <ChameleonkitIcon name="eye-off" className="size-5" />
                   ) : (
-                    <BawaIcon name="eye" className="size-5" />
+                    <ChameleonkitIcon name="eye" className="size-5" />
                   )}
                 </button>
                 <CopyButton value={issued.key} label="Copy API key" sensitive />
@@ -279,7 +279,7 @@ export function ApiKeySection() {
                 className="flex min-h-11 items-center gap-2 text-sm font-semibold text-ink"
               >
                 Advanced
-                <BawaIcon
+                <ChameleonkitIcon
                   name="chevron-down"
                   className={`size-5 shrink-0 ${advancedOpen ? 'rotate-180' : ''}`}
                 />
@@ -294,7 +294,7 @@ export function ApiKeySection() {
                         type="text"
                         autoComplete="off"
                         spellCheck={false}
-                        placeholder="bwk_…"
+                        placeholder="chk_…"
                         value={verifyInput}
                         onChange={(event) => { setVerifyInput(event.target.value); setRegenError(null); }}
                         disabled={isVerifying}

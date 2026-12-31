@@ -256,7 +256,7 @@
       "mocked": "default and CI: e2e/network-fixtures.ts intercepts every non-local request (RPC, price, indexer) with protocol-shaped canned answers; same specs and assertions, deterministic and bounded"
     },
     "runner": "Playwright (@playwright/test), Chromium only",
-    "server": "vite preview of dist/ on http://127.0.0.1:4193 — started by the config's webServer block (preview:e2e), never by hand. The dist/ must be the root-base build (npm run build:e2e): the Pages build (base '/bawa/') 404s the spec routes and the suite fails at boot (ADR-0011). On a shared machine set E2E_PORT to a free port, or the tests silently attach to whatever already holds 4193.",
+    "server": "vite preview of dist/ on http://127.0.0.1:4193 — started by the config's webServer block (preview:e2e), never by hand. The dist/ must be the root-base build (npm run build:e2e): the Pages build (base '/ChameleonSI/') 404s the spec routes and the suite fails at boot (ADR-0011). On a shared machine set E2E_PORT to a free port, or the tests silently attach to whatever already holds 4193.",
     "verdict": "exit 0 only when every case passes; any failure fails the CI e2e job (mocked mode). The live run is manual and non-blocking.",
     "workers": 1
   },

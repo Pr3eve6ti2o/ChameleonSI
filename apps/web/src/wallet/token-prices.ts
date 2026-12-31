@@ -75,7 +75,7 @@ export const TOKEN_PRICE_IDS: Record<string, string> = Object.fromEntries(
 );
 
 // Iteration 54: token identity keys changed; v2 entries are abandoned.
-export const TOKEN_PRICE_CACHE_KEY = 'bawa:token-prices-cache:v3';
+export const TOKEN_PRICE_CACHE_KEY = 'chameleonkit:token-prices-cache:v3';
 
 export function tokenPriceEntries(keys: readonly string[]): TokenPriceMap {
   const entries: TokenPriceMap = {};
@@ -498,7 +498,7 @@ export function loadCachedTokenPrices(
         // Lane B C10: a cached record for an unknown chain is skipped,
         // like the native loader (prices.ts loadCachedPrices) skips a
         // chain outside its price-id map — a forged or stale record
-        // must not mint a price row for a chain Bawa does not know.
+        // must not mint a price row for a chain Chameleonkit does not know.
         !(SUPPORTED_CHAINS as readonly string[]).includes(chain) ||
         typeof contract !== 'string' ||
         contract === '' ||

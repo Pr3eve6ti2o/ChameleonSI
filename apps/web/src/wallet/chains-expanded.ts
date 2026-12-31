@@ -1,5 +1,5 @@
 /**
- * Expanded chain data — Lane 80-DATA (Bawa expansion programme), 2026-11-24.
+ * Expanded chain data — Lane 80-DATA (Chameleonkit expansion programme), 2026-11-24.
  *
  * DATA ONLY. This file is not wired into the app: no existing chains.ts,
  * price, adapter or UI code was touched. A later lane wires these facts into

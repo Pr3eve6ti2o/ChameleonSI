@@ -39,7 +39,33 @@ describe('api-key derivation', () => {
     const key = deriveApiKey(seedFor(PHRASE_A));
     expect(key.startsWith(API_KEY_PREFIX)).toBe(true);
     expect(key).toHaveLength(API_KEY_PREFIX.length + 43);
-    expect(key).toMatch(/^bwk_[A-Za-z0-9_-]{43}$/);
+    expect(key).toMatch(/^chk_[A-Za-z0-9_-]{43}$/);
+  });
+
+  it('still verifies a pre-rebrand bwk_ key (same body, old label)', () => {
+    const seed = seedFor(PHRASE_A);
+    const issued = issueApiKeyForSeed(seed);
+    const legacyForm = `bwk_${issued.key.slice(API_KEY_PREFIX.length)}`;
+    expect(verifyApiKey(legacyForm, seed)).toBe(true);
+    expect(verifyApiKeyAgainstSeed(legacyForm, seed, 0)).toBe(true);
+    // A bwk_ key with a different body still fails.
+    expect(verifyApiKey(`bwk_${'a'.repeat(43)}`, seed)).toBe(false);
+    // Masking preserves the legacy label.
+    expect(maskApiKey(legacyForm).startsWith('bwk_')).toBe(true);
+  });
+
+  it('reads API-key records stored under the pre-rebrand key', () => {
+    const seed = seedFor(PHRASE_A);
+    const issued = issueApiKeyForSeed(seed);
+    const stored = globalThis.localStorage.getItem(API_KEY_RECORDS_KEY);
+    expect(stored).not.toBeNull();
+    globalThis.localStorage.removeItem(API_KEY_RECORDS_KEY);
+    globalThis.localStorage.setItem('bawa-api-key:v1', stored as string);
+    const legacyForm = `bwk_${issued.key.slice(API_KEY_PREFIX.length)}`;
+    expect(verifyApiKey(legacyForm, seed)).toBe(true);
+    // Copied forward on read; the legacy copy is gone.
+    expect(globalThis.localStorage.getItem(API_KEY_RECORDS_KEY)).toBe(stored);
+    expect(globalThis.localStorage.getItem('bawa-api-key:v1')).toBeNull();
   });
 
   it('is deterministic for the same phrase', () => {

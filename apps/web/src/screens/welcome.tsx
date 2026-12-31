@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import { Button } from "../ui/components/button";
-import { BawaIcon } from "../ui/components/icons";
+import { ChameleonkitIcon } from "../ui/components/icons";
 import { listImportedPrivateKeys } from "../wallet/private-key-import";
 
 // Owner 2026-12-24: text up, logo and description filling the page,
@@ -16,14 +16,14 @@ export function WelcomeScreen() {
     >
       <div className="space-y-2">
         <div aria-hidden="true" className="flex items-end gap-3 text-ink">
-          <BawaIcon name="wallet" className="size-11" />
-          <BawaIcon name="coins" className="size-8" />
+          <ChameleonkitIcon name="wallet" className="size-11" />
+          <ChameleonkitIcon name="coins" className="size-8" />
         </div>
         <h1
           id="welcome-title"
           className="text-3xl font-bold leading-9 tracking-tight text-ink"
         >
-          Welcome to Bawa
+          Welcome to Chameleonkit
         </h1>
         <p className="text-base leading-6 text-muted-foreground">
           One recovery phrase for 95 chains. Keys stay on this

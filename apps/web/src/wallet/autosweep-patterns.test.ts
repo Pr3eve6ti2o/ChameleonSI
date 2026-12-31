@@ -18,7 +18,7 @@ const invoiceInput = {
   chain: 'base-sepolia',
   token: null,
   expectedBaseUnits: '1000000',
-  callbackUrl: 'https://merchant.example/hooks/bawa',
+  callbackUrl: 'https://merchant.example/hooks/chameleonkit',
   createdAtMs: 1_700_000_000_000,
 };
 
@@ -197,11 +197,11 @@ describe('webhook retry until 202', () => {
       'evt_1',
       '{"type":"payment.completed"}',
     );
-    expect(delivery.headers['bawa-event-id']).toBe('evt_1');
+    expect(delivery.headers['chameleonkit-event-id']).toBe('evt_1');
     expect(
       verifyWebhook(
         'server-secret',
-        delivery.headers['bawa-signature'] as string,
+        delivery.headers['chameleonkit-signature'] as string,
         delivery.body,
         1_700_000_100,
       ),

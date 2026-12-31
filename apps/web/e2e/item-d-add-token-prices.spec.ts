@@ -69,7 +69,7 @@ interface StoredToken {
 async function customTokens(page: Page): Promise<StoredToken[]> {
   // Stored as { version: 1, tokens: [...] } (see readCustomTokens).
   return page.evaluate(() => {
-    const raw = window.localStorage.getItem('bawa:custom-tokens:v1');
+    const raw = window.localStorage.getItem('chameleonkit:custom-tokens:v1');
     if (raw === null) return [];
     const parsed: unknown = JSON.parse(raw);
     if (

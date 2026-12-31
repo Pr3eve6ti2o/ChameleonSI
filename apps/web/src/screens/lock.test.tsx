@@ -375,12 +375,12 @@ describe('lock screen', () => {
   it('returns to the stored pre-lock route after unlocking', async () => {
     const unlockVault = vi.fn(async () => {});
     setWallet('locked', unlockVault);
-    sessionStorage.setItem('bawa-lock-return-to', '/assets/btc');
+    sessionStorage.setItem('chameleonkit-lock-return-to', '/assets/btc');
     const mounted = await mountScreen();
     try {
       await unlockWith(mounted.div, 'correct horse');
       expect(mounted.div.textContent).toContain('Asset detail marker');
-      expect(sessionStorage.getItem('bawa-lock-return-to')).toBeNull();
+      expect(sessionStorage.getItem('chameleonkit-lock-return-to')).toBeNull();
     } finally {
       await mounted.cleanup();
     }

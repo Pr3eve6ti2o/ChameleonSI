@@ -154,7 +154,7 @@ async function mount(initialEntry: string) {
 
 beforeEach(() => {
   // A001: consumed-hash registry is per-device state; isolate tests.
-  localStorage.removeItem('bawa-payment-consumed-hashes:v1');
+  localStorage.removeItem('chameleonkit-payment-consumed-hashes:v1');
   vi.useFakeTimers();
   vi.mocked(ensureAdapters).mockResolvedValue({} as never);
   // B2: the deep scan is unavailable by default, so existing tests
@@ -278,7 +278,7 @@ describe('payer page', () => {
       expect(document.body.textContent).toContain('0.01 BTC');
       expect(document.body.textContent).toContain('Waiting');
       expect(document.body.textContent).toContain('Expires in');
-      expect(document.body.textContent).toContain('Bawa never holds funds');
+      expect(document.body.textContent).toContain('Chameleonkit never holds funds');
       expect(document.querySelector('.pay-warning')).toBeNull(); // print sheet text stays, screen box gone
       expect(document.body.textContent).toContain('Copy');
       expect(
@@ -1196,7 +1196,7 @@ describe('P2 long strings, extreme amounts, a11y (iter4, items 23-25)', () => {
       expect(copied).toContain('Total: 0.01 BTC');
       // Print portal agrees with the copied text.
       const printed =
-        document.body.querySelector('.bawa-print-invoice')?.textContent ?? '';
+        document.body.querySelector('.chameleonkit-print-invoice')?.textContent ?? '';
       expect(printed).toContain('Expired');
       expect(printed).toContain('Remaining');
       expect(printed).toContain('0.006 BTC');
@@ -1583,18 +1583,18 @@ describe('iter9 A5/B-04 (preview)', () => {
 });
 
 describe('iter10 B-11/B-12 (preview)', () => {
-  it('B-11: TRON QR names Bawa Send, with an Open Bawa Send primary action', async () => {
+  it('B-11: TRON QR names Chameleonkit Send, with an Open Chameleonkit Send primary action', async () => {
     const exp = Math.floor(Date.now() / 1000) + 1800;
     const { cleanup } = await mount(
       `/pay?chain=trx&to=TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t&amount=10&label=Test&exp=${exp}&iat=${exp - 1800}&id=iter10-b11`,
     );
     try {
       const text = document.body.textContent ?? '';
-      expect(text).toContain('Scan to open Bawa Send');
+      expect(text).toContain('Scan to open Chameleonkit Send');
       expect(text).toContain('has no wallet payment code');
       expect(text).toContain('copy the amount and address');
       const open = Array.from(document.querySelectorAll('a')).find(
-        (a) => a.textContent === 'Open Bawa Send',
+        (a) => a.textContent === 'Open Chameleonkit Send',
       );
       expect(open?.getAttribute('href')).toContain('/send?');
       expect(
@@ -1602,7 +1602,7 @@ describe('iter10 B-11/B-12 (preview)', () => {
           (a) => a.textContent === 'Open in wallet',
         ),
       ).toBe(false);
-      const qr = document.querySelector('svg[aria-label*="Bawa Send"]');
+      const qr = document.querySelector('svg[aria-label*="Chameleonkit Send"]');
       expect(qr).not.toBeNull();
     } finally {
       await cleanup();
@@ -1672,7 +1672,7 @@ describe('unsigned link expiry (owner 2026-12-27)', () => {
 
 describe('forget saved merchant key visibility', () => {
   it('hidden on a stripped-signature (downgrade) page, shown on identity change', async () => {
-    localStorage.removeItem('bawa-payment-identity-pins:v1');
+    localStorage.removeItem('chameleonkit-payment-identity-pins:v1');
     const seed = new Uint8Array(64).map((_, i) => (i * 7 + 3) % 256);
     const otherSeed = new Uint8Array(64).map((_, i) => (i * 11 + 5) % 256);
     const now = Math.floor(Date.now() / 1000);
@@ -1714,7 +1714,7 @@ describe('forget saved merchant key visibility', () => {
       );
     } finally {
       await changed.cleanup();
-      localStorage.removeItem('bawa-payment-identity-pins:v1');
+      localStorage.removeItem('chameleonkit-payment-identity-pins:v1');
     }
   });
 });

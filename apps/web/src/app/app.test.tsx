@@ -102,12 +102,12 @@ describe('outletWrapperClass', () => {
 
 describe.sequential('App', () => {
   it('renders the wallet title and welcome screen without a vault', async () => {
-    window.localStorage.removeItem('bawa-vault');
+    window.localStorage.removeItem('chameleonkit-vault');
 
     await withRenderedApp('/', (div) => {
-      expect(div.textContent).toContain('Bawa');
-      expect(div.textContent).not.toContain('Bawa Web Wallet');
-      expect(div.textContent).toContain('Welcome to Bawa');
+      expect(div.textContent).toContain('Chameleonkit');
+      expect(div.textContent).not.toContain('Chameleonkit Web Wallet');
+      expect(div.textContent).toContain('Welcome to Chameleonkit');
       // P0-4: Welcome is one headline + one line + two actions — the mode
       // aside is gone (the header pill says Mainnet).
       expect(div.textContent).toContain(
@@ -122,7 +122,7 @@ describe.sequential('App', () => {
 
   it('renders the dashboard when a vault is present', async () => {
     window.localStorage.setItem(
-      'bawa-vault',
+      'chameleonkit-vault',
       JSON.stringify({
         version: 1,
         kdf: {
@@ -155,10 +155,10 @@ describe.sequential('App', () => {
         if (templateAllowsFeature('send')) {
           expect(div.textContent).toContain('Send');
         }
-        expect(div.textContent).not.toContain('Welcome to Bawa');
+        expect(div.textContent).not.toContain('Welcome to Chameleonkit');
       });
     } finally {
-      window.localStorage.removeItem('bawa-vault');
+      window.localStorage.removeItem('chameleonkit-vault');
     }
   });
 
@@ -168,7 +168,7 @@ describe.sequential('App', () => {
     // min-h-11 keeps the 72px header's alignment; the inner span
     // keeps truncation for long account names.
     window.localStorage.setItem(
-      'bawa-vault',
+      'chameleonkit-vault',
       JSON.stringify({
         version: 1,
         kdf: {
@@ -193,7 +193,7 @@ describe.sequential('App', () => {
         expect(link?.querySelector('span')?.className).toContain('truncate');
       });
     } finally {
-      window.localStorage.removeItem('bawa-vault');
+      window.localStorage.removeItem('chameleonkit-vault');
     }
   });
 
@@ -396,8 +396,8 @@ describe.sequential('App', () => {
   });
 
   it('shows the Devnet pill when devnet is on, with no mode essay on Welcome', async () => {
-    window.localStorage.removeItem('bawa-vault');
-    window.localStorage.setItem('bawa-devnet-enabled', '1');
+    window.localStorage.removeItem('chameleonkit-vault');
+    window.localStorage.setItem('chameleonkit-devnet-enabled', '1');
     try {
       await withRenderedApp('/', (div) => {
         expect(div.textContent).toContain('Devnet test');
@@ -413,7 +413,7 @@ describe.sequential('App', () => {
         );
       });
     } finally {
-      window.localStorage.removeItem('bawa-devnet-enabled');
+      window.localStorage.removeItem('chameleonkit-devnet-enabled');
     }
   });
 
@@ -442,7 +442,7 @@ describe.sequential('App', () => {
       );
       expect(footer).not.toBeUndefined();
       expect(footer?.textContent).toContain(
-        'Bawa · Self-custodial',
+        'Chameleonkit · Self-custodial',
       );
       expect(footer?.querySelectorAll('a').length).toBe(0);
     });
@@ -593,9 +593,9 @@ describe.sequential('App', () => {
   });
   });
 
-  it('keeps a dropped address inside Bawa and hands it to Send (iter69)', async () => {
+  it('keeps a dropped address inside Chameleonkit and hands it to Send (iter69)', async () => {
     await withRenderedApp('/', async () => {
-      sessionStorage.removeItem('bawa-pending-input:v1');
+      sessionStorage.removeItem('chameleonkit-pending-input:v1');
       const drop = new Event('drop', { bubbles: true, cancelable: true });
       Object.assign(drop, {
         dataTransfer: {
@@ -610,7 +610,7 @@ describe.sequential('App', () => {
       });
       // The browser must not navigate away to the dropped content.
       expect(drop.defaultPrevented).toBe(true);
-      expect(sessionStorage.getItem('bawa-pending-input:v1')).toBe(
+      expect(sessionStorage.getItem('chameleonkit-pending-input:v1')).toBe(
         '0x0000000000000000000000000000000000000000',
       );
       expect(window.location.pathname).toBe('/send');
@@ -618,14 +618,14 @@ describe.sequential('App', () => {
   });
 
   it('titles each route distinctly (Batch 10)', () => {
-    expect(routeTitle('/')).toBe('Home — Bawa Web Wallet');
-    expect(routeTitle('/security')).toBe('Security & backup — Bawa Web Wallet');
-    expect(routeTitle('/assets/eth')).toBe('Asset — Bawa Web Wallet');
-    expect(routeTitle('/transactions/abc')).toBe('Transaction — Bawa Web Wallet');
-    expect(routeTitle('/nope')).toBe('Page not found — Bawa Web Wallet');
+    expect(routeTitle('/')).toBe('Home — Chameleonkit Web Wallet');
+    expect(routeTitle('/security')).toBe('Security & backup — Chameleonkit Web Wallet');
+    expect(routeTitle('/assets/eth')).toBe('Asset — Chameleonkit Web Wallet');
+    expect(routeTitle('/transactions/abc')).toBe('Transaction — Chameleonkit Web Wallet');
+    expect(routeTitle('/nope')).toBe('Page not found — Chameleonkit Web Wallet');
     // The router matches case-insensitively, so the title must too.
-    expect(routeTitle('/SEND')).toBe('Send — Bawa Web Wallet');
-    expect(routeTitle('/Assets/ETH')).toBe('Asset — Bawa Web Wallet');
+    expect(routeTitle('/SEND')).toBe('Send — Chameleonkit Web Wallet');
+    expect(routeTitle('/Assets/ETH')).toBe('Asset — Chameleonkit Web Wallet');
   });
 
   it('labels the network mode control explicitly (Batch 5)', async () => {

@@ -274,7 +274,7 @@ export function hashPartialSignerMessage(
   // another chain's message signature. Plain SHA-256 of
   // the bare message is no longer signed anywhere.
   const prefix = new TextEncoder().encode(
-    `Bawa signed message (${chain}):\n${bytes.length}\n`,
+    `Chameleonkit signed message (${chain}):\n${bytes.length}\n`,
   );
   const framed = new Uint8Array(prefix.length + bytes.length);
   framed.set(prefix, 0);

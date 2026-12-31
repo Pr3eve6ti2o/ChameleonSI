@@ -202,8 +202,8 @@ function NftArtwork({
       }}
       className={
         contain
-          ? `bawa-nft-art mx-auto max-h-[45dvh] md:max-h-[calc(100dvh-2rem)] w-full object-contain ${loaded ? 'opacity-100' : 'opacity-0'}`
-          : `bawa-nft-art absolute inset-0 h-full w-full object-cover group-hover:scale-[1.03] motion-reduce:group-hover:scale-100 ${loaded ? 'opacity-100' : 'opacity-0'}`
+          ? `chameleonkit-nft-art mx-auto max-h-[45dvh] md:max-h-[calc(100dvh-2rem)] w-full object-contain ${loaded ? 'opacity-100' : 'opacity-0'}`
+          : `chameleonkit-nft-art absolute inset-0 h-full w-full object-cover group-hover:scale-[1.03] motion-reduce:group-hover:scale-100 ${loaded ? 'opacity-100' : 'opacity-0'}`
       }
     />
   );
@@ -224,7 +224,7 @@ export function NftCard({
   const display = item.provenance === 'display';
   return (
     <article
-      className={`bawa-nft-card group relative w-full max-w-[240px] overflow-hidden rounded-xl border bg-paper hover:-translate-y-0.5 hover:border-ink/50 motion-reduce:hover:translate-y-0 ${selected ? 'border-ink ring-2 ring-ink/70' : 'border-border'}`}
+      className={`chameleonkit-nft-card group relative w-full max-w-[240px] overflow-hidden rounded-xl border bg-paper hover:-translate-y-0.5 hover:border-ink/50 motion-reduce:hover:translate-y-0 ${selected ? 'border-ink ring-2 ring-ink/70' : 'border-border'}`}
     >
       {/* Image box: every overlay anchors here, never to the card
           or caption. Neutral surface + inset ring so white or
@@ -298,7 +298,7 @@ export function NftCard({
             ? `${item.name}, ${item.collectionName || item.chainLabel}, display only. You do not hold this NFT.`
             : `${item.name}, ${item.collectionName || item.chainLabel}`
         }
-        className="absolute inset-0 z-[1] rounded-xl focus-visible:shadow-[inset_0_0_0_2px_var(--bawa-ink)] focus-visible:outline-none"
+        className="absolute inset-0 z-[1] rounded-xl focus-visible:shadow-[inset_0_0_0_2px_var(--chameleonkit-ink)] focus-visible:outline-none"
       >
         <span className="sr-only">{item.name}</span>
       </button>

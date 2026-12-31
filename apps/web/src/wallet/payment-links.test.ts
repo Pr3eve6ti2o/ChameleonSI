@@ -16,7 +16,7 @@
 // - TRON: NO bare payment-request URI standard exists (TronLink's
 //   transfer deep link is a vendor dApp-callback link, not a payment
 //   request), so buildPaymentUri refuses TRON rather than inventing
-//   a tron: URI. The Bawa web link below carries TRON amount+address.
+//   a tron: URI. The Chameleonkit web link below carries TRON amount+address.
 // Patterns mined from MetaMask Mobile deeplinking docs (EIP-681 parsed
 // -> switch to the requested chain -> open the Send screen) and the
 // erc681.org adoption audit (native + ERC-20 transfer only; any other
@@ -30,13 +30,13 @@ import { encodeBase58 } from '../engine/address-codecs';
 import { encodeBtcBech32 } from './devnet';
 import {
   appBasePath,
-  buildBawaSendLink,
+  buildChameleonkitSendLink,
   buildPaymentUri,
   clearPendingSendLink,
   isPaymentAmountTooLarge,
   machineAmountText,
   maxPaymentBaseUnits,
-  parseBawaSendLink,
+  parseChameleonkitSendLink,
   parsePaymentUri,
   qrCardToPngBlob,
   qrCardToPngFile,
@@ -83,13 +83,13 @@ describe('buildPaymentUri — BIP-21 (BTC, LTC, DOGE)', () => {
       chain: 'btc',
       address: 'bc1q8c6fshw2dlwun7ekn9qwf37cu2rn755upcp6el',
       amount: '0.01',
-      label: 'Bawa wallet',
+      label: 'Chameleonkit wallet',
       message: 'Payment for order 1',
     });
     expect(result).toEqual({
       ok: true,
       // URLSearchParams encodes spaces as + in a query string.
-      uri: 'bitcoin:bc1q8c6fshw2dlwun7ekn9qwf37cu2rn755upcp6el?amount=0.01&label=Bawa+wallet&message=Payment+for+order+1',
+      uri: 'bitcoin:bc1q8c6fshw2dlwun7ekn9qwf37cu2rn755upcp6el?amount=0.01&label=Chameleonkit+wallet&message=Payment+for+order+1',
     });
   });
 });
@@ -294,7 +294,7 @@ describe('buildPaymentUri — Solana Pay and TON', () => {
     for (const token of DEFAULT_TOKENS) {
       if (token.chain === 'trx') continue; // TRON has no payment URI.
       // Starknet has no payment-request URI standard either — the
-      // payer page QR falls back to the Bawa send link, like TRON's
+      // payer page QR falls back to the Chameleonkit send link, like TRON's
       // (buildPaymentUri refuses rather than inventing a starknet:
       // URI), so there is nothing to round-trip here.
       if (token.chain === 'starknet') continue;
@@ -672,14 +672,14 @@ describe('zero amounts (iter37)', () => {
   });
 
   it('omits a zero amount from the send link so it still parses', () => {
-    const link = buildBawaSendLink('https://pr3eve6ti2o.github.io', {
+    const link = buildChameleonkitSendLink('https://pr3eve6ti2o.github.io', {
       chain: 'eth',
       to: '0x0000000000000000000000000000000000000001',
       amount: '0',
     });
     expect(link).not.toContain('amount=');
     const search = link.slice(link.indexOf('?'));
-    expect(parseBawaSendLink(search)).toEqual({
+    expect(parseChameleonkitSendLink(search)).toEqual({
       chain: 'eth',
       to: '0x0000000000000000000000000000000000000001',
     });
@@ -689,26 +689,26 @@ describe('zero amounts (iter37)', () => {
 describe('link amount exactness (iter38)', () => {
   it('keeps a positive amount Number() would underflow to zero', () => {
     const tiny = '0.' + '0'.repeat(400) + '1';
-    const link = buildBawaSendLink('https://pr3eve6ti2o.github.io', {
+    const link = buildChameleonkitSendLink('https://pr3eve6ti2o.github.io', {
       chain: 'eth',
       to: '0x0000000000000000000000000000000000000001',
       amount: tiny,
     });
     expect(link).toContain('amount=' + tiny);
     const search = link.slice(link.indexOf('?'));
-    expect(parseBawaSendLink(search)?.amount).toBe(tiny);
+    expect(parseChameleonkitSendLink(search)?.amount).toBe(tiny);
   });
 
   it('omits an amount beyond the length bound instead of passing Infinity', () => {
     const huge = '9'.repeat(1_001);
-    const link = buildBawaSendLink('https://pr3eve6ti2o.github.io', {
+    const link = buildChameleonkitSendLink('https://pr3eve6ti2o.github.io', {
       chain: 'eth',
       to: '0x0000000000000000000000000000000000000001',
       amount: huge,
     });
     expect(link).not.toContain('amount=');
     expect(
-      parseBawaSendLink(
+      parseChameleonkitSendLink(
         '?chain=eth&to=0x0000000000000000000000000000000000000001&amount=' +
           huge,
       ),
@@ -716,10 +716,10 @@ describe('link amount exactness (iter38)', () => {
   });
 });
 
-describe('Bawa web send link', () => {
+describe('Chameleonkit web send link', () => {
   it('builds a /send link carrying chain, address, amount and token', () => {
     expect(
-      buildBawaSendLink('https://pr3eve6ti2o.github.io', {
+      buildChameleonkitSendLink('https://pr3eve6ti2o.github.io', {
         chain: 'eth',
         to: '0x0000000000000000000000000000000000000001',
         amount: '0.5',
@@ -728,7 +728,7 @@ describe('Bawa web send link', () => {
       'https://pr3eve6ti2o.github.io/send?chain=eth&to=0x0000000000000000000000000000000000000001&amount=0.5',
     );
     expect(
-      buildBawaSendLink('https://pr3eve6ti2o.github.io', {
+      buildChameleonkitSendLink('https://pr3eve6ti2o.github.io', {
         chain: 'eth',
         to: '0x0000000000000000000000000000000000000001',
         amount: '25',
@@ -740,20 +740,20 @@ describe('Bawa web send link', () => {
   });
 
   it('keeps the deployment subpath on a subpath build (Pages)', () => {
-    // The shared link from the Pages preview used to drop /bawa/:
+    // The shared link from the Pages preview used to drop /ChameleonSI/:
     // the call site passed window.location.origin alone. The link
     // builder now keeps Vite's base, so the same bare origin builds
-    // a link that reaches the app under /bawa/.
-    vi.stubEnv('BASE_URL', '/bawa/');
+    // a link that reaches the app under /ChameleonSI/.
+    vi.stubEnv('BASE_URL', '/ChameleonSI/');
     try {
       expect(
-        buildBawaSendLink('https://pr3eve6ti2o.github.io', {
+        buildChameleonkitSendLink('https://pr3eve6ti2o.github.io', {
           chain: 'eth',
           to: '0x0000000000000000000000000000000000000001',
           amount: '0.5',
         }),
       ).toBe(
-        'https://pr3eve6ti2o.github.io/bawa/send?chain=eth&to=0x0000000000000000000000000000000000000001&amount=0.5',
+        'https://pr3eve6ti2o.github.io/ChameleonSI/send?chain=eth&to=0x0000000000000000000000000000000000000001&amount=0.5',
       );
     } finally {
       vi.unstubAllEnvs();
@@ -762,35 +762,35 @@ describe('Bawa web send link', () => {
 
   it('parses a /send link back into its parameters', () => {
     expect(
-      parseBawaSendLink(
+      parseChameleonkitSendLink(
         '?chain=trx&to=TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t&amount=10',
       ),
     ).toEqual({ chain: 'trx', to: 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t', amount: '10' });
   });
 
   it('returns null for a link without a recipient', () => {
-    expect(parseBawaSendLink('?chain=eth&amount=1')).toBeNull();
-    expect(parseBawaSendLink('')).toBeNull();
+    expect(parseChameleonkitSendLink('?chain=eth&amount=1')).toBeNull();
+    expect(parseChameleonkitSendLink('')).toBeNull();
   });
 
   it('returns null for a malformed recipient, amount or token (L-15)', () => {
-    expect(parseBawaSendLink('?chain=eth&to=0x1234&amount=1')).toBeNull();
+    expect(parseChameleonkitSendLink('?chain=eth&to=0x1234&amount=1')).toBeNull();
     expect(
-      parseBawaSendLink('?chain=btc&to=bc1q8c6fshw2dlwun7ekn9qwf37cu2rn755upcp6em&amount=0.5'),
+      parseChameleonkitSendLink('?chain=btc&to=bc1q8c6fshw2dlwun7ekn9qwf37cu2rn755upcp6em&amount=0.5'),
     ).toBeNull();
     expect(
-      parseBawaSendLink('?chain=eth&to=0x0000000000000000000000000000000000000001&amount=abc'),
+      parseChameleonkitSendLink('?chain=eth&to=0x0000000000000000000000000000000000000001&amount=abc'),
     ).toBeNull();
     expect(
-      parseBawaSendLink('?chain=eth&to=0x0000000000000000000000000000000000000001&amount=0'),
+      parseChameleonkitSendLink('?chain=eth&to=0x0000000000000000000000000000000000000001&amount=0'),
     ).toBeNull();
     expect(
-      parseBawaSendLink(
+      parseChameleonkitSendLink(
         '?chain=eth&to=0x0000000000000000000000000000000000000001&amount=1&token=not-a-contract',
       ),
     ).toBeNull();
     expect(
-      parseBawaSendLink(
+      parseChameleonkitSendLink(
         '?chain=eth&to=0x0000000000000000000000000000000000000001&amount=1&token=0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
       ),
     ).toEqual({
@@ -802,7 +802,7 @@ describe('Bawa web send link', () => {
   });
 
   it('accepts an ENS name as the recipient on EVM chains (L-15)', () => {
-    expect(parseBawaSendLink('?chain=eth&to=vitalik.eth&amount=1')).toEqual({
+    expect(parseChameleonkitSendLink('?chain=eth&to=vitalik.eth&amount=1')).toEqual({
       chain: 'eth',
       to: 'vitalik.eth',
       amount: '1',
@@ -821,10 +821,10 @@ describe('appBasePath — deployment subpath (UI/UX round 2, deep-link fix)', ()
   });
 
   it('keeps the Pages subpath with or without a trailing slash', () => {
-    vi.stubEnv('BASE_URL', '/bawa/');
-    expect(appBasePath()).toBe('/bawa');
-    vi.stubEnv('BASE_URL', '/bawa');
-    expect(appBasePath()).toBe('/bawa');
+    vi.stubEnv('BASE_URL', '/ChameleonSI/');
+    expect(appBasePath()).toBe('/ChameleonSI');
+    vi.stubEnv('BASE_URL', '/ChameleonSI');
+    expect(appBasePath()).toBe('/ChameleonSI');
   });
 });
 
@@ -912,9 +912,9 @@ describe('qrSvgToPngFile — sharing the QR as an image (UI/UX fixes, item 4)', 
 
   it('renders the SVG to a PNG file with the requested name', async () => {
     const { deps, drawImage } = fakeDeps();
-    const file = await qrSvgToPngFile(SVG, 'bawa-receive-eth.png', 512, deps);
+    const file = await qrSvgToPngFile(SVG, 'chameleonkit-receive-eth.png', 512, deps);
     expect(file).toBeInstanceOf(File);
-    expect(file.name).toBe('bawa-receive-eth.png');
+    expect(file.name).toBe('chameleonkit-receive-eth.png');
     expect(file.type).toBe('image/png');
     expect(file.size).toBeGreaterThan(0);
     expect(drawImage).toHaveBeenCalledTimes(1);
@@ -1182,9 +1182,9 @@ describe('qrCardToPngFile — sharing the QR card (UI/UX Round 2, item 1; QR-car
 
   it('draws the full B card — header, title, subtitle, tile, amount, address, subline, footer, brand — in order', async () => {
     const fakes = cardDeps();
-    const file = await qrCardToPngFile(SVG, DETAILS, 'bawa-receive-base-usdc.png', fakes.deps);
+    const file = await qrCardToPngFile(SVG, DETAILS, 'chameleonkit-receive-base-usdc.png', fakes.deps);
     expect(file).toBeInstanceOf(File);
-    expect(file.name).toBe('bawa-receive-base-usdc.png');
+    expect(file.name).toBe('chameleonkit-receive-base-usdc.png');
     expect(file.type).toBe('image/png');
     // 640 wide; the layout is the DESIGN.md B geometry at scale
     // 640/390 (px(v) = round(v * 640/390)): card 25/39, 591 wide,
@@ -1240,7 +1240,7 @@ describe('qrCardToPngFile — sharing the QR card (UI/UX Round 2, item 1; QR-car
       'USD Coin · Base',
       'Share the card, keep the keys.',
       'B',
-      'Bawa Wallet',
+      'Chameleonkit Wallet',
     ]);
   });
 
@@ -1327,7 +1327,7 @@ describe('qrCardToPngFile — sharing the QR card (UI/UX Round 2, item 1; QR-car
       ADDRESS.slice(21),
       'Share the card, keep the keys.',
       'B',
-      'Bawa Wallet',
+      'Chameleonkit Wallet',
     ]);
     // QR-colour deep re-fix (D4), as amended by Q1 (S2-13/14/18):
     // the PNG carries NO coral accent any more — the copy disc is
@@ -1393,7 +1393,7 @@ describe('qrCardToPngFile — sharing the QR card (UI/UX Round 2, item 1; QR-car
       '0.5 ETH',
       ADDRESS,
       'Share the card, keep the keys.',
-      'Bawa',
+      'Chameleonkit',
     ]);
   });
 
@@ -1435,7 +1435,7 @@ describe('qrCardToPngFile — sharing the QR card (UI/UX Round 2, item 1; QR-car
       ADDRESS,
       'Share the card, keep the keys.',
       'B',
-      'Bawa Wallet',
+      'Chameleonkit Wallet',
     ]);
   });
 
@@ -1473,7 +1473,7 @@ describe('qrCardToPngFile — sharing the QR card (UI/UX Round 2, item 1; QR-car
       longAddress.slice(31),
       'Share the card, keep the keys.',
       'B',
-      'Bawa Wallet',
+      'Chameleonkit Wallet',
     ]);
     // 1201 before (two address lines), +53 for the bigger B tile
     // (code 216 + 16 px padding a side — UX-major Lane 1).
@@ -1482,7 +1482,7 @@ describe('qrCardToPngFile — sharing the QR card (UI/UX Round 2, item 1; QR-car
 
   it('still shares the card when both logos fail to load', async () => {
     const fakes = cardDeps({ failLogos: true });
-    const file = await qrCardToPngFile(SVG, DETAILS, 'bawa-receive-base-usdc.png', fakes.deps);
+    const file = await qrCardToPngFile(SVG, DETAILS, 'chameleonkit-receive-base-usdc.png', fakes.deps);
     expect(file).toBeInstanceOf(File);
     // Only the QR is drawn; the header and centre marks are skipped,
     // and every line of copy is still there.
@@ -1504,7 +1504,7 @@ describe('qrCardToPngFile — sharing the QR card (UI/UX Round 2, item 1; QR-car
       'USD Coin · Base',
       'Share the card, keep the keys.',
       'B',
-      'Bawa Wallet',
+      'Chameleonkit Wallet',
     ]);
   });
 
@@ -1578,7 +1578,7 @@ describe('qrCardToPngFile — sharing the QR card (UI/UX Round 2, item 1; QR-car
       ADDRESS,
       'Share the card, keep the keys.',
       'B',
-      'Bawa Wallet',
+      'Chameleonkit Wallet',
     ]);
   });
 
@@ -1621,7 +1621,7 @@ describe('qrCardToPngFile — sharing the QR card (UI/UX Round 2, item 1; QR-car
       ADDRESS,
       'Share the card, keep the keys.',
       'B',
-      'Bawa Wallet',
+      'Chameleonkit Wallet',
     ]);
   });
 
@@ -1670,7 +1670,7 @@ describe('qrCardToPngFile — sharing the QR card (UI/UX Round 2, item 1; QR-car
       ADDRESS,
       'Share the card, keep the keys.',
       'B',
-      'Bawa Wallet',
+      'Chameleonkit Wallet',
     ]);
   });
 
@@ -1837,12 +1837,12 @@ describe('iter51 raw entry bounds', () => {
   });
   it('refuses an overlong send link and pending link', () => {
     const to = '0x742d35Cc6634C0532925a3b844Bc454e4438f44e';
-    expect(parseBawaSendLink(`chain=eth&to=${to}&x=${'a'.repeat(5_000)}`)).toBeNull();
-    expect(parseBawaSendLink(`chain=eth&to=${'a'.repeat(600)}`)).toBeNull();
+    expect(parseChameleonkitSendLink(`chain=eth&to=${to}&x=${'a'.repeat(5_000)}`)).toBeNull();
+    expect(parseChameleonkitSendLink(`chain=eth&to=${'a'.repeat(600)}`)).toBeNull();
     sessionStorage.clear();
     savePendingSendLink('x'.repeat(5_000));
     expect(readPendingSendLinkSearch()).toBeNull();
-    sessionStorage.setItem('bawa-pending-send-link', 'x'.repeat(5_000));
+    sessionStorage.setItem('chameleonkit-pending-send-link', 'x'.repeat(5_000));
     expect(readPendingSendLinkSearch()).toBeNull();
   });
 });
@@ -1864,13 +1864,13 @@ describe('iter8 A1 grouped amounts + A12 bounds', () => {
   });
 
   it('send-link fallback keeps a grouped amount, canonicalised (TRON/Starknet QR)', () => {
-    const link = buildBawaSendLink('https://example.invalid', {
+    const link = buildChameleonkitSendLink('https://example.invalid', {
       chain: 'trx',
       to: 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t',
       amount: '1,000.5',
     });
     expect(link).toContain('amount=1000.5');
-    expect(parseBawaSendLink(new URL(link).search)?.amount).toBe('1000.5');
+    expect(parseChameleonkitSendLink(new URL(link).search)?.amount).toBe('1000.5');
   });
 
   it('machineAmountText canonicalises and refuses non-decimals', () => {
@@ -1958,7 +1958,7 @@ describe('iter12 A35 label/reference in wallet URIs', () => {
 
 // Iteration 16: chain-family matrix over EVERY payable chain.
 // For each payable chain: native build -> QR/Open URI (or the
-// honest Bawa Send fallback where no URI standard exists) ->
+// honest Chameleonkit Send fallback where no URI standard exists) ->
 // parse round-trip with exact chain/address/amount, token build
 // where the family takes tokens, invalid address/contract
 // rejection at build and parse, and decimals extremes (smallest
@@ -1995,7 +1995,7 @@ describe('chain-family matrix — every payable chain (iter16)', () => {
   };
   // Families with a real payment-request URI standard; every
   // other payable chain must refuse honestly and fall back to a
-  // Bawa Send link that itself parses back exactly.
+  // Chameleonkit Send link that itself parses back exactly.
   const URI_FAMILIES = new Set(['btc', 'ltc', 'doge', 'sol', 'ton']);
   const addressFor = (chain: ChainId): string =>
     FIXTURES[chain] ??
@@ -2038,13 +2038,13 @@ describe('chain-family matrix — every payable chain (iter16)', () => {
           // The refusal names THIS chain, never another family.
           expect(built.reason, chain).toContain(CHAINS[chain].displayName);
         }
-        const link = buildBawaSendLink('https://example.test', {
+        const link = buildChameleonkitSendLink('https://example.test', {
           chain,
           to: address,
           amount,
         });
         expect(
-          parseBawaSendLink(link.slice(link.indexOf('?'))),
+          parseChameleonkitSendLink(link.slice(link.indexOf('?'))),
           `${chain} fallback round-trip`,
         ).toEqual({ chain, to: address, amount });
       }
@@ -2101,14 +2101,14 @@ describe('chain-family matrix — every payable chain (iter16)', () => {
         }
       } else {
         expect(built.ok, `${chain} token must refuse`).toBe(false);
-        const link = buildBawaSendLink('https://example.test', {
+        const link = buildChameleonkitSendLink('https://example.test', {
           chain,
           to: address,
           amount,
           token: token.contract,
         });
         expect(
-          parseBawaSendLink(link.slice(link.indexOf('?'))),
+          parseChameleonkitSendLink(link.slice(link.indexOf('?'))),
           `${chain} token fallback`,
         ).toEqual({ chain, to: address, amount, token: token.contract });
       }
@@ -2127,7 +2127,7 @@ describe('chain-family matrix — every payable chain (iter16)', () => {
       const builtBad = buildPaymentUri({ chain, address: garbage, amount: '1' });
       expect(builtBad.ok, `${chain} garbage address build`).toBe(false);
       const link = `?chain=${chain}&to=${encodeURIComponent(garbage)}&amount=1`;
-      expect(parseBawaSendLink(link), `${chain} garbage send link`).toBeNull();
+      expect(parseChameleonkitSendLink(link), `${chain} garbage send link`).toBeNull();
       void bad;
       const token =
         TOKEN_FIXTURES[chain] ??

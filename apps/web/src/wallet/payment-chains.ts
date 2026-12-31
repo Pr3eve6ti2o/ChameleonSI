@@ -60,7 +60,7 @@ export function isPayablePaymentChain(chain: ChainId, devnet: boolean): boolean 
 }
 
 /**
- * Payable is not always spendable from Bawa. Of the 33 payable
+ * Payable is not always spendable from Chameleonkit. Of the 33 payable
  * mainnet chains: 23 sign+broadcast (EVM tx chains), 4 sign-only
  * (btc/trx/ton/sol — offline signing, mainnet broadcast disabled),
  * 6 no-signing (ltc/doge/aptos/starknet/sui/provenance — moving

@@ -8,7 +8,7 @@
 
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import type { WatchOnlyWallet } from "@bawa/contracts";
+import type { WatchOnlyWallet } from "@chameleonsi/contracts";
 import { ensureAdapters, useWallet } from "../state/wallet-context";
 import { accountPathFor, chainConfig, filterChains, hasExtendedPublicKeyAccount, pathFor, SUPPORTED_CHAINS, type ChainId } from "../wallet/chains";
 import {

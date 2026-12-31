@@ -1457,7 +1457,7 @@ export const JUPITER_MIN_INTERVAL_MS = 2_000;
 export const JUPITER_SOL_MINT =
   'So11111111111111111111111111111111111111112';
 
-/** Bawa chain -> GeckoTerminal network id (verified live 2026-12-15
+/** Chameleonkit chain -> GeckoTerminal network id (verified live 2026-12-15
  *  for eth/bsc/polygon_pos/solana; the rest are GeckoTerminal's
  *  documented ids for the same networks). Unmapped chains skip. */
 export const GECKOTERMINAL_NETWORK_IDS: Partial<Record<ChainId, string>> = {

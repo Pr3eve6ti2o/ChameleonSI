@@ -17,7 +17,7 @@
 //      hash recorded in docs/adr/0001-wallet-core-pin.md (ADR-0001).
 //      This is the pin the 4.8.4/4.9.3 prebuild incident showed was
 //      missing: a stale WASM served with new glue.
-//   3. The `@bawa/contracts` file: dependency in apps/web/package.json
+//   3. The `@chameleonsi/contracts` file: dependency in apps/web/package.json
 //      must be the local `file:` path (so the workspace package is
 //      always used, never a published version), and
 //      packages/contracts/package.json must declare a version string.
@@ -145,12 +145,12 @@ function main() {
     }
   }
 
-  // 3. @bawa/contracts file: dependency matches the local package version.
+  // 3. @chameleonsi/contracts file: dependency matches the local package version.
   const webPkg = readJson('apps/web/package.json');
-  const contractsSpec = webPkg?.dependencies?.['@bawa/contracts'];
+  const contractsSpec = webPkg?.dependencies?.['@chameleonsi/contracts'];
   const contractsPkg = readJson('packages/contracts/package.json');
   if (contractsSpec !== `file:../../packages/contracts`) {
-    fail(`apps/web/package.json: @bawa/contracts must be file:../../packages/contracts (got ${contractsSpec ?? 'missing'})`);
+    fail(`apps/web/package.json: @chameleonsi/contracts must be file:../../packages/contracts (got ${contractsSpec ?? 'missing'})`);
   }
   if (typeof contractsPkg?.version !== 'string' || contractsPkg.version.length === 0) {
     fail('packages/contracts/package.json: version missing');

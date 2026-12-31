@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Bawa cryptocurrency development launcher.
+"""Chameleonkit cryptocurrency development launcher.
 
 Usage:
-    python3 tools/bawa_cli.py
-    python3 tools/bawa_cli.py --route "<request>"
-    python3 tools/bawa_cli.py --list-routes
+    python3 tools/chameleonsi_cli.py
+    python3 tools/chameleonsi_cli.py --route "<request>"
+    python3 tools/chameleonsi_cli.py --list-routes
 
 Main options:
     1. Create an HD Cryptocurrency Wallet
@@ -37,13 +37,13 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 # Phase 4, F-12: the candidate list used to carry a machine-specific
 # path (/home/boxd/workspace/android-tooling/node22/bin/node) from a
 # decommissioned machine — it does not exist on build VM B, so it
-# could never match. The list is now portable: the BAWA_NODE
-# override, then the node on PATH. Set BAWA_NODE to a Node 22
+# could never match. The list is now portable: the CHAMELEONKIT_NODE
+# override, then the node on PATH. Set CHAMELEONKIT_NODE to a Node 22
 # executable if PATH does not provide one.
 NODE_CANDIDATES = [
     candidate
     for candidate in [
-        os.environ.get("BAWA_NODE"),
+        os.environ.get("CHAMELEONKIT_NODE") or os.environ.get("BAWA_NODE"),
         shutil.which("node"),
     ]
     if isinstance(candidate, str) and candidate
@@ -293,7 +293,7 @@ def route_request(request: str) -> dict | None:
 def render_main_menu() -> str:
     return "\n".join(
         [
-            "Bawa wallet tools.",
+            "Chameleonkit wallet tools.",
             "What would you like to create or work on?",
             "1. [EXISTING TOOL] Create an HD Cryptocurrency Wallet",
             "2. [EXISTING TOOL] Create or Configure a Watch-Only Wallet",
@@ -472,7 +472,7 @@ def _is_trusted_executable(path: str) -> bool:
 def resolve_node() -> str | None:
     """Require Node 22 from the first working executable candidate.
 
-    Every candidate is tried in order (BAWA_NODE first, then the node
+    Every candidate is tried in order (CHAMELEONKIT_NODE first, then the node
     on PATH); a candidate that cannot be version-checked or does not
     report v22 is skipped, not fatal — the next candidate may work.
     """
@@ -528,7 +528,7 @@ def resolve_node() -> str | None:
 
     print(
         "Error: Node >=22 <23 is required; no executable Node candidate "
-        "was found. Install Node 22 or set BAWA_NODE to its executable path.",
+        "was found. Install Node 22 or set CHAMELEONKIT_NODE to its executable path.",
         file=sys.stderr,
     )
     return None
@@ -655,11 +655,13 @@ def wallet_exists() -> bool:
 
     M-06: the generation menu asks a second "force-regenerate" YES
     only when there is actually a wallet to overwrite. The directory
-    honours BAWA_SECRETS_DIR / NOVA_SECRETS_DIR like make_wallet.py;
+    honours CHAMELEONKIT_SECRETS_DIR / NOVA_SECRETS_DIR like make_wallet.py;
     otherwise it is the repository-root secrets/.
     """
-    secrets = os.environ.get("BAWA_SECRETS_DIR") or os.environ.get(
-        "NOVA_SECRETS_DIR"
+    secrets = (
+        os.environ.get("CHAMELEONKIT_SECRETS_DIR")
+        or os.environ.get("BAWA_SECRETS_DIR")
+        or os.environ.get("NOVA_SECRETS_DIR")
     )
     base = (
         Path(os.path.expanduser(secrets))
@@ -1137,7 +1139,7 @@ def print_route(route: dict) -> None:
 
 
 def main(argv=None) -> int:
-    parser = argparse.ArgumentParser(prog="bawa_cli.py")
+    parser = argparse.ArgumentParser(prog="chameleonsi_cli.py")
     parser.add_argument("--route", type=str, default=None)
     parser.add_argument("--list-routes", action="store_true")
     args = parser.parse_args(argv)

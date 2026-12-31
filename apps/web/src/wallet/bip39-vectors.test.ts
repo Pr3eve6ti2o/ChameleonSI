@@ -25,10 +25,10 @@ import {
  *
  * What each assertion proves:
  * - seed hex: @scure/bip39 reproduces the published vector seed
- *   (an independent check — the seed never comes from Bawa).
+ *   (an independent check — the seed never comes from Chameleonkit).
  * - entropy round-trip: mnemonic -> entropy -> mnemonic (the trezor /
  *   @scure/bip39 pattern: one vector, every API surface).
- * - 87-chain addresses: Bawa's deriveAddresses with the "TREZOR"
+ * - 87-chain addresses: Chameleonkit's deriveAddresses with the "TREZOR"
  *   passphrase. Cardano's address is the same as the empty-passphrase
  *   address for the same mnemonic: Wallet Core 4.9.3 derives the
  *   Cardano key from the mnemonic entropy (Icarus-style), so the
@@ -41,12 +41,12 @@ import {
  *   already-pinned vector-0 empty-passphrase values in core.test.ts)
  *   for ETH/EVM, BTC, LTC, DOGE, TRX and SOL. The 62 expanded-chain
  *   values (Lane 80-APP, 2026-11-24, plus the 3 Lane B chains,
- *   2026-11-25) are regression goldens from Bawa's
+ *   2026-11-25) are regression goldens from Chameleonkit's
  *   own derivation — probe-verified via getAddressForCoin plus
  *   CoinTypeExt.validate on the test-vector mnemonic, and reproduced
  *   here by the same deriveAddresses call the test exercises; they were
  *   not independently cross-checked per vector. TON addresses are
- *   regression goldens from Bawa's own derivation — no independent TON
+ *   regression goldens from Chameleonkit's own derivation — no independent TON
  *   address encoder was available; vector 0's empty-passphrase TON
  *   address matches the pinned core.test.ts value.
  * - re-sign determinism: signing the same input twice yields the same
@@ -905,7 +905,7 @@ describe('trezor BIP-39 vectors (data-driven)', () => {
         ),
       ).toBe(vector.mnemonic);
 
-      // 87-chain addresses from the same seed Bawa derives from.
+      // 87-chain addresses from the same seed Chameleonkit derives from.
       const addresses = await deriveAddresses(vector.mnemonic, 'TREZOR');
       expect(addresses).toEqual(vector.addresses);
     });

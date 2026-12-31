@@ -1,4 +1,4 @@
-// Bawa smoke test — public outputs only. Run via `npm test` from
+// Chameleonkit smoke test — public outputs only. Run via `npm test` from
 // tools/hdwallet-gen (package.json: node ../../test/smoke.test.js).
 //
 // Fixtures are PUBLIC material only:
@@ -162,7 +162,7 @@ function runCompare(envText) {
       [path.join(TOOLS_DIR, "compare.js")],
       {
         cwd: TOOLS_DIR,
-        env: { ...process.env, BAWA_ENV_FILE: envFile },
+        env: { ...process.env, CHAMELEONKIT_ENV_FILE: envFile },
         timeout: 60_000,
         encoding: "utf8",
       }
@@ -1068,7 +1068,7 @@ async function testDaemonEpipe() {
 // counts initWasm ("init") and getPublicKeyFromExtended ("derive") calls
 // in the child processes; bad-checksum inputs must produce zero counts.
 async function testNoWasmEntryOnChecksumRejection() {
-  const tempDir = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "bawa-no-wasm-entry-"));
+  const tempDir = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "chameleonkit-no-wasm-entry-"));
   const preloadFile = path.join(tempDir, "preload.cjs");
   const countFile = path.join(tempDir, "counts.log");
 
@@ -1088,7 +1088,7 @@ const { appendFileSync } = require('node:fs');
 const originalLoad = Module._load;
 function count(event) {
   try {
-    const file = process.env.BAWA_WASM_COUNT_FILE;
+    const file = process.env.CHAMELEONKIT_WASM_COUNT_FILE;
     if (file) appendFileSync(file, event + '\n');
   } catch {}
 }
@@ -1129,7 +1129,7 @@ Module._load = function (request, parent, isMain) {
     const childEnv = {
       ...process.env,
       NODE_OPTIONS: `-r ${JSON.stringify(preloadFile)}`,
-      BAWA_WASM_COUNT_FILE: countFile,
+      CHAMELEONKIT_WASM_COUNT_FILE: countFile,
     };
     const btcAddress = FIXTURES.btc[0];
 
@@ -1900,7 +1900,7 @@ Module._load = function (request, parent, isMain) {
 
   // 13. Data-key pipe: generate.js readDataKeyFromFd checks.
   // The wrapper (tools/make_wallet.py) hands the data key to the
-  // generator over an inherited anonymous pipe (BAWA_DATA_KEY_FD).
+  // generator over an inherited anonymous pipe (CHAMELEONKIT_DATA_KEY_FD).
   {
     const { readDataKeyFromFd } =
       require(path.join(TOOLS_DIR, "generate.js"));

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate a Bawa payment record.
+"""Validate a Chameleonkit payment record.
 
 Stdlib only (no jsonschema dependency). The field, type, enum and
 arithmetic rules are hardcoded here, mirroring
@@ -53,8 +53,8 @@ def check_record(record) -> list[str]:
 
     if not isinstance(record, dict):
         return ["record: expected a JSON object"]
-    if record.get("format_version") != "bawa-payment-record/1":
-        errors.append("format_version: expected 'bawa-payment-record/1'")
+    if record.get("format_version") != "chameleonkit-payment-record/1":
+        errors.append("format_version: expected 'chameleonkit-payment-record/1'")
 
     req = record.get("request")
     if not isinstance(req, dict):
@@ -155,7 +155,7 @@ def check_record(record) -> list[str]:
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="Validate a Bawa payment record.")
+    ap = argparse.ArgumentParser(description="Validate a Chameleonkit payment record.")
     ap.add_argument("--record", type=Path, default=DEFAULT_RECORD)
     args = ap.parse_args()
 

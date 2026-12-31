@@ -28,7 +28,7 @@ import { ChainSearchSelect, readLastUsedChain } from './chain-search-select';
 import { Card, CardContent } from '../ui/components/card';
 import { Alert, AlertDescription } from '../ui/components/alert';
 import { EmptyState, PageHeader } from '../ui/components/patterns';
-import { BawaLoading } from '../ui/components/loading';
+import { ChameleonkitLoading } from '../ui/components/loading';
 import {
   ensureAdapters,
   ensureDevnetAdapters,
@@ -266,14 +266,14 @@ export function TrackTransactionScreen() {
     const fromUrl = searchParams.get('hash');
     if (fromUrl && fromUrl.length <= 512) return fromUrl;
     try {
-      const draft = sessionStorage.getItem('bawa:track-draft-hash') ?? '';
+      const draft = sessionStorage.getItem('chameleonkit:track-draft-hash') ?? '';
       return draft.length <= 512 ? draft : '';
     } catch { return ''; }
   });
   useEffect(() => {
     try {
-      if (hash === '') sessionStorage.removeItem('bawa:track-draft-hash');
-      else sessionStorage.setItem('bawa:track-draft-hash', hash);
+      if (hash === '') sessionStorage.removeItem('chameleonkit:track-draft-hash');
+      else sessionStorage.setItem('chameleonkit:track-draft-hash', hash);
     } catch { /* storage unavailable */ }
   }, [hash]);
   const [tonAddress, setTonAddress] = useState('');
@@ -288,14 +288,14 @@ export function TrackTransactionScreen() {
     // navigation like the hash draft (session, cleared while locked).
     // Iter44: bounded like the hash draft above.
     try {
-      const draft = sessionStorage.getItem('bawa:track-draft-address') ?? '';
+      const draft = sessionStorage.getItem('chameleonkit:track-draft-address') ?? '';
       return draft.length <= 512 ? draft : '';
     } catch { return ''; }
   });
   useEffect(() => {
     try {
-      if (address === '') sessionStorage.removeItem('bawa:track-draft-address');
-      else sessionStorage.setItem('bawa:track-draft-address', address);
+      if (address === '') sessionStorage.removeItem('chameleonkit:track-draft-address');
+      else sessionStorage.setItem('chameleonkit:track-draft-address', address);
     } catch { /* storage unavailable */ }
   }, [address]);
   const [addressTouched, setAddressTouched] = useState(false);
@@ -649,7 +649,7 @@ export function TrackTransactionScreen() {
         </form>
 
         {lookup.kind === 'loading' && (
-          <BawaLoading label="Loading…" />
+          <ChameleonkitLoading label="Loading…" />
         )}
         {lookup.kind === 'result' && lookup.result.status === 'ok' && (
           <TransactionDetails
@@ -806,7 +806,7 @@ export function TrackTransactionScreen() {
         </form>
 
         {activity.kind === 'loading' && (
-          <BawaLoading
+          <ChameleonkitLoading
             label={
               activity.attempt > 0
                 ? `Attempt ${activity.attempt + 1}/${ACTIVITY_MAX_ATTEMPTS}…`

@@ -6,14 +6,14 @@
 //   crates/kenning-core/src/lookalike.rs — compare() / is_lookalike()
 //   crates/kenning-core/src/diff.rs — spans()
 //   crates/kenning-core/src/classify.rs — precedence (exact > lookalike > seen > new),
-//   with one Bawa safety change (P1.2): an exact HISTORY match no longer
+//   with one Chameleonkit safety change (P1.2): an exact HISTORY match no longer
 //   silences the lookalike warning. History is attacker-plantable (dust),
 //   so a poisoned address must warn even after it lands in history.
 //   Trusted exact matches (mine/team/contact/public) still win; history
 //   exact is only the 'seen' fallback when nothing resembles it.
 //   crates/kenning-labels/data/*.toml — the built-in public labels
 // Nothing is copied verbatim: the rules are re-implemented in TypeScript
-// against Bawa's own chain and history types. The 17 lookalike test cases
+// against Chameleonkit's own chain and history types. The 17 lookalike test cases
 // from Kenning's tests/lookalikes/corpus.toml are ported in
 // ./lookalike.test.ts and must stay green.
 //
@@ -36,7 +36,7 @@
 // `7xKX` with `7xkx` at a glance will not see the difference either.
 // Suffix matching never overlaps the prefix match.
 //
-// Bawa extensions beyond Kenning (marked where they occur):
+// Chameleonkit extensions beyond Kenning (marked where they occur):
 // - TON addresses (EQ/UQ base64) are treated like Solana: no fixed
 //   prefix, case-insensitive comparison. Kenning has no TON rule.
 // - The dust check: Kenning's desktop app knows when a lookalike sent
@@ -58,12 +58,12 @@ export const LOOKALIKE_MIN_TOTAL_PERSONAL = 7;
 export const LOOKALIKE_MIN_TOTAL_PUBLIC = 8;
 
 /** Local key for persisted "This is mine" dismissals (public data only). */
-export const DISMISSED_LOOKALIKES_KEY = 'bawa:lookalike-dismissed:v1';
+export const DISMISSED_LOOKALIKES_KEY = 'chameleonkit:lookalike-dismissed:v1';
 
 export type LookalikeFamily = 'evm' | 'solana' | 'bitcoin' | 'tron' | 'ton' | 'other';
 
 /**
- * Which address family a Bawa chain belongs to for lookalike purposes.
+ * Which address family a Chameleonkit chain belongs to for lookalike purposes.
  * EVM is every 0x chain; the UTXO coins share Bitcoin's bech32/base58
  * body rules; everything else compares the whole address.
  */
@@ -286,7 +286,7 @@ export function looksLikeAddress(value: string, family: LookalikeFamily): boolea
 // Public labels — port of Kenning crates/kenning-labels/data/*.toml
 // (well-known token / contract / program addresses, each with the source
 // a reviewer can open and check). Only the labels Kenning ships are
-// ported; Bawa adds none of its own.
+// ported; Chameleonkit adds none of its own.
 // ---------------------------------------------------------------------------
 
 export interface PublicLabel {
@@ -494,7 +494,7 @@ export function recogniseAddress(
 }
 
 // ---------------------------------------------------------------------------
-// Poisoning dust — the Bawa extension. A poisoned address earns its place
+// Poisoning dust — the Chameleonkit extension. A poisoned address earns its place
 // in the user's history by sending a tiny incoming transaction first.
 // An incoming transaction counts as dust when its amount is zero, or
 // below one millionth of a whole unit (10^(decimals-6) base units) —

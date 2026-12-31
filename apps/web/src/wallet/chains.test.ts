@@ -1136,7 +1136,7 @@ describe('chains registry', () => {
 describe('capabilities.json registry shape and identity', () => {
   type RegistryCoin = {
     registryId: string;
-    bawaChainId: 'btc' | 'eth' | 'trx' | 'ton' | null;
+    chameleonkitChainId: 'btc' | 'eth' | 'trx' | 'ton' | null;
     coinTypeName: string;
     coinId: number;
     slip44: number | null;
@@ -1157,7 +1157,7 @@ describe('capabilities.json registry shape and identity', () => {
 
   const coinFields = [
     'registryId',
-    'bawaChainId',
+    'chameleonkitChainId',
     'coinTypeName',
     'coinId',
     'slip44',
@@ -1179,7 +1179,7 @@ describe('capabilities.json registry shape and identity', () => {
   const expectedSupportedCoins = {
     bitcoin: {
       registryId: 'bitcoin',
-      bawaChainId: 'btc',
+      chameleonkitChainId: 'btc',
       coinTypeName: 'bitcoin',
       coinId: 0,
       slip44: null,
@@ -1199,7 +1199,7 @@ describe('capabilities.json registry shape and identity', () => {
     },
     ethereum: {
       registryId: 'ethereum',
-      bawaChainId: 'eth',
+      chameleonkitChainId: 'eth',
       coinTypeName: 'ethereum',
       coinId: 60,
       slip44: null,
@@ -1222,7 +1222,7 @@ describe('capabilities.json registry shape and identity', () => {
     },
     tron: {
       registryId: 'tron',
-      bawaChainId: 'trx',
+      chameleonkitChainId: 'trx',
       coinTypeName: 'tron',
       coinId: 195,
       slip44: null,
@@ -1247,7 +1247,7 @@ describe('capabilities.json registry shape and identity', () => {
     },
     ton: {
       registryId: 'ton',
-      bawaChainId: 'ton',
+      chameleonkitChainId: 'ton',
       coinTypeName: 'ton',
       coinId: 607,
       slip44: null,
@@ -1290,7 +1290,7 @@ describe('capabilities.json registry shape and identity', () => {
     'aurora',
     'fantom',
     // Lane 80-APP (2026-11-24): the 35 new registry coins for the
-    // expanded chains — prospective, Bawa fields null, following the
+    // expanded chains — prospective, Chameleonkit fields null, following the
     // existing convention for the 18 app chains. The 27 EVM chains
     // whose registry coin is ethereum share that entry.
     'zksync',
@@ -1336,7 +1336,7 @@ describe('capabilities.json registry shape and identity', () => {
 
   // The seven registry coins with no live chain. Doge and base are NOT
   // here: the multichain-create merge made them live CHAINS entries (their
-  // registry coins stay prospective — bawaChainId null — until the engine
+  // registry coins stay prospective — chameleonkitChainId null — until the engine
   // supports them); they are covered by the next test instead.
   const prospectiveOnlyCoinNames = [
     'solana',
@@ -1517,14 +1517,14 @@ describe('capabilities.json registry shape and identity', () => {
       return false;
     }
 
-    // Prospective coins may carry a bawaChainId mapping (P2-138, fix-audit-3
+    // Prospective coins may carry a chameleonkitChainId mapping (P2-138, fix-audit-3
     // Lane G, 2026-12-02: 35 coins mapped to the chain they describe) while
     // the rest stays null — mapped, not supported. The mapping itself is
     // pinned by the F-01 generator cross-check in tests/registry.test.mjs.
     if (value.status === 'prospective') {
       return (
-        (value.bawaChainId === null ||
-          typeof value.bawaChainId === 'string') &&
+        (value.chameleonkitChainId === null ||
+          typeof value.chameleonkitChainId === 'string') &&
         value.networkId === null &&
         value.assetId === null &&
         value.profileId === null &&
@@ -1537,8 +1537,8 @@ describe('capabilities.json registry shape and identity', () => {
     if (value.status !== 'supported') return false;
 
     return (
-      typeof value.bawaChainId === 'string' &&
-      ['btc', 'eth', 'trx', 'ton'].includes(value.bawaChainId) &&
+      typeof value.chameleonkitChainId === 'string' &&
+      ['btc', 'eth', 'trx', 'ton'].includes(value.chameleonkitChainId) &&
       isNonEmptyString(value.networkId) &&
       /^[-a-z0-9]{3,8}:[-_a-zA-Z0-9]{1,32}$/.test(value.networkId) &&
       isNonEmptyString(value.assetId) &&
@@ -1552,7 +1552,7 @@ describe('capabilities.json registry shape and identity', () => {
       (value.curve === 'ed25519'
         ? value.xpubVersion === null
         : typeof value.xpubVersion === 'string') &&
-      (value.bawaChainId === 'eth'
+      (value.chameleonkitChainId === 'eth'
         ? isNonNegativeInteger(value.evmChainId)
         : value.evmChainId === null)
     );
@@ -1656,11 +1656,11 @@ describe('capabilities.json registry shape and identity', () => {
       expect.assertions(5);
       const coins = await readRegistryCoins();
       const coin = checkedCoin(coinName, coins[coinName]);
-      const live = CHAINS[expectedCoin.bawaChainId];
+      const live = CHAINS[expectedCoin.chameleonkitChainId];
 
       expect(coin).toEqual(expectedCoin);
       expect(live).toMatchObject({
-        id: expectedCoin.bawaChainId,
+        id: expectedCoin.chameleonkitChainId,
         displayName: coin.displayName,
         symbol: coin.symbol,
         coinTypeName: coin.coinTypeName,
@@ -1674,8 +1674,8 @@ describe('capabilities.json registry shape and identity', () => {
         'symbol',
         expect.stringMatching(/^[A-Z]+$/),
       );
-      expect(profileFor(expectedCoin.bawaChainId)).toBe(coin.profileId);
-      expect(pathFor(expectedCoin.bawaChainId, 0, 0)).toBe(
+      expect(profileFor(expectedCoin.chameleonkitChainId)).toBe(coin.profileId);
+      expect(pathFor(expectedCoin.chameleonkitChainId, 0, 0)).toBe(
         pathAtOrigin(coin.derivationTemplate),
       );
     },
@@ -1710,7 +1710,7 @@ describe('capabilities.json registry shape and identity', () => {
       expect.assertions(3);
       const coins = await readRegistryCoins();
       const coin = checkedCoin(coinName, coins[coinName]);
-      const live = CHAINS[expectedCoin.bawaChainId];
+      const live = CHAINS[expectedCoin.chameleonkitChainId];
 
       expect(coin.assetId?.split('/')[0]).toBe(coin.networkId);
       expect(live.assetId.split('/')[0]).toBe(live.networkId);
@@ -1742,7 +1742,7 @@ describe('capabilities.json registry shape and identity', () => {
     // across 95 chains (probe-paths 2026-11-24; Lane B adds the three
     // new paths — CIP-1852, 111111 and 9004).
     const livePaths = implementedCoins.map(([, coin]) =>
-      pathFor(coin.bawaChainId, 0, 0),
+      pathFor(coin.chameleonkitChainId, 0, 0),
     );
     const registryPaths = supportedRegistryCoins(coins).map((coin) =>
       pathAtOrigin(coin.derivationTemplate),
@@ -1770,7 +1770,7 @@ describe('capabilities.json registry shape and identity', () => {
       expect.assertions(4);
       const coins = await readRegistryCoins();
       const coin = checkedCoin(coinName, coins[coinName]);
-      const live = CHAINS[expectedCoin.bawaChainId];
+      const live = CHAINS[expectedCoin.chameleonkitChainId];
 
       for (const endpoints of [coin.rpcEndpoints ?? [], live.rpcEndpoints]) {
         expect(endpoints.length).toBeGreaterThan(0);
@@ -1789,7 +1789,7 @@ describe('capabilities.json registry shape and identity', () => {
       const coin = checkedCoin(coinName, coins[coinName]);
 
       expect(coin.status).toBe('prospective');
-      expect(coin.bawaChainId).toBeNull();
+      expect(coin.chameleonkitChainId).toBeNull();
       expect(coin).toMatchObject({
         networkId: null,
         assetId: null,
@@ -1812,7 +1812,7 @@ describe('capabilities.json registry shape and identity', () => {
       // Registry side: still prospective, no engine support yet — but
       // mapped to its own chain (P2-138, fix-audit-3 Lane G, 2026-12-02).
       expect(coin.status).toBe('prospective');
-      expect(coin.bawaChainId).toBe(chain);
+      expect(coin.chameleonkitChainId).toBe(chain);
       expect(coin).toMatchObject({
         networkId: null,
         assetId: null,
@@ -1877,7 +1877,7 @@ describe('generated chain facts and ed25519 paths (S6b, item 22)', () => {
     chain: string,
   ): Record<string, unknown> {
     const coin = Object.values(coins).find(
-      (entry) => entry.bawaChainId === chain,
+      (entry) => entry.chameleonkitChainId === chain,
     );
     if (!coin) {
       throw new Error(`No supported registry coin for chain ${chain}`);
@@ -1913,7 +1913,7 @@ describe('generated chain facts and ed25519 paths (S6b, item 22)', () => {
 
   // The generator (S6a scope) emits facts only for the four
   // engine-supported chains. The nine multichain-create chains are live in
-  // CHAINS but their registry coins carry bawaChainId: null, so the
+  // CHAINS but their registry coins carry chameleonkitChainId: null, so the
   // generator emits nothing for them and these tests iterate the generated
   // keys, not SUPPORTED_CHAINS.
   const generatedChains = Object.keys(

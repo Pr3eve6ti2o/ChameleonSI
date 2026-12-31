@@ -48,7 +48,7 @@ export type DiscoveredReceiveState = Partial<
   Record<ChainId, DiscoveredReceiveAddress[]>
 >;
 
-export const RECEIVE_DISCOVERY_KEY = 'bawa-discovered-receive:v1';
+export const RECEIVE_DISCOVERY_KEY = 'chameleonkit-discovered-receive:v1';
 
 function isStoredAddress(value: unknown): value is string {
   return typeof value === 'string' && value.length > 0 && value.length <= 512;

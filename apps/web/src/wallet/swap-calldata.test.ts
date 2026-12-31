@@ -397,7 +397,7 @@ describe('N-WB2 BridgeData cross-chain binding', () => {
       word(0n),
     ].join('') +
     stringWord('across') +
-    stringWord('bawa') +
+    stringWord('chameleonkit') +
     word(BigInt(FROM_AMOUNT));
   const expectation = {
     fromAmountBaseUnits: FROM_AMOUNT,

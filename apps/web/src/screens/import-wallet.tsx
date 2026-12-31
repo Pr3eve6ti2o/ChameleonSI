@@ -14,7 +14,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation } from 'react-router';
 import { isComposingKey } from '../ui/components/keyboard';
-import type { WatchOnlyWallet } from '@bawa/contracts';
+import type { WatchOnlyWallet } from '@chameleonsi/contracts';
 import { validateWatchOnlyImport, type ChainId } from '../engine/boundary';
 import { detectAddressFormat } from '../wallet/address-detection';
 import { useWallet } from '../state/wallet-context';
@@ -421,10 +421,10 @@ export function ImportWalletScreen() {
   const [bip39Confirmed, setBip39Confirmed] = useState(false);
   // B12: both Solana schemes, shown in the preview. The scan (funds/
   // activity per candidate) runs only on the user's tap; the choice
-  // defaults to the Bawa address. Choosing Phantom account 1
+  // defaults to the Chameleonkit address. Choosing Phantom account 1
   // persists that derivation as the spendable account-1 Solana
   // address; Phantom account 2+ is followed watch-only after saving
-  // (it is already a Bawa account address — see handleSaveSubmit).
+  // (it is already a Chameleonkit account address — see handleSaveSubmit).
   const [solanaCandidates, setSolanaCandidates] = useState<SolanaImportCandidate[]>([]);
   const [solanaScans, setSolanaScans] = useState<SolanaCandidateScan[]>([]);
   const [isScanningSolana, setIsScanningSolana] = useState(false);
@@ -488,7 +488,7 @@ export function ImportWalletScreen() {
       setPhraseError(
         'This phrase could belong to more than one scheme: ' +
           detection.candidates.join(', ') +
-          '. Bawa restores BIP-39 phrases only. Tick the BIP-39 confirmation below if it is a BIP-39 phrase, so the choice is yours and never guessed.',
+          '. Chameleonkit restores BIP-39 phrases only. Tick the BIP-39 confirmation below if it is a BIP-39 phrase, so the choice is yours and never guessed.',
       );
       return;
     }
@@ -586,7 +586,7 @@ export function ImportWalletScreen() {
   // B12: check every Solana candidate for funds/activity. Only on
   // tap — the candidate addresses (never the phrase) go to the
   // Solana RPC endpoints, and import otherwise stays local. A match
-  // pre-selects that candidate when the Bawa address itself is empty,
+  // pre-selects that candidate when the Chameleonkit address itself is empty,
   // so the common Phantom restore lands on the right choice; the
   // user can still change it before saving.
   async function handleSolanaScan() {
@@ -595,12 +595,12 @@ export function ImportWalletScreen() {
     try {
       const scans = await scanSolanaImportCandidates(solanaCandidates);
       setSolanaScans(scans);
-      const bawaScan = scans.find((scan) => scan.candidate.usedByBawa);
+      const chameleonkitScan = scans.find((scan) => scan.candidate.usedByChameleonkit);
       const firstMatch = scans.find((scan) => scan.status === 'match');
       if (
         firstMatch !== undefined &&
-        bawaScan?.status !== 'match' &&
-        selectedSolanaPath === bawaScan?.candidate.path
+        chameleonkitScan?.status !== 'match' &&
+        selectedSolanaPath === chameleonkitScan?.candidate.path
       ) {
         setSelectedSolanaPath(firstMatch.candidate.path);
       }
@@ -663,7 +663,7 @@ export function ImportWalletScreen() {
       // one the user chose. Phantom account 1 becomes the spendable
       // account-1 Solana address (derivation and signing both
       // resolve through wallet/solana-derivation.ts); any other
-      // choice resets to the legacy Bawa path, so a replaced
+      // choice resets to the legacy Chameleonkit path, so a replaced
       // wallet's Phantom selection never carries over. If storage
       // refuses the write, fall back to the watch-only follow below
       // and say so — never claim spendable for a choice that would
@@ -677,7 +677,7 @@ export function ImportWalletScreen() {
         chosen.accountIndex === 0;
       let selectionPersisted = true;
       try {
-        setSolanaDerivationSelection(phantomAccount1 ? 'phantom' : 'bawa');
+        setSolanaDerivationSelection(phantomAccount1 ? 'phantom' : 'chameleonkit');
       } catch {
         selectionPersisted = false;
       }
@@ -687,13 +687,13 @@ export function ImportWalletScreen() {
       await refreshVaultAccounts(undefined, { skipBackgroundRefresh: true });
       if (phantomAccount1 && selectionPersisted) {
         setSolanaChoiceNotice(
-          `${chosen.label} (${chosen.path}) is now your account 1 Solana address in Bawa — its balance and history show here and you can spend from it here.`,
+          `${chosen.label} (${chosen.path}) is now your account 1 Solana address in Chameleonkit — its balance and history show here and you can spend from it here.`,
         );
-      } else if (chosen !== undefined && !chosen.usedByBawa) {
+      } else if (chosen !== undefined && !chosen.usedByChameleonkit) {
         // Phantom account 2+ (or an unpersistable Phantom account-1
         // choice): follow it watch-only so its balance/history show
         // here after saving. Account 2+ is the same address as that
-        // Bawa account, so adding the account makes it spendable. A
+        // Chameleonkit account, so adding the account makes it spendable. A
         // failure here never undoes the saved vault; it is reported
         // on the saved card instead.
         try {
@@ -704,9 +704,9 @@ export function ImportWalletScreen() {
           );
           setSolanaChoiceNotice(
             added.length > 0 && persisted
-              ? chosen.bawaAccount !== null && chosen.bawaAccount > 0
-                ? `${chosen.label} (${chosen.path}) is now followed watch-only, so its balance and history show here. It is the same address as Bawa account ${chosen.bawaAccount + 1} — add that account to spend from it.`
-                : `${chosen.label} (${chosen.path}) is now followed watch-only, so its balance and history show here. The Phantom choice could not be stored on this device, so Bawa cannot spend from this address yet — to spend, use Phantom or move the funds to your Bawa Solana address.`
+              ? chosen.chameleonkitAccount !== null && chosen.chameleonkitAccount > 0
+                ? `${chosen.label} (${chosen.path}) is now followed watch-only, so its balance and history show here. It is the same address as Chameleonkit account ${chosen.chameleonkitAccount + 1} — add that account to spend from it.`
+                : `${chosen.label} (${chosen.path}) is now followed watch-only, so its balance and history show here. The Phantom choice could not be stored on this device, so Chameleonkit cannot spend from this address yet — to spend, use Phantom or move the funds to your Chameleonkit Solana address.`
               : skipped.length > 0
                 ? `A different Solana address is already followed watch-only, so ${chosen.label} was not added. Remove the existing watch-only Solana entry, then add ${chosen.address} from the Watch-only tab to follow it.`
                 : `${chosen.label} could not be stored as watch-only on this device. Add ${chosen.address} from the Watch-only tab to follow it.`,
@@ -995,7 +995,7 @@ export function ImportWalletScreen() {
                       onChange={(event) => { setPkDraft(event.target.value); setPkError(null); }}
                     />
                   </div>
-                  <p className="bawa-print-only text-base">
+                  <p className="chameleonkit-print-only text-base">
                     Private key hidden in print.
                   </p>
                   <PasswordField
@@ -1229,7 +1229,7 @@ export function ImportWalletScreen() {
                           ? schemeCandidates
                           : detectImportSchemes(phrase).candidates
                         ).join(', ')}
-                        . Bawa restores BIP-39 phrases only — it cannot
+                        . Chameleonkit restores BIP-39 phrases only — it cannot
                         restore a TON, Electrum, Cardano or Monero
                         phrase as that scheme, and restoring one as
                         BIP-39 would open a different wallet.
@@ -1254,7 +1254,7 @@ export function ImportWalletScreen() {
                     </div>
                   )}
                 </div>
-                <p className="bawa-print-only text-base">
+                <p className="chameleonkit-print-only text-base">
                   Recovery phrase hidden in print.
                 </p>
                 {phraseError && (
@@ -1467,10 +1467,10 @@ export function ImportWalletScreen() {
                   Solana addresses for this phrase
                 </h3>
                 <p className="text-sm text-muted-foreground">
-                  Bawa and Phantom derive different Solana addresses from
+                  Chameleonkit and Phantom derive different Solana addresses from
                   the same phrase. Check which one has your funds, then
                   choose it. Choosing Phantom account 1 makes it your
-                  account 1 Solana address in Bawa, spendable here;
+                  account 1 Solana address in Chameleonkit, spendable here;
                   Phantom account 2 or later is followed watch-only
                   after saving.
                 </p>
@@ -1505,11 +1505,11 @@ export function ImportWalletScreen() {
                             <span className="font-medium">
                               {candidate.label} ({candidate.path})
                             </span>
-                            {candidate.usedByBawa
-                              ? ' — the address Bawa shows for account 1'
-                              : candidate.bawaAccount !== null
-                                ? ` — same address as Bawa account ${candidate.bawaAccount + 1}`
-                                : ' — Phantom default; choose it to spend from it in Bawa'}
+                            {candidate.usedByChameleonkit
+                              ? ' — the address Chameleonkit shows for account 1'
+                              : candidate.chameleonkitAccount !== null
+                                ? ` — same address as Chameleonkit account ${candidate.chameleonkitAccount + 1}`
+                                : ' — Phantom default; choose it to spend from it in Chameleonkit'}
                             <span className="block break-all font-mono text-xs">
                               {candidate.address}
                             </span>

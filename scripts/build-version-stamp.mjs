@@ -26,7 +26,7 @@ export function buildVersionStamp(version, commit) {
       ? commit
       : null;
   return {
-    name: 'bawa-web',
+    name: 'chameleonkit-web',
     version,
     commit: known ?? 'unknown',
     commitShort: known ? known.slice(0, 8) : 'unknown',

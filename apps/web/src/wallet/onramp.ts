@@ -18,7 +18,7 @@
 //   the chunk byte-identical, because Vite's resolver sets the
 //   per-module value from package.json itself.
 
-// - So the one function Bawa needs, generateOnRampURL, is
+// - So the one function Chameleonkit needs, generateOnRampURL, is
 //   reimplemented here as buildOnrampUrl — same host, same
 //   /buy/select-asset path, same validation, same scalar-vs-JSON
 //   encoding, same sorted keys — with parity tests mirroring the
@@ -33,7 +33,7 @@
 // widget's success/exit events: the purchase is completed and
 // confirmed inside the Coinbase pop-up itself, so the listener plus
 // its outcome states would cost ~1 KB for states the wallet never
-// reads — Bawa reports opened / load-failed (a blocked pop-up cannot be
+// reads — Chameleonkit reports opened / load-failed (a blocked pop-up cannot be
 // told apart from an opened one once noopener is set — see
 // openCoinbaseOnramp), and the delivery shows up as a normal
 // incoming transaction. The SDK's protocol
@@ -45,9 +45,9 @@
 // first, then opens a pop-up directly onto it, synchronously (so the
 // browser cannot mistake it for unprompted), with noopener.
 // Coinbase owns the price, fees, payment methods, supported regions
-// and settlement; Bawa only
+// and settlement; Chameleonkit only
 // hands it the destination addresses and the app ID. No payment
-// details ever touch Bawa, and no purchase is ever initiated
+// details ever touch Chameleonkit, and no purchase is ever initiated
 // without a user click.
 //
 // Configuration: a single public project ID from the Coinbase
@@ -56,20 +56,20 @@
 // the widget URL by design), not a secret — but no real value is ever
 // committed; without it the Buy panel says plainly that onboarding
 // and API keys are needed. A server-side session token is NOT used:
-// minting one needs CDP API keys on a backend Bawa does not have.
+// minting one needs CDP API keys on a backend Chameleonkit does not have.
 //
 // Network slugs: the Coinbase network names from Coinbase's own
 // onramp-demo-application (coinbase/onramp-demo-application,
 // app/components/OnrampFeature.tsx fallback list + asset map, read
 // 2026-11-25; re-checked 2026-12-02, fix-audit-3 Lane G): ethereum, base, optimism, arbitrum, polygon,
-// avalanche-c-chain, solana, bitcoin, bnb-chain, tron — all ten still listed live. The demo map has since grown (unichain + aptos for USDC, bitcoin-lightning, and single-chain assets cardano, polkadot, cosmos, xrp, algorand, filecoin, near, stellar); unichain is a Bawa chain not yet in this map — adding it is a separate decision. The live Buy
+// avalanche-c-chain, solana, bitcoin, bnb-chain, tron — all ten still listed live. The demo map has since grown (unichain + aptos for USDC, bitcoin-lightning, and single-chain assets cardano, polkadot, cosmos, xrp, algorand, filecoin, near, stellar); unichain is a Chameleonkit chain not yet in this map — adding it is a separate decision. The live Buy
 // Options API is the authority at onboarding time — if Coinbase adds
-// or renames a network, this map is where it changes. Chains Bawa
+// or renames a network, this map is where it changes. Chains Chameleonkit
 // supports but Coinbase does not list as a destination (TON, LTC,
 // DOGE) are simply absent from the Buy panel, never offered dead.
 
 import type { ChainId } from '../engine/boundary';
-import type { DerivedAddress } from '@bawa/contracts';
+import type { DerivedAddress } from '@chameleonsi/contracts';
 
 /** Build-time env name for the public Coinbase Onramp project ID. */
 const COINBASE_ONRAMP_APP_ID_ENV = 'VITE_COINBASE_ONRAMP_APP_ID';
@@ -86,7 +86,7 @@ export function coinbaseOnrampAppId(): string | null {
 
 
 /**
- * Bawa chain -> Coinbase Onramp network slug, for the chains
+ * Chameleonkit chain -> Coinbase Onramp network slug, for the chains
  * Coinbase lists as buy destinations. Absent = not offered.
  */
 const COINBASE_NETWORK_BY_CHAIN: Readonly<

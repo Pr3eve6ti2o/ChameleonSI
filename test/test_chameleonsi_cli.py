@@ -9,12 +9,12 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
-import bawa_cli
+import chameleonsi_cli
 
 
 def run_cli(args, inp=None, timeout=30):
     return subprocess.run(
-        [sys.executable, str(ROOT / "tools" / "bawa_cli.py")] + args,
+        [sys.executable, str(ROOT / "tools" / "chameleonsi_cli.py")] + args,
         cwd=ROOT,
         input=inp,
         capture_output=True,
@@ -31,7 +31,7 @@ FAKE_HEXKEY = "f" * 64
 
 class TestRouting(unittest.TestCase):
     def _assert_route(self, request, expected_kinds, title_pattern):
-        route = bawa_cli.route_request(request)
+        route = chameleonsi_cli.route_request(request)
         self.assertIsInstance(route, dict)
         for key in ("title", "kind", "detail", "command"):
             self.assertIn(key, route)
@@ -129,7 +129,7 @@ class TestRouting(unittest.TestCase):
     def test_unknown_and_blank_requests(self):
         for request in ("blorp zibblefnord", "", " ", " \t\n "):
             with self.subTest(request=request):
-                self.assertIsNone(bawa_cli.route_request(request))
+                self.assertIsNone(chameleonsi_cli.route_request(request))
 
     def test_substring_matches_do_not_route(self):
         # M-08: word-boundary matching. "design" must not match "sign",
@@ -144,13 +144,13 @@ class TestRouting(unittest.TestCase):
         ):
             with self.subTest(request=request):
                 self.assertIsNone(
-                    bawa_cli.route_request(request), request
+                    chameleonsi_cli.route_request(request), request
                 )
 
     def test_watch_only_beats_hd_wallet_creation(self):
         # M-08: "hd wallet watch only" is a watch-only request, not a
         # request to generate secrets.
-        route = bawa_cli.route_request("hd wallet watch only")
+        route = chameleonsi_cli.route_request("hd wallet watch only")
         self.assertIsNotNone(route)
         self.assertRegex(route["title"], r"(?i)watch-only")
 
@@ -161,7 +161,7 @@ class TestRouting(unittest.TestCase):
             "back up my seed",
         ):
             with self.subTest(request=request):
-                route = bawa_cli.route_request(request)
+                route = chameleonsi_cli.route_request(request)
                 self.assertIsNotNone(route, request)
                 self.assertRegex(route["title"], r"(?i)recover|decrypt")
 
@@ -174,9 +174,9 @@ class TestMenuRendering(unittest.TestCase):
     )
 
     def test_main_menu(self):
-        menu = bawa_cli.render_main_menu()
+        menu = chameleonsi_cli.render_main_menu()
         self.assertIsInstance(menu, str)
-        self.assertIn("Bawa wallet tools.", menu)
+        self.assertIn("Chameleonkit wallet tools.", menu)
 
         titles = (
             "Create an HD",
@@ -190,7 +190,7 @@ class TestMenuRendering(unittest.TestCase):
         # The finer kind distinction is made per-option inside the submenus.
         self.assertIn("[EXISTING TOOL]", menu)
         submenus = "".join(
-            bawa_cli.render_submenu(name) for name in ("1", "2", "3", "4", "5")
+            chameleonsi_cli.render_submenu(name) for name in ("1", "2", "3", "4", "5")
         )
         for tag in self.KIND_TAGS:
             with self.subTest(tag=tag):
@@ -229,7 +229,7 @@ class TestMenuRendering(unittest.TestCase):
     def test_submenus(self):
         for name in ("1", "2", "3", "4", "5"):
             with self.subTest(name=name):
-                text = bawa_cli.render_submenu(name)
+                text = chameleonsi_cli.render_submenu(name)
                 self.assertIsInstance(text, str)
                 self.assertTrue(text.strip(), "Submenu must not be blank")
                 self.assertTrue(
@@ -240,7 +240,7 @@ class TestMenuRendering(unittest.TestCase):
 
     def test_invalid_submenu_raises_value_error(self):
         with self.assertRaises(ValueError):
-            bawa_cli.render_submenu("not-a-real-submenu")
+            chameleonsi_cli.render_submenu("not-a-real-submenu")
 
 
 class TestCliRoute(unittest.TestCase):
@@ -345,7 +345,7 @@ class TestNoSecretsInOutput(unittest.TestCase):
         # derivation. A hang is NOT a skip — see the TimeoutExpired
         # handler above, which fails.
         if (
-            bawa_cli.resolve_node() is None
+            chameleonsi_cli.resolve_node() is None
             or not (ROOT / "tools" / "hdwallet-gen" / "derive.js").is_file()
         ):
             self.skipTest(
@@ -418,7 +418,7 @@ class TestNoSecretsInOutput(unittest.TestCase):
 
 
 @unittest.skipUnless(
-    bawa_cli.resolve_node() is not None
+    chameleonsi_cli.resolve_node() is not None
     and (ROOT / "tools" / "hdwallet-gen" / "derive.js").is_file(),
     "node 22 / derive.js unavailable",
 )
@@ -467,7 +467,7 @@ class TestDeriveTool(unittest.TestCase):
 
         result = subprocess.run(
             [
-                bawa_cli.resolve_node(),
+                chameleonsi_cli.resolve_node(),
                 str(ROOT / "tools" / "hdwallet-gen" / "derive.js"),
                 "btc",
                 "0",
@@ -488,14 +488,14 @@ class TestGenerationMenu(unittest.TestCase):
     """M-06: the force-regenerate question is asked only when a wallet exists."""
 
     def _run_generate(self, tmp, answers):
-        env = {"BAWA_SECRETS_DIR": tmp}
+        env = {"CHAMELEONKIT_SECRETS_DIR": tmp}
         env.pop("NOVA_SECRETS_DIR", None)
         with mock.patch.dict(os.environ, env, clear=False):
             with mock.patch("builtins.input", side_effect=answers):
                 with mock.patch.object(
-                    bawa_cli, "run_inherited", return_value=0
+                    chameleonsi_cli, "run_inherited", return_value=0
                 ) as run:
-                    bawa_cli.handle_hd_wallet("a")
+                    chameleonsi_cli.handle_hd_wallet("a")
         return run
 
     def test_no_wallet_skips_force_question(self):
@@ -566,12 +566,12 @@ class TestResolveNodeCandidates(unittest.TestCase):
                 return self._completed(versions[argv[0]])
 
             with mock.patch.object(
-                bawa_cli, "NODE_CANDIDATES", [v24, v22]
+                chameleonsi_cli, "NODE_CANDIDATES", [v24, v22]
             ):
                 with mock.patch.object(
-                    bawa_cli, "run_captured", side_effect=fake_run
+                    chameleonsi_cli, "run_captured", side_effect=fake_run
                 ):
-                    self.assertEqual(bawa_cli.resolve_node(), v22)
+                    self.assertEqual(chameleonsi_cli.resolve_node(), v22)
 
     def test_no_v22_candidate_returns_none(self):
         import tempfile
@@ -582,22 +582,22 @@ class TestResolveNodeCandidates(unittest.TestCase):
             def fake_run(argv, timeout=120):
                 return self._completed("v24.22.1\n")
 
-            with mock.patch.object(bawa_cli, "NODE_CANDIDATES", [v24]):
+            with mock.patch.object(chameleonsi_cli, "NODE_CANDIDATES", [v24]):
                 with mock.patch.object(
-                    bawa_cli, "run_captured", side_effect=fake_run
+                    chameleonsi_cli, "run_captured", side_effect=fake_run
                 ):
-                    self.assertIsNone(bawa_cli.resolve_node())
+                    self.assertIsNone(chameleonsi_cli.resolve_node())
 
     def test_dead_loud_stone_path_is_not_a_candidate(self):
         self.assertNotIn(
             "/home/boxd/workspace/android-tooling/node22/bin/node",
-            bawa_cli.NODE_CANDIDATES,
+            chameleonsi_cli.NODE_CANDIDATES,
         )
 
 
 class TestNoShell(unittest.TestCase):
     def test_launcher_does_not_use_shell_execution(self):
-        source = (ROOT / "tools" / "bawa_cli.py").read_text(encoding="utf-8")
+        source = (ROOT / "tools" / "chameleonsi_cli.py").read_text(encoding="utf-8")
         self.assertNotIn("shell=True", source)
         self.assertNotIn("os.system", source)
         self.assertNotIn("os.popen", source)
@@ -627,12 +627,12 @@ class TestResolveNode(unittest.TestCase):
             second.write_text("#!/bin/sh\n")
             second.chmod(0o755)
             with mock.patch.object(
-                bawa_cli, "NODE_CANDIDATES", [str(first), str(second)]
+                chameleonsi_cli, "NODE_CANDIDATES", [str(first), str(second)]
             ):
                 with mock.patch.object(
-                    bawa_cli, "run_captured", side_effect=fake_run
+                    chameleonsi_cli, "run_captured", side_effect=fake_run
                 ):
-                    self.assertEqual(bawa_cli.resolve_node(), str(second))
+                    self.assertEqual(chameleonsi_cli.resolve_node(), str(second))
         self.assertEqual(len(calls), 2)
 
     def test_timeout_on_first_candidate_tries_next(self):
@@ -652,12 +652,12 @@ class TestResolveNode(unittest.TestCase):
             second.write_text("#!/bin/sh\n")
             second.chmod(0o755)
             with mock.patch.object(
-                bawa_cli, "NODE_CANDIDATES", [str(first), str(second)]
+                chameleonsi_cli, "NODE_CANDIDATES", [str(first), str(second)]
             ):
                 with mock.patch.object(
-                    bawa_cli, "run_captured", side_effect=fake_run
+                    chameleonsi_cli, "run_captured", side_effect=fake_run
                 ):
-                    self.assertEqual(bawa_cli.resolve_node(), str(second))
+                    self.assertEqual(chameleonsi_cli.resolve_node(), str(second))
         self.assertEqual(calls["n"], 2)
 
     def test_all_candidates_fail_returns_none(self):
@@ -665,12 +665,12 @@ class TestResolveNode(unittest.TestCase):
             return subprocess.CompletedProcess(argv, 0, "v24.22.3\n", "")
 
         with mock.patch.object(
-            bawa_cli, "NODE_CANDIDATES", [sys.executable, sys.executable]
+            chameleonsi_cli, "NODE_CANDIDATES", [sys.executable, sys.executable]
         ):
             with mock.patch.object(
-                bawa_cli, "run_captured", side_effect=fake_run
+                chameleonsi_cli, "run_captured", side_effect=fake_run
             ):
-                self.assertIsNone(bawa_cli.resolve_node())
+                self.assertIsNone(chameleonsi_cli.resolve_node())
 
     def test_group_writable_candidate_is_skipped(self):
         # L7 L17: a v22 candidate another local user could have
@@ -689,12 +689,12 @@ class TestResolveNode(unittest.TestCase):
                 return subprocess.CompletedProcess(argv, 0, "v22.23.4\n", "")
 
             with mock.patch.object(
-                bawa_cli, "NODE_CANDIDATES", [str(loose), str(v22)]
+                chameleonsi_cli, "NODE_CANDIDATES", [str(loose), str(v22)]
             ):
                 with mock.patch.object(
-                    bawa_cli, "run_captured", side_effect=fake_run
+                    chameleonsi_cli, "run_captured", side_effect=fake_run
                 ) as run_mock:
-                    self.assertEqual(bawa_cli.resolve_node(), str(v22))
+                    self.assertEqual(chameleonsi_cli.resolve_node(), str(v22))
             # The loose candidate was never version-checked.
             run_mock.assert_called_once_with([str(v22), "--version"], timeout=10)
 
@@ -718,16 +718,16 @@ class TestResolveNode(unittest.TestCase):
                 return subprocess.CompletedProcess(argv, 0, "v22.23.4\n", "")
 
             with mock.patch.object(
-                bawa_cli, "NODE_CANDIDATES", [str(loose), str(v22)]
+                chameleonsi_cli, "NODE_CANDIDATES", [str(loose), str(v22)]
             ):
                 with mock.patch.object(
-                    bawa_cli, "run_captured", side_effect=fake_run
+                    chameleonsi_cli, "run_captured", side_effect=fake_run
                 ) as run_mock:
-                    self.assertEqual(bawa_cli.resolve_node(), str(v22))
+                    self.assertEqual(chameleonsi_cli.resolve_node(), str(v22))
             run_mock.assert_called_once_with([str(v22), "--version"], timeout=10)
 
     def test_run_captured_timeout_returns_124(self):
-        result = bawa_cli.run_captured(
+        result = chameleonsi_cli.run_captured(
             [sys.executable, "-c", "import time; time.sleep(5)"], timeout=1
         )
         self.assertEqual(result.returncode, 124)
@@ -750,7 +750,7 @@ class TestResolveNodeTrust(unittest.TestCase):
     def test_trusted_executable_passes(self):
         with tempfile.TemporaryDirectory() as tmp:
             self.assertTrue(
-                bawa_cli._is_trusted_executable(
+                chameleonsi_cli._is_trusted_executable(
                     self._make_candidate(tmp, "node")
                 )
             )
@@ -758,7 +758,7 @@ class TestResolveNodeTrust(unittest.TestCase):
     def test_group_writable_executable_fails(self):
         with tempfile.TemporaryDirectory() as tmp:
             self.assertFalse(
-                bawa_cli._is_trusted_executable(
+                chameleonsi_cli._is_trusted_executable(
                     self._make_candidate(tmp, "node", file_mode=0o775)
                 )
             )
@@ -766,7 +766,7 @@ class TestResolveNodeTrust(unittest.TestCase):
     def test_group_writable_directory_fails(self):
         with tempfile.TemporaryDirectory() as tmp:
             self.assertFalse(
-                bawa_cli._is_trusted_executable(
+                chameleonsi_cli._is_trusted_executable(
                     self._make_candidate(tmp, "node", dir_mode=0o775)
                 )
             )
@@ -776,7 +776,7 @@ class TestResolveNodeTrust(unittest.TestCase):
         # safe to share (only the owner can replace entries).
         with tempfile.TemporaryDirectory() as tmp:
             self.assertTrue(
-                bawa_cli._is_trusted_executable(
+                chameleonsi_cli._is_trusted_executable(
                     self._make_candidate(tmp, "node", dir_mode=0o1775)
                 )
             )
@@ -784,7 +784,7 @@ class TestResolveNodeTrust(unittest.TestCase):
     def test_missing_path_fails_closed(self):
         with tempfile.TemporaryDirectory() as tmp:
             self.assertFalse(
-                bawa_cli._is_trusted_executable(
+                chameleonsi_cli._is_trusted_executable(
                     os.path.join(tmp, "no-such-node")
                 )
             )
@@ -793,9 +793,9 @@ class TestResolveNodeTrust(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             untrusted = self._make_candidate(tmp, "node", file_mode=0o777)
             with mock.patch.object(
-                bawa_cli, "NODE_CANDIDATES", [untrusted]
+                chameleonsi_cli, "NODE_CANDIDATES", [untrusted]
             ):
-                self.assertIsNone(bawa_cli.resolve_node())
+                self.assertIsNone(chameleonsi_cli.resolve_node())
 
     def test_resolve_node_falls_through_to_trusted_candidate(self):
         # Controlled candidates, not the ambient PATH node: a
@@ -809,9 +809,9 @@ class TestResolveNodeTrust(unittest.TestCase):
             )
             trusted = self._make_candidate(tmp_trusted, "node")
             with mock.patch.object(
-                bawa_cli, "NODE_CANDIDATES", [untrusted, trusted]
+                chameleonsi_cli, "NODE_CANDIDATES", [untrusted, trusted]
             ):
-                self.assertEqual(bawa_cli.resolve_node(), trusted)
+                self.assertEqual(chameleonsi_cli.resolve_node(), trusted)
 
 
 if __name__ == "__main__":

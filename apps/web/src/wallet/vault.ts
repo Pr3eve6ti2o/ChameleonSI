@@ -62,7 +62,7 @@
  * createVault, unlock, changePassword and restoreVaultFromBackup, and
  * cleared by lock() and deleteVault().
  *
- * Vault failures use the shared BawaError catalogue (wallet/errors.ts);
+ * Vault failures use the shared ChameleonkitError catalogue (wallet/errors.ts);
  * the messages are the same strings the deleted adopt-proper branch used as plain Errors.
  * One deliberate exception: withMnemonic / withMnemonicAsync throw a
  * plain Error ('Vault is not unlocked.') - the same throw covers the
@@ -74,7 +74,7 @@
  */
 
 import {
-  BawaError,
+  ChameleonkitError,
   createWalletError,
   ERROR_MESSAGES,
   WalletErrorCodes,
@@ -114,15 +114,22 @@ import { broadcastVaultChange } from './lock-signal';
 import { revokeApiKeyRecords } from './api-key-store';
 import { cleanDisplayText } from './guards';
 import { passwordRejectionReason } from '../ui/password-policy';
+import {
+  readMigratedItem,
+  removeMigratedItem,
+  writeMigratedItem,
+} from './legacy-storage';
 
-export const VAULT_STORAGE_KEY = 'bawa-vault';
-export const VAULT_BACKUP_STORAGE_KEY = 'bawa-vault-backup';
+export const VAULT_STORAGE_KEY = 'chameleonkit-vault';
+export const VAULT_BACKUP_STORAGE_KEY = 'chameleonkit-vault-backup';
 /**
  * The localStorage key the REMOVED auto-unlock mechanism used for the raw
  * vault key (base64). Kept as a module-private constant for ONE purpose
  * only: removeLegacyStoredKey() deletes any entry a pre-change install
  * left behind. It is never read, never written, and never exported.
  */
+// Pre-rebrand name: installs from before the ChameleonSI rebrand
+// left the entry under this key, so this is the name to delete.
 const LEGACY_VAULT_KEY_STORAGE_KEY = 'bawa-vault-key';
 const VAULT_VERSION = 2;
 const LEGACY_VAULT_VERSION = 1;
@@ -377,7 +384,9 @@ export function migrateEnvelope(parsed: unknown): VaultEnvelope {
 }
 
 function readEnvelope(): VaultEnvelope | null {
-  const raw = getStorage().getItem(VAULT_STORAGE_KEY);
+  // Read-old-write-new: an envelope stored by a pre-rebrand build
+  // under the legacy key is found and copied forward, never lost.
+  const raw = readMigratedItem(getStorage(), VAULT_STORAGE_KEY);
   if (raw === null) {
     return null;
   }
@@ -397,7 +406,7 @@ function readEnvelope(): VaultEnvelope | null {
 }
 
 function writeEnvelope(envelope: VaultEnvelope): void {
-  getStorage().setItem(VAULT_STORAGE_KEY, JSON.stringify(envelope));
+  writeMigratedItem(getStorage(), VAULT_STORAGE_KEY, JSON.stringify(envelope));
 }
 
 /**
@@ -453,8 +462,8 @@ async function encryptEnvelope(
 
 /**
  * Trial-decrypts an envelope without touching unlocked state. Returns the
- * plaintext and the derived key. Throws BawaError (code 1001) when
- * decryption fails and BawaError (code 1002) on undecodable base64.
+ * plaintext and the derived key. Throws ChameleonkitError (code 1001) when
+ * decryption fails and ChameleonkitError (code 1002) on undecodable base64.
  */
 async function decryptEnvelopeText(
   envelope: VaultEnvelope,
@@ -698,7 +707,7 @@ export function safeVaultProfiles(): string[] | null {
     return vaultProfiles();
   } catch (error) {
     if (
-      error instanceof BawaError &&
+      error instanceof ChameleonkitError &&
       error.code === WalletErrorCodes.VAULT_CORRUPTED
     ) {
       return null;
@@ -725,7 +734,7 @@ export function isTestVault(): boolean {
  * unlock clears it. This slows guessing at the lock screen; the KDF
  * cost is what slows offline guessing.
  */
-const UNLOCK_THROTTLE_KEY = 'bawa-vault-unlock-throttle';
+const UNLOCK_THROTTLE_KEY = 'chameleonkit-vault-unlock-throttle';
 export function unlockThrottleDelayMs(failures: number): number {
   if (failures < 5) return 0;
   return Math.min(30_000, 1_000 * 2 ** (failures - 5));
@@ -981,7 +990,7 @@ export async function changePassword(newPassword: string): Promise<void> {
  * with the empty password) opens at boot.
  */
 export async function restoreVaultFromBackup(password: string): Promise<void> {
-  const backupText = getStorage().getItem(VAULT_BACKUP_STORAGE_KEY);
+  const backupText = readMigratedItem(getStorage(), VAULT_BACKUP_STORAGE_KEY);
   if (backupText === null) {
     throw createWalletError(WalletErrorCodes.VAULT_BACKUP_MISSING);
   }
@@ -1028,20 +1037,21 @@ export async function restoreVaultFromBackup(password: string): Promise<void> {
 // literals here because their owners (wallet context, dashboard,
 // api-key) would create an import cycle.
 const WALLET_SCOPED_STORAGE_KEYS = [
-  'bawa-vault-addresses:v1',
-  'bawa-vault-addresses-devnet:v1',
-  'bawa-vault-passphrase-used',
-  'bawa-discovered-receive:v1',
-  'bawa-receive-index:v1',
-  'bawa:balances-cache:v1',
-  'bawa:history-cache:v1',
-  'bawa:token-balances-cache:v1',
-  'bawa:token-balances-cache:v2',
-  'bawa:hero-total-cache:v1',
+  'chameleonkit-vault-addresses:v1',
+  'chameleonkit-vault-addresses-devnet:v1',
+  'chameleonkit-vault-passphrase-used',
+  'chameleonkit-discovered-receive:v1',
+  'chameleonkit-receive-index:v1',
+  'chameleonkit-api-key:v1',
+  'chameleonkit:balances-cache:v1',
+  'chameleonkit:history-cache:v1',
+  'chameleonkit:token-balances-cache:v1',
+  'chameleonkit:token-balances-cache:v2',
+  'chameleonkit:hero-total-cache:v1',
   // B12: the persisted Solana derivation selection belongs to the
   // phrase it was chosen for; replace/delete must not carry it to
   // a different wallet (wallet/solana-derivation.ts).
-  'bawa-solana-derivation:v1',
+  'chameleonkit-solana-derivation:v1',
 ] as const;
 
 function clearWalletScopedStorage(): void {
@@ -1059,7 +1069,8 @@ function clearWalletScopedStorage(): void {
   try {
     const storage = getStorage();
     for (const key of WALLET_SCOPED_STORAGE_KEYS) {
-      storage.removeItem(key);
+      // Both names: a pre-rebrand copy must not outlive the vault.
+      removeMigratedItem(storage, key);
     }
   } catch {
     // Best-effort cleanup; the vault envelope removal is the delete.
@@ -1076,20 +1087,20 @@ function clearWalletScopedStorage(): void {
 // 2026-12-24: clearWalletScopedStorage has exactly two callers —
 // replaceVault and deleteVault; neither lock() nor account switch
 // calls it. Keys are literals (owners would create import cycles);
-// note the address-book key uses a colon after "bawa"
+// note the address-book key uses a colon after "chameleonkit"
 // (wallet/address-book.ts ADDRESS_BOOK_KEY) — the supplied patch's
-// "bawa-address-book:v1" would have cleared nothing.
+// "chameleonkit-address-book:v1" would have cleared nothing.
 const DELETE_ONLY_STORAGE_KEYS = [
-  'bawa-imported-keys:v1',
-  'bawa-payment-pages:v1',
-  'bawa:address-book:v1',
+  'chameleonkit-imported-keys:v1',
+  'chameleonkit-payment-pages:v1',
+  'chameleonkit:address-book:v1',
 ] as const;
 
 function clearDeleteOnlyStorage(): void {
   try {
     const storage = getStorage();
     for (const key of DELETE_ONLY_STORAGE_KEYS) {
-      storage.removeItem(key);
+      removeMigratedItem(storage, key);
     }
   } catch {
     // Best-effort cleanup; the vault envelope removal is the delete.
@@ -1107,7 +1118,8 @@ function broadcastVaultChangeToTabs(): void {
 }
 
 export function deleteVault(): void {
-  getStorage().removeItem(VAULT_STORAGE_KEY);
+  // Both keys: a legacy copy must not resurrect a deleted vault.
+  removeMigratedItem(getStorage(), VAULT_STORAGE_KEY);
   // DA-013: a deleted vault takes its stored HTLC secrets with it.
   clearHtlcSecrets();
   // A deleted vault takes any leftover pre-change stored key with it:
@@ -1138,7 +1150,7 @@ export function deleteVault(): void {
 // index numbers are persisted here — never a recovery phrase, passphrase
 // or key. The vault owns the phrase; this record only says which
 // accounts from it the user has created.
-export const VAULT_ACCOUNTS_KEY = 'bawa-vault-accounts:v1';
+export const VAULT_ACCOUNTS_KEY = 'chameleonkit-vault-accounts:v1';
 const MAX_VAULT_ACCOUNTS = 200;
 // Iter44: a stored account index was any non-negative safe
 // integer, so a crafted index near 2^53 drove derivation
@@ -1257,7 +1269,7 @@ export function clearVaultAccounts(): void {
 // the phrase, the keys, or any other account. Names live beside the
 // accounts list (same versioning shape) and die with the vault, so a
 // fresh phrase never inherits the old wallet's names.
-export const VAULT_ACCOUNT_NAMES_KEY = 'bawa-vault-account-names:v1';
+export const VAULT_ACCOUNT_NAMES_KEY = 'chameleonkit-vault-account-names:v1';
 export const MAX_ACCOUNT_NAME_LENGTH = 40;
 
 function cleanAccountName(value: unknown): string | null {
@@ -1413,14 +1425,14 @@ export function writeVaultBackup(): void {
   if (envelope === null) {
     throw createWalletError(WalletErrorCodes.VAULT_NOT_FOUND);
   }
-  const raw = getStorage().getItem(VAULT_STORAGE_KEY);
+  const raw = readMigratedItem(getStorage(), VAULT_STORAGE_KEY);
   if (raw === null) {
     throw createWalletError(WalletErrorCodes.VAULT_NOT_FOUND);
   }
-  getStorage().setItem(VAULT_BACKUP_STORAGE_KEY, raw);
+  writeMigratedItem(getStorage(), VAULT_BACKUP_STORAGE_KEY, raw);
 }
 
 /** Removes the backup key. */
 export function deleteVaultBackup(): void {
-  getStorage().removeItem(VAULT_BACKUP_STORAGE_KEY);
+  removeMigratedItem(getStorage(), VAULT_BACKUP_STORAGE_KEY);
 }

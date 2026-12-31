@@ -1,4 +1,4 @@
-# CodeQL analysis for the Bawa Android wallet (apps/android).
+# CodeQL analysis for the Chameleonkit Android wallet (apps/android).
 # GitHub runs only workflows at the repo root, so this root copy is
 # the one that runs in the monorepo; the copy nested at
 # apps/android/.github/workflows/codeql.yml never runs here and is

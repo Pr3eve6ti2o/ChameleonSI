@@ -28,7 +28,7 @@ import { templateAllowsChain } from '../wallet/template-test';
 // (sign + verify + broadcast) so the screen test proves the panel
 // drives them with the quote's deposit — no key, no network, no
 // real transaction. The adapter behind the prepare step is faked
-// per test through the __bawaTestEthAdapter global below.
+// per test through the __chameleonkitTestEthAdapter global below.
 // vi.hoisted: the vi.mock factories below run during the import of
 // ./swap, before these consts would initialise — the mocks must
 // exist by then.
@@ -237,7 +237,7 @@ const mockHtlcState = vi.hoisted(() => {
   const saved = new Map<string, Record<string, unknown>>();
   return {
     saved,
-    STONFI_HTLC_SECRETS_STORAGE_KEY: 'bawa-stonfi-htlc-secrets:v1',
+    STONFI_HTLC_SECRETS_STORAGE_KEY: 'chameleonkit-stonfi-htlc-secrets:v1',
     saveHtlcSecret: vi.fn(async (record: Record<string, unknown>) => {
       saved.set(record.quoteId as string, record);
     }),
@@ -292,7 +292,7 @@ vi.mock('../wallet/adapters', async (importOriginal) => {
       // next.
       const injected = (
         globalThis as unknown as Record<string, unknown>
-      ).__bawaTestEthAdapter as
+      ).__chameleonkitTestEthAdapter as
         | ReturnType<typeof actual.getAdapterForMode>
         | undefined;
       if (chain === 'eth' && injected !== undefined) return injected;
@@ -763,7 +763,7 @@ beforeEach(() => {
   }));
   mockHtlcState.saved.clear();
   delete (globalThis as unknown as Record<string, unknown>)
-    .__bawaTestEthAdapter;
+    .__chameleonkitTestEthAdapter;
   // P1 (Lane S4): the screen reads the shared last-used chain on
   // entry — clear it so every test starts from the same defaults.
   localStorage.clear();
@@ -1001,7 +1001,7 @@ describe('SwapScreen', () => {
     // execution carries its own gas price, so no fee tiers are read.
     (
       globalThis as unknown as Record<string, unknown>
-    ).__bawaTestEthAdapter = {
+    ).__chameleonkitTestEthAdapter = {
       getTxInputs: async () => ({
         status: 'ok' as const,
         data: { kind: 'nonce' as const, nonce: 7 },
@@ -1092,7 +1092,7 @@ describe('SwapScreen', () => {
     async () => {
       (
         globalThis as unknown as Record<string, unknown>
-      ).__bawaTestEthAdapter = {
+      ).__chameleonkitTestEthAdapter = {
         getTxInputs: async () => ({
           status: 'ok' as const,
           data: { kind: 'nonce' as const, nonce: 7 },
@@ -1133,7 +1133,7 @@ describe('SwapScreen', () => {
     async () => {
       (
         globalThis as unknown as Record<string, unknown>
-      ).__bawaTestEthAdapter = {
+      ).__chameleonkitTestEthAdapter = {
         getTxInputs: async () => ({
           status: 'ok' as const,
           data: { kind: 'nonce' as const, nonce: 7 },
@@ -2304,7 +2304,7 @@ describe('SwapScreen', () => {
     // T1-11: a recorded last-used chain is the From default; To is
     // the first LI.FI-covered chain that is not From — the same pair
     // can never quote, so it is never the default.
-    localStorage.setItem('bawa:last-used-chain', JSON.stringify('base'));
+    localStorage.setItem('chameleonkit:last-used-chain', JSON.stringify('base'));
     setWallet({
       vaultAddresses: { eth: [FROM], base: [RECIPIENT], matic: [RECIPIENT] },
       balances: {
@@ -2658,7 +2658,7 @@ describe('SwapScreen', () => {
     // the deposit with the quote's own address, calldata and value.
     (
       globalThis as unknown as Record<string, unknown>
-    ).__bawaTestEthAdapter = {
+    ).__chameleonkitTestEthAdapter = {
       estimateFee: async () => ({
         status: 'ok' as const,
         data: { feeBaseUnits: '21000000000000' },
@@ -2742,7 +2742,7 @@ describe('SwapScreen', () => {
   it('maps a raw refuel fee error through the human reason message (1B-F47)', async () => {
     (
       globalThis as unknown as Record<string, unknown>
-    ).__bawaTestEthAdapter = {
+    ).__chameleonkitTestEthAdapter = {
       estimateFee: async () => ({
         status: 'error' as const,
         reason: 'HTTP 429',
@@ -2858,7 +2858,7 @@ describe('SwapScreen', () => {
     async () => {
       (
         globalThis as unknown as Record<string, unknown>
-      ).__bawaTestEthAdapter = {
+      ).__chameleonkitTestEthAdapter = {
         getTxInputs: async () => ({
           status: 'ok' as const,
           data: { kind: 'nonce' as const, nonce: 7 },

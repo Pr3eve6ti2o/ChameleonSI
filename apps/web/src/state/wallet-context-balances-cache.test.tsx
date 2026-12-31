@@ -14,7 +14,7 @@ import { DEVNET_ENABLED_KEY } from '../wallet/devnet';
 import type { ChainAdapter } from '../wallet/adapters/types';
 
 // Balances-cache cross-mode leak (follow-ups, 2026-12-04): balances are
-// cached like history (last-good `bawa:balances-cache:v1`, 10-minute
+// cached like history (last-good `chameleonkit:balances-cache:v1`, 10-minute
 // TTL), and the cache is one shared key for both modes. The ETH/TRX/TON
 // testnet address is the same address as mainnet, so a mainnet row used
 // to rehydrate into devnet state. Each row records the mode it was
@@ -42,10 +42,10 @@ const TEST_PROFILES = [
   'bawa-trx-bip44-v1',
   'bawa-ton-v4r2-v1',
 ];
-const BALANCE_CACHE_KEY = 'bawa:balances-cache:v1';
+const BALANCE_CACHE_KEY = 'chameleonkit:balances-cache:v1';
 // TEMPORARY devnet mode: vault addresses persist under a separate key
 // (wallet-context VAULT_ADDRESSES_KEY_DEVNET, not exported).
-const VAULT_ADDRESSES_KEY_DEVNET = 'bawa-vault-addresses-devnet:v1';
+const VAULT_ADDRESSES_KEY_DEVNET = 'chameleonkit-vault-addresses-devnet:v1';
 // A non-zero ETH balance, so the rehydrated row is 'available' with a
 // visible value (a zero balance would read 'zero' and hide the leak).
 const VECTOR_ETH_BALANCE = '1234567890123456789';

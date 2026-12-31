@@ -1,4 +1,4 @@
-// Bawa — offline unsigned native-asset transaction builders (T33).
+// Chameleonkit — offline unsigned native-asset transaction builders (T33).
 //
 // Builds UNSIGNED transactions for BTC (P2WPKH), ETH (EIP-155 legacy and
 // EIP-1559), TRON (native TRX TransferContract) and TON (Wallet V4 R2)

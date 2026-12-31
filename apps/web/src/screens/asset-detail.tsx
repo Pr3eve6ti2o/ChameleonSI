@@ -50,7 +50,7 @@ import { Alert, AlertDescription } from '../ui/components/alert';
 import { Button } from '../ui/components/button';
 import { isDoubleTap } from '../ui/components/double-tap';
 import { useArmedDisarm } from '../ui/components/use-armed-disarm';
-import { BawaIcon } from '../ui/components/icons';
+import { ChameleonkitIcon } from '../ui/components/icons';
 import { Card, CardContent } from '../ui/components/card';
 import { CopyButton } from '../ui/components/copy-button';
 import { copyTextToClipboard } from '../ui/components/copy-text';
@@ -1019,7 +1019,7 @@ export function AssetDetailScreen() {
         aria-label="Back to assets"
         className="flex h-11 w-11 items-center justify-center rounded-full text-panel-text hover:bg-panel-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
       >
-        <BawaIcon name="arrow-left" className="size-5" aria-hidden="true" />
+        <ChameleonkitIcon name="arrow-left" className="size-5" aria-hidden="true" />
       </Link>
 
       <div className="rounded-flat-lg border border-ink bg-paper p-4 desktop:flex desktop:gap-6">
@@ -1125,7 +1125,7 @@ export function AssetDetailScreen() {
           // shaped like the hero number, never a spinner and never
           // blank. A plain placeholder div, NOT the shared Skeleton —
           // measured first-hand (probe): Skeleton drew a ~105 px
-          // BawaLoading inside its box, so it overflowed at every
+          // ChameleonkitLoading inside its box, so it overflowed at every
           // height used here (h-10 +59 px, h-20 +19 px, h-24 +3 px;
           // the "Loading…" label straddled the card edge on screen).
           // P0-6: the box alone is still wordless, so the line sits
@@ -2429,7 +2429,7 @@ function GroupedAssetDetailScreen({ symbol }: { symbol: string }) {
         aria-label="Back to assets"
         className="flex h-11 w-11 items-center justify-center rounded-full text-panel-text hover:bg-panel-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
       >
-        <BawaIcon name="arrow-left" className="size-5" aria-hidden="true" />
+        <ChameleonkitIcon name="arrow-left" className="size-5" aria-hidden="true" />
       </Link>
 
       <div className="flex items-center gap-3">

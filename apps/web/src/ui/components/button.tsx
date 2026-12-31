@@ -69,7 +69,7 @@ const buttonVariants = cva(
         // action. Call sites keep aria-pressed; the variant owns
         // the visual.
         filter:
-          "border-2 border-ink bg-paper text-ink hover:bg-paper hover:shadow-[2px_2px_0_var(--bawa-ink)] aria-pressed:bg-sun aria-pressed:hover:bg-sun aria-pressed:hover:shadow-none active:scale-[0.98]",
+          "border-2 border-ink bg-paper text-ink hover:bg-paper hover:shadow-[2px_2px_0_var(--chameleonkit-ink)] aria-pressed:bg-sun aria-pressed:hover:bg-sun aria-pressed:hover:shadow-none active:scale-[0.98]",
         ghost:
           "border-0 bg-transparent text-ink underline underline-offset-4",
       },

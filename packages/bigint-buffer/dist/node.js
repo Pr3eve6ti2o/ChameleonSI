@@ -1,7 +1,7 @@
 'use strict';
 
 Object.defineProperty(exports, "__esModule", { value: true });
-// Bawa fork 1.1.6 (see PATCH-NOTES.md): the native C binding is removed.
+// ChameleonSI fork 1.1.6 (see PATCH-NOTES.md): the native C binding is removed.
 // GHSA-3gc7-fjrx-p6mg is a buffer overflow in the native toBigInt()
 // implementation; the pure-JS implementation below is this package's own
 // fallback and now runs unconditionally.

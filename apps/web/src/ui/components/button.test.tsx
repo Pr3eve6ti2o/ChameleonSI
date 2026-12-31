@@ -56,7 +56,7 @@ describe("Button — S4 hover (UI/UX next-phase)", () => {
     const div = await mount(<Button>Save</Button>);
     const button = div.querySelector("button");
     expect(button).not.toBeNull();
-    // S4: --bawa-coral-dark #F76847, ink on it 4.74:1.
+    // S4: --chameleonkit-coral-dark #F76847, ink on it 4.74:1.
     expect(button?.className).toContain("hover:bg-coral-dark");
     expect(button?.className).toContain("bg-coral");
   });

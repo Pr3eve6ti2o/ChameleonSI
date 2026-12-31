@@ -36,9 +36,9 @@ const testGlobal = globalThis as typeof globalThis & {
   IS_REACT_ACT_ENVIRONMENT?: boolean;
 };
 
-// Fake test keys (47 chars: 'bwk_' + 43), never a real key.
-const KEY_A = `bwk_${'a'.repeat(39)}0001`;
-const KEY_B = `bwk_${'b'.repeat(39)}0002`;
+// Fake test keys (47 chars: 'chk_' + 43), never a real key.
+const KEY_A = `chk_${'a'.repeat(39)}0001`;
+const KEY_B = `chk_${'b'.repeat(39)}0002`;
 const XPUB = 'xpub6TestWallet1234567890abcdef';
 
 function setWallet(vaultState: string, xpub: string | null = XPUB): void {
@@ -170,7 +170,7 @@ describe('ApiKeySection', () => {
       expect(text).not.toContain('Ethereum xpub');
       const code = keyCode(mounted.div);
       expect(code).not.toBeNull();
-      expect(code?.textContent).toContain('bwk_');
+      expect(code?.textContent).toContain('chk_');
       expect(code?.textContent).toContain('0001');
       expect(code?.textContent).not.toContain('a'.repeat(39));
       expect(code?.textContent).not.toBe(KEY_A);
@@ -474,7 +474,7 @@ describe('ApiKeySection', () => {
       // Deep Audit 2 (C-F11): the mismatch names the checked key by
       // its ends, so the result is attributable to what was pasted.
       expect(mounted.div.textContent).toContain(
-        'bwk_…0002 — no match. Old or different-phrase key.',
+        'chk_…0002 — no match. Old or different-phrase key.',
       );
       expect(mounted.div.textContent).toContain(
         'Old or different-phrase key.',

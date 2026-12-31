@@ -129,7 +129,7 @@ import { ChainLogo, TokenLogo } from './token-logo';
 import { Alert, AlertDescription } from '../ui/components/alert';
 import { Button } from '../ui/components/button';
 import { CopyButton } from '../ui/components/copy-button';
-import { BawaIcon } from '../ui/components/icons';
+import { ChameleonkitIcon } from '../ui/components/icons';
 import { Input } from '../ui/components/input';
 import { Label } from '../ui/components/label';
 import { SegmentedControl } from '../ui/components/patterns';
@@ -307,7 +307,7 @@ export function PaymentCreateScreen() {
   const [payDraft] = useState(() => {
     // Iter48: bound the raw draft before parsing it.
     try {
-      const raw = sessionStorage.getItem('bawa:pay-draft') ?? '{}';
+      const raw = sessionStorage.getItem('chameleonkit:pay-draft') ?? '{}';
       return raw.length <= 8_192 ? JSON.parse(raw) : {};
     } catch { return {}; }
   });
@@ -382,9 +382,9 @@ export function PaymentCreateScreen() {
   useEffect(() => {
     try {
       if (amount === '' && label === '' && reference === '' && merchantName === '' && redirectUrl === '' && supportContact === '' && toleranceBps === 0) {
-        sessionStorage.removeItem('bawa:pay-draft');
+        sessionStorage.removeItem('chameleonkit:pay-draft');
       } else {
-        sessionStorage.setItem('bawa:pay-draft', JSON.stringify({ amount, label, reference, merchantName, redirectUrl, supportContact, toleranceBps, devnet: devnetEnabled, account: vaultAccount?.account ?? null }));
+        sessionStorage.setItem('chameleonkit:pay-draft', JSON.stringify({ amount, label, reference, merchantName, redirectUrl, supportContact, toleranceBps, devnet: devnetEnabled, account: vaultAccount?.account ?? null }));
       }
     } catch { /* storage unavailable */ }
   }, [amount, label, reference, merchantName, redirectUrl, supportContact, toleranceBps, devnetEnabled, vaultAccount?.account]);
@@ -633,7 +633,7 @@ export function PaymentCreateScreen() {
   );
   const pageChains: ChainId[] = mode === 'all' ? payableChains : selectedChains;
   // Iter80 (preview): payable is not the same as usable. A page can
-  // take payment on every history-verified chain, but Bawa can only
+  // take payment on every history-verified chain, but Chameleonkit can only
   // sign on SIGNING_CHAINS and only broadcast on EVM chains (non-EVM
   // broadcast stays disabled). Name the gap before creation, while
   // the merchant can still choose different networks.
@@ -1281,9 +1281,9 @@ Couldn't load your API key. You can still continue.
                   className="flex h-12 min-w-11 items-center justify-center rounded-xl border border-ink/20 bg-paper text-ink"
                 >
                   {revealed ? (
-                    <BawaIcon name="eye-off" className="size-5" aria-hidden="true" />
+                    <ChameleonkitIcon name="eye-off" className="size-5" aria-hidden="true" />
                   ) : (
-                    <BawaIcon name="eye" className="size-5" aria-hidden="true" />
+                    <ChameleonkitIcon name="eye" className="size-5" aria-hidden="true" />
                   )}
                 </button>
                 <CopyButton value={keyFull} label="Copy API key" sensitive className="h-12" />
@@ -1601,7 +1601,7 @@ Devnet: native coins + your Sepolia tokens only.
                           ? `${selectedOnChain} selected`
                           : `${optionCount} token${optionCount === 1 ? '' : 's'}`}
                       </span>
-                      <BawaIcon
+                      <ChameleonkitIcon
                         name="chevron-down"
                         aria-hidden="true"
                         className={expanded ? 'size-5 shrink-0 rotate-180' : 'size-5 shrink-0'}
@@ -1826,7 +1826,7 @@ Devnet: native coins + your Sepolia tokens only.
             <Alert className="mb-2">
               <AlertDescription>
                 <span className="font-semibold">
-                  Payable is not always spendable from Bawa.{' '}
+                  Payable is not always spendable from Chameleonkit.{' '}
                 </span>
                 {noSignChains.length > 0 && (
                   <>

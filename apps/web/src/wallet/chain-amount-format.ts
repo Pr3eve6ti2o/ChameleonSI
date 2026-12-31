@@ -140,7 +140,7 @@ export function formatNativeAmount(
  * formatNativeAmount but NEVER grouped. QR payloads, Copy amount and
  * payment URIs carry this form: "1,000.5" is not a valid BIP-21 /
  * Solana Pay amount, external wallets reject or misread the comma,
- * and the Bawa send-link parser refuses it (the amount was silently
+ * and the Chameleonkit send-link parser refuses it (the amount was silently
  * dropped from TRON/Starknet QR codes). Grouping is display-only.
  */
 export function formatMachineAmount(

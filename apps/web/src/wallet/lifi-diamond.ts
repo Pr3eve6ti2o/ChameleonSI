@@ -12,7 +12,7 @@
 //
 // Source: lifinance/contracts deployments/*.json (LiFiDiamond)
 // joined with config/networks.json (chainId), clone at a145ac6,
-// read 2026-12-24, trimmed to the EVM chains Bawa supports
+// read 2026-12-24, trimmed to the EVM chains Chameleonkit supports
 // (44 of them; LI.FI publishes no diamond for the rest). Live
 // proof the same day: keyless quotes on Ethereum (1), Linea
 // (59144), zkSync Era (324) and Base (8453) — four different
@@ -22,7 +22,7 @@
 // router does not decode calldata: recipient, minimum-out and
 // gas remain provider-trusted and are disclosed in review.
 // Regenerate by re-reading the deployments join above and
-// re-trimming to Bawa's EVM chain ids; never hand-edit an entry.
+// re-trimming to Chameleonkit's EVM chain ids; never hand-edit an entry.
 
 /** Pinned LiFiDiamond per EVM chain id (source chain). */
 export const LIFI_DIAMOND_BY_CHAIN_ID: Readonly<Record<number, string>> = {

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { BawaError } from './errors';
+import { ChameleonkitError } from './errors';
 import {
   classifyRetryableError,
   withRetry,
@@ -32,10 +32,10 @@ afterEach(() => {
 
 describe('classifyRetryableError', () => {
   it('classifies retryable and terminal errors', () => {
-    expect(classifyRetryableError(new BawaError(2002))).toBe(true);
-    expect(classifyRetryableError(new BawaError(2004))).toBe(false);
-    expect(classifyRetryableError(new BawaError(2005))).toBe(false);
-    expect(classifyRetryableError(new BawaError(3001))).toBe(false);
+    expect(classifyRetryableError(new ChameleonkitError(2002))).toBe(true);
+    expect(classifyRetryableError(new ChameleonkitError(2004))).toBe(false);
+    expect(classifyRetryableError(new ChameleonkitError(2005))).toBe(false);
+    expect(classifyRetryableError(new ChameleonkitError(3001))).toBe(false);
     expect(classifyRetryableError(new Error('HTTP 429'))).toBe(true);
     expect(classifyRetryableError(new Error('HTTP 503'))).toBe(true);
     expect(classifyRetryableError(new Error('HTTP 404'))).toBe(false);
@@ -85,7 +85,7 @@ describe('withRetry', () => {
 
   it('gives up after three attempts and rethrows the last error unchanged', async () => {
     const { sleep, now, random } = createTiming();
-    const lastError = new BawaError(2002);
+    const lastError = new ChameleonkitError(2002);
     const fn = vi.fn()
       .mockRejectedValueOnce(new Error('HTTP 503'))
       .mockRejectedValueOnce(new Error('Network error: boom'))
@@ -108,7 +108,7 @@ describe('withRetry', () => {
 
   it('never retries a terminal failure', async () => {
     const { sleep, now, random } = createTiming();
-    const error = new BawaError(2004);
+    const error = new ChameleonkitError(2004);
     const fn = vi.fn().mockRejectedValue(error);
 
     await expect(withRetry(fn, {
@@ -204,7 +204,7 @@ describe('withRetry', () => {
   }) => {
     const { sleep, now, random } = createTiming();
     const fn = vi.fn()
-      .mockRejectedValueOnce(new BawaError(2003, { retryAfterMs: 1000 }))
+      .mockRejectedValueOnce(new ChameleonkitError(2003, { retryAfterMs: 1000 }))
       .mockResolvedValue('ok');
 
     await expect(withRetry(fn, {

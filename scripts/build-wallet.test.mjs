@@ -30,7 +30,7 @@ const GENERATE_PROJECT = join(
 const GENERATED_WEB = join(REPO_ROOT, 'generated', 'web-wallet');
 
 function makeTempDir(t) {
-  const dir = mkdtempSync(join(tmpdir(), 'bawa-build-wallet-'));
+  const dir = mkdtempSync(join(tmpdir(), 'chameleonkit-build-wallet-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   return dir;
 }
@@ -236,7 +236,7 @@ test('generation itself still runs for the gated profile (generate-project, no n
   assert.ok(existsSync(join(out, 'packages', 'bigint-buffer', 'dist', 'node.js')));
   assert.ok(existsSync(join(out, 'registry', 'capabilities.json')));
   const pkg = JSON.parse(readFileSync(join(out, 'package.json'), 'utf8'));
-  assert.equal(pkg.dependencies['@bawa/contracts'], 'file:./packages/contracts');
+  assert.equal(pkg.dependencies['@chameleonsi/contracts'], 'file:./packages/contracts');
   assert.equal(pkg.devDependencies['bigint-buffer'], 'file:./packages/bigint-buffer');
   assert.equal(pkg.overrides['bigint-buffer'], 'file:./packages/bigint-buffer');
   const lockText = readFileSync(join(out, 'package-lock.json'), 'utf8');
@@ -394,7 +394,7 @@ test('1E-F20: a generate failure before mkdirSync still writes the FAILED report
   // still write its report, with an empty file listing and the
   // generate step FAILED. (A scripts/+registry-only copy is not
   // enough: the registry validation also reads tools/ and ai/.)
-  const scratch = mkdtempSync(join(tmpdir(), 'bawa-f20-scratch-'));
+  const scratch = mkdtempSync(join(tmpdir(), 'chameleonkit-f20-scratch-'));
   t.after(() => rmSync(scratch, { recursive: true, force: true }));
   cpSync(REPO_ROOT, scratch, {
     recursive: true,

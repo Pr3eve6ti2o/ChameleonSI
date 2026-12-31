@@ -74,8 +74,8 @@ export function CopyButton({
         setStatus('idle');
       }
     };
-    window.addEventListener('bawa-copy-feedback', onOtherCopy);
-    return () => window.removeEventListener('bawa-copy-feedback', onOtherCopy);
+    window.addEventListener('chameleonkit-copy-feedback', onOtherCopy);
+    return () => window.removeEventListener('chameleonkit-copy-feedback', onOtherCopy);
   }, [instanceId]);
   const resetTimerRef = useRef<number | null>(null);
   // Iter5: clipboard exactness — if the value changes while a copy
@@ -123,7 +123,7 @@ export function CopyButton({
     );
     if (valueRef.current !== copiedValue) return;
     window.dispatchEvent(
-      new CustomEvent('bawa-copy-feedback', { detail: instanceId }),
+      new CustomEvent('chameleonkit-copy-feedback', { detail: instanceId }),
     );
     setStatus(copied ? 'copied' : 'failed');
   }

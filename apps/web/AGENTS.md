@@ -62,7 +62,7 @@ except as a recorded, one-off deviation.)
  are produced by `scripts/generate-llms-txt.mjs` — never hand-edit them.
  A hand edit would be overwritten by the next generation and would drift
  from the source the script reads. The build copies `public/` to
- `dist/`, so the files serve at `/bawa/llms.txt` on the live site.
+ `dist/`, so the files serve at `/ChameleonSI/llms.txt` on the live site.
 - **Web doc changes update `apps/web/README.md` in the same change.**
  The change is tagged `docs:affected`, and the guide section the change
  belongs to is updated in the same commit. A code change whose docs
@@ -71,7 +71,7 @@ except as a recorded, one-off deviation.)
  alerts V1 is implemented as foreground alerts (survey follow-through,
  2026-11-29): an `/alerts` screen, a Money link in the sidebar, and a
  'Set alert' action on the asset-detail screen. V1 fires only while
- Bawa is open — there is no server and no background push. Do not claim
+ Chameleonkit is open — there is no server and no background push. Do not claim
  background push exists, in code, copy, or docs.
 
 ## Where to look next

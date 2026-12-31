@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unsigned transaction field/serialization validation (T34, Bawa W3 mainnet).
+"""Unsigned transaction field/serialization validation (T34, Chameleonkit W3 mainnet).
 
 Validates unsigned fields and serialization across BTC, ETH, TRON and TON
 using independent decoders, round-trips and negative cases.
@@ -1229,7 +1229,7 @@ def validate_ton_v4r2_body(bits_bytes, bitlen, expected_wallet_id,
 
 def validate_ton_wallet_workchain(decoded):
     """Wallet accounts live on workchain 0 (masterchain -1 for contracts);
-    any other workchain is not a Bawa wallet address."""
+    any other workchain is not a Chameleonkit wallet address."""
     if decoded["workchain"] not in (0, -1):
         raise TxError("ton wallet address: workchain %d not 0 or -1"
                       % decoded["workchain"])

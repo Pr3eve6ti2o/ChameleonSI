@@ -133,7 +133,7 @@ export const ONE_INCH_CHAIN_IDS: ReadonlySet<number> = new Set([
 
 /**
  * Uniswap Default list chain ids (mainnet only; the list's testnets
- * 3, 4, 5, 42, 80001, 11155111 are excluded — Bawa is mainnet-only).
+ * 3, 4, 5, 42, 80001, 11155111 are excluded — Chameleonkit is mainnet-only).
  * From the live list (tokens.uniswap.org, v23.0.0, 2,178 tokens,
  * verified 2026-12-02 — the same version the module header pins).
  * The Uniswap leg searches the fetched list by chainId, so this set
@@ -151,7 +151,7 @@ export const UNISWAP_DEFAULT_CHAIN_IDS: ReadonlySet<number> = new Set([
 const BITGET_AGENT_API_BASE = 'https://copenapi.bgwapi.io';
 
 /**
- * Bawa chain → Bitget Agent API chain code (bitget-wallet-skill).
+ * Chameleonkit chain → Bitget Agent API chain code (bitget-wallet-skill).
  * Only the chains verified live 2026-11-25 are mapped: a real
  * token's batchGetBaseInfo record (symbol + name present) was
  * returned for eth (USDC, PEPE), bnb (WBNB), matic (WMATIC),
@@ -200,7 +200,7 @@ export function isCoveredByTrustedList(chain: ChainId): boolean {
  * apechain, velas, taiko, astar, telos, core, songbird, pulsechain,
  * chiliz, flare, hemi, bob, flowevm, immutable, fuse, arbnova,
  * xlayer) have none, and their tokens fall through to the CoinGecko
- * image. Directory corrections where the Bawa key differs from the
+ * image. Directory corrections where the Chameleonkit key differs from the
  * Trust Wallet directory: kava → kavaevm, sei → seievm, iotex →
  * iotexevm, conflux → cfxevm, etc → classic, zetachain → zetaevm.
  * The xlayer directory (okxchain) is deliberately absent: it is the

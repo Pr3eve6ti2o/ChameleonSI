@@ -1,5 +1,5 @@
 // Aggregation scheduling and balance reconciliation for the optional
-// auto-sweep module. Original Bawa code implementing the functional
+// auto-sweep module. Original Chameleonkit code implementing the functional
 // scheduling pattern a self-hosted collection gateway needs:
 //
 // - Payments to one deposit address aggregate over a window (EVM

@@ -52,7 +52,7 @@ export const allowed = new Set([
   '#8F1D12', // Iter68 prefers-contrast error
   '#E7F3EA', // Success surface tint — success badge / toast bg
   // QR-card template colours (QR-cards programme, Lane E,
-  // 2026-11-25; design/DESIGN.md in bawa-qr-cards). The one
+  // 2026-11-25; design/DESIGN.md in chameleonkit-qr-cards). The one
   // confined exception to the 4-colour cap: named --qr-* tokens in
   // src/ui/styles/globals.css, used only by the Receive QR card's
   // seven templates and its PNG exporter. No other screen may use
@@ -98,7 +98,7 @@ export const payPageAllowed = new Set([
   '#1111112E', '#201C189E', '#201C1894', '#000000B3', '#0000008C',
 ]);
 
-// Pay-page color-mix() tints: a var(--bawa-*) token mixed toward
+// Pay-page color-mix() tints: a var(--chameleonkit-*) token mixed toward
 // white (light) or the dark card #211e1a. Anything else fails.
 export function isAllowedPayPageColorMix(literal) {
   if (!/^color-mix\(/i.test(literal)) return false;
@@ -246,7 +246,7 @@ async function main() {
     for (const [literal, inPayPage] of scoped) {
       colourCount++;
       // DA-148: the allow-set is the 22 approved hex literals below
-      // (four Bawa colours + coral-dark + deep coral + four P3-B
+      // (four Chameleonkit colours + coral-dark + deep coral + four P3-B
       // semantic colours + nine QR-card template colours + three
       // Tailwind framework internals), not "only the four" — that
       // comment predates the semantic, deep-coral and QR additions.

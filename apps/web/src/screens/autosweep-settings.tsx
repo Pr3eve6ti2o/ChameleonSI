@@ -18,7 +18,7 @@ import {
 // a relayer, deploy anything or sweep. The relayer server must be
 // configured with the same addresses separately before anything
 // sweeps. See docs/AUTO-SWEEP.md.
-const STORAGE_KEY = "bawa-autosweep-config";
+const STORAGE_KEY = "chameleonkit-autosweep-config";
 
 // One configuration covers every supported testnet at once — six EVM
 // testnets, plus Tron Nile when its optional fields are filled. The

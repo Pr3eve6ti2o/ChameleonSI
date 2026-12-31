@@ -27,8 +27,8 @@ let nextId = 1
 let listening = false
 
 function currentOverlayId(): number {
-  const state = window.history.state as { bawaOverlay?: unknown } | null
-  return typeof state?.bawaOverlay === "number" ? state.bawaOverlay : 0
+  const state = window.history.state as { chameleonkitOverlay?: unknown } | null
+  return typeof state?.chameleonkitOverlay === "number" ? state.chameleonkitOverlay : 0
 }
 
 function onPopState() {
@@ -78,7 +78,7 @@ export function useOverlayBackToClose(
       unknown
     > | null
     window.history.pushState(
-      { ...(previousState ?? {}), bawaOverlay: entry.id },
+      { ...(previousState ?? {}), chameleonkitOverlay: entry.id },
       ""
     )
     return () => {

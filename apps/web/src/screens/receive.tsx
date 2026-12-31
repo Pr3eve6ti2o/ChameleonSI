@@ -29,7 +29,7 @@ import {
   normaliseDecimalAmountText,
 } from '../wallet/chain-amount-format';
 import {
-  buildBawaSendLink,
+  buildChameleonkitSendLink,
   buildPaymentUri,
   DEFAULT_QR_CARD_TEMPLATE,
   QR_CARD_TEMPLATE_QR,
@@ -262,7 +262,7 @@ export function ReceiveScreen() {
 
   // Iter37: zero is not a request — payment-create, Send, Swap and
   // alerts all reject it, and a share link carrying amount=0 is
-  // refused whole by parseBawaSendLink, losing the recipient.
+  // refused whole by parseChameleonkitSendLink, losing the recipient.
   const receiveBaseUnits =
     amount.trim() === '' ? null : decimalToBaseUnits(amount, assetDecimals);
   const amountError =
@@ -296,7 +296,7 @@ export function ReceiveScreen() {
 
   const shareLink =
     address && chain
-      ? buildBawaSendLink(window.location.origin, {
+      ? buildChameleonkitSendLink(window.location.origin, {
           chain,
           to: address,
           amount:
@@ -404,7 +404,7 @@ export function ReceiveScreen() {
           .replace(/[^a-z0-9]+/g, '-')
           .replace(/^-+|-+$/g, '')
       : '';
-    return `bawa-receive-${chain}${devnetEnabled ? '-testnet' : ''}${symbolSegment ? `-${symbolSegment}` : ''}.png`;
+    return `chameleonkit-receive-${chain}${devnetEnabled ? '-testnet' : ''}${symbolSegment ? `-${symbolSegment}` : ''}.png`;
   }
 
   const amountText =
@@ -677,7 +677,7 @@ export function ReceiveScreen() {
         <>
           <div
             data-testid="qr-card"
-            className="bawa-polish-panel flex flex-col items-center gap-3 rounded-flat-lg border bg-white px-4 py-5 text-ink"
+            className="chameleonkit-polish-panel flex flex-col items-center gap-3 rounded-flat-lg border bg-white px-4 py-5 text-ink"
           >
             <p className="flex items-center gap-2 text-base font-semibold">
               <ChainLogo chain={chain} size={24} />
@@ -712,7 +712,7 @@ export function ReceiveScreen() {
               <AddressIdenticon address={address} size={24} />
               <span className="truncate print:hidden">{middleTruncate(address, 12, 10)}</span>
             </p>
-            <p className="sr-only bawa-print-full font-mono text-sm">{address}</p>
+            <p className="sr-only chameleonkit-print-full font-mono text-sm">{address}</p>
           </div>
 
           <div className="flex gap-2">
@@ -736,7 +736,7 @@ export function ReceiveScreen() {
             </Button>
           </div>
 
-          <p className="bawa-polish-strip rounded-flat-lg border px-3 py-2 text-center text-sm font-medium text-ink">
+          <p className="chameleonkit-polish-strip rounded-flat-lg border px-3 py-2 text-center text-sm font-medium text-ink">
             {devnetEnabled
               ? `Devnet only — ${networkName}. Other networks can't be recovered.`
               : `${networkName} only. Other networks can't be recovered.`}
@@ -762,7 +762,7 @@ export function ReceiveScreen() {
           {isWatchOnly && (
             <Alert>
               <AlertDescription>
-                Watch-only address — Bawa cannot spend from it. Only
+                Watch-only address — Chameleonkit cannot spend from it. Only
                 send funds here if you control this address elsewhere.
               </AlertDescription>
             </Alert>

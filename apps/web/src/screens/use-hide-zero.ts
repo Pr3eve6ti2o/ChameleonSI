@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-const KEY = 'bawa:hide-zero:v1';
+const KEY = 'chameleonkit:hide-zero:v1';
 function readValue(): boolean {
   try {
     // Hide-zero defaults ON; a stored 'false' still wins.

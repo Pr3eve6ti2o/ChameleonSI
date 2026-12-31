@@ -19,10 +19,10 @@ import { cn } from "../lib/utils"
 // P3-A (style B): radius="flat" + borderWidth="hairline" is the flat
 // card the recovery-phrase screens use (uniform 12px radius, 1px
 // hairline border). P3-B: flat + hairline is now the DEFAULT for
-// every Card in the app. L-23: the wobbly radius="bawa" /
+// every Card in the app. L-23: the wobbly radius="chameleonkit" /
 // borderWidth="thick" branches are removed — zero call sites
 // remained (the QR card does not use Card at all, and Welcome uses
-// flat + a raw rounded-bawa div for its illustration) — and with
+// flat + a raw rounded-chameleonkit div for its illustration) — and with
 // them the radius / borderWidth props themselves: every call site
 // passed the defaults (flat / hairline), so the props carried no
 // information. The radius="xl" branch went the same way

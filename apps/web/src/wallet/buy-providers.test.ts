@@ -51,7 +51,7 @@ describe('buy provider config', () => {
     vi.stubEnv('VITE_RAMP_HOST_API_KEY', '  ramp-key  ');
     vi.stubEnv('VITE_MOONPAY_API_KEY', 'pk_live_test');
     vi.stubEnv('VITE_ONRAMPER_API_KEY', 'onramper-key');
-    vi.stubEnv('VITE_BANXA_PARTNER_REF', 'bawa');
+    vi.stubEnv('VITE_BANXA_PARTNER_REF', 'chameleonkit');
     vi.stubEnv('VITE_MERCURYO_WIDGET_ID', 'widget-1');
     vi.stubEnv('VITE_COINBASE_ONRAMP_APP_ID', 'coinbase-id');
     expect(rampHostApiKey()).toBe('ramp-key');
@@ -148,7 +148,7 @@ describe('Ramp URL builder', () => {
     expect(url.origin).toBe('https://app.ramp.network');
     expect(url.pathname).toBe('/');
     expect(url.searchParams.get('hostApiKey')).toBe('test-key');
-    expect(url.searchParams.get('hostAppName')).toBe('Bawa');
+    expect(url.searchParams.get('hostAppName')).toBe('Chameleonkit');
     expect(url.searchParams.get('userAddress')).toBe('0xabc');
     expect(url.searchParams.get('enabledCryptoAssets')).toBe('ETH');
     expect(url.searchParams.get('variant')).toBe('hosted-auto');
@@ -234,14 +234,14 @@ describe('Banxa URL builder', () => {
   it('builds the referral URL with address, coin and chain pre-filled', () => {
     const url = new URL(
       buildBanxaUrl({
-        partnerRef: 'bawa',
+        partnerRef: 'chameleonkit',
         walletAddress: 'UQTestTonAddress',
         coinType: 'GRAM',
         blockchain: 'TON',
         fiatType: 'EUR',
       }),
     );
-    expect(url.origin).toBe('https://bawa.banxa.com');
+    expect(url.origin).toBe('https://chameleonkit.banxa.com');
     expect(url.searchParams.get('walletAddress')).toBe('UQTestTonAddress');
     expect(url.searchParams.get('coinType')).toBe('GRAM');
     expect(url.searchParams.get('blockchain')).toBe('TON');
@@ -249,8 +249,8 @@ describe('Banxa URL builder', () => {
   });
 
   it('builds a bare referral URL with only the partnerRef', () => {
-    const url = new URL(buildBanxaUrl({ partnerRef: 'bawa' }));
-    expect(url.origin).toBe('https://bawa.banxa.com');
+    const url = new URL(buildBanxaUrl({ partnerRef: 'chameleonkit' }));
+    expect(url.origin).toBe('https://chameleonkit.banxa.com');
     expect([...url.searchParams.keys()]).toEqual([]);
   });
 
@@ -265,19 +265,19 @@ describe('Banxa URL builder', () => {
       'subdomain label',
     );
     expect(() =>
-      buildBanxaUrl({ partnerRef: 'bawa.banxa.com@evil.com' }),
+      buildBanxaUrl({ partnerRef: 'chameleonkit.banxa.com@evil.com' }),
     ).toThrowError('subdomain label');
-    expect(() => buildBanxaUrl({ partnerRef: 'bawa/path' })).toThrowError(
+    expect(() => buildBanxaUrl({ partnerRef: 'chameleonkit/path' })).toThrowError(
       'subdomain label',
     );
-    expect(() => buildBanxaUrl({ partnerRef: '-bawa' })).toThrowError(
+    expect(() => buildBanxaUrl({ partnerRef: '-chameleonkit' })).toThrowError(
       'subdomain label',
     );
-    expect(() => buildBanxaUrl({ partnerRef: 'bawa-' })).toThrowError(
+    expect(() => buildBanxaUrl({ partnerRef: 'chameleonkit-' })).toThrowError(
       'subdomain label',
     );
-    expect(new URL(buildBanxaUrl({ partnerRef: 'bawa-partner-1' })).origin).toBe(
-      'https://bawa-partner-1.banxa.com',
+    expect(new URL(buildBanxaUrl({ partnerRef: 'chameleonkit-partner-1' })).origin).toBe(
+      'https://chameleonkit-partner-1.banxa.com',
     );
   });
 });

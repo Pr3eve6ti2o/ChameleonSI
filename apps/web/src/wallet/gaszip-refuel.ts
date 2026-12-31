@@ -442,7 +442,7 @@ export async function fetchGasZipChains(
 }
 
 /**
- * gas.zip chain id for a Bawa chain, or null when gas.zip has no such
+ * gas.zip chain id for a Chameleonkit chain, or null when gas.zip has no such
  * chain. EVM chains use their own chain id; Solana uses its gas.zip
  * id (listed, but live quotes fail — the screen excludes it with the
  * reason). Every other chain has no gas.zip route.
@@ -453,8 +453,8 @@ export function gasZipChainIdFor(chain: ChainId): number | null {
 }
 
 /**
- * Bawa chains that can be gas.zip deposit chains, from the live list:
- * mainnet entries flagged inbound, that Bawa knows. The wallet must
+ * Chameleonkit chains that can be gas.zip deposit chains, from the live list:
+ * mainnet entries flagged inbound, that Chameleonkit knows. The wallet must
  * also hold an address on the chain — the screen checks that.
  */
 export function gasZipDepositChains(

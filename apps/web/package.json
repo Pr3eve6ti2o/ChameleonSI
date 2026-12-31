@@ -1,5 +1,5 @@
 {
-  "name": "@bawa/web",
+  "name": "@chameleonsi/web",
   "private": true,
   "license": "MIT",
   "version": "0.1.0",
@@ -20,7 +20,7 @@
     "clean": "rm -rf dist"
   },
   "dependencies": {
-    "@bawa/contracts": "file:../../packages/contracts",
+    "@chameleonsi/contracts": "file:../../packages/contracts",
     "@fontsource-variable/baloo-2": "5.3.0",
     "@fontsource-variable/noto-sans": "5.2.10",
     "@fontsource/inter": "5.2.8",

@@ -53,22 +53,27 @@ describe('D2 gate (OFF by default)', () => {
   });
 
   it('flag alone is not enough — the chain env is still required', () => {
-    vi.stubEnv('VITE_BAWA_D2_HISTORY', '1');
+    vi.stubEnv('VITE_CHAMELEONKIT_D2_HISTORY', '1');
     for (const chain of ALL) {
       expect(d2HistoryEnabled(chain)).toBe(false);
       expect(d2NotConfiguredReason(chain)).toContain('not set up yet');
     }
   });
 
+  it('pre-rebrand VITE_BAWA_ flag name still works as a fallback', () => {
+    vi.stubEnv('VITE_BAWA_D2_HISTORY', '1');
+    expect(d2HistoryFlagOn()).toBe(true);
+  });
+
   it('flag values other than exactly 1 stay off', () => {
-    vi.stubEnv('VITE_BAWA_D2_HISTORY', 'true');
+    vi.stubEnv('VITE_CHAMELEONKIT_D2_HISTORY', 'true');
     vi.stubEnv('VITE_ETHERSCAN_API_KEY', 'fixture-key');
     expect(d2HistoryFlagOn()).toBe(false);
     expect(d2HistoryEnabled('plasma')).toBe(false);
   });
 
   it('enables only when flag and chain env are both set', () => {
-    vi.stubEnv('VITE_BAWA_D2_HISTORY', '1');
+    vi.stubEnv('VITE_CHAMELEONKIT_D2_HISTORY', '1');
     vi.stubEnv('VITE_ETHERSCAN_API_KEY', 'fixture-key');
     expect(d2HistoryEnabled('plasma')).toBe(true);
     expect(d2HistoryEnabled('sui')).toBe(false);
@@ -209,7 +214,7 @@ describe('D2 parsers', () => {
 
 describe('D2 gated read with a fake transport', () => {
   it('reads through the transport only when fully configured', async () => {
-    vi.stubEnv('VITE_BAWA_D2_HISTORY', '1');
+    vi.stubEnv('VITE_CHAMELEONKIT_D2_HISTORY', '1');
     vi.stubEnv('VITE_ETHERSCAN_API_KEY', 'fixture-key');
     const seen: string[] = [];
     const transport: FetchTransport = {

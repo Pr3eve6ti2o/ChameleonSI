@@ -1,5 +1,5 @@
 /**
- * B12: scan the Solana import candidates (Bawa legacy path plus the
+ * B12: scan the Solana import candidates (Chameleonkit legacy path plus the
  * Phantom m/44'/501'/i'/0' template) for funds/activity so the import
  * screen can show which address actually matches the restored
  * phrase's history, instead of leaving the user to compare addresses

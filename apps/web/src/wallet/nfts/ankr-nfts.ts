@@ -37,8 +37,8 @@ interface AnkrNftChain {
   explorerBase: string;
 }
 
-/** Bawa chain → Ankr blockchain alias. Intersection of Ankr's NFT
-    coverage with Bawa's registry, probed live 2026-12-12. */
+/** Chameleonkit chain → Ankr blockchain alias. Intersection of Ankr's NFT
+    coverage with Chameleonkit's registry, probed live 2026-12-12. */
 export const ANKR_NFT_CHAINS: Partial<Record<ChainId, AnkrNftChain>> = {
   eth: { alias: 'eth', label: 'Ethereum', explorerBase: 'https://etherscan.io' },
   bsc: { alias: 'bsc', label: 'BNB Smart Chain', explorerBase: 'https://bscscan.com' },

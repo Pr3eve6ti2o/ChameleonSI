@@ -30,7 +30,7 @@
  * not-configured state, no request ever made.
  *
  * Gate: a read refuses unless BOTH the master flag
- * `VITE_BAWA_SOLANA_NFT=1` and a DAS API key
+ * `VITE_CHAMELEONKIT_SOLANA_NFT=1` and a DAS API key
  * (`VITE_HELIUS_API_KEY`) are set. The shipped build sets neither,
  * so the only state it can report is the labelled not-configured
  * reason below. No account was created for this shell and no key
@@ -66,7 +66,7 @@ import {
 } from './types';
 
 /** Master opt-in flag. Anything other than exactly '1' is OFF. */
-export const SOLANA_NFT_FLAG_ENV = 'VITE_BAWA_SOLANA_NFT';
+export const SOLANA_NFT_FLAG_ENV = 'VITE_CHAMELEONKIT_SOLANA_NFT';
 /** DAS API key (Helius or an equivalent DAS provider). Empty = unset. */
 export const SOLANA_NFT_KEY_ENV = 'VITE_HELIUS_API_KEY';
 /**
@@ -111,7 +111,14 @@ export function isSolanaAddress(value: unknown): value is string {
 
 /** Build-time env reader — the buy-provider pattern: trimmed, empty = unset. */
 function readEnv(name: string): string | null {
-  const value = (import.meta.env as Record<string, unknown>)[name];
+  const env = import.meta.env as Record<string, unknown>;
+  // Pre-rebrand VITE_BAWA_… names still work as a fallback so an
+  // existing publish environment keeps its flags after the rename.
+  const value =
+    env[name] ??
+    (name.startsWith('VITE_CHAMELEONKIT_')
+      ? env[`VITE_BAWA_${name.slice('VITE_CHAMELEONKIT_'.length)}`]
+      : undefined);
   if (typeof value !== 'string') return null;
   const trimmed = value.trim();
   return trimmed === '' ? null : trimmed;
@@ -180,7 +187,7 @@ export function buildSolanaDasBody(
 ): Record<string, unknown> {
   return {
     jsonrpc: '2.0',
-    id: 'bawa-solana-nfts',
+    id: 'chameleonkit-solana-nfts',
     method: 'getAssetsByOwner',
     params: {
       ownerAddress,

@@ -30,13 +30,13 @@ vi.mock('../wallet/api-key', async (importOriginal) => {
   return {
     ...actual,
     deriveApiKeyForVault: vi.fn(async () => ({
-      key: `bwk_${'a'.repeat(39)}0001`,
+      key: `chk_${'a'.repeat(39)}0001`,
       generation: 0,
       createdAt: '2026-12-02T04:00:00.000Z',
       fingerprint: 'test-fingerprint',
     })),
     regenerateApiKeyForVault: vi.fn(async () => ({
-      key: `bwk_${'b'.repeat(39)}0002`,
+      key: `chk_${'b'.repeat(39)}0002`,
       generation: 1,
       createdAt: '2026-12-02T05:00:00.000Z',
       fingerprint: 'test-fingerprint',

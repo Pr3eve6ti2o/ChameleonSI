@@ -764,7 +764,7 @@ describe('getPaymentHistory / getPaymentTokenHistory — deep scan (B2)', () => 
 });
 
 // Live-only: skipped in normal runs and deliberately uses the real fetch.
-it.skipIf(process.env.BAWA_LIVE_TRACKER !== '1')('live: known BTC hash returns real data', async () => {
+it.skipIf(process.env.CHAMELEONKIT_LIVE_TRACKER !== '1')('live: known BTC hash returns real data', async () => {
   const result = await lookupTransaction('btc', BTC_TX.txid);
   expect(result).toMatchObject({
     status: 'ok',

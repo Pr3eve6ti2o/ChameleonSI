@@ -8,7 +8,7 @@ import {
 } from "../ui/components/card";
 import { Input } from "../ui/components/input";
 import { Label } from "../ui/components/label";
-import { BawaIcon } from "../ui/components/icons";
+import { ChameleonkitIcon } from "../ui/components/icons";
 import {
   Disclosure,
   useCapsLockWarning,
@@ -23,8 +23,8 @@ import {
   useWallet,
 } from '../state/wallet-context';
 
-const RETURN_TO_KEY = "bawa-lock-return-to";
-const VALIDATION_ORIGIN = "https://bawa.invalid";
+const RETURN_TO_KEY = "chameleonkit-lock-return-to";
+const VALIDATION_ORIGIN = "https://chameleonkit.invalid";
 
 // A redirect target must not contain a backslash, a C0 control character
 // (U+0000–U+001F) or DEL (U+007F): any of them can smuggle a different
@@ -156,7 +156,7 @@ function UnlockError({ message }: { message: string }) {
 // and import already show, in the same collapsed Advanced disclosure,
 // so unlock stays a single password option. Same wording verbatim
 // (PASSPHRASE_NFKD_MIGRATION_WARNING): a composed-form passphrase
-// wallet from an older Bawa can look empty after unlocking, and the
+// wallet from an older Chameleonkit can look empty after unlocking, and the
 // warning says the funds are not lost before anything is sent to the
 // addresses shown.
 function PassphraseMigrationNote() {
@@ -417,15 +417,15 @@ export function LockScreen() {
                         alignItems: "center",
                         justifyContent: "center",
                         borderRadius: "10px",
-                        border: "1px solid var(--bawa-ink)",
-                        background: "var(--bawa-paper)",
-                        color: "var(--bawa-ink)",
+                        border: "1px solid var(--chameleonkit-ink)",
+                        background: "var(--chameleonkit-paper)",
+                        color: "var(--chameleonkit-ink)",
                       }}
                     >
                       {showPassword ? (
-                        <BawaIcon name="eye-off" className="size-5" aria-hidden="true" />
+                        <ChameleonkitIcon name="eye-off" className="size-5" aria-hidden="true" />
                       ) : (
-                        <BawaIcon name="eye" className="size-5" aria-hidden="true" />
+                        <ChameleonkitIcon name="eye" className="size-5" aria-hidden="true" />
                       )}
                     </button>
                   </div>

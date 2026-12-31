@@ -66,7 +66,7 @@ for (const lockfile of LOCKFILES) {
               ],
             }
           : {}),
-        properties: [{ name: 'bawa:lockfile', value: lockfile }],
+        properties: [{ name: 'chameleonkit:lockfile', value: lockfile }],
       });
     }
   }
@@ -89,7 +89,7 @@ const sbom = {
   specVersion: '1.5',
   version: 1,
   metadata: {
-    component: { type: 'application', name: 'bawa' },
+    component: { type: 'application', name: 'chameleonkit' },
     tools: [{ name: 'scripts/generate-sbom.mjs' }],
   },
   components: [...components.values()].sort((a, b) =>

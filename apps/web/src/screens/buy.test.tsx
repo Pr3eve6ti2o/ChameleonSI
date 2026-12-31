@@ -474,7 +474,7 @@ describe('buy screen', () => {
     vi.stubEnv('VITE_COINBASE_ONRAMP_APP_ID', 'test-app-id');
     const invoiceAddress = '0x742d35Cc6634C0532925a3b844Bc454e4438f44e';
     localStorage.setItem(
-      'bawa-payment-pages:v1',
+      'chameleonkit-payment-pages:v1',
       JSON.stringify([
         {
           id: 'reserved-buy-1',
@@ -645,7 +645,7 @@ describe('buy screen', () => {
     }
   });
   it('opens Banxa pre-filled with the vault address, coin and chain', async () => {
-    vi.stubEnv('VITE_BANXA_PARTNER_REF', 'bawa');
+    vi.stubEnv('VITE_BANXA_PARTNER_REF', 'chameleonkit');
     const popup = {
       location: { href: '' },
       close: vi.fn(),
@@ -663,7 +663,7 @@ describe('buy screen', () => {
       await clickButton(mounted.div, 'Buy with Banxa');
       const openedUrl = popup.location.href;
       const url = new URL(openedUrl);
-      expect(url.origin).toBe('https://bawa.banxa.com');
+      expect(url.origin).toBe('https://chameleonkit.banxa.com');
       expect(url.searchParams.get('walletAddress')).toBe(VAULT_ETH);
       expect(url.searchParams.get('coinType')).toBe('ETH');
       expect(url.searchParams.get('blockchain')).toBe('ETH');

@@ -24,7 +24,7 @@ import { safeNftImageUrl } from '../wallet/nfts/image-url';
 import { isSafeHttpsUrl } from '../wallet/guards';
 import type { NftItem } from '../wallet/nfts/types';
 
-export const NFT_CACHE_KEY = 'bawa:nfts-cache:v1';
+export const NFT_CACHE_KEY = 'chameleonkit:nfts-cache:v1';
 export const NFT_CACHE_TTL_MS = 10 * 60 * 1000;
 const NFT_CACHE_MAX_BYTES = 512 * 1024;
 

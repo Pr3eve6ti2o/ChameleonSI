@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router";
 import { useWallet } from "../state/wallet-context";
 import { Button } from "../ui/components/button";
-import { BawaIcon } from "../ui/components/icons";
+import { ChameleonkitIcon } from "../ui/components/icons";
 import { Input } from "../ui/components/input";
 import { Label } from "../ui/components/label";
 import {
@@ -74,7 +74,7 @@ function DisclosureRow({
         aria-controls={controlsId}
         disabled={disabled}
         onClick={onToggle}
-        className="bawa-polish-row flex min-h-11 w-full items-center justify-between gap-4 rounded-flat px-2 py-2 text-left hover:bg-sun/30"
+        className="chameleonkit-polish-row flex min-h-11 w-full items-center justify-between gap-4 rounded-flat px-2 py-2 text-left hover:bg-sun/30"
       >
         <span className="min-w-0 space-y-0.5">
           <span className="flex flex-wrap items-center gap-2">
@@ -87,7 +87,7 @@ function DisclosureRow({
             {description}
           </span>
         </span>
-        <BawaIcon
+        <ChameleonkitIcon
           name="chevron-down"
           className={`size-5 shrink-0 ${open ? "rotate-180" : ""}`}
         />
@@ -103,7 +103,7 @@ function DisclosureRow({
 
 function LinkRow({ to, title }: { to: string; title: string }) {
   return (
-    <Link to={to} className="bawa-polish-row flex min-h-11 items-center gap-2 rounded-flat px-2 py-3 hover:bg-sun/30">
+    <Link to={to} className="chameleonkit-polish-row flex min-h-11 items-center gap-2 rounded-flat px-2 py-3 hover:bg-sun/30">
       <span className="text-base font-medium leading-6 text-ink">{title}</span>
       <span aria-hidden="true" className="ml-auto text-xl font-semibold leading-none text-ink">
         ›
@@ -152,7 +152,7 @@ function DeviceStorageSection() {
         )}
         {asked && status === "not-protected" && (
           <p className="text-sm leading-5 text-muted-foreground">
-Not granted. Installing Bawa usually helps.
+Not granted. Installing Chameleonkit usually helps.
           </p>
         )}
       </div>
@@ -341,7 +341,7 @@ export function SecuritySettingsScreen() {
   }
 
   return (
-    <section aria-label="Security and backup" className="bawa-polish-screen space-y-4">
+    <section aria-label="Security and backup" className="chameleonkit-polish-screen space-y-4">
       <PageHeader title="Settings" />
       <nav aria-label="Settings sections" className="flex gap-2 overflow-x-auto pb-1"><span className="rounded-full bg-sun px-4 py-2 text-sm font-semibold">Security</span><a className="rounded-full bg-paper px-4 py-2 text-sm font-medium" href="#settings-autosweep">Auto-sweep</a><a className="rounded-full bg-paper px-4 py-2 text-sm font-medium" href="#settings-general">General</a></nav>
 

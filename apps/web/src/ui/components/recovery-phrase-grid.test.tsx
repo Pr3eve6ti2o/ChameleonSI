@@ -72,7 +72,7 @@ describe('RecoveryPhraseGrid', () => {
         // radius or the 2px ink border.
         expect(tile.className).toContain('rounded-flat-sm');
         expect(tile.className).toContain('border');
-        expect(tile.className).not.toContain('rounded-bawa');
+        expect(tile.className).not.toContain('rounded-chameleonkit');
         expect(tile.className).not.toContain('border-2');
         // Numbered, in order.
         expect(tile.textContent).toContain(`${index + 1}.`);

@@ -5,7 +5,7 @@ import { createRoot } from "react-dom/client";
 import { act } from "react-dom/test-utils";
 import type { ReactElement } from "react";
 
-import { BawaLoading } from "./loading";
+import { ChameleonkitLoading } from "./loading";
 import { Skeleton } from "./skeleton";
 
 const testGlobal = globalThis as typeof globalThis & {
@@ -69,9 +69,9 @@ function getByText(container: HTMLDivElement, text: string): Element {
   return deepest;
 }
 
-describe("BawaLoading", () => {
+describe("ChameleonkitLoading", () => {
   it("renders a status, the default label, a spinner, and three Ink dots", async () => {
-    const container = await mount(<BawaLoading />);
+    const container = await mount(<ChameleonkitLoading />);
 
     const status = getByRole(container, "status");
     const label = getByText(container, "Loading…");
@@ -85,8 +85,8 @@ describe("BawaLoading", () => {
     expect(label.classList.contains("font-display")).toBe(false);
     expect(svg).not.toBeNull();
     expect(svg?.getAttribute("viewBox")).toBe("0 0 48 48");
-    expect(svg?.querySelector("path.bawa-draw-circle")).not.toBeNull();
-    expect(status.querySelectorAll("span.bawa-dot")).toHaveLength(3);
+    expect(svg?.querySelector("path.chameleonkit-draw-circle")).not.toBeNull();
+    expect(status.querySelectorAll("span.chameleonkit-dot")).toHaveLength(3);
 
     expect(
       container.querySelector('[class*="animate-pulse"]'),
@@ -106,19 +106,19 @@ describe("BawaLoading", () => {
   });
 
   it("names the route under the default label, and no route line with an explicit label", async () => {
-    // P0-6: the app shell's Suspense fallback renders <BawaLoading />
+    // P0-6: the app shell's Suspense fallback renders <ChameleonkitLoading />
     // with no label, so a bare "Loading…" never says which screen is
     // coming. The route name rides under the literal label (the
     // 'Loading…' text itself is unchanged, so the app settle loops
     // keep matching). jsdom starts at "/", i.e. Home.
-    const home = await mount(<BawaLoading />);
+    const home = await mount(<ChameleonkitLoading />);
     expect(getByText(home, "Loading…")).not.toBeNull();
     expect(getByText(home, "Home")).not.toBeNull();
 
     const previous = window.location.pathname;
     window.history.pushState({}, "", "/transactions");
     try {
-      const transactions = await mount(<BawaLoading />);
+      const transactions = await mount(<ChameleonkitLoading />);
       expect(getByText(transactions, "Transactions")).not.toBeNull();
       expect(getByText(transactions, "Loading…")).not.toBeNull();
     } finally {
@@ -126,7 +126,7 @@ describe("BawaLoading", () => {
     }
 
     const labelled = await mount(
-      <BawaLoading label="Finding your wallet…" />,
+      <ChameleonkitLoading label="Finding your wallet…" />,
     );
     expect(getByText(labelled, "Finding your wallet…")).not.toBeNull();
     // An explicit label carries its own words: no route line is added.
@@ -135,7 +135,7 @@ describe("BawaLoading", () => {
 
   it("accepts a custom label and className", async () => {
     const container = await mount(
-      <BawaLoading label="Finding your wallet…" className="wallet-loading" />,
+      <ChameleonkitLoading label="Finding your wallet…" className="wallet-loading" />,
     );
 
     expect(getByRole(container, "status").classList.contains("wallet-loading")).toBe(
@@ -145,10 +145,10 @@ describe("BawaLoading", () => {
   });
 
   it("renders the full column loader by default, not the compact row", async () => {
-    const container = await mount(<BawaLoading />);
+    const container = await mount(<ChameleonkitLoading />);
 
     const status = getByRole(container, "status");
-    expect(status.classList.contains("bawa-loading-compact")).toBe(false);
+    expect(status.classList.contains("chameleonkit-loading-compact")).toBe(false);
     const svg = status.querySelector("svg");
     expect(svg?.getAttribute("width")).toBe("48");
     expect(svg?.getAttribute("height")).toBe("48");
@@ -160,16 +160,16 @@ describe("BawaLoading", () => {
     // label spilled over the container's bottom border, half-clipped.
     // The compact row keeps the same label and dots beside a smaller
     // spinner, so it fits the row it loads in.
-    const container = await mount(<BawaLoading compact />);
+    const container = await mount(<ChameleonkitLoading compact />);
 
     const status = getByRole(container, "status");
-    expect(status.classList.contains("bawa-loading-compact")).toBe(true);
+    expect(status.classList.contains("chameleonkit-loading-compact")).toBe(true);
     expect(getByText(container, "Loading…")).not.toBeNull();
     const svg = status.querySelector("svg");
     expect(svg?.getAttribute("width")).toBe("24");
     expect(svg?.getAttribute("height")).toBe("24");
     expect((status as HTMLElement).style.flexDirection).toBe("row");
-    expect(status.querySelectorAll("span.bawa-dot")).toHaveLength(3);
+    expect(status.querySelectorAll("span.chameleonkit-dot")).toHaveLength(3);
   });
 });
 
@@ -200,7 +200,7 @@ describe("Skeleton", () => {
     expect(skeleton?.contains(getByRole(container, "status"))).toBe(true);
     expect(
       getByRole(container, "status").classList.contains(
-        "bawa-loading-compact",
+        "chameleonkit-loading-compact",
       ),
     ).toBe(true);
   });

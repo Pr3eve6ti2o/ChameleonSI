@@ -1,6 +1,6 @@
 // Port of Kenning's 17 lookalike test cases
 // (getkenning/kenning, MIT — tests/lookalikes/corpus.toml) plus the
-// unit tests from crates/kenning-core/src/lookalike.rs, and Bawa-only
+// unit tests from crates/kenning-core/src/lookalike.rs, and Chameleonkit-only
 // tests for the dust check and the "This is mine" dismissal.
 //
 // Every corpus case builds the known list from its `book` plus the
@@ -193,7 +193,7 @@ function knownForCase(c: CorpusCase): KnownAddress[] {
   for (const entry of c.book ?? []) {
     known.push({
       address: entry.address,
-      // Kenning's book owner is `me`; Bawa's KnownKind calls it `mine`.
+      // Kenning's book owner is `me`; Chameleonkit's KnownKind calls it `mine`.
       kind: entry.owner === 'team' ? 'team' : entry.owner === 'contact' ? 'contact' : 'mine',
       label: entry.label,
     });
@@ -418,7 +418,7 @@ describe('history as a reference (seen)', () => {
   });
 });
 
-describe('poisoning dust (Bawa extension)', () => {
+describe('poisoning dust (Chameleonkit extension)', () => {
   const own = '0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed';
   const poisoned = '0x5aaeb6aaaaaaaaaaaaaaaaaaaaaaaaaaaa1beaed';
   const known: KnownAddress[] = [{ address: own, kind: 'mine', label: 'Cold wallet' }];
@@ -481,7 +481,7 @@ describe('poisoning dust (Bawa extension)', () => {
   });
 });
 
-describe('dismissal ("This is mine", Bawa extension)', () => {
+describe('dismissal ("This is mine", Chameleonkit extension)', () => {
   it('a dismissed lookalike is recognised as mine afterwards', () => {
     const store = new Map<string, string>();
     const memoryStore = {
@@ -496,7 +496,7 @@ describe('dismissal ("This is mine", Bawa extension)', () => {
     dismissLookalike(poisoned, 'evm', memoryStore);
     expect(isDismissedLookalike(poisoned, 'evm', memoryStore)).toBe(true);
     const dismissed = new Set<string>();
-    for (const entry of JSON.parse(store.get('bawa:lookalike-dismissed:v1') as string) as string[]) {
+    for (const entry of JSON.parse(store.get('chameleonkit:lookalike-dismissed:v1') as string) as string[]) {
       dismissed.add(entry);
     }
     const knownAfter = buildKnownAddresses([COLD_WALLET], [], [], 'evm', dismissed);
@@ -519,7 +519,7 @@ describe('dismissal ("This is mine", Bawa extension)', () => {
     expect(recogniseAddress(usdt, known, 'evm').state).toBe('public');
     dismissLookalike(usdt, 'evm', memoryStore);
     const dismissed = new Set<string>();
-    for (const entry of JSON.parse(store.get('bawa:lookalike-dismissed:v1') as string) as string[]) {
+    for (const entry of JSON.parse(store.get('chameleonkit:lookalike-dismissed:v1') as string) as string[]) {
       dismissed.add(entry);
     }
     const knownAfter = buildKnownAddresses([], [], [], 'evm', dismissed);
@@ -544,7 +544,7 @@ describe('readDismissedLookalikes bounds (iter45)', () => {
   it('drops unbounded entries and caps the set', () => {
     const data = new Map<string, string>();
     data.set(
-      'bawa:lookalike-dismissed:v1',
+      'chameleonkit:lookalike-dismissed:v1',
       JSON.stringify([
         '0x1111111111111111111111111111111111111111',
         'x'.repeat(5000),

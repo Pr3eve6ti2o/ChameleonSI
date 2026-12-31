@@ -69,7 +69,7 @@ export function isSafeToastActionHref(href: string): boolean {
   if (href.length > 2_048 || hasUnsafeUrlChars(href)) return false;
   if (href.startsWith('/')) {
     try {
-      return new URL(href, 'https://bawa.invalid').origin === 'https://bawa.invalid';
+      return new URL(href, 'https://chameleonkit.invalid').origin === 'https://chameleonkit.invalid';
     } catch {
       return false;
     }

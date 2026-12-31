@@ -1,4 +1,4 @@
-// generate.js — Trust Wallet Core HD wallet generation for Bawa.
+// generate.js — Trust Wallet Core HD wallet generation for Chameleonkit.
 // Private material stays on the trusted interactive machine. Stdout contains
 // only public material so it can be safely consumed by the parent orchestrator.
 const { initWasm } = require("@trustwallet/wallet-core");
@@ -103,14 +103,14 @@ function keyMatches(entered, dataKeyHex) {
 // caller-closes contract leaked the descriptor when the read threw.
 function readDataKeyFromFd(fd) {
   if (!Number.isInteger(fd) || fd < 0) {
-    throw new Error("BAWA_DATA_KEY_FD must be a file descriptor number");
+    throw new Error("CHAMELEONKIT_DATA_KEY_FD must be a file descriptor number");
   }
   const buf = Buffer.alloc(32);
   try {
     let off = 0;
     while (off < 32) {
       const n = fs.readSync(fd, buf, off, 32 - off, null);
-      if (n === 0) throw new Error("BAWA_DATA_KEY_FD: unexpected EOF");
+      if (n === 0) throw new Error("CHAMELEONKIT_DATA_KEY_FD: unexpected EOF");
       off += n;
     }
     return buf;
@@ -142,7 +142,7 @@ function refuseSymlinkedDir(dir) {
   }
 }
 
-// Resolve the secrets directory. Canonical name BAWA_SECRETS_DIR;
+// Resolve the secrets directory. Canonical name CHAMELEONKIT_SECRETS_DIR;
 // NOVA_SECRETS_DIR is accepted during the one-release compatibility
 // window with a deprecation warning. Both names set to different values
 // refuses to run; neither set uses the default. Diagnostics name
@@ -157,17 +157,17 @@ function resolveSecretsDir(env = process.env) {
     if (p.startsWith("~/")) return path.join(os.homedir(), p.slice(2));
     return p;
   };
-  const fresh = value("BAWA_SECRETS_DIR");
-  const legacy = value("NOVA_SECRETS_DIR");
+  const fresh = value("CHAMELEONKIT_SECRETS_DIR");
+  const legacy = value("BAWA_SECRETS_DIR") || value("NOVA_SECRETS_DIR");
   if (fresh !== undefined && legacy !== undefined) {
     if (expand(fresh) !== expand(legacy)) {
       throw new Error(
-        "conflicting secrets directories: BAWA_SECRETS_DIR and " +
+        "conflicting secrets directories: CHAMELEONKIT_SECRETS_DIR and " +
           "NOVA_SECRETS_DIR are both set to different values; set only one"
       );
     }
     console.error(
-      "warning: NOVA_SECRETS_DIR is deprecated; use BAWA_SECRETS_DIR"
+      "warning: NOVA_SECRETS_DIR is deprecated; use CHAMELEONKIT_SECRETS_DIR"
     );
     const resolved = expand(fresh);
     refuseSymlinkedDir(resolved);
@@ -180,7 +180,7 @@ function resolveSecretsDir(env = process.env) {
   }
   if (legacy !== undefined) {
     console.error(
-      "warning: NOVA_SECRETS_DIR is deprecated; use BAWA_SECRETS_DIR"
+      "warning: NOVA_SECRETS_DIR is deprecated; use CHAMELEONKIT_SECRETS_DIR"
     );
     const resolved = expand(legacy);
     refuseSymlinkedDir(resolved);
@@ -188,9 +188,9 @@ function resolveSecretsDir(env = process.env) {
   }
   // A081: the default secrets directory lives outside the
   // repository checkout, so a copied or committed tree does
-  // not carry the seed bundle with it. Set BAWA_SECRETS_DIR
+  // not carry the seed bundle with it. Set CHAMELEONKIT_SECRETS_DIR
   // to choose another location, ideally on separate media.
-  const resolved = path.join(os.homedir(), ".bawa", "secrets");
+  const resolved = path.join(os.homedir(), ".chameleonkit", "secrets");
   refuseSymlinkedDir(resolved);
   return resolved;
 }
@@ -606,7 +606,7 @@ async function main() {
   if (secretsDir === repoRoot || secretsDir.startsWith(repoRoot + path.sep)) {
     console.error(
       "warning: the secrets directory is inside the repository " +
-        "checkout; a separate location (BAWA_SECRETS_DIR) keeps " +
+        "checkout; a separate location (CHAMELEONKIT_SECRETS_DIR) keeps " +
         "the seed bundle out of copied or committed trees"
     );
   }
@@ -664,7 +664,7 @@ async function main() {
   ok("vec_trx_valid", CoinTypeExt.validate(CoinType.tron, v.getAddressForCoin(CoinType.tron)));
   v.delete();
 
-  // Fresh 256-bit BIP-39 wallet. Bawa's application policy uses an empty
+  // Fresh 256-bit BIP-39 wallet. Chameleonkit's application policy uses an empty
   // BIP-39 passphrase; changing that policy creates a different wallet.
   // A-TL7: entropy comes from Node's CSPRNG (crypto.randomBytes, OS
   // backed), not from inside the npm wallet-core WASM: HDWallet.create
@@ -733,38 +733,38 @@ async function main() {
   // copies). Secret-string copies stay at the confirmation minimum: one hex
   // display and one first-word comparison.
   // The wrapper may supply the data key over an inherited pipe
-  // (BAWA_DATA_KEY_FD) so it can independently verify the bundle
+  // (CHAMELEONKIT_DATA_KEY_FD) so it can independently verify the bundle
   // afterwards; that replaces the old environment handoff
-  // (BAWA_DATA_KEY_HEX), which left the key visible in /proc/<pid>/environ
+  // (CHAMELEONKIT_DATA_KEY_HEX), which left the key visible in /proc/<pid>/environ
   // to same-user processes. A directly-run generator still accepts
-  // BAWA_DATA_KEY_HEX (standalone use); otherwise a fresh key is generated.
+  // CHAMELEONKIT_DATA_KEY_HEX (standalone use); otherwise a fresh key is generated.
   // A supplied key must be exactly 32 raw bytes (fd) or 64 hex chars (env).
   const dataKey = (() => {
-    const fdRaw = process.env.BAWA_DATA_KEY_FD;
+    const fdRaw = process.env.CHAMELEONKIT_DATA_KEY_FD ?? process.env.BAWA_DATA_KEY_FD;
     if (fdRaw !== undefined) {
       if (!/^\d+$/.test(fdRaw)) {
         throw new Error(
-          "BAWA_DATA_KEY_FD must be a file descriptor number"
+          "CHAMELEONKIT_DATA_KEY_FD must be a file descriptor number"
         );
       }
       const fd = Number(fdRaw);
       // readDataKeyFromFd closes the descriptor on every path (R05 r2a).
       return readDataKeyFromFd(fd);
     }
-    const supplied = process.env.BAWA_DATA_KEY_HEX;
+    const supplied = process.env.CHAMELEONKIT_DATA_KEY_HEX ?? process.env.BAWA_DATA_KEY_HEX;
     if (supplied === undefined) return crypto.randomBytes(32);
     // A-TL4: env key input needs explicit per-run opt-in; refusing
     // (rather than ignoring) avoids silently generating a fresh key
     // the operator did not expect.
-    if (process.env.BAWA_ALLOW_ENV_DATA_KEY !== "1") {
+    if ((process.env.CHAMELEONKIT_ALLOW_ENV_DATA_KEY ?? process.env.BAWA_ALLOW_ENV_DATA_KEY) !== "1") {
       throw new Error(
-        "BAWA_DATA_KEY_HEX is set but env key input is not opted in; " +
-          "set BAWA_ALLOW_ENV_DATA_KEY=1 or unset BAWA_DATA_KEY_HEX"
+        "CHAMELEONKIT_DATA_KEY_HEX is set but env key input is not opted in; " +
+          "set CHAMELEONKIT_ALLOW_ENV_DATA_KEY=1 or unset CHAMELEONKIT_DATA_KEY_HEX"
       );
     }
     if (!/^[0-9a-fA-F]{64}$/.test(supplied)) {
       throw new Error(
-        "BAWA_DATA_KEY_HEX must be exactly 64 hex characters (32 bytes)"
+        "CHAMELEONKIT_DATA_KEY_HEX must be exactly 64 hex characters (32 bytes)"
       );
     }
     // T43 r2a Fix 2: a supplied key travels in the process environment,
@@ -772,7 +772,7 @@ async function main() {
     // variable, never its value. The warning does not remove the
     // exposure — a pipe/FD transfer would; this names it.
     console.error(
-      "warning: BAWA_DATA_KEY_HEX was supplied via the process environment; " +
+      "warning: CHAMELEONKIT_DATA_KEY_HEX was supplied via the process environment; " +
         "the key is visible to same-user and privileged local processes"
     );
     return Buffer.from(supplied, "hex");
@@ -884,7 +884,7 @@ async function main() {
         kdf: "none - random 256-bit data key (shown once at creation)",
         nonce_b64: nonce.toString("base64"),
         ciphertext_b64: Buffer.concat([encBody, cipher.getAuthTag()]).toString("base64"),
-        created: "bawa/tools/hdwallet-gen/generate.js",
+        created: "chameleonkit/tools/hdwallet-gen/generate.js",
         aad: SEED_BUNDLE_AAD,
         note: "Decrypt with tools/decrypt_seed.py and the data key.",
       }, null, 2) + "\n");

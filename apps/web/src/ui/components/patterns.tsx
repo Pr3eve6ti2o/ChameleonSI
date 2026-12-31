@@ -5,7 +5,7 @@ import { Button } from "./button";
 import { Card } from "./card";
 import { CopyButton } from "./copy-button";
 import { supersedePendingSensitiveClear } from "./copy-text";
-import { BawaIcon } from "./icons";
+import { ChameleonkitIcon } from "./icons";
 import { Input } from "./input";
 import { Label } from "./label";
 import { capsLockState } from "./keyboard";
@@ -84,7 +84,7 @@ export function SettingsSection({
               className="flex min-h-11 w-full items-center justify-between gap-4 text-left"
             >
               {heading}
-              <BawaIcon
+              <ChameleonkitIcon
                 name="chevron-down"
                 className={cn(
                   "size-5 shrink-0 text-ink transition-transform",
@@ -290,7 +290,7 @@ export function SegmentedControl<T extends string>({
       aria-label={ariaLabel}
       // Iter16: wrap instead of overflowing at 200% text scaling —
       // shrink-0 segments pushed Activity off a 412 px screen.
-      className={cn("bawa-polish-pill inline-flex max-w-full flex-wrap rounded-full border bg-paper p-1", className)}
+      className={cn("chameleonkit-polish-pill inline-flex max-w-full flex-wrap rounded-full border bg-paper p-1", className)}
     >
       {options.map((option, index) => {
         const selected = option.value === value;
@@ -365,7 +365,7 @@ export function AddressField({
             announced; the full value is real (sr-only) text and the
             truncated form is visual only. */}
         <span aria-hidden="true" className="print:hidden">{middleTruncate(value)}</span>
-        <span className="sr-only bawa-print-full">{`${label}: ${value}`}</span>
+        <span className="sr-only chameleonkit-print-full">{`${label}: ${value}`}</span>
       </code>
       <CopyButton value={value} label={copyLabel ?? `Copy ${label.toLowerCase()}`} />
     </div>

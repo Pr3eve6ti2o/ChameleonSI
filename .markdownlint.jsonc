@@ -1,5 +1,5 @@
 {
-  // markdownlint config for Bawa (bughunt fix-phase Lane D (docs), 2026-11-29).
+  // markdownlint config for Chameleonkit (bughunt fix-phase Lane D (docs), 2026-11-29).
   // Deliberate relaxations, each with a reason — not a blanket off:
   // - MD013 (line length): OFF. The guide (docs/CREATE-THIS-SPEC.md) and
   //   DECISIONS.md keep one paragraph per line by convention; long lines

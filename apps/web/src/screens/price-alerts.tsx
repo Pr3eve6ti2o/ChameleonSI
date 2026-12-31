@@ -2,7 +2,7 @@
 // owner's named 24th UX point, DECISIONS.md §52).
 //
 // V1 is FOREGROUND alerts, and the screen says so plainly: an alert
-// fires only while Bawa is open, because there is no server to push
+// fires only while Chameleonkit is open, because there is no server to push
 // one while the app is closed. What the screen does offer is the
 // whole foreground loop — set an alert on a held token (or any priced
 // asset), watch the live price beside it, get told in-app (toast)
@@ -11,7 +11,7 @@
 // No extra network cost: the screen reads the same live price feeds
 // as the dashboard (useLivePrices), and the checker mounted there
 // evaluates the alerts on every refresh. The alerts themselves live
-// in localStorage only (bawa:price-alerts:v1) — thresholds are public
+// in localStorage only (chameleonkit:price-alerts:v1) — thresholds are public
 // market data about the user's own holdings and never leave the
 // device. A token alert snapshots the token's symbol/name at creation,
 // so the alert still reads sensibly if the token is later removed.
@@ -57,7 +57,7 @@ import {
   type NotificationPermissionState,
 } from './use-price-alerts';
 
-const RECENT_KEY = 'bawa:price-alerts-recent-chains';
+const RECENT_KEY = 'chameleonkit:price-alerts-recent-chains';
 
 type AssetChoice =
   | { kind: 'native'; chain: ChainId }
@@ -102,14 +102,14 @@ export function PriceAlertsScreen() {
   const [threshold, setThreshold] = useState(() => {
     // Iter44: bound the restored draft to a real price field.
     try {
-      const draft = sessionStorage.getItem('bawa:alert-draft-threshold') ?? '';
+      const draft = sessionStorage.getItem('chameleonkit:alert-draft-threshold') ?? '';
       return draft.length <= 64 ? draft : '';
     } catch { return ''; }
   });
   useEffect(() => {
     try {
-      if (threshold === '') sessionStorage.removeItem('bawa:alert-draft-threshold');
-      else sessionStorage.setItem('bawa:alert-draft-threshold', threshold);
+      if (threshold === '') sessionStorage.removeItem('chameleonkit:alert-draft-threshold');
+      else sessionStorage.setItem('chameleonkit:alert-draft-threshold', threshold);
     } catch { /* storage unavailable */ }
   }, [threshold]);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -520,7 +520,7 @@ export function PriceAlertsScreen() {
     <section className="space-y-6" aria-labelledby="price-alerts-heading">
       <PageHeader
         title="In-app price alerts"
-        description="Only while Bawa is open."
+        description="Only while Chameleonkit is open."
       />
       {isLocked && (
         <p className="text-sm text-muted-foreground">

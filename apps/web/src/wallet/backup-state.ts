@@ -13,7 +13,7 @@
  * a fresh vault never inherits a previous wallet's "Backed up".
  */
 
-const BACKUP_DONE_KEY = 'bawa-backup-done';
+const BACKUP_DONE_KEY = 'chameleonkit-backup-done';
 
 export function readBackupDone(): boolean {
   try {

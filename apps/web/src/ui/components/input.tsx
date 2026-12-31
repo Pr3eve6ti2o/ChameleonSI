@@ -15,8 +15,8 @@ function Input({
   width = "full",
   ...props
 }: React.ComponentProps<"input"> & {
-  /** Corner radius: "sm" is the default rounded-flat-sm; "bawa" is the larger rounded-flat. P3-B: both are uniform now — the wobbly radii are retired on inputs. */
-  radius?: "sm" | "bawa"
+  /** Corner radius: "sm" is the default rounded-flat-sm; "chameleonkit" is the larger rounded-flat. P3-B: both are uniform now — the wobbly radii are retired on inputs. */
+  radius?: "sm" | "chameleonkit"
   /** Height: "lg" is the default h-12; "md" is h-11. */
   height?: "lg" | "md"
   /** Width: "full" is the default w-full; "sm" is w-28. */
@@ -37,7 +37,7 @@ function Input({
       autoCorrect="off"
       className={cn(
         "min-w-0 border border-ink bg-paper px-4 text-base placeholder:text-muted-foreground selection:bg-sun selection:text-ink transition-colors",
-        radius === "bawa" ? "rounded-flat" : "rounded-flat-sm",
+        radius === "chameleonkit" ? "rounded-flat" : "rounded-flat-sm",
         height === "md" ? "h-11" : "h-12",
         width === "sm" ? "w-28" : "w-full",
         "enabled:text-ink",

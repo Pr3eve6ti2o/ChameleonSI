@@ -517,6 +517,6 @@ describe('isRenderableIconUrl (iter52)', () => {
     expect(isRenderableIconUrl('https://user:pass@assets.coingecko.com/a.png')).toBe(false);
     expect(isRenderableIconUrl('https://assets.coingecko.com:8443/a.png')).toBe(false);
     expect(isRenderableIconUrl('https://assets.coingecko.com/a.png')).toBe(true);
-    expect(isRenderableIconUrl('/bawa/assets/eth.webp')).toBe(true);
+    expect(isRenderableIconUrl('/ChameleonSI/assets/eth.webp')).toBe(true);
   });
 });

@@ -11,7 +11,7 @@
 // it does NOT test a watch-only CLI tool — that tool is
 // tools/hdwallet-gen/derive-ton.js (T18).
 //
-// Evidence (T17 lane, /home/boxd/workspace/bawa-fanout/T17/evidence/):
+// Evidence (T17 lane, /home/boxd/workspace/chameleonkit-fanout/T17/evidence/):
 // - Fixture vector: published public key c8aeb00a…022d0c9 gives the repo's
 //   TON deposit address UQC7gZvGVdCxZhPAazZj43bagBcSYfNvwQZomejemM5wD3zn
 //   (MAINNET-GUIDE §13.8; M-39 FINDINGS §0). Reproduced exactly by three

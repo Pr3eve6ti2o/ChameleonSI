@@ -72,7 +72,7 @@ const LIFI_NATIVE_SOL_ADDRESS = '11111111111111111111111111111111';
 const LIFI_QUOTE_TIMEOUT_MS = 15_000;
 
 /**
- * LI.FI chain id for a Bawa chain, or null when LI.FI cannot route it.
+ * LI.FI chain id for a Chameleonkit chain, or null when LI.FI cannot route it.
  * EVM chains use their own chain id; Solana uses its LI.FI id; every
  * other chain (BTC, TRX, TON, the non-EVM expansion chains, Cardano,
  * Kaspa, Starknet) has no LI.FI route and is honestly unquotable.

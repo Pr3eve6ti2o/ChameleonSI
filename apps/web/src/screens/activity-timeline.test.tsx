@@ -176,7 +176,7 @@ describe("development activity timeline screen", () => {
     try {
       const days = ACTIVITY_TIMELINE.days;
       const commitBars = mounted.div.querySelectorAll(
-        'svg rect[fill="var(--bawa-sun)"]',
+        'svg rect[fill="var(--chameleonkit-sun)"]',
       );
       expect(commitBars).toHaveLength(days.length);
       // Diet: latest 7 days show; the rest sit behind Earlier days.

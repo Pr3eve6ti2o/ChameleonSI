@@ -122,7 +122,7 @@ describe("ErrorBoundary", () => {
 
   it("never renders the thrown error's text verbatim", () => {
     const address = "0x1111111111111111111111111111111111111111";
-    const balance = "42.5 BAWA";
+    const balance = "42.5 CHAMELEONKIT";
     const secret = "test-only-wallet-secret";
     const message = `Address: ${address}; balance: ${balance}; seed: ${secret}.`;
     const onError = vi.fn();

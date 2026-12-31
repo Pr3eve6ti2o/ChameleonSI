@@ -159,7 +159,7 @@ describe('lifi quote execution pinning', () => {
   });
 
   it('refuses execution from a chain with no pinned diamond', async () => {
-    // Fantom (250): Bawa supports it, LI.FI publishes no diamond.
+    // Fantom (250): Chameleonkit supports it, LI.FI publishes no diamond.
     const body = lifiBody(CANONICAL, { chainId: 250 });
     (body.action as { fromToken: { chainId: number } }).fromToken.chainId =
       250;

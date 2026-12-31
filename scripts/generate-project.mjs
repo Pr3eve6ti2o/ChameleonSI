@@ -334,13 +334,13 @@ function readmeFor(profile) {
     profile.platform === 'cli'
       ? 'a CLI scaffold for the `' + profile.id + '` profile: its derivation primitives are verified through the repository tools, but the wallet product itself is not built'
       : profile.platform === 'android'
-        ? 'the full Bawa Android wallet for the `' + profile.id + '` profile (merged 2026-12-24): self-custodial create/import/restore, vault, send and swap, with the limits listed below'
+        ? 'the full Chameleonkit Android wallet for the `' + profile.id + '` profile (merged 2026-12-24): self-custodial create/import/restore, vault, send and swap, with the limits listed below'
         : 'a starter for the `' + profile.id + '` profile: implemented and verified within its documented scope, not a complete wallet';
   const howTo =
     profile.platform === 'cli'
       ? 'Verify the generated project with `node verify.mjs` (derives the published fixture addresses and asserts them exact, including the R-01 invalid-point rejection). Derive an address with `node derive.mjs <chain> <xpub> [index]`. Generate fresh test wallets with the repository tools: `node ../../tools/hdwallet-gen/generate.js` (interactive, needs a controlling terminal) and `python3 ../../tools/make_wallet.py`.'
       : profile.platform === 'web'
-        ? 'Install dependencies with `npm ci`, build with `npm run build`, run the tests with `npx vitest run`. The wallet-core WASM file is copied into `public/` by the prebuild step; never commit it. The starter\'s own README is preserved as `README-starter.md` in this directory. The repository-local packages (`@bawa/contracts`, `bigint-buffer`) are vendored under `packages/` and the registry capability record under `registry/`, so this copy installs and tests without the repository checkout.'
+        ? 'Install dependencies with `npm ci`, build with `npm run build`, run the tests with `npx vitest run`. The wallet-core WASM file is copied into `public/` by the prebuild step; never commit it. The starter\'s own README is preserved as `README-starter.md` in this directory. The repository-local packages (`@chameleonsi/contracts`, `bigint-buffer`) are vendored under `packages/` and the registry capability record under `registry/`, so this copy installs and tests without the repository checkout.'
         : 'Build with `./gradlew assembleDebug` and run the unit tests with `./gradlew testDebugUnitTest` (needs `JAVA_HOME` pointing at JDK 17 and `ANDROID_HOME` pointing at an Android SDK with platform 36). The app\'s own README is preserved as `README-starter.md` in this directory.';
   // V-10: the boundary strings were Step-3-era (no price feed, no AAR,
   // testnet-only, no signing code anywhere). They now state the Step-6
@@ -584,7 +584,7 @@ function main() {
       join(out, 'package.json'),
       JSON.stringify(
         {
-          name: 'bawa-generated-' + profileId,
+          name: 'chameleonkit-generated-' + profileId,
           private: true,
           type: 'module',
           engines: { node: '>=22 <23' },

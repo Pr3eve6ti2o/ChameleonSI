@@ -915,16 +915,16 @@ export async function validateCapabilityDrift(
 }
 
 // Phase 4, F-17: the coins table (capabilities.json `coins`, Trust
-// Wallet Assets coins mapped to Bawa chains) was never validated, so
+// Wallet Assets coins mapped to Chameleonkit chains) was never validated, so
 // a future edit to either side was unchecked. The table is
 // "incomplete, not absent" (guide §2.6): only 56 of the 87 chains
 // have a coin entry, and that is expected — so missing entries are
 // NOT errors. What is enforced is the shape of every entry and the
-// cross-reference the guide asserts: a coin's bawaChainId, when set,
+// cross-reference the guide asserts: a coin's chameleonkitChainId, when set,
 // must name a real chainSupport key, and registryId must equal the
 // coin's key. First-hand counts at main 4f9b33d9: 57 coins, 4
 // supported / 53 prospective. The coins map is a Trust Wallet Assets
-// registry snapshot, not a Bawa chain-support table (see the
+// registry snapshot, not a Chameleonkit chain-support table (see the
 // iv-semantics field): 'supported' means the coin has a complete
 // derivation profile in this repo (networkId, assetId, profileId) —
 // only the four adapter chains (btc, eth, trx, ton) have one, as
@@ -938,14 +938,14 @@ export async function validateCapabilityDrift(
 // A supported coin with null rpcEndpoints is a shape the validator
 // accepts but the table no longer uses — null rpcEndpoints is the
 // table's shape for unmapped coins only, not an error. A prospective
-// coin with a set bawaChainId is accepted too (R59, Lane D2,
+// coin with a set chameleonkitChainId is accepted too (R59, Lane D2,
 // 2026-12-10): 35 prospective coins carry one, naming the live app
 // chain the coin maps to.
 // First-hand counts at the fix (2026-12-01): 57 coins,
-// 4 supported / 53 prospective, 53 with a null bawaChainId, every
+// 4 supported / 53 prospective, 53 with a null chameleonkitChainId, every
 // coin carrying all 18 fields. Counts re-verified 2026-12-10 (R59):
 // still 57 coins, 4 supported / 53 prospective, but 35 of the
-// prospective coins now carry a bawaChainId (18 with null).
+// prospective coins now carry a chameleonkitChainId (18 with null).
 // rpcEndpoints is an array of http(s) URLs for the 4 supported coins
 // and null for the 53 prospective coins (no endpoint recorded yet) —
 // null is the table's shape, not an error.
@@ -956,7 +956,7 @@ export async function validateCapabilityDrift(
 // null, never omitted (slip44 is null on 53 of 57 coins, xpubVersion
 // null on 54).
 export const COINS_REQUIRED_FIELDS = [
-  "registryId", "bawaChainId", "coinTypeName", "coinId", "slip44",
+  "registryId", "chameleonkitChainId", "coinTypeName", "coinId", "slip44",
   "symbol", "registrySymbol", "decimals", "curve",
   "derivationTemplate", "xpubVersion", "evmChainId", "status",
   "displayName", "networkId", "assetId", "profileId", "rpcEndpoints",
@@ -1005,12 +1005,12 @@ export function validateCoins(files) {
       );
     }
     if (
-      coin.bawaChainId !== null &&
-      coin.bawaChainId !== undefined &&
-      !chainSupportKeys.has(coin.bawaChainId)
+      coin.chameleonkitChainId !== null &&
+      coin.chameleonkitChainId !== undefined &&
+      !chainSupportKeys.has(coin.chameleonkitChainId)
     ) {
       errors.push(
-        `ERROR ${label}.bawaChainId: ${JSON.stringify(coin.bawaChainId)} is not a chainSupport key`,
+        `ERROR ${label}.chameleonkitChainId: ${JSON.stringify(coin.chameleonkitChainId)} is not a chainSupport key`,
       );
     }
     if (

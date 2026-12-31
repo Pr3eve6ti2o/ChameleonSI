@@ -33,7 +33,7 @@
     "noEmit": true,
     "jsx": "react-jsx",
     "baseUrl": ".",
-    // L-03: point @bawa/contracts at this worktree's contracts
+    // L-03: point @chameleonsi/contracts at this worktree's contracts
     // source instead of letting it resolve through node_modules —
     // worktree installs are often a symlink at another worktree
     // (this lane's own apps/web/node_modules links at the main
@@ -41,7 +41,7 @@
     // different worktree's copy. The package is types-only, so this
     // affects tsc only; vitest never loads it at runtime.
     "paths": {
-      "@bawa/contracts": ["../../packages/contracts/src/index.ts"]
+      "@chameleonsi/contracts": ["../../packages/contracts/src/index.ts"]
     },
     "types": [
       "vite/client"

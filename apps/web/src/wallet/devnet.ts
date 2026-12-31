@@ -27,7 +27,7 @@ import {
   hrpExpand,
 } from '../engine/address-codecs';
 
-export const DEVNET_ENABLED_KEY = 'bawa-devnet-enabled';
+export const DEVNET_ENABLED_KEY = 'chameleonkit-devnet-enabled';
 
 /**
  * S4 (P2.4): TON devnet derives from a SEPARATE key, never the

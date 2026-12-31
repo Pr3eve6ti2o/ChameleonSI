@@ -1847,7 +1847,7 @@ describe('Batch 4 merchant options, invoice and purchase auto-detect', () => {
     expect(text).toContain('Invoice INV-ABCD1234000040008000000000000000');
     expect(text).toContain('Reference: ORD-42');
     expect(text).toContain('Total: 0.02 ETH (≈ $50.00)');
-    expect(text).toContain('Bawa never holds funds');
+    expect(text).toContain('Chameleonkit never holds funds');
   });
 
   it('auto-detects amount, label and reference from purchase parameters', () => {
@@ -1905,7 +1905,7 @@ describe('Batch 4 merchant options, invoice and purchase auto-detect', () => {
       unverifiedTokenContract: '0x1111111111111111111111111111111111111111',
     });
     expect(formatPaymentInvoiceText(invoice)).toContain(
-      "Token contract (not in Bawa's verified list — check it before paying): 0x1111111111111111111111111111111111111111",
+      "Token contract (not in Chameleonkit's verified list — check it before paying): 0x1111111111111111111111111111111111111111",
     );
     const verified = buildPaymentInvoice({
       id: 'pay-verified-token',
@@ -1984,16 +1984,16 @@ describe('Batch 4 merchant options, invoice and purchase auto-detect', () => {
   });
 
   it('appends unverified facts to the merchant return URL', () => {
-    const url = buildReturnUrl('https://shop.example/thanks?from=bawa', {
+    const url = buildReturnUrl('https://shop.example/thanks?from=chameleonkit', {
       id: 'pay-1',
       reference: 'ORD-42',
       txHash: '0xabc',
       status: 'paid',
     });
-    expect(url).toContain('bawa_id=pay-1');
-    expect(url).toContain('bawa_ref=ORD-42');
-    expect(url).toContain('bawa_tx=0xabc');
-    expect(url).toContain('from=bawa');
+    expect(url).toContain('chameleonkit_id=pay-1');
+    expect(url).toContain('chameleonkit_ref=ORD-42');
+    expect(url).toContain('chameleonkit_tx=0xabc');
+    expect(url).toContain('from=chameleonkit');
   });
 });
 

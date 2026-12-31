@@ -663,7 +663,7 @@ export const EVM_READ_TIMEOUT_MS = 10000;
  * pins are silently ignored. `source` (the hostname) stays the
  * display label; the pin keys on the URL.
  */
-const PINNED_ENDPOINT_KEY = 'bawa:evm-pinned-endpoint:v2';
+const PINNED_ENDPOINT_KEY = 'chameleonkit:evm-pinned-endpoint:v2';
 
 /** The pinned endpoint URL for a chain, when one was remembered. */
 function readPinnedUrl(chain: ChainId): string | null {
@@ -782,7 +782,7 @@ function verifiedEndpointKey(networkId: string, url: string): string {
 // it without bound. Injected clients (tests, devnet Sepolia) have no
 // URL and never enter either cache. Best-effort throughout: a failed
 // read behaves as "not verified", a failed write changes nothing.
-const VERIFIED_CHAIN_ENDPOINTS_KEY = 'bawa:verified-evm-endpoints:v1';
+const VERIFIED_CHAIN_ENDPOINTS_KEY = 'chameleonkit:verified-evm-endpoints:v1';
 export const VERIFIED_CHAIN_ENDPOINT_TTL_MS = 24 * 60 * 60 * 1000;
 const VERIFIED_CHAIN_ENDPOINTS_MAX_ENTRIES = 256;
 

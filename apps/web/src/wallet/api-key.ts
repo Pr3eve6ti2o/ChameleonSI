@@ -72,13 +72,24 @@ export {
   type ApiKeyRecord,
 };
 
-/** Public prefix: every Bawa API key starts with this. */
-export const API_KEY_PREFIX = 'bwk_';
+/** Public prefix: every newly issued Chameleonkit API key starts with this. */
+export const API_KEY_PREFIX = 'chk_';
+
+/**
+ * Pre-rebrand prefix. Keys issued before the ChameleonSI rebrand
+ * start with `bwk_`; they keep verifying (see
+ * verifyApiKeyAgainstSeed) because only the label changed — the
+ * HKDF domain below is unchanged, so a legacy key and its `chk_`
+ * re-issue carry the identical body. Rotation revokes both forms.
+ */
+export const LEGACY_API_KEY_PREFIX = 'bwk_';
 
 /**
  * Domain separation for the derivation. Bumping the version string
  * derives a wholly different key family — the escape hatch if the
- * scheme itself ever needs replacing.
+ * scheme itself ever needs replacing. The string keeps its
+ * pre-rebrand value on purpose: it is a cryptographic domain, not
+ * branding, and changing it would silently rekey every merchant.
  */
 export const API_KEY_DOMAIN = 'bawa/api-key/v1';
 
@@ -131,7 +142,7 @@ export function deriveApiKey(seed: Uint8Array, generation = 0): string {
   return `${API_KEY_PREFIX}${bytesToBase64Url(bytes)}`;
 }
 
-export const API_KEY_SALT_KEY = 'bawa-api-key-salt:v1';
+export const API_KEY_SALT_KEY = 'chameleonkit-api-key-salt:v1';
 
 let memorySalt: Uint8Array | null = null;
 
@@ -144,7 +155,9 @@ let memorySalt: Uint8Array | null = null;
 function apiKeySalt(): Uint8Array {
   if (memorySalt !== null) return memorySalt;
   try {
-    const raw = globalThis.localStorage?.getItem(API_KEY_SALT_KEY);
+    const raw = globalThis.localStorage
+      ? readMigratedItem(globalThis.localStorage, API_KEY_SALT_KEY)
+      : null;
     if (raw !== null && raw !== undefined && /^[0-9a-f]{64}$/.test(raw)) {
       const bytes = new Uint8Array(32);
       for (let i = 0; i < 32; i += 1) {
@@ -155,7 +168,13 @@ function apiKeySalt(): Uint8Array {
     }
     const bytes = new Uint8Array(32);
     globalThis.crypto.getRandomValues(bytes);
-    globalThis.localStorage?.setItem(API_KEY_SALT_KEY, bytesToHex(bytes));
+    if (globalThis.localStorage) {
+      writeMigratedItem(
+        globalThis.localStorage,
+        API_KEY_SALT_KEY,
+        bytesToHex(bytes),
+      );
+    }
     memorySalt = bytes;
     return bytes;
   } catch {
@@ -183,7 +202,11 @@ function legacyApiKeyFingerprint(seed: Uint8Array): string {
 /** Masked display: prefix + dots + last 4 chars, so keys stay distinguishable without exposure. */
 export function maskApiKey(key: string): string {
   if (key.length < API_KEY_PREFIX.length + 4) return '•'.repeat(8);
-  return `${API_KEY_PREFIX}${'•'.repeat(8)}${key.slice(-4)}`;
+  // Preserve the key's own prefix so a legacy bwk_ key masks as bwk_.
+  const prefix = key.startsWith(LEGACY_API_KEY_PREFIX)
+    ? LEGACY_API_KEY_PREFIX
+    : API_KEY_PREFIX;
+  return `${prefix}${'•'.repeat(8)}${key.slice(-4)}`;
 }
 
 /**
@@ -198,7 +221,13 @@ export function verifyApiKeyAgainstSeed(
   generation = 0,
 ): boolean {
   const expected = deriveApiKey(seed, generation);
-  const a = utf8ToBytes(candidate);
+  // A pre-rebrand bwk_ key is the same key with the old label: the
+  // body after the prefix is identical, so normalise the label and
+  // compare the whole string in constant time as before.
+  const normalised = candidate.startsWith(LEGACY_API_KEY_PREFIX)
+    ? API_KEY_PREFIX + candidate.slice(LEGACY_API_KEY_PREFIX.length)
+    : candidate;
+  const a = utf8ToBytes(normalised);
   const b = utf8ToBytes(expected);
   if (a.length !== b.length) return false;
   let diff = 0;

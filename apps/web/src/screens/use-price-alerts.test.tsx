@@ -300,11 +300,11 @@ describe('notifyPriceAlert', () => {
         priceUsd: 150,
       });
       expect(constructed).toHaveLength(1);
-      expect(constructed[0]?.title).toBe('Bawa price alert');
+      expect(constructed[0]?.title).toBe('Chameleonkit price alert');
       expect(constructed[0]?.body).toContain('ETH (Ethereum)');
       // 1B-F16: tagged per alert, so a repeat replaces the previous
       // notification for the same alert instead of stacking.
-      expect(constructed[0]?.tag).toBe('bawa-price-alert-alert-1');
+      expect(constructed[0]?.tag).toBe('chameleonkit-price-alert-alert-1');
     } finally {
       if (previous === undefined) {
         delete globalRecord().Notification;

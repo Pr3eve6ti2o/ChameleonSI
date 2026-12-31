@@ -283,7 +283,7 @@ export async function unlockTestWallet(page: Page, password: string = TEST_PASSW
  * already-unlocked vault is a harmless re-unlock (vault.unlock just
  * re-decrypts), so the round-trip is correct in both states; the app
  * returns to the route it left via sessionStorage
- * 'bawa-lock-return-to' — but only if that route's boot had time to
+ * 'chameleonkit-lock-return-to' — but only if that route's boot had time to
  * record it, so the helper waits for the stored value to match the
  * current route before leaving for /lock (see the wait below).
  * Costs one KDF per call even when unlocked —
@@ -294,7 +294,7 @@ export async function unlockTestWallet(page: Page, password: string = TEST_PASSW
 export async function unlockIfLocked(page: Page, password: string = TEST_PASSWORD): Promise<void> {
   // Wait for the app to finish booting on the current route and record
   // it as the lock return-to FIRST. AppLayout writes
-  // sessionStorage['bawa-lock-return-to'] on every location change
+  // sessionStorage['chameleonkit-lock-return-to'] on every location change
   // except /lock — but page.goto resolves on load, before React
   // mounts, so navigating to /lock immediately aborts the boot and
   // leaves a STALE return-to behind: item2 run 4 (2026-11-30)
@@ -307,7 +307,7 @@ export async function unlockIfLocked(page: Page, password: string = TEST_PASSWOR
     await page
       .waitForFunction(
         () =>
-          window.sessionStorage.getItem('bawa-lock-return-to') ===
+          window.sessionStorage.getItem('chameleonkit-lock-return-to') ===
           `${window.location.pathname}${window.location.search}`,
         undefined,
         { timeout: 30_000 },

@@ -4,9 +4,9 @@ import { afterEach, describe, expect, it } from "vitest";
 import { createRoot } from "react-dom/client";
 import { act } from "react-dom/test-utils";
 import type { ReactElement } from "react";
-import { BAWA_ICON_NAMES, BawaIcon, ScanIcon, type BawaIconName } from "./icons";
+import { CHAMELEONKIT_ICON_NAMES, ChameleonkitIcon, ScanIcon, type ChameleonkitIconName } from "./icons";
 
-const EXPECTED_ICON_NAMES: readonly BawaIconName[] = [
+const EXPECTED_ICON_NAMES: readonly ChameleonkitIconName[] = [
   "wallet",
   "home",
   "coins",
@@ -83,18 +83,18 @@ afterEach(async () => {
   }
 });
 
-describe("BawaIcon", () => {
+describe("ChameleonkitIcon", () => {
   it("exports every supported name without duplicates", () => {
-    expect(new Set(BAWA_ICON_NAMES).size).toBe(BAWA_ICON_NAMES.length);
-    expect([...BAWA_ICON_NAMES].sort()).toEqual(
+    expect(new Set(CHAMELEONKIT_ICON_NAMES).size).toBe(CHAMELEONKIT_ICON_NAMES.length);
+    expect([...CHAMELEONKIT_ICON_NAMES].sort()).toEqual(
       [...EXPECTED_ICON_NAMES].sort(),
     );
   });
 
-  it.each(BAWA_ICON_NAMES)(
+  it.each(CHAMELEONKIT_ICON_NAMES)(
     "renders %s with the shared inline SVG contract",
     async (name) => {
-      const container = await mount(<BawaIcon name={name} />);
+      const container = await mount(<ChameleonkitIcon name={name} />);
       const svgs = container.querySelectorAll("svg");
 
       expect(svgs).toHaveLength(1);
@@ -115,7 +115,7 @@ describe("BawaIcon", () => {
 
   it("forwards className to the SVG", async () => {
     const container = await mount(
-      <BawaIcon name="wallet" className="wallet-icon" />,
+      <ChameleonkitIcon name="wallet" className="wallet-icon" />,
     );
 
     expect(container.querySelector("svg")?.getAttribute("class")).toBe(

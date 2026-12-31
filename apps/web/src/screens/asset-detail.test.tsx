@@ -841,13 +841,13 @@ describe('asset detail screen', () => {
       expect(heading?.textContent).not.toContain('Unverified');
       expect(heading?.textContent).not.toContain('(Curated list)');
       expect(mounted.div.textContent).not.toContain(
-        "Verified means this token is on Bawa's curated list",
+        "Verified means this token is on Chameleonkit's curated list",
       );
       expect(mounted.div.textContent).not.toContain(
         'This one is verified by Curated list.',
       );
       expect(mounted.div.textContent).not.toContain(
-        "Unverified — this token is not on Bawa's curated list",
+        "Unverified — this token is not on Chameleonkit's curated list",
       );
     } finally {
       await mounted.cleanup();
@@ -1043,7 +1043,7 @@ describe('asset detail screen', () => {
       expect(heading?.textContent).not.toContain('Unverified');
       expect(heading?.textContent).not.toContain('Verified');
       expect(mounted.div.textContent).not.toContain(
-        "Unverified — this token is not on Bawa's curated list",
+        "Unverified — this token is not on Chameleonkit's curated list",
       );
     } finally {
       await mounted.cleanup();

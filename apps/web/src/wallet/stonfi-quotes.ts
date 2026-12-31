@@ -44,10 +44,10 @@
 //
 // Asset table: the live chains page
 // (docs.ston.fi/developer-section/omniston/chains.md, fetched
-// 2026-11-26 — 15 chains; the 10 that are Bawa chains are listed
+// 2026-11-26 — 15 chains; the 10 that are Chameleonkit chains are listed
 // here with their contract addresses exactly as published).
 // Re-checked 2026-12-02 (fix-audit-3 Lane G): chains page still 15 chains;
-// all 19 repo asset rows match the live page; new non-Bawa chains (ARC,
+// all 19 repo asset rows match the live page; new non-Chameleonkit chains (ARC,
 // Elysium, Plasma, Robinhood) correctly omitted. SDK pin 0.8.13; npm
 // latest is now 0.8.14 — the pin stays exact by design (see above).
 // TRON (open verification #10 — Lane C, 2026-11-27): chains page
@@ -73,7 +73,7 @@
 // confirmed, live quote still open (no resolvers quoting), current
 // limit still open (no official figure).
 //
-// TON signing (the main engineering cost): Bawa already signs TON
+// TON signing (the main engineering cost): Chameleonkit already signs TON
 // transfers offline (signTonOffline in wallet/send.ts, V4R2) — and
 // the Omniston order path is wired from the Swap screen (Lane D,
 // 2026-11-27): the screen builds the orderTx (buildStonfiTonOrderTx
@@ -125,11 +125,11 @@ const STONFI_TRON_UNVERIFIED_MESSAGE =
   'TRON is listed by STON.fi, but no live TRON quote has been seen yet — ' +
   'it is not offered until one is.';
 export const STONFI_TON_SIGNING_MESSAGE =
-  'TON signing for STON.fi orders is wired — Bawa signs the order\u2019s ' +
+  'TON signing for STON.fi orders is wired — Chameleonkit signs the order\u2019s ' +
   'messages offline and returns a signed BoC. Execution still needs ' +
   'the owner\u2019s separate broadcast authorisation; nothing is sent.';
 
-/** Bawa chain -> Omniston chain id (docs chains page). */
+/** Chameleonkit chain -> Omniston chain id (docs chains page). */
 const STONFI_CHAIN_IDS: Readonly<Record<string, string>> = {
   arb: 'arbitrum',
   avax: 'avalanche',
@@ -155,7 +155,7 @@ interface StonfiAsset {
 }
 
 /**
- * Omniston assets per Bawa chain, exactly as published on the live
+ * Omniston assets per Chameleonkit chain, exactly as published on the live
  * chains page (2026-11-26). Stablecoins only, plus TON GRAM.
  */
 export const STONFI_ASSETS: Readonly<Record<string, readonly StonfiAsset[]>> = {
@@ -444,7 +444,7 @@ export function parseStonfiQuote(quote: Quote): StonfiQuote | null {
     // unsafe millisecond value outright.
     if (!Number.isSafeInteger(tradeStartDeadlineMs)) return null;
     // An order quote past its trade-start deadline is expired: the
-    // resolver may still settle it at its discretion, but Bawa never
+    // resolver may still settle it at its discretion, but Chameleonkit never
     // offers an expired quote — the stream may deliver a fresh one.
     if (tradeStartDeadlineMs <= Date.now()) return null;
     const hashingFunction = settlement.value.htlcHashingFunction;
@@ -689,7 +689,7 @@ async function defaultCreateOrderBuilderClient(): Promise<StonfiOrderBuilderClie
 }
 
 /**
- * The Omniston ChainAddress for a Bawa chain + address, or null when
+ * The Omniston ChainAddress for a Chameleonkit chain + address, or null when
  * the chain has no Omniston chain id. STONFI_CHAIN_IDS values are
  * exactly the SDK's ChainAddress $case labels (verified against the
  * 0.8.13 .d.ts); the map is string-typed, so the cast is the seam.

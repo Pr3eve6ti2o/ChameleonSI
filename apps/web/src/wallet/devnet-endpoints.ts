@@ -35,7 +35,7 @@
  * BOB / ZetaChain (no answering keyless RPC from this egress),
  * Filecoin (no adapter — f1 address, viem cannot serve it), and the
  * 21 derive-only chains (no adapter at all). See the programme report
- * (bawa-devnet-chains/REPORT.md) and TESTNETS.md for the full table.
+ * (chameleonkit-devnet-chains/REPORT.md) and TESTNETS.md for the full table.
  *
  * This file lives OUTSIDE the generated block in chains.ts — the
  * generator (`node scripts/generate-chains.mjs --check`) never sees
@@ -167,7 +167,7 @@ export const DEVNET_CHAIN_CONFIGS: Record<DevnetChainId, DevnetChainConfig> = {
     displayName: 'TRON',
     devnetName: 'TRON Nile',
     symbol: 'TRX',
-    // Bawa-internal id: TRON exposes no on-chain chain id and CAIP-2
+    // Chameleonkit-internal id: TRON exposes no on-chain chain id and CAIP-2
     // registers no Nile network; it only has to never equal mainnet.
     networkId: 'tron:nile',
     apiBaseUrl: 'https://nile.trongrid.io',

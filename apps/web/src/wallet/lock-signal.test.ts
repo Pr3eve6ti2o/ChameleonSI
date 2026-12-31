@@ -48,7 +48,7 @@ describe('lock signal', () => {
 
   it('recognises only the signal key', () => {
     expect(isLockSignalKey(LOCK_SIGNAL_KEY)).toBe(true);
-    expect(isLockSignalKey('bawa-vault')).toBe(false);
+    expect(isLockSignalKey('chameleonkit-vault')).toBe(false);
     expect(isLockSignalKey(null)).toBe(false);
   });
 });

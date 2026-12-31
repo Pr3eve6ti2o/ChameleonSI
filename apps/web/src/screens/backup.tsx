@@ -407,7 +407,7 @@ function RecoveryPhrasePanel({
             <div data-print-hide>
               <RecoveryPhraseGrid words={words} />
             </div>
-            <p className="bawa-print-only text-base">
+            <p className="chameleonkit-print-only text-base">
               Phrase hidden in print — write it by hand.
             </p>
             <div className="flex flex-wrap gap-3">

@@ -1,6 +1,6 @@
 // STON.fi Omniston TON order signing — Lane B (2026-11-27).
 //
-// The gap this closes: Bawa already signs TON transfers offline
+// The gap this closes: Chameleonkit already signs TON transfers offline
 // (signTonOffline in wallet/send.ts, V4R2) — but that signs a SINGLE
 // transfer only (to + amount + seqno). Omniston orders need TON
 // Connect-style signing of the order's messages

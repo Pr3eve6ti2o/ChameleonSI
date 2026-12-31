@@ -51,7 +51,7 @@ import {
   type DisplayWatch,
 } from './display-items';
 
-/** Every Bawa chain with no NFT source wired, named for the
+/** Every Chameleonkit chain with no NFT source wired, named for the
     coverage line (95 supported − 15 Ankr EVM − 19 Blockscout EVM
     − TON − Tezos/Hedera/XRP/Aptos/NEAR = 55). */
 export const NFT_UNCHECKED_CHAINS: readonly string[] = [

@@ -82,11 +82,11 @@ import { useTokenPrices } from '../wallet/token-prices';
 import { usePriceFeedAutoRefresh } from './use-live-prices';
 import {
   clearPendingSendLink,
-  parseBawaSendLink,
+  parseChameleonkitSendLink,
   parsePaymentUri,
   readPendingSendLink,
   savePendingSendLink,
-  type BawaSendLinkParams,
+  type ChameleonkitSendLinkParams,
 } from '../wallet/payment-links';
 import {
   DEFAULT_TOKENS,
@@ -233,8 +233,8 @@ type MainnetBroadcastState =
 // state changes, and must not re-set state with a fresh-but-equal
 // object (that would loop).
 function sameLink(
-  a: BawaSendLinkParams | null,
-  b: BawaSendLinkParams | null,
+  a: ChameleonkitSendLinkParams | null,
+  b: ChameleonkitSendLinkParams | null,
 ): boolean {
   if (a === null || b === null) return a === b;
   return (
@@ -262,7 +262,7 @@ function signedTxResult(
 // survive in-app navigation away and back (sessionStorage only,
 // dies with the tab, cleared while locked). They used to be
 // silently discarded.
-const SEND_DRAFT_KEY = 'bawa:send-draft';
+const SEND_DRAFT_KEY = 'chameleonkit:send-draft';
 function readSendDraft(): {
   recipient: string;
   amount: string;
@@ -328,8 +328,8 @@ export function SendScreen() {
   // link that opened this screen asked for. Starts from the URL; the
   // sync effect below resumes a stored one when the URL has none (the
   // user came back from creating, importing or unlocking a wallet).
-  const [pendingLink, setPendingLink] = useState<BawaSendLinkParams | null>(() =>
-    parseBawaSendLink(`?${searchParams.toString()}`),
+  const [pendingLink, setPendingLink] = useState<ChameleonkitSendLinkParams | null>(() =>
+    parseChameleonkitSendLink(`?${searchParams.toString()}`),
   );
   // The vault account chosen for this link. Null until the chooser is
   // resolved (or the link needs none — a single account applies at
@@ -359,7 +359,7 @@ export function SendScreen() {
   // The token is the detail route's slug (tokenSlug: symbol for a
   // default token, contract for a user-added one) or a contract
   // address; an unknown slug is ignored, never an error — the chain
-  // still pre-selects and the native coin is the fallback. A Bawa
+  // still pre-selects and the native coin is the fallback. A Chameleonkit
   // payment link (?chain=&to=...) still wins: it carries a recipient,
   // so pendingLink !== null keeps the chain step and the link apply
   // effect owns the prefill (it resolves the same token the same way).
@@ -518,7 +518,7 @@ export function SendScreen() {
   }, [effectiveRecipient, chain]);
   // Lane J: the dashboard Scan tile links to /send?scan=1, so the
   // scanner opens on arrival. Unknown params are ignored by
-  // parseBawaSendLink, so ?scan=1 alone never becomes a send link.
+  // parseChameleonkitSendLink, so ?scan=1 alone never becomes a send link.
   const [showScanner, setShowScanner] = useState(
     () => searchParams.get('scan') === '1',
   );
@@ -1189,7 +1189,7 @@ export function SendScreen() {
     selectChain(next);
   }
 
-  // Prefill a payment from a Bawa web link (/send?chain=&to=&amount=
+  // Prefill a payment from a Chameleonkit web link (/send?chain=&to=&amount=
   // &token=) or a scanned payment URI (token gaps, item 3). The link
   // opens this screen with chain, recipient, amount and token filled
   // in; the flow lands on the details step so both are visible
@@ -1252,7 +1252,7 @@ export function SendScreen() {
   useEffect(() => {
     const search = searchParams.toString();
     if (search !== '') {
-      const link = parseBawaSendLink(`?${search}`);
+      const link = parseChameleonkitSendLink(`?${search}`);
       if (link !== null) {
         savePendingSendLink(search);
         setPendingLink((current) => (sameLink(current, link) ? current : link));
@@ -1342,7 +1342,7 @@ export function SendScreen() {
   // the no-wallet, locked and chooser panels so the link is never a
   // silent redirect: the user always sees what it asked for before
   // anything else happens.
-  function pendingLinkSummary(link: BawaSendLinkParams) {
+  function pendingLinkSummary(link: ChameleonkitSendLinkParams) {
     const tokenForLink =
       link.token === undefined
         ? null
@@ -1461,7 +1461,7 @@ export function SendScreen() {
   // the OS long-press menu). A pasted value is complete, so it is
   // validated at once; a denied clipboard says so instead of failing
   // silently.
-  // Iter69: a pasted payment URI or Bawa link follows the scan
+  // Iter69: a pasted payment URI or Chameleonkit link follows the scan
   // path (chain, recipient and amount prefilled), and a bare
   // address copied with internal line breaks or zero-width
   // characters is cleaned before validation. Scanning the same
@@ -1533,7 +1533,7 @@ export function SendScreen() {
       return;
     }
     // A scanned payment URI (BIP-21, EIP-681, Solana Pay, TON) or a
-    // Bawa web link prefills the whole payment — chain, recipient,
+    // Chameleonkit web link prefills the whole payment — chain, recipient,
     // amount and token — instead of being treated as a bare address.
     // When the QR's chain has no wallet here, say so on this screen
     // instead of silently staying put (UI/UX Round 2, item 1).
@@ -1565,7 +1565,7 @@ export function SendScreen() {
     }
     if (value.startsWith('http')) {
       try {
-        const link = parseBawaSendLink(new URL(value).search);
+        const link = parseChameleonkitSendLink(new URL(value).search);
         if (link !== null) {
           const applied = await applyPrefill({
             chain: link.chain,
@@ -1613,7 +1613,7 @@ export function SendScreen() {
       const payload = readPendingInput();
       if (payload === null) return;
       clearPendingInput();
-      if (payload === 'bawa:no-qr-found') {
+      if (payload === 'chameleonkit:no-qr-found') {
         setPrefillNote('No QR code found in that image. Try another image.');
         setStep('details');
         return;
@@ -3112,7 +3112,7 @@ export function SendScreen() {
     // current step in one column at every width - no sticky left rail.
     // Wrappers use space-y-3 to match this screen's mobile spacing
     // (not the tag's space-y-6).
-    <div className="bawa-polish-screen mx-auto w-full max-w-[560px] space-y-3">
+    <div className="chameleonkit-polish-screen mx-auto w-full max-w-[560px] space-y-3">
       <div className="space-y-3">
       <header className="space-y-2">
         <PageHeader title="Send" />
@@ -3362,7 +3362,7 @@ export function SendScreen() {
           and on result the screen speaks for itself — the bar would
           eat ~60 px on both. */}
       {(step === 'token' || step === 'details') && (
-        <p className="bawa-polish-strip flex flex-wrap items-center justify-between gap-3 rounded-flat-lg border p-3 text-base text-ink">
+        <p className="chameleonkit-polish-strip flex flex-wrap items-center justify-between gap-3 rounded-flat-lg border p-3 text-base text-ink">
           <span>
             <span className="font-semibold">
               {selectedToken === null
@@ -3384,7 +3384,7 @@ export function SendScreen() {
       )}
 
       {step === 'details' && (
-        <section aria-labelledby="send-details-heading" className="bawa-polish-panel space-y-4 rounded-flat-lg border bg-paper p-4 desktop:p-6">
+        <section aria-labelledby="send-details-heading" className="chameleonkit-polish-panel space-y-4 rounded-flat-lg border bg-paper p-4 desktop:p-6">
           {/* Round 2, item 8: the step label above ("Step 3 of 6:
               Address & amount") is the visible title; the heading stays
               for screen readers so the section keeps its name. */}

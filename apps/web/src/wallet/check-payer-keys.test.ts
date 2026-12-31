@@ -14,7 +14,7 @@ const scriptSource = fileURLToPath(
 let tempRoot: string | null = null;
 
 function runGuard(env: Record<string, string>, files: Record<string, string> = {}) {
-  tempRoot = mkdtempSync(join(tmpdir(), 'bawa-payer-guard-'));
+  tempRoot = mkdtempSync(join(tmpdir(), 'chameleonkit-payer-guard-'));
   const scriptsDir = join(tempRoot, 'scripts');
   mkdirSync(scriptsDir);
   const script = join(scriptsDir, 'check-payer-keys.mjs');
@@ -46,14 +46,14 @@ describe('check-payer-keys guard', () => {
   });
 
   it('fails keyless in strict mode', () => {
-    const { status, output } = runGuard({ BAWA_REQUIRE_PAYER_KEYS: '1' });
+    const { status, output } = runGuard({ CHAMELEONKIT_REQUIRE_PAYER_KEYS: '1' });
     expect(status).toBe(1);
     expect(output).toContain('failing the build');
   });
 
   it('passes strict mode with dummy keys and never prints values', () => {
     const { status, output } = runGuard({
-      BAWA_REQUIRE_PAYER_KEYS: '1',
+      CHAMELEONKIT_REQUIRE_PAYER_KEYS: '1',
       VITE_ANKR_API_KEY: 'dummy-ankr-value',
       VITE_NODEREAL_API_KEY: 'dummy-nodereal-value',
       VITE_RAMP_HOST_API_KEY: 'dummy-ramp-value',
@@ -68,7 +68,7 @@ describe('check-payer-keys guard', () => {
 
   it('passes strict mode when the keys live only in .env.local', () => {
     const { status, output } = runGuard(
-      { BAWA_REQUIRE_PAYER_KEYS: '1' },
+      { CHAMELEONKIT_REQUIRE_PAYER_KEYS: '1' },
       { '.env.local': 'VITE_ANKR_API_KEY=dummy-a\nVITE_NODEREAL_API_KEY=dummy-n\n' },
     );
     expect(status).toBe(0);
@@ -77,7 +77,7 @@ describe('check-payer-keys guard', () => {
 
   it('fails strict mode when .env.local blanks keys set in .env', () => {
     const { status } = runGuard(
-      { BAWA_REQUIRE_PAYER_KEYS: '1' },
+      { CHAMELEONKIT_REQUIRE_PAYER_KEYS: '1' },
       {
         '.env': 'VITE_ANKR_API_KEY=dummy-a\nVITE_NODEREAL_API_KEY=dummy-n\n',
         '.env.local': 'VITE_ANKR_API_KEY=\n',

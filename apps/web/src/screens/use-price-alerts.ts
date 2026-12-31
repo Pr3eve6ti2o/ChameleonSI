@@ -89,9 +89,9 @@ export function notifyPriceAlert(fired: FiredPriceAlert): void {
     ) {
       // 1B-F16: tag per alert, so a repeat notification for the same
       // alert replaces the previous one instead of stacking.
-      new globalThis.Notification('Bawa price alert', {
+      new globalThis.Notification('Chameleonkit price alert', {
         body: message,
-        tag: `bawa-price-alert-${fired.alert.id}`,
+        tag: `chameleonkit-price-alert-${fired.alert.id}`,
       });
     }
   } catch {

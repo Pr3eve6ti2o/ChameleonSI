@@ -24,10 +24,10 @@ describe('passphrase flag', () => {
   it('round-trips true and false without storing the passphrase', () => {
     setPassphraseUsed(true);
     expect(isPassphraseUsed()).toBe(true);
-    expect(localStorage.getItem('bawa-vault-passphrase-used')).toBe('1');
+    expect(localStorage.getItem('chameleonkit-vault-passphrase-used')).toBe('1');
     setPassphraseUsed(false);
     expect(isPassphraseUsed()).toBe(false);
-    expect(localStorage.getItem('bawa-vault-passphrase-used')).toBe('0');
+    expect(localStorage.getItem('chameleonkit-vault-passphrase-used')).toBe('0');
   });
 
   it('fails open on read and ignores a failed write (Lane B L12)', () => {

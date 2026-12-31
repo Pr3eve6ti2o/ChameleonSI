@@ -13,7 +13,7 @@ export type StoragePersistenceStatus =
   | 'not-protected'
   | 'unknown';
 
-export const STORAGE_PERSIST_ASKED_KEY = 'bawa-storage-persist-asked:v1';
+export const STORAGE_PERSIST_ASKED_KEY = 'chameleonkit-storage-persist-asked:v1';
 
 interface StorageManagerLike {
   persisted?: () => Promise<boolean>;

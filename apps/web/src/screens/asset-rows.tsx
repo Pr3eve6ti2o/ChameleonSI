@@ -473,9 +473,9 @@ function SkeletonBar({ className }: { className: string }) {
       style={{
         display: 'block',
         borderRadius: '999px',
-        backgroundColor: 'var(--bawa-ink)',
+        backgroundColor: 'var(--chameleonkit-ink)',
         opacity: 0.18,
-        animation: 'bawa-skeleton-pulse 1.4s ease-in-out infinite',
+        animation: 'chameleonkit-skeleton-pulse 1.4s ease-in-out infinite',
       }}
     />
   );
@@ -2964,7 +2964,7 @@ export function AssetRows({
       });
       const description =
         uncheckedOn.length > 0
-          ? `${uncheckedOn.map((chain) => chainConfig(chain).displayName).join(', ')} is on, but Bawa cannot check its balance yet, so no balance row shows here.`
+          ? `${uncheckedOn.map((chain) => chainConfig(chain).displayName).join(', ')} is on, but Chameleonkit cannot check its balance yet, so no balance row shows here.`
           : 'A chain that is off in Networks does not show here. Turn it on there, or try Add token.';
       return (
         <EmptyState

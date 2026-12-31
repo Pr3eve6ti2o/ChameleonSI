@@ -69,7 +69,7 @@ import { fileURLToPath } from 'node:url';
 export const BITGET_AGENT_API_BASE = 'https://copenapi.bgwapi.io';
 
 /**
- * Bawa chain -> Bitget Agent API chain code. Only the chains verified
+ * Chameleonkit chain -> Bitget Agent API chain code. Only the chains verified
  * live 2026-11-25 are mapped (same map as
  * apps/web/src/wallet/token-verification.ts BITGET_CHAIN_FOR_CHAIN).
  * An unmapped chain is skipped, not fetched.
@@ -92,7 +92,7 @@ export const THRESHOLDS = {
   taxWarn: 10,
 };
 
-const USER_AGENT = 'bawa-verify-token/1.0 (Node; +https://github.com/Pr3eve6ti2o/bawa)';
+const USER_AGENT = 'chameleonkit-verify-token/1.0 (Node; +https://github.com/Pr3eve6ti2o/ChameleonSI)';
 
 /** Hex-encode bytes (BKHmacAuth X-SIGN). */
 function hexEncode(bytes) {
@@ -326,8 +326,8 @@ function parseArgs(argv) {
 
 function usage() {
   return [
-    'Usage: node scripts/verify-token-bitget.mjs --chain <bawa-chain> --contract <0x...>',
-    '  --chain     Bawa chain id: eth, bsc, matic, arb, base, avax',
+    'Usage: node scripts/verify-token-bitget.mjs --chain <chameleonkit-chain> --contract <0x...>',
+    '  --chain     Chameleonkit chain id: eth, bsc, matic, arb, base, avax',
     '  --contract  EVM contract address (0x + 40 hex)',
     '  --json      Print the raw result JSON instead of the report',
     'Exit code: 0 VERIFIED (or VERIFIED-WITH-WARNINGS), 1 HIGH-RISK or UNVERIFIED, 2 usage error.',

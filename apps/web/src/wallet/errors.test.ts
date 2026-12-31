@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  BawaError,
+  ChameleonkitError,
   ERROR_MESSAGES,
   WalletErrorCodes,
   createWalletError,
@@ -25,7 +25,7 @@ describe('wallet errors', () => {
     for (const code of codes) {
       expect(Number.isInteger(code)).toBe(true);
 
-      const category = new BawaError(code).category;
+      const category = new ChameleonkitError(code).category;
       expect(categoryRanges).toHaveProperty(category);
 
       const [lowerBound, upperBound] = categoryRanges[category];
@@ -46,9 +46,9 @@ describe('wallet errors', () => {
     expect(ERROR_MESSAGES[1002]).toBe('Vault is corrupted.');
   });
 
-  it('constructs BawaError with the expected properties and optional docs', () => {
+  it('constructs ChameleonkitError with the expected properties and optional docs', () => {
     for (const code of codes) {
-      const error = new BawaError(code);
+      const error = new ChameleonkitError(code);
       const expectedCategory = Object.entries(categoryRanges).find(
         ([, [lowerBound, upperBound]]) =>
           code >= lowerBound && code < upperBound,
@@ -56,7 +56,7 @@ describe('wallet errors', () => {
 
       expect(expectedCategory).toBeDefined();
       expect(error).toBeInstanceOf(Error);
-      expect(error.name).toBe('BawaError');
+      expect(error.name).toBe('ChameleonkitError');
       expect(error.code).toBe(code);
       expect(error.message).toBe(ERROR_MESSAGES[code]);
       expect(error.category).toBe(expectedCategory);
@@ -65,19 +65,19 @@ describe('wallet errors', () => {
     }
 
     const docs = '/docs/wallet/errors#1001';
-    const errorWithDocs = new BawaError(1001, {}, { docs });
+    const errorWithDocs = new ChameleonkitError(1001, {}, { docs });
 
     expect(errorWithDocs.docs).toBe(docs);
   });
 
-  it('creates the same error properties as the BawaError constructor', () => {
+  it('creates the same error properties as the ChameleonkitError constructor', () => {
     const code: WalletErrorCode = 1001;
     const context = { operation: 'unlock' };
     const docs = '/docs/wallet/errors#1001';
-    const constructed = new BawaError(code, context, { docs });
+    const constructed = new ChameleonkitError(code, context, { docs });
     const created = createWalletError(code, context);
 
-    expect(created).toBeInstanceOf(BawaError);
+    expect(created).toBeInstanceOf(ChameleonkitError);
     expect(created.name).toBe(constructed.name);
     expect(created.code).toBe(constructed.code);
     expect(created.message).toBe(constructed.message);
@@ -91,7 +91,7 @@ describe('wallet errors', () => {
 
   it('uses the message template rather than stringifying code 1001', () => {
     const code: WalletErrorCode = 1001;
-    const error = new BawaError(code);
+    const error = new ChameleonkitError(code);
 
     expect(error.code).toBe(1001);
     expect(error.message).toBe('Incorrect password.');

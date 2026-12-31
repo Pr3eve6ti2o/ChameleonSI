@@ -8,10 +8,10 @@ describe('extractSharedPayload (iter69)', () => {
     ).toBe('https://example.com/pay');
     expect(
       extractSharedPayload({
-        text: 'Pay me here: https://pr3eve6ti2o.github.io/bawa/send?chain=eth&to=0x0000000000000000000000000000000000000000.',
+        text: 'Pay me here: https://pr3eve6ti2o.github.io/ChameleonSI/send?chain=eth&to=0x0000000000000000000000000000000000000000.',
       }),
     ).toBe(
-      'https://pr3eve6ti2o.github.io/bawa/send?chain=eth&to=0x0000000000000000000000000000000000000000',
+      'https://pr3eve6ti2o.github.io/ChameleonSI/send?chain=eth&to=0x0000000000000000000000000000000000000000',
     );
   });
 

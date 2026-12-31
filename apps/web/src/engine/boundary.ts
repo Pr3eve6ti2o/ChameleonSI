@@ -6,7 +6,7 @@
 // No new raw-core consumers.
 import { initWasm } from '@trustwallet/wallet-core';
 import { getAddress, isAddress } from 'viem';
-import type { ChainId, TonAddressValidation } from '@bawa/contracts';
+import type { ChainId, TonAddressValidation } from '@chameleonsi/contracts';
 import {
   isEvmChain,
   watchOnlyValueKind,
@@ -20,7 +20,7 @@ import {
 } from './address-codecs';
 import { COIN_TYPE_KEY_FOR_CHAIN } from './coin-type-keys';
 
-// Single definition: ChainId lives in @bawa/contracts. This re-export keeps the
+// Single definition: ChainId lives in @chameleonsi/contracts. This re-export keeps the
 // engine's existing import path working with no second copy to drift.
 // (Fix-audit-3 Lane F, 2026-12-02, audit-redo finding 1F-F12: the two
 // 95-chain unions were verified identical before the duplicate was removed.)
@@ -351,7 +351,7 @@ function isValidCompressedPoint(keyBytes: Uint8Array): boolean {
 
 type DecodedExtendedKeyValidation =
   | { ok: true; bytes: Uint8Array }
-  | Extract<import('@bawa/contracts').ExtendedKeyValidation, { ok: false }>;
+  | Extract<import('@chameleonsi/contracts').ExtendedKeyValidation, { ok: false }>;
 
 async function decodeAndValidateExtendedKey(
   xpub: string,
@@ -487,7 +487,7 @@ async function decodeAndValidateExtendedKey(
 export async function validateExtendedKey(
   xpub: string,
   chain: ChainId,
-): Promise<import('@bawa/contracts').ExtendedKeyValidation> {
+): Promise<import('@chameleonsi/contracts').ExtendedKeyValidation> {
   const validation = await decodeAndValidateExtendedKey(xpub, chain);
   if (validation.ok === false) return validation;
   return { ok: true };
@@ -496,7 +496,7 @@ export async function validateExtendedKey(
 export async function validateAccountKey(
   xpub: string,
   chain: ChainId,
-): Promise<import('@bawa/contracts').ExtendedKeyValidation> {
+): Promise<import('@chameleonsi/contracts').ExtendedKeyValidation> {
   const validation = await decodeAndValidateExtendedKey(xpub, chain);
   if (validation.ok === false) return validation;
 

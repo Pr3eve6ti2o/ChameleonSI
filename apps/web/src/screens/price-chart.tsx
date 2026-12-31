@@ -146,7 +146,7 @@ type StatsState =
 // copy renders immediately labelled stale while a refresh runs,
 // and a failed refresh keeps the stale line instead of replacing
 // it with an error. Points are the provider's own, never invented.
-const CHART_CACHE_PREFIX = 'bawa:chart-cache:v1:';
+const CHART_CACHE_PREFIX = 'chameleonkit:chart-cache:v1:';
 const CHART_CACHE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
 function readPersistedChart(cacheKey: string): ChartReady | null {
@@ -979,7 +979,7 @@ export function PriceChart({
                       cx={selectedCoord.x}
                       cy={selectedCoord.y}
                       r="5"
-                      fill="var(--bawa-sun)"
+                      fill="var(--chameleonkit-sun)"
                       stroke="currentColor"
                       strokeWidth="1.5"
                     />
@@ -988,7 +988,7 @@ export function PriceChart({
                     cx={geometry.last.x}
                     cy={geometry.last.y}
                     r="4"
-                    fill="var(--bawa-sun)"
+                    fill="var(--chameleonkit-sun)"
                     stroke="currentColor"
                     strokeWidth="1.5"
                   />

@@ -49,7 +49,7 @@ async function probe(url) {
         method: 'HEAD',
         redirect: 'follow',
         signal: AbortSignal.timeout(10000),
-        headers: { 'user-agent': 'bawa-external-link-check/1.0' },
+        headers: { 'user-agent': 'chameleonkit-external-link-check/1.0' },
       });
       if (response.status === 405 || response.status === 501) {
         const get = await fetch(url, {
@@ -57,7 +57,7 @@ async function probe(url) {
           redirect: 'follow',
           signal: AbortSignal.timeout(10000),
           headers: {
-            'user-agent': 'bawa-external-link-check/1.0',
+            'user-agent': 'chameleonkit-external-link-check/1.0',
             range: 'bytes=0-0',
           },
         });

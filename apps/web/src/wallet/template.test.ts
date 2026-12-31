@@ -34,7 +34,7 @@ describe('resolveTemplateConfig', () => {
   it('resolves the full-wallet literal to the full wallet', () => {
     const full = resolveTemplateConfig({
       id: 'web-wallet',
-      name: 'Bawa web wallet (full)',
+      name: 'Chameleonkit web wallet (full)',
       chains: 'curated',
       allowedChains: 'all',
       features: { send: true, swap: true, priceAlerts: true, addressBook: true, multiAccount: true, watchOnly: true },

@@ -32,7 +32,7 @@ const BSC: EvmAdapterConfig = {
 };
 const ADDRESS = '0xA3Dcd899C0f3832DFDFed9479a9d828c6A4EB2A7';
 
-const VERIFIED_KEY = 'bawa:verified-evm-endpoints:v1';
+const VERIFIED_KEY = 'chameleonkit:verified-evm-endpoints:v1';
 
 // The viem http transport POSTs JSON-RPC over global fetch. The stub
 // answers eth_chainId (0x38 = 56) and eth_getBalance (2 BNB) and

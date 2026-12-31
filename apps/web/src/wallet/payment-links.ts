@@ -31,12 +31,12 @@
 //   transfer deep link (tronlinkoutside://pull.activity?param={...}) is
 //   a vendor dApp-callback link, not a payment request, so buildPaymentUri
 //   refuses TRON rather than inventing a tron: URI. A TRON receive is
-//   still shareable as a Bawa web link (buildBawaSendLink), which the
+//   still shareable as a Chameleonkit web link (buildChameleonkitSendLink), which the
 //   app's own Send screen prefills.
 // - Starknet (allowlist expansion 2026-12-04): the same rule — no
 //   payment-request URI standard exists, so buildPaymentUri refuses
 //   rather than inventing a starknet: URI, and the payer page QR
-//   falls back to the Bawa send link. The payer can still pay from
+//   falls back to the Chameleonkit send link. The payer can still pay from
 //   their own Starknet wallet using the address the page shows.
 //
 // Patterns mined (read-only web viewing, no code copied): MetaMask
@@ -46,7 +46,7 @@
 // the send flow and accept only a native payment or a transfer call;
 // any other function name is rejected.
 //
-// The Bawa web link (/send?chain=&to=&amount=&token=) is the
+// The Chameleonkit web link (/send?chain=&to=&amount=&token=) is the
 // cross-wallet fallback: any wallet (or desktop browser) that opens it
 // lands on this app's Send screen with chain, recipient, amount and
 // token prefilled. The OS-level app chooser for bitcoin:/ethereum:
@@ -307,7 +307,7 @@ function evmChainForId(chainId: number): ChainId | null {
 }
 
 function validAmount(amount: string, decimals: number): boolean {
-  // Iter37: zero is not a payment amount (parseBawaSendLink already
+  // Iter37: zero is not a payment amount (parseChameleonkitSendLink already
   // refuses it); a zero-value URI or transfer request is refused
   // here too, at every layer that builds one.
   const baseUnits = decimalToBaseUnits(amount, decimals);
@@ -590,10 +590,10 @@ export function buildPaymentUri(request: PaymentRequest): PaymentUriResult {
   // non-URI family) have no bare payment-request URI standard —
   // refuse, never invent, and name THIS chain (iter16: Aptos/Sui/
   // Provenance refusals used to say TRON). The payer page QR
-  // falls back to the Bawa send link for all of them.
+  // falls back to the Chameleonkit send link for all of them.
   return {
     ok: false,
-    reason: `${CHAINS[chain].displayName} has no standard payment-request URI: share the Bawa web link instead.`,
+    reason: `${CHAINS[chain].displayName} has no standard payment-request URI: share the Chameleonkit web link instead.`,
   };
 }
 
@@ -957,7 +957,7 @@ export function parsePaymentUri(
   return fail(`Unsupported payment URI scheme ${scheme.slice(0, 80)}.`);
 }
 
-export interface BawaSendLinkParams {
+export interface ChameleonkitSendLinkParams {
   chain: ChainId;
   to: string;
   amount?: string;
@@ -966,21 +966,21 @@ export interface BawaSendLinkParams {
 }
 
 /**
- * The Bawa web deep link: opens this app's Send screen with the payment
+ * The Chameleonkit web deep link: opens this app's Send screen with the payment
  * prefilled. Works on desktop browsers too (no app install needed), and
  * covers chains with no payment-URI standard (TRON). The Send screen
  * parses it on mount (see send.tsx). The deployment subpath is kept
  * (see appBasePath): a link shared from the Pages preview reads
- * https://pr3eve6ti2o.github.io/bawa/send?... — without the /bawa/
+ * https://pr3eve6ti2o.github.io/ChameleonSI/send?... — without the /ChameleonSI/
  * prefix it points at the domain root and never reaches the app.
  */
 /**
- * The deployment subpath (Vite `base`): '' at the domain root, '/bawa'
+ * The deployment subpath (Vite `base`): '' at the domain root, '/ChameleonSI'
  * on the GitHub Pages project site. A shared link must keep it — a
  * link built from window.location.origin alone points at the domain
  * root and never reaches the app on a subpath deployment (the shared
  * link from the Pages preview was exactly that: /send?... with the
- * /bawa/ prefix missing). Read at call time so tests can stub
+ * /ChameleonSI/ prefix missing). Read at call time so tests can stub
  * import.meta.env.BASE_URL.
  */
 export function appBasePath(): string {
@@ -989,7 +989,7 @@ export function appBasePath(): string {
   return base.replace(/\/$/, '');
 }
 
-export function buildBawaSendLink(origin: string, params: BawaSendLinkParams): string {
+export function buildChameleonkitSendLink(origin: string, params: ChameleonkitSendLinkParams): string {
   const query = new URLSearchParams();
   query.set('chain', params.chain);
   query.set('to', params.to);
@@ -1009,9 +1009,9 @@ export function buildBawaSendLink(origin: string, params: BawaSendLinkParams): s
   return `${origin.replace(/\/$/, '')}${appBasePath()}/send?${query.toString()}`;
 }
 
-export function parseBawaSendLink(
+export function parseChameleonkitSendLink(
   search: string,
-): BawaSendLinkParams | null {
+): ChameleonkitSendLinkParams | null {
   // Iter51: bound the raw query before parsing it whole.
   if (search.length > 4_096) return null;
   const params = new URLSearchParams(search.startsWith('?') ? search : `?${search}`);
@@ -1059,11 +1059,11 @@ export function parseBawaSendLink(
 //
 // sessionStorage, not localStorage, so the intent dies with the tab
 // (the lock-return-to precedent in app.tsx). The stored value is the
-// raw query string, re-validated through parseBawaSendLink on read
+// raw query string, re-validated through parseChameleonkitSendLink on read
 // (chain, recipient format, amount, token contract), so a hand-edited
 // or stale value can never inject an invalid link.
 // All access is guarded: private-mode storage must never break Send.
-const PENDING_SEND_LINK_KEY = 'bawa-pending-send-link';
+const PENDING_SEND_LINK_KEY = 'chameleonkit-pending-send-link';
 
 export function savePendingSendLink(search: string): void {
   // Iter51: never store a link the parser would refuse whole.
@@ -1084,10 +1084,10 @@ export function readPendingSendLinkSearch(): string | null {
   }
 }
 
-export function readPendingSendLink(): BawaSendLinkParams | null {
+export function readPendingSendLink(): ChameleonkitSendLinkParams | null {
   const search = readPendingSendLinkSearch();
   if (search === null || search === '') return null;
-  return parseBawaSendLink(search);
+  return parseChameleonkitSendLink(search);
 }
 
 export function clearPendingSendLink(): void {
@@ -1309,15 +1309,15 @@ export async function qrSvgToPngFile(
 // the SAME card the screen shows, in the template the user picked —
 // PNG parity first, template variants second.
 //
-// Templates (design/DESIGN.md in bawa-qr-cards): A "Dark Teal" (the
+// Templates (design/DESIGN.md in chameleonkit-qr-cards): A "Dark Teal" (the
 // showcase/share variant — inverted white-on-dark code, conditional
-// on a phone decode test), B "Paper" (the default — Bawa's own clean
+// on a phone decode test), B "Paper" (the default — Chameleonkit's own clean
 // light card, restyled flat in Lane B, 2026-11-28), C "Minimal Light"
 // (the fallback), D "Poster / Brand" (the loud share variant). The
 // templates are
 // ORIGINAL designs informed by the Bitget/OKX patterns only: no
 // competitor logo, colour-as-brand, cyan arrow, or "Deposit from
-// Bitget Exchange" link is copied; the brand bar is Bawa's own
+// Bitget Exchange" link is copied; the brand bar is Chameleonkit's own
 // wordmark. Template A deliberately has NO white ring in place of
 // the bottom-right alignment pattern — Lane D proved first-hand that
 // the ring alone breaks the repo's own jsQR decoder in every
@@ -1349,7 +1349,7 @@ export const QR_CARD_TEMPLATES: readonly QrCardTemplateMeta[] = [
   { id: 'd', label: 'Poster', hint: 'Bold, for sharing' },
 ];
 
-/** The default template: B, Bawa's own system. */
+/** The default template: B, Chameleonkit's own system. */
 export const DEFAULT_QR_CARD_TEMPLATE: QrCardTemplate = 'b';
 
 /**
@@ -1389,9 +1389,9 @@ export const QR_CARD_TEMPLATE_QR: Record<
   g: { size: 216, fg: '#2B2B2B', bg: '#FFFDF7', logo: 44 },
 };
 
-/** The footer: Bawa's own words — share the card, keep the keys. */
+/** The footer: Chameleonkit's own words — share the card, keep the keys. */
 export const QR_CARD_FOOTER = 'Share the card, keep the keys.';
-/** Template C's instruction line, in Bawa's words. */
+/** Template C's instruction line, in Chameleonkit's words. */
 export const QR_CARD_SCAN_LINE =
   'Scan or share this QR code to receive crypto.';
 /**
@@ -1407,7 +1407,7 @@ export const QR_CARD_SCAN_LINE =
 export const STARKNET_RECEIVE_ONLY_WARNING =
   'This Starknet address is a counterfactual Argent account. Funds sent here can only be recovered by deploying that exact Argent account, and this wallet cannot deploy it yet — so this address is receive-only.';
 /** The brand wordmark, drawn once per card, outside the functional area. */
-const QR_CARD_BRAND = 'Bawa Wallet';
+const QR_CARD_BRAND = 'Chameleonkit Wallet';
 
 export interface QrCardPngDetails {
   /** e.g. '25 USDC', or 'Any amount' when no amount is set. */
@@ -1849,7 +1849,7 @@ interface QrCardGeometryA extends QrCardGeometryBase {
   labelY: number;
   addressY: number;
   /** Q1 (S2-18): the footer tagline, between the card and the brand
-   * bar. The "Open the Bawa link ›" line that used to sit under it
+   * bar. The "Open the Chameleonkit link ›" line that used to sit under it
    * is gone — plain text, not a link. */
   footerY: number;
   brandY: number;
@@ -2421,7 +2421,7 @@ function layoutQrCard(
     };
   }
 
-  // Template B (default): Bawa's own paper card, respaced.
+  // Template B (default): Chameleonkit's own paper card, respaced.
   const qrSpec = QR_CARD_TEMPLATE_QR.b;
   const addressLines = splitAddressLines(details.address, px(304), (text) => {
     // UX-major Lane 1: the address is 13 px (was 12) — Bitget sets
@@ -2712,7 +2712,7 @@ function drawQrCard(
     drawText(ctx, QR_CARD_FOOTER, width / 2, g.footerY, BODY_FONT(px(14)), '#6B7280');
     // The wordmark is grey, not faint (was #9CA3AF): still quiet,
     // no longer invisible at a glance.
-    drawText(ctx, 'Bawa', width / 2, g.wordmarkY, BODY_FONT(px(13), 600), '#6B7280');
+    drawText(ctx, 'Chameleonkit', width / 2, g.wordmarkY, BODY_FONT(px(13), 600), '#6B7280');
     return;
   }
 

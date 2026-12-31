@@ -51,7 +51,7 @@ import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils.js';
 import { isRecord } from './guards';
 
-export const ISSUED_ADDRESS_REGISTRY_KEY = 'bawa-issued-addresses:v1';
+export const ISSUED_ADDRESS_REGISTRY_KEY = 'chameleonkit-issued-addresses:v1';
 
 /** Hard cap: at the cap, recording fails and issuance fails closed
  * rather than pruning (pruning would reopen reuse of the pruned
@@ -292,7 +292,7 @@ export function issuedAddressEntry(
 // multi `aevm` / `a_<chain>`). Anything malformed is skipped, never
 // trusted: a seeded hash can only make issuance skip an address,
 // the safe direction.
-const PAYMENT_PAGE_RECORDS_KEY = 'bawa-payment-pages:v1';
+const PAYMENT_PAGE_RECORDS_KEY = 'chameleonkit-payment-pages:v1';
 const MAX_SEED_RECORDS = 100;
 const MAX_SEED_ADDRESSES = 2_000;
 

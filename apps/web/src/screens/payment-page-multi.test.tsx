@@ -1263,7 +1263,7 @@ describe('multi-token choice persistence', () => {
     persistMultiChoice('inv-1', 'sol:native', 1_000, storage);
     const later = 1_000 + 91 * 24 * 60 * 60 * 1000;
     expect(readPersistedMultiChoice('inv-1', later, storage)).toBeNull();
-    storage.map.set('bawa-multi-pay-choice:v1:inv-9', 'not json');
+    storage.map.set('chameleonkit-multi-pay-choice:v1:inv-9', 'not json');
     expect(readPersistedMultiChoice('inv-9', 2_000, storage)).toBeNull();
   });
 });

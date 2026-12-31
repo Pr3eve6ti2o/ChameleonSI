@@ -1789,7 +1789,7 @@ describe('send screen', () => {
     }
   });
 
-  it('prefills chain, recipient and amount from a Bawa send link', async () => {
+  it('prefills chain, recipient and amount from a Chameleonkit send link', async () => {
     setWallet();
     const mounted = await mountScreen([
       `/send?chain=eth&to=${RECIPIENT}&amount=0.5`,
@@ -1810,7 +1810,7 @@ describe('send screen', () => {
     }
   });
 
-  it('prefills a token payment from a Bawa send link', async () => {
+  it('prefills a token payment from a Chameleonkit send link', async () => {
     setWallet();
     const mounted = await mountScreen([
       '/send?chain=eth&to=' +
@@ -2353,7 +2353,7 @@ describe('send screen', () => {
         mounted.div.querySelector('a[href="/import-wallet"]'),
       ).not.toBeNull();
       // The link survives in session storage for the create flow.
-      expect(sessionStorage.getItem('bawa-pending-send-link')).toBe(
+      expect(sessionStorage.getItem('chameleonkit-pending-send-link')).toBe(
         `chain=eth&to=${RECIPIENT}&amount=0.5`,
       );
     } finally {
@@ -2461,7 +2461,7 @@ describe('send screen', () => {
 
   it('resumes a stored link when the URL has none (back from create/import)', async () => {
     sessionStorage.setItem(
-      'bawa-pending-send-link',
+      'chameleonkit-pending-send-link',
       `chain=eth&to=${RECIPIENT}&amount=0.5`,
     );
     setWallet();
@@ -2474,7 +2474,7 @@ describe('send screen', () => {
       ) as HTMLInputElement;
       expect(recipient.value).toBe(RECIPIENT);
       // Applied links clear the stored copy.
-      expect(sessionStorage.getItem('bawa-pending-send-link')).toBeNull();
+      expect(sessionStorage.getItem('chameleonkit-pending-send-link')).toBeNull();
     } finally {
       await mounted.cleanup();
     }

@@ -55,7 +55,7 @@ import { verifyPaymentInvoiceLink } from './payment-link-signing';
  * client-side link can honestly support. Everything here lives in
  * the link, visible and editable by whoever holds it — the merchant
  * verifies amount and address on-chain before fulfilling. There is
- * no server, no webhook and no bwk_-gated anything: the key
+ * no server, no webhook and no chk_-gated anything: the key
  * identifies the wallet, it authorises nothing.
  */
 export interface PaymentPageOptions {
@@ -305,17 +305,17 @@ export function buildReturnUrl(
 ): string {
   // P3: a paid return is built only for a confirmed payment. The
   // type says so; this runtime check holds for JS callers too —
-  // no caller can mint a bawa_status=paid return for a settling,
+  // no caller can mint a chameleonkit_status=paid return for a settling,
   // partial or otherwise unconfirmed payment.
   if (facts.status !== 'paid') throw new Error('Invalid return status.');
   // Iter53: never navigate to a non-https or credential
   // return URL, even if a caller bypasses link parsing.
   if (!isHttpsUrl(redirectUrl)) throw new Error('Invalid return URL.');
   const url = new URL(redirectUrl);
-  url.searchParams.set('bawa_id', facts.id);
-  url.searchParams.set('bawa_status', facts.status);
-  if (facts.reference !== undefined) url.searchParams.set('bawa_ref', facts.reference);
-  if (facts.txHash) url.searchParams.set('bawa_tx', facts.txHash);
+  url.searchParams.set('chameleonkit_id', facts.id);
+  url.searchParams.set('chameleonkit_status', facts.status);
+  if (facts.reference !== undefined) url.searchParams.set('chameleonkit_ref', facts.reference);
+  if (facts.txHash) url.searchParams.set('chameleonkit_tx', facts.txHash);
   return url.toString();
 }
 
@@ -494,7 +494,7 @@ function isSupportedChain(value: string): value is ChainId {
 }
 
 /**
- * The verified default token for this contract, when Bawa knows it.
+ * The verified default token for this contract, when Chameleonkit knows it.
  * Symbol and decimals in the link are editable text: a known
  * contract must never be relabelled (USDC shown as BTC) or
  * redenominated (dec=18 on a 6-decimal token) by the link.
@@ -504,7 +504,7 @@ export function knownPaymentToken(params: PaymentPageParams): TokenRecord | null
   return knownTokenFor(params.chain, params.tokenContract);
 }
 
-/** The verified default token for a (chain, contract) pair, if Bawa knows it. */
+/** The verified default token for a (chain, contract) pair, if Chameleonkit knows it. */
 function knownTokenFor(chain: ChainId, contract: string): TokenRecord | null {
   return (
     DEFAULT_TOKENS.find(
@@ -919,8 +919,8 @@ export function isKnownCreatedAtMs(value: number | null | undefined): value is n
 /**
  * Build the shareable payment-page link. The origin is the app's own
  * origin (window.location.origin at the call site); the deployment
- * subpath is kept via appBasePath, exactly like buildBawaSendLink —
- * a link shared from the Pages preview keeps its /bawa/ prefix.
+ * subpath is kept via appBasePath, exactly like buildChameleonkitSendLink —
+ * a link shared from the Pages preview keeps its /ChameleonSI/ prefix.
  */
 export function buildPaymentPageLink(origin: string, params: PaymentPageParams): string {
   validatePaymentPageParams(params);
@@ -1014,7 +1014,7 @@ export function parsePaymentPageLink(search: string): PaymentPageLinkResult {
   if (netRaw !== null && netRaw !== 'mainnet') {
     return fail(
       netRaw === 'devnet'
-        ? 'This is a devnet test link in single-token form, which Bawa does not pay. Ask the merchant for a new link.'
+        ? 'This is a devnet test link in single-token form, which Chameleonkit does not pay. Ask the merchant for a new link.'
         : 'This payment link names an unknown network mode.',
     );
   }
@@ -1895,7 +1895,7 @@ export function derivePaymentStatus(
 // --- Merchant records (localStorage, payment details only) ---------------
 
 /** localStorage record: the payment details, so the merchant can find a shared link again. Never a seed, xpub or key. */
-export const PAYMENT_PAGE_RECORDS_KEY = 'bawa-payment-pages:v1';
+export const PAYMENT_PAGE_RECORDS_KEY = 'chameleonkit-payment-pages:v1';
 
 /** Max stored pages; the oldest drops off. */
 export const PAYMENT_PAGE_RECORDS_CAP = 20;
@@ -2055,7 +2055,7 @@ function writeAllRecords(records: PaymentPageRecord[]): boolean {
 // Local to the device by design: merchant-side proof across
 // devices is the signed link plus the merchant's own records.
 
-export const PAYMENT_CONSUMED_HASHES_KEY = 'bawa-payment-consumed-hashes:v1';
+export const PAYMENT_CONSUMED_HASHES_KEY = 'chameleonkit-payment-consumed-hashes:v1';
 export const PAYMENT_CONSUMED_HASHES_CAP = 1000;
 
 interface ConsumedPaymentHash {
@@ -2570,7 +2570,7 @@ export function isSamePaymentToken(
 }
 
 /**
- * The verified default token for the pricing contract, when Bawa
+ * The verified default token for the pricing contract, when Chameleonkit
  * knows it. psym/pdec in the link are editable text, exactly like
  * sym/dec on the single page: a known pricing contract must never
  * be relabelled (USDC priced as BTC) or redenominated (pdec=18 on
@@ -4108,7 +4108,7 @@ export function formatPaymentInvoiceText(invoice: PaymentInvoice): string {
   if (invoice.networkName !== null) lines.push(`Network: ${invoice.networkName}`);
   if (invoice.unverifiedTokenContract) {
     lines.push(
-      `Token contract (not in Bawa's verified list — check it before paying): ${invoice.unverifiedTokenContract}`,
+      `Token contract (not in Chameleonkit's verified list — check it before paying): ${invoice.unverifiedTokenContract}`,
     );
   }
   if (invoice.address !== null) lines.push(`Pay to: ${invoice.address}`);
@@ -4138,7 +4138,7 @@ export function formatPaymentInvoiceText(invoice: PaymentInvoice): string {
   lines.push(
     'Generated in the browser from the payment data. Confirm payment on-chain; this invoice text alone is not proof of payment.',
   );
-  lines.push('Paid directly to the merchant wallet. Bawa never holds funds.');
+  lines.push('Paid directly to the merchant wallet. Chameleonkit never holds funds.');
   return lines.join('\n');
 }
 

@@ -1,6 +1,6 @@
 // VeloraDEX quotes + swap transactions — swap-execution lane, 2026-11-29.
 //
-// Velora (formerly ParaSwap) is the no-key EVM swap source Bawa
+// Velora (formerly ParaSwap) is the no-key EVM swap source Chameleonkit
 // lacked: MultiPath routing across DEXs, MEV-aware, no API key.
 // Verified live first-hand from loud-stone 2026-11-29, no key:
 //   0.1 ETH -> 166.126609 USDC (block 26522213, uniswapv3) and
@@ -98,7 +98,7 @@ export function isPinnedVeloraRouter(address: unknown): address is string {
 }
 
 /**
- * Velora chain id for a Bawa chain, or null when Velora does not
+ * Velora chain id for a Chameleonkit chain, or null when Velora does not
  * serve it. Explicit allowlist — only the 7 chains with a live
  * pinned-router fixture (module note) are offered; Fantom (250)
  * is refused by the live API and must not be offered.

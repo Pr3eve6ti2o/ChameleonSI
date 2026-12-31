@@ -1,4 +1,4 @@
-// Bawa fork 1.1.6 (see PATCH-NOTES.md): native binding removed; the pure-JS
+// Chameleonkit fork 1.1.6 (see PATCH-NOTES.md): native binding removed; the pure-JS
 // implementation runs unconditionally.
 
 /**

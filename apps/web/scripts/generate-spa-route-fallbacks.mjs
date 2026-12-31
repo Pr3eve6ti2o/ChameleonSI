@@ -1,7 +1,7 @@
 // generate-spa-route-fallbacks.mjs — Lane D3 (Lane C F4).
 //
 // GitHub Pages serves a static site: a direct load of a deep SPA route
-// (/bawa/assets, /bawa/send, ...) has no file behind it, so Pages
+// (/ChameleonSI/assets, /ChameleonSI/send, ...) has no file behind it, so Pages
 // answers with the 404.html fallback and an HTTP 404 document status.
 // The app still boots (404.html is a copy of index.html), so users see
 // nothing wrong — but link previews, crawlers and any status-based
@@ -16,7 +16,7 @@
 // no literal directory can cover a parameter; those keep the 404.html
 // fallback, which is the correct behaviour for an unbounded path).
 //
-// Asset paths in index.html are absolute under the Vite base (/bawa/),
+// Asset paths in index.html are absolute under the Vite base (/ChameleonSI/),
 // so the copies load the same bundle from any route depth. The 404.html
 // copy the publish step makes is unchanged: unknown routes still fall
 // back through it.

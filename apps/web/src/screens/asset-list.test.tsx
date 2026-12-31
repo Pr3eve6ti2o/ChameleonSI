@@ -194,7 +194,7 @@ beforeEach(() => {
   // were written against zero rows showing, so pin the preference
   // off here; the toggle and its default are covered by the
   // dashboard suite.
-  window.localStorage.setItem('bawa:hide-zero:v1', 'false');
+  window.localStorage.setItem('chameleonkit:hide-zero:v1', 'false');
   vi.mocked(availableFor).mockReturnValue(['btc', 'eth', 'trx', 'ton']);
   vi.mocked(chainConfig).mockImplementation(
     (chain: ChainId) => CHAINS[chain as ChainKey] as unknown as ReturnType<typeof chainConfig>,
