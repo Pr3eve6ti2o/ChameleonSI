@@ -111,7 +111,7 @@ import { invalidatePartialSigners } from './core';
 import { clearSolanaDerivationSelection } from './solana-derivation';
 import { accountName } from './account-names';
 import { broadcastVaultChange } from './lock-signal';
-import { revokeApiKeyRecords } from './api-key';
+import { revokeApiKeyRecords } from './api-key-store';
 import { cleanDisplayText } from './guards';
 import { passwordRejectionReason } from '../ui/password-policy';
 
