@@ -14,6 +14,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.password
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import com.bawa.wallet.R
@@ -120,7 +122,9 @@ fun StepUpChallengeDialog(
                             capitalization =
                                 androidx.compose.ui.text.input.KeyboardCapitalization.None,
                         ),
-                        modifier = Modifier.fillMaxWidth().testTag("stepup-password"),
+                        modifier = Modifier.fillMaxWidth()
+                            .semantics { password() }
+                            .testTag("stepup-password"),
                     )
                     Spacer(Modifier.height(Spacing.sm))
                     HousePrimaryButton(

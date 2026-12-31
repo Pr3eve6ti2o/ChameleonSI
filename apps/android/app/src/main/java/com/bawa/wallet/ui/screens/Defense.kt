@@ -139,6 +139,9 @@ fun DefenseScreen(
             // G6: sheets sit on surface3, like every other sheet.
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
         ) {
+            // W-08: this sheet does not adopt HouseSheet, so
+            // it sets the obscured-touch filter itself.
+            com.bawa.wallet.ui.OverlayTouchFilter()
             DefenseDetailSheetContent(row)
         }
     }
