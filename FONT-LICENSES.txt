@@ -1,4 +1,4 @@
-Font licences for the Bawa web wallet
+Font licences for the Chameleonkit web wallet
 =====================================
 
 The fonts bundled into this site's build are listed below with their

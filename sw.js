@@ -1,6 +1,6 @@
-// Bawa app-shell service worker (Lane 3D, Rank 4). Hand-rolled, no
+// Chameleonkit app-shell service worker (Lane 3D, Rank 4). Hand-rolled, no
 // Workbox: the precache manifest is injected at build time by the
-// `bawa-sw` plugin in vite.config.ts, which replaces the two placeholder
+// `chameleonkit-sw` plugin in vite.config.ts, which replaces the two placeholder
 // lines below (SW_VERSION, PRECACHE_URLS) and fails the build if the
 // replacement does not happen. This file is never executed by Node — it
 // is served as dist/sw.js, a separate static file, never bundled into
@@ -29,27 +29,27 @@
 //   the download and the second is compile-only.
 // - Everything else (RPC/API/provider fetches, sw.js itself): pass
 //   through untouched.
-// Caches are versioned (bawa-shell-<version> per deploy,
-// bawa-wasm-<wasm hash> per wallet-core build); activate deletes
-// older bawa-* caches but keeps the most recent previous shell
+// Caches are versioned (chameleonkit-shell-<version> per deploy,
+// chameleonkit-wasm-<wasm hash> per wallet-core build); activate deletes
+// older chameleonkit-* caches but keeps the most recent previous shell
 // cache, so a page still running the old shell can fetch its
 // lazy chunks after a deploy (iter66). The CSP (script-src
 // 'self') allows this same-origin worker script; the frame-buster in
 // index.html is unaffected.
 
-const SW_VERSION = "bawa-sw-78f50890f461";
+const SW_VERSION = "chameleonkit-sw-8d62bd0bac4f";
 const WASM_VERSION = "5478f9b35019";
-const PRECACHE_URLS = ["/bawa/assets/index-CvJO_Ti1.js","/bawa/assets/vault-C7oBrTzN.js","/bawa/assets/api-key-store-BwGbaWqZ.js","/bawa/assets/display-text-al87XOkI.js","/bawa/assets/core-DNOwDIB5.js","/bawa/assets/preload-helper-DjKmMeFA.js","/bawa/assets/watch-only-families-fd14UvJY.js","/bawa/assets/isAddress-mbKV2-S7.js","/bawa/assets/utils-Bpv4vmSW.js","/bawa/assets/passphrase-ANTDORGu.js","/bawa/assets/address-codecs-B-Eb5VM3.js","/bawa/assets/chains-ymmyovyg.js","/bawa/assets/secp256k1-DnN0JGIS.js","/bawa/assets/rolldown-runtime-BCiCTKAo.js","/bawa/assets/withTimeout-CSX9qSEJ.js","/bawa/assets/coin-type-keys-CUQtJJuv.js","/bawa/assets/sha2-Ul1O_3mP.js","/bawa/assets/starknet-derive-DlvM5mn-.js","/bawa/assets/chain-amount-format-BfioMV0x.js","/bawa/assets/tracker-B943Bfgi.js","/bawa/assets/kaspa-address-ySD5fECe.js","/bawa/assets/tokens-CzoH0UjQ.js","/bawa/assets/identity-Cs-PK9Rc.js","/bawa/assets/provenance-address-TZBgPUjN.js","/bawa/assets/adapters-B_dw1N4Y.js","/bawa/assets/prices-BQssKnig.js","/bawa/assets/price-feed-types-DTYA2aFV.js","/bawa/assets/react-Cva3sfk7.js","/bawa/assets/lib-FRfkqeyu.js","/bawa/assets/wallet-context-BLoebTcK.js","/bawa/assets/jsx-runtime-BB9-612F.js","/bawa/assets/button-_641quX9.js","/bawa/assets/input-BiTR__Ho.js","/bawa/assets/abstract-DAoL8swj.webp","/bawa/assets/algorand-D7KS34lB.webp","/bawa/assets/apechain-u0qunfPK.webp","/bawa/assets/aptos-BcahY9cO.webp","/bawa/assets/arbitrum-BHBoRy_F.webp","/bawa/assets/arbnova-CuJ-xEIk.webp","/bawa/assets/arc-BUEVwUYf.webp","/bawa/assets/astar-Cd74-L1w.webp","/bawa/assets/aurora-lwEC4zyw.webp","/bawa/assets/avalanchec-VlaalAbR.webp","/bawa/assets/axelar-EGQR0POE.webp","/bawa/assets/baloo-2-devanagari-wght-normal-B4j4n2PV.woff2","/bawa/assets/baloo-2-latin-ext-wght-normal-Dz43yst_.woff2","/bawa/assets/baloo-2-latin-wght-normal-B_TVFhwJ.woff2","/bawa/assets/baloo-2-vietnamese-wght-normal-C4ZonJY6.woff2","/bawa/assets/base-DEsjdp7Q.webp","/bawa/assets/berachain-B3mpv6De.webp","/bawa/assets/bitcoin-B-w4JoX7.webp","/bawa/assets/bob-D5vSb1uQ.webp","/bawa/assets/boba-DIvn2y3R.webp","/bawa/assets/cardano-Bg-XTMRM.webp","/bawa/assets/celestia-Baq3dsX1.webp","/bawa/assets/celo-BLm5MO_H.webp","/bawa/assets/cfxevm-CNlqvhTf.webp","/bawa/assets/chiliz-Ect_vbHM.webp","/bawa/assets/classic-CwmEfYW3.webp","/bawa/assets/core-Bp3W20Ne.webp","/bawa/assets/cosmos-PBe37_ND.webp","/bawa/assets/cronos-1Dsd4pZF.webp","/bawa/assets/dai-uqwOeux3.webp","/bawa/assets/doge-CWrAwo4M.webp","/bawa/assets/dydx-DizR9-Hz.webp","/bawa/assets/ethereum-B2HoYgx4.webp","/bawa/assets/fantom-DVspTAEv.webp","/bawa/assets/filecoin-D8-aFICQ.webp","/bawa/assets/flare-BIiXizFy.webp","/bawa/assets/flowevm-CUR2SvZH.webp","/bawa/assets/fraxtal-BPXoD0RQ.webp","/bawa/assets/fuse-BW459X1v.webp","/bawa/assets/gnosis-C5UEi8ud.webp","/bawa/assets/hedera-D0d1NnAx.webp","/bawa/assets/hemi-CQ_1fj7c.webp","/bawa/assets/hyperevm-CSIJmSdw.webp","/bawa/assets/hyperliquid-QksCJ1Jt.webp","/bawa/assets/immutable-C444XsQQ.webp","/bawa/assets/index-BfFbU2GY.css","/bawa/assets/ink-CMBMZMTb.webp","/bawa/assets/inter-latin-400-normal-C38fXH4l.woff2","/bawa/assets/inter-latin-500-normal-Cerq10X2.woff2","/bawa/assets/inter-latin-600-normal-LgqL8muc.woff2","/bawa/assets/inter-latin-700-normal-Yt3aPRUw.woff2","/bawa/assets/iotexevm-BTSKEWx_.webp","/bawa/assets/jetbrains-mono-latin-400-normal-V6pRDFza.woff2","/bawa/assets/juno-6o3P5jSO.webp","/bawa/assets/kaspa-BECJMXFz.webp","/bawa/assets/kavaevm-CBmGfWfY.webp","/bawa/assets/linea-BJIBehnh.webp","/bawa/assets/link-B328iydu.webp","/bawa/assets/litecoin-BBLEgHdl.webp","/bawa/assets/manta-d1q_dw_h.webp","/bawa/assets/mantle-BDvYdKAU.webp","/bawa/assets/metis-w1YaU7fW.webp","/bawa/assets/mode-twdXh9pu.webp","/bawa/assets/monad-CdSbBgNK.webp","/bawa/assets/nativeinjective-DKSjK7cg.webp","/bawa/assets/near-D2jdTK1j.webp","/bawa/assets/noble-AoUSD4y0.webp","/bawa/assets/noto-sans-sc-latin-400-normal-C8q2FS1w.woff2","/bawa/assets/noto-sans-sc-latin-600-normal-D5ts6k_I.woff2","/bawa/assets/noto-sans-sc-latin-700-normal-BzR54Sjf.woff2","/bawa/assets/opbnb-yFNeWoO-.webp","/bawa/assets/optimism-BmYzymVl.webp","/bawa/assets/osmosis-CCLrNNay.webp","/bawa/assets/pharos-BoNU8FjO.webp","/bawa/assets/plasma-D72fU9YQ.webp","/bawa/assets/polkadot-DoXvEUXx.webp","/bawa/assets/polygon-DAuhjDH1.webp","/bawa/assets/provenance-D4I9orLj.webp","/bawa/assets/pulsechain-N1Y1TOuK.webp","/bawa/assets/ripple-CGmpHwi_.webp","/bawa/assets/robinhood-WzWgTbuk.webp","/bawa/assets/ronin-0mOM9JYl.webp","/bawa/assets/rootstock-DfAOcT2i.webp","/bawa/assets/scroll-CQVj-9VA.webp","/bawa/assets/sei-CoNTShKk.webp","/bawa/assets/seievm-By-qrm1v.webp","/bawa/assets/smartchain-B4vr2D77.webp","/bawa/assets/solana-TrMGMQro.webp","/bawa/assets/soneium-CSgPmmL_.webp","/bawa/assets/songbird-D-IS9XHh.webp","/bawa/assets/sonic-C2ekR51W.webp","/bawa/assets/stable-CMAP8MoC.webp","/bawa/assets/starknet-pV6phNnQ.webp","/bawa/assets/stellar--ZjP618m.webp","/bawa/assets/sui-DKxOx4ZI.webp","/bawa/assets/syscoin-B6z6nX0i.webp","/bawa/assets/taiko-DwJDhvec.webp","/bawa/assets/telos-DrE3_MGW.webp","/bawa/assets/tezos-CuZBpbpv.webp","/bawa/assets/theta-D4twUiND.webp","/bawa/assets/ton-Dxf7UDCK.webp","/bawa/assets/tron-DIIqeLRO.webp","/bawa/assets/uni-BNQmGUXU.webp","/bawa/assets/unichain-DHgqj8Px.webp","/bawa/assets/usdc-D522Feaf.webp","/bawa/assets/usdt-DajLtUv3.webp","/bawa/assets/usdt0-C9KAjkNk.webp","/bawa/assets/velas-DYWfm3zE.webp","/bawa/assets/wbtc-DldBP5gU.webp","/bawa/assets/weth-s47iw14z.webp","/bawa/assets/worldchain-C0GbhZ9i.webp","/bawa/assets/xdc-BT74HNT3.webp","/bawa/assets/xlayer-CSu3yhL6.webp","/bawa/assets/zetaevm-Dtb11Wgc.webp","/bawa/assets/zksync-CrYItC32.webp","/bawa/assets/zora-D4jteYjM.webp","/bawa/favicon.svg","/bawa/index.html","/bawa/offline.html","/bawa/offline.js","/bawa/manifest.webmanifest","/bawa/icon-192.png","/bawa/icon-512.png","/bawa/icon-maskable-512.png"];
+const PRECACHE_URLS = ["/ChameleonSI/assets/index-BouN57NU.js","/ChameleonSI/assets/vault-Cch5uGuj.js","/ChameleonSI/assets/api-key-store-D9XYPHMx.js","/ChameleonSI/assets/display-text-al87XOkI.js","/ChameleonSI/assets/core-y0XRwFj8.js","/ChameleonSI/assets/preload-helper-CnXstAR7.js","/ChameleonSI/assets/watch-only-families-fd14UvJY.js","/ChameleonSI/assets/isAddress-mbKV2-S7.js","/ChameleonSI/assets/utils-Bpv4vmSW.js","/ChameleonSI/assets/passphrase-DN5F-tCC.js","/ChameleonSI/assets/address-codecs-B-Eb5VM3.js","/ChameleonSI/assets/chains-zuhDwZmn.js","/ChameleonSI/assets/secp256k1-DnN0JGIS.js","/ChameleonSI/assets/rolldown-runtime-BCiCTKAo.js","/ChameleonSI/assets/withTimeout-DscP1Ru1.js","/ChameleonSI/assets/coin-type-keys-CUQtJJuv.js","/ChameleonSI/assets/sha2-Ul1O_3mP.js","/ChameleonSI/assets/starknet-derive-DlvM5mn-.js","/ChameleonSI/assets/chain-amount-format-BfioMV0x.js","/ChameleonSI/assets/tracker-CQH4743m.js","/ChameleonSI/assets/kaspa-address-ySD5fECe.js","/ChameleonSI/assets/tokens-BZ8rKQuR.js","/ChameleonSI/assets/identity-2cfVFnFV.js","/ChameleonSI/assets/provenance-address-TZBgPUjN.js","/ChameleonSI/assets/adapters-CV4lEcIi.js","/ChameleonSI/assets/prices-BUpFuKvk.js","/ChameleonSI/assets/price-feed-types-MceO8nZW.js","/ChameleonSI/assets/react-Cva3sfk7.js","/ChameleonSI/assets/lib-FRfkqeyu.js","/ChameleonSI/assets/wallet-context-CpdUjnmH.js","/ChameleonSI/assets/jsx-runtime-BB9-612F.js","/ChameleonSI/assets/button-DDWF48fU.js","/ChameleonSI/assets/input-DlkNW2YR.js","/ChameleonSI/assets/abstract-DAoL8swj.webp","/ChameleonSI/assets/algorand-D7KS34lB.webp","/ChameleonSI/assets/apechain-u0qunfPK.webp","/ChameleonSI/assets/aptos-BcahY9cO.webp","/ChameleonSI/assets/arbitrum-BHBoRy_F.webp","/ChameleonSI/assets/arbnova-CuJ-xEIk.webp","/ChameleonSI/assets/arc-BUEVwUYf.webp","/ChameleonSI/assets/astar-Cd74-L1w.webp","/ChameleonSI/assets/aurora-lwEC4zyw.webp","/ChameleonSI/assets/avalanchec-VlaalAbR.webp","/ChameleonSI/assets/axelar-EGQR0POE.webp","/ChameleonSI/assets/baloo-2-devanagari-wght-normal-B4j4n2PV.woff2","/ChameleonSI/assets/baloo-2-latin-ext-wght-normal-Dz43yst_.woff2","/ChameleonSI/assets/baloo-2-latin-wght-normal-B_TVFhwJ.woff2","/ChameleonSI/assets/baloo-2-vietnamese-wght-normal-C4ZonJY6.woff2","/ChameleonSI/assets/base-DEsjdp7Q.webp","/ChameleonSI/assets/berachain-B3mpv6De.webp","/ChameleonSI/assets/bitcoin-B-w4JoX7.webp","/ChameleonSI/assets/bob-D5vSb1uQ.webp","/ChameleonSI/assets/boba-DIvn2y3R.webp","/ChameleonSI/assets/cardano-Bg-XTMRM.webp","/ChameleonSI/assets/celestia-Baq3dsX1.webp","/ChameleonSI/assets/celo-BLm5MO_H.webp","/ChameleonSI/assets/cfxevm-CNlqvhTf.webp","/ChameleonSI/assets/chiliz-Ect_vbHM.webp","/ChameleonSI/assets/classic-CwmEfYW3.webp","/ChameleonSI/assets/core-Bp3W20Ne.webp","/ChameleonSI/assets/cosmos-PBe37_ND.webp","/ChameleonSI/assets/cronos-1Dsd4pZF.webp","/ChameleonSI/assets/dai-uqwOeux3.webp","/ChameleonSI/assets/doge-CWrAwo4M.webp","/ChameleonSI/assets/dydx-DizR9-Hz.webp","/ChameleonSI/assets/ethereum-B2HoYgx4.webp","/ChameleonSI/assets/fantom-DVspTAEv.webp","/ChameleonSI/assets/filecoin-D8-aFICQ.webp","/ChameleonSI/assets/flare-BIiXizFy.webp","/ChameleonSI/assets/flowevm-CUR2SvZH.webp","/ChameleonSI/assets/fraxtal-BPXoD0RQ.webp","/ChameleonSI/assets/fuse-BW459X1v.webp","/ChameleonSI/assets/gnosis-C5UEi8ud.webp","/ChameleonSI/assets/hedera-D0d1NnAx.webp","/ChameleonSI/assets/hemi-CQ_1fj7c.webp","/ChameleonSI/assets/hyperevm-CSIJmSdw.webp","/ChameleonSI/assets/hyperliquid-QksCJ1Jt.webp","/ChameleonSI/assets/immutable-C444XsQQ.webp","/ChameleonSI/assets/index-FBHy7gLE.css","/ChameleonSI/assets/ink-CMBMZMTb.webp","/ChameleonSI/assets/inter-latin-400-normal-C38fXH4l.woff2","/ChameleonSI/assets/inter-latin-500-normal-Cerq10X2.woff2","/ChameleonSI/assets/inter-latin-600-normal-LgqL8muc.woff2","/ChameleonSI/assets/inter-latin-700-normal-Yt3aPRUw.woff2","/ChameleonSI/assets/iotexevm-BTSKEWx_.webp","/ChameleonSI/assets/jetbrains-mono-latin-400-normal-V6pRDFza.woff2","/ChameleonSI/assets/juno-6o3P5jSO.webp","/ChameleonSI/assets/kaspa-BECJMXFz.webp","/ChameleonSI/assets/kavaevm-CBmGfWfY.webp","/ChameleonSI/assets/linea-BJIBehnh.webp","/ChameleonSI/assets/link-B328iydu.webp","/ChameleonSI/assets/litecoin-BBLEgHdl.webp","/ChameleonSI/assets/manta-d1q_dw_h.webp","/ChameleonSI/assets/mantle-BDvYdKAU.webp","/ChameleonSI/assets/metis-w1YaU7fW.webp","/ChameleonSI/assets/mode-twdXh9pu.webp","/ChameleonSI/assets/monad-CdSbBgNK.webp","/ChameleonSI/assets/nativeinjective-DKSjK7cg.webp","/ChameleonSI/assets/near-D2jdTK1j.webp","/ChameleonSI/assets/noble-AoUSD4y0.webp","/ChameleonSI/assets/noto-sans-sc-latin-400-normal-C8q2FS1w.woff2","/ChameleonSI/assets/noto-sans-sc-latin-600-normal-D5ts6k_I.woff2","/ChameleonSI/assets/noto-sans-sc-latin-700-normal-BzR54Sjf.woff2","/ChameleonSI/assets/opbnb-yFNeWoO-.webp","/ChameleonSI/assets/optimism-BmYzymVl.webp","/ChameleonSI/assets/osmosis-CCLrNNay.webp","/ChameleonSI/assets/pharos-BoNU8FjO.webp","/ChameleonSI/assets/plasma-D72fU9YQ.webp","/ChameleonSI/assets/polkadot-DoXvEUXx.webp","/ChameleonSI/assets/polygon-DAuhjDH1.webp","/ChameleonSI/assets/provenance-D4I9orLj.webp","/ChameleonSI/assets/pulsechain-N1Y1TOuK.webp","/ChameleonSI/assets/ripple-CGmpHwi_.webp","/ChameleonSI/assets/robinhood-WzWgTbuk.webp","/ChameleonSI/assets/ronin-0mOM9JYl.webp","/ChameleonSI/assets/rootstock-DfAOcT2i.webp","/ChameleonSI/assets/scroll-CQVj-9VA.webp","/ChameleonSI/assets/sei-CoNTShKk.webp","/ChameleonSI/assets/seievm-By-qrm1v.webp","/ChameleonSI/assets/smartchain-B4vr2D77.webp","/ChameleonSI/assets/solana-TrMGMQro.webp","/ChameleonSI/assets/soneium-CSgPmmL_.webp","/ChameleonSI/assets/songbird-D-IS9XHh.webp","/ChameleonSI/assets/sonic-C2ekR51W.webp","/ChameleonSI/assets/stable-CMAP8MoC.webp","/ChameleonSI/assets/starknet-pV6phNnQ.webp","/ChameleonSI/assets/stellar--ZjP618m.webp","/ChameleonSI/assets/sui-DKxOx4ZI.webp","/ChameleonSI/assets/syscoin-B6z6nX0i.webp","/ChameleonSI/assets/taiko-DwJDhvec.webp","/ChameleonSI/assets/telos-DrE3_MGW.webp","/ChameleonSI/assets/tezos-CuZBpbpv.webp","/ChameleonSI/assets/theta-D4twUiND.webp","/ChameleonSI/assets/ton-Dxf7UDCK.webp","/ChameleonSI/assets/tron-DIIqeLRO.webp","/ChameleonSI/assets/uni-BNQmGUXU.webp","/ChameleonSI/assets/unichain-DHgqj8Px.webp","/ChameleonSI/assets/usdc-D522Feaf.webp","/ChameleonSI/assets/usdt-DajLtUv3.webp","/ChameleonSI/assets/usdt0-C9KAjkNk.webp","/ChameleonSI/assets/velas-DYWfm3zE.webp","/ChameleonSI/assets/wbtc-DldBP5gU.webp","/ChameleonSI/assets/weth-s47iw14z.webp","/ChameleonSI/assets/worldchain-C0GbhZ9i.webp","/ChameleonSI/assets/xdc-BT74HNT3.webp","/ChameleonSI/assets/xlayer-CSu3yhL6.webp","/ChameleonSI/assets/zetaevm-Dtb11Wgc.webp","/ChameleonSI/assets/zksync-CrYItC32.webp","/ChameleonSI/assets/zora-D4jteYjM.webp","/ChameleonSI/favicon.svg","/ChameleonSI/index.html","/ChameleonSI/offline.html","/ChameleonSI/offline.js","/ChameleonSI/manifest.webmanifest","/ChameleonSI/icon-192.png","/ChameleonSI/icon-512.png","/ChameleonSI/icon-maskable-512.png"];
 
-const SHELL_CACHE = `bawa-shell-${SW_VERSION}`;
+const SHELL_CACHE = `chameleonkit-shell-${SW_VERSION}`;
 // Iter66: the WASM cache is keyed by the wasm bytes, not the
 // shell version. Keyed by shell version, every deploy deleted
 // it and the next derivation re-downloaded 10.36 MB of pinned,
 // unchanged wasm.
-const WASM_CACHE = `bawa-wasm-${WASM_VERSION}`;
+const WASM_CACHE = `chameleonkit-wasm-${WASM_VERSION}`;
 // The manifest always carries <base>index.html and <base>offline.html
 // (the plugin guarantees both). The base is derived from the index
-// URL so the same worker works under /bawa/ and under / (e2e build).
+// URL so the same worker works under /ChameleonSI/ and under / (e2e build).
 const INDEX_URL = PRECACHE_URLS.find((url) => url.endsWith('/index.html'));
 const OFFLINE_URL = PRECACHE_URLS.find((url) => url.endsWith('/offline.html'));
 const BASE_PATH =
@@ -59,17 +59,18 @@ const PRECACHE_SET = new Set(PRECACHE_URLS);
 const scope = globalThis;
 
 // W-07 kill switch: a page (or a future emergency build) can post
-// { type: 'BAWA_SW_KILL' } to unregister this worker and drop every
-// bawa-* cache, so a bad shell cannot persist. No UI sends it today.
+// { type: 'CHAMELEONKIT_SW_KILL' } to unregister this worker and drop every
+// chameleonkit-* cache, so a bad shell cannot persist. No UI sends it today.
 scope.addEventListener('message', (event) => {
-  if (event.data?.type !== 'BAWA_SW_KILL') return;
+  // BAWA_SW_KILL is the pre-rebrand spelling; accept both.
+  if (event.data?.type !== 'CHAMELEONKIT_SW_KILL' && event.data?.type !== 'BAWA_SW_KILL') return;
   event.waitUntil(
     scope.caches
       .keys()
       .then((keys) =>
         Promise.all(
           keys
-            .filter((key) => key.startsWith('bawa-'))
+            .filter((key) => key.startsWith('chameleonkit-') || key.startsWith('bawa-'))
             .map((key) => scope.caches.delete(key)),
         ),
       )
@@ -97,13 +98,13 @@ scope.addEventListener('activate', (event) => {
         // deleting its cache at once left its not-yet-fetched
         // lazy chunks 404ing on the replaced server tree.
         const previousShell = keys
-          .filter((key) => key.startsWith('bawa-shell-') && key !== SHELL_CACHE)
+          .filter((key) => key.startsWith('chameleonkit-shell-') && key !== SHELL_CACHE)
           .pop();
         return Promise.all(
           keys
             .filter(
               (key) =>
-                key.startsWith('bawa-') &&
+                (key.startsWith('chameleonkit-') || key.startsWith('bawa-')) &&
                 key !== SHELL_CACHE &&
                 key !== WASM_CACHE &&
                 key !== previousShell,
@@ -237,7 +238,7 @@ async function handleNavigation() {
     });
     if (offline !== undefined) return offline;
   }
-  return new Response('Bawa Web Wallet is offline.', { status: 503 });
+  return new Response('Chameleonkit Web Wallet is offline.', { status: 503 });
 }
 
 scope.addEventListener('fetch', (event) => {
