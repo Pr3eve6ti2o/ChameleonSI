@@ -452,14 +452,14 @@ function makeRepoFixture(t, { pin = '4.11.2', webPin = '4.11.2' } = {}) {
   fs.mkdirSync(toolDir, { recursive: true });
   fs.writeFileSync(
     path.join(toolDir, 'package.json'),
-    `${JSON.stringify({ name: '@bawa/hdwallet-gen', dependencies: { '@trustwallet/wallet-core': pin } }, null, 2)}\n`,
+    `${JSON.stringify({ name: '@chameleonsi/hdwallet-gen', dependencies: { '@trustwallet/wallet-core': pin } }, null, 2)}\n`,
     'utf8',
   );
   const webDir = path.join(root, 'apps', 'web');
   fs.mkdirSync(webDir, { recursive: true });
   fs.writeFileSync(
     path.join(webDir, 'package.json'),
-    `${JSON.stringify({ name: '@bawa/web', dependencies: { '@trustwallet/wallet-core': webPin } }, null, 2)}\n`,
+    `${JSON.stringify({ name: '@chameleonsi/web', dependencies: { '@trustwallet/wallet-core': webPin } }, null, 2)}\n`,
     'utf8',
   );
   for (const id of PROFILE_IDS) {

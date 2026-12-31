@@ -1605,7 +1605,7 @@ export const secretAllowlist = [
   {
     file: 'apps/android/app/src/main/java/com/bawa/wallet/ui/WalletViewModel.kt',
     pattern: 2,
-    line: 'mnemonic: com.bawa.wallet.engine.SeedMaterial,',
+    line: 'mnemonic: com.chameleonsi.wallet.engine.SeedMaterial,',
   },
   // fix47 Android (2026-12-30): a Kotlin parameter type annotation
   // (seed: ByteArray) in SolanaTx.kt and a runtime passphrase value
@@ -1619,7 +1619,7 @@ export const secretAllowlist = [
   {
     file: 'apps/android/app/src/main/java/com/bawa/wallet/ui/WalletViewModel.kt',
     pattern: 2,
-    line: 'passphrase = com.bawa.wallet.engine.PassphraseForm',
+    line: 'passphrase = com.chameleonsi.wallet.engine.PassphraseForm',
   },
 ];
 

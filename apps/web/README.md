@@ -29,7 +29,7 @@ them.
 
 Use Node.js `>=22 <23`. The range is enforced: `apps/web/.npmrc` sets
 `engine-strict=true`, so `npm ci` fails with `EBADENGINE` on any other
-Node release. The package is `@bawa/web` and is private. Run these
+Node release. The package is `@chameleonsi/web` and is private. Run these
 commands from the repository root:
 
 ```bash
@@ -60,7 +60,7 @@ is unclassified or undocumented, or when a tracked env file sets a
 preview-only variable.
 
 The stack is React 19, react-router 7, Vite 8, Tailwind 4, TypeScript 5.9
-and Vitest 4. Keep the repository checkout intact: `@bawa/contracts` is a
+and Vitest 4. Keep the repository checkout intact: `@chameleonsi/contracts` is a
 local `file:` dependency.
 
 ## What works
@@ -393,7 +393,7 @@ Paths are relative to `apps/web/` unless marked otherwise.
   or stateless on Vercel's free tier within its limits).
   See [`docs/AUTO-SWEEP.md`](../../docs/AUTO-SWEEP.md).
 - [`packages/contracts/`](../../packages/contracts/) (repository root) —
- shared types, imported as `@bawa/contracts` via a `file:` dependency.
+ shared types, imported as `@chameleonsi/contracts` via a `file:` dependency.
 
 ### Chain logos
 

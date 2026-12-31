@@ -365,7 +365,7 @@ test("Web Send signs offline and broadcasts in one tap, and ChainId includes TON
     path.join(ROOT, "apps/web/src/engine/boundary.ts"),
     "utf8",
   );
-  // ChainId has a single definition in @bawa/contracts; boundary.ts
+  // ChainId has a single definition in @chameleonsi/contracts; boundary.ts
   // re-exports it (see the comment at the top of boundary.ts). Resolve
   // the re-export and check the canonical definition.
   assert.ok(
@@ -379,7 +379,7 @@ test("Web Send signs offline and broadcasts in one tap, and ChainId includes TON
   const chainIdMatch = contracts.match(
     /export\s+type\s+ChainId\s*=\s*([^;]+);/,
   );
-  assert.ok(chainIdMatch, "@bawa/contracts must export a ChainId type");
+  assert.ok(chainIdMatch, "@chameleonsi/contracts must export a ChainId type");
   for (const chain of ["'btc'", "'eth'", "'trx'", "'ton'"]) {
     assert.ok(
       chainIdMatch[1].includes(chain),
@@ -387,7 +387,7 @@ test("Web Send signs offline and broadcasts in one tap, and ChainId includes TON
     );
   }
   // Android merge (owner order 2026-12-24): apps/android is the full
-  // Bawa wallet, not the watch-only starter — send/broadcast exist
+  // ChameleonSI wallet, not the watch-only starter — send/broadcast exist
   // behind in-app user confirmation, with stated limits that must
   // stay documented honestly.
   const androidReadme = fs.readFileSync(
@@ -476,7 +476,7 @@ test("mainnet broadcast exists only via the approved EVM path behind explicit ta
       if (!/\.(js|mjs|ts|tsx|kt|py)$/.test(file)) continue;
       if (file.includes(`${path.sep}node_modules${path.sep}`)) continue;
       // Android merge (owner order 2026-12-24): apps/android is the
-      // full self-custodial Bawa wallet; its send/swap broadcast
+      // full self-custodial ChameleonSI wallet; its send/swap broadcast
       // paths are the product, gated by in-app user confirmation and
       // its own verify.sh gate. This scan pins the web/tools
       // broadcast boundary, which is unchanged.

@@ -310,7 +310,7 @@ function readmeFor(profile) {
       'Mainnet broadcast for EVM chains (live Send since 2026-11-29, owner order; broadcastSigned submits through the EVM adapter and reports \'unsupported\' for the other chains)',
     ],
     android: [
-      'Full self-custodial wallet (com.bawa.wallet): create/import on device, Argon2id + Keystore AES-GCM vault, biometric unlock, auto-lock',
+      'Full self-custodial wallet (com.chameleonsi.wallet): create/import on device, Argon2id + Keystore AES-GCM vault, biometric unlock, auto-lock',
       'Send, swap, history, prices, NFTs, approvals, watch-only; 29 EVM built-ins + custom networks and the non-EVM set in apps/android/README.md',
       '49-screen Compose UI; Trust Wallet Core 4.11.2 AAR in app/libs (SHA-256 pinned)',
       'No backend, no embedded API keys; keyless public endpoints only',

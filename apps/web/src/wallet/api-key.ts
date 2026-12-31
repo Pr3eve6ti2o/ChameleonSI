@@ -62,6 +62,7 @@ import {
   writeApiKeyRecord,
   type ApiKeyRecord,
 } from './api-key-store';
+import { readMigratedItem, writeMigratedItem } from './legacy-storage';
 
 export {
   API_KEY_RECORDS_KEY,

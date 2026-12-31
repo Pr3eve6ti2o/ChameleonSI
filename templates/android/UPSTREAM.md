@@ -117,7 +117,7 @@ Selection of the foundation does not waive its UI-only boundary or establish tha
 
 ## 7. Adoption (Phase 7 — done 2026-11-10)
 
-- Adopted UI layer only into `apps/android` (package `com.bawa.wallet`):
+- Adopted UI layer only into `apps/android` (package `com.chameleonsi.wallet`):
   the WDK starter's Gradle wrapper (Gradle 8.7), AGP 8.2.2, Kotlin 1.9.22,
   Compose BOM 2024.02.00, compileSdk 35, minSdk 33, targetSdk 35, JVM 17,
   ZXing core 3.5.3, JUnit 4.13.2 (tests) and `Components.kt`

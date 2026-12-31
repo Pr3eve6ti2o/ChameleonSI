@@ -131,7 +131,7 @@
       "operations": [
         "ui"
       ],
-      "notes": "SELECTED Android foundation since the 2026-12-24 merge: custom Jetpack Compose UI (HouseKit/Theme tokens, 50 screens, Material3, Compose BOM 2024.12.01) in apps/android, package com.bawa.wallet. Canonical skill .agents/skills/perfect-android-wallet/SKILL.md; state/stack apps/android/README.md. Unit/lint/assemble green in CI; androidTest NOT-RUN for the merge; no funded mainnet proof claimed. Supersedes and-01-wdk-starter-kotlin, which described the replaced watch-only starter."
+      "notes": "SELECTED Android foundation since the 2026-12-24 merge: custom Jetpack Compose UI (HouseKit/Theme tokens, 50 screens, Material3, Compose BOM 2024.12.01) in apps/android, package com.chameleonsi.wallet. Canonical skill .agents/skills/perfect-android-wallet/SKILL.md; state/stack apps/android/README.md. Unit/lint/assemble green in CI; androidTest NOT-RUN for the merge; no funded mainnet proof claimed. Supersedes and-01-wdk-starter-kotlin, which described the replaced watch-only starter."
     },
     {
       "id": "style-04-bawa-balanced",
