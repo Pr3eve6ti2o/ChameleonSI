@@ -27,7 +27,7 @@ const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const notes = [
   'broadcast is implemented for EVM chains only (live Send since 2026-11-29); the BTC/TRX/TON adapters still cannot broadcast',
   'prices come from the CoinGecko provider (ADR-0007)',
-  'Android is the full Bawa wallet merged 2026-12-24 (apps/android, com.bawa.wallet, Trust Wallet Core 4.8.4 AAR); androidTest and funded mainnet proof are NOT-RUN for the merge, ZEC is receive-only and BTC broadcast is unproven',
+  'Android is the full Bawa wallet merged 2026-12-24 (apps/android, com.bawa.wallet, Trust Wallet Core 4.11.2 AAR); androidTest and funded mainnet proof are NOT-RUN for the merge, ZEC is receive-only and BTC broadcast is unproven',
   'a successful build on one platform does not imply success on the other',
 ];
 
