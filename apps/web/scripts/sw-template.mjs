@@ -61,6 +61,25 @@ const PRECACHE_SET = new Set(PRECACHE_URLS);
 
 const scope = globalThis;
 
+// W-07 kill switch: a page (or a future emergency build) can post
+// { type: 'BAWA_SW_KILL' } to unregister this worker and drop every
+// bawa-* cache, so a bad shell cannot persist. No UI sends it today.
+scope.addEventListener('message', (event) => {
+  if (event.data?.type !== 'BAWA_SW_KILL') return;
+  event.waitUntil(
+    scope.caches
+      .keys()
+      .then((keys) =>
+        Promise.all(
+          keys
+            .filter((key) => key.startsWith('bawa-'))
+            .map((key) => scope.caches.delete(key)),
+        ),
+      )
+      .then(() => scope.registration.unregister()),
+  );
+});
+
 scope.addEventListener('install', (event) => {
   event.waitUntil(
     scope.caches

@@ -49,6 +49,23 @@ export type ServiceWorkerEnv = {
 
 export const SW_UPDATE_CHECK_MS = 60 * 60 * 1000;
 
+/** W-07: message type the worker treats as its kill switch. */
+export const SW_KILL_MESSAGE = 'BAWA_SW_KILL';
+
+/** Ask the controlling worker to unregister and clear its caches. */
+export function requestServiceWorkerKill(env: {
+  serviceWorker?: {
+    controller?: { postMessage?: (message: unknown) => void } | null;
+  };
+}): boolean {
+  const controller = env.serviceWorker?.controller;
+  if (controller?.postMessage === undefined || controller === null) {
+    return false;
+  }
+  controller.postMessage({ type: SW_KILL_MESSAGE });
+  return true;
+}
+
 export function registerServiceWorker(env: ServiceWorkerEnv): void {
   if (!env.isProd || env.serviceWorker === undefined) return;
   const { serviceWorker, baseUrl } = env;

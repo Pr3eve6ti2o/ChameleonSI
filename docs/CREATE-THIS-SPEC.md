@@ -1893,7 +1893,7 @@ Sepolia, opBNB testnet, Metis Sepolia, Aurora testnet, zkSync Sepolia,
 Cronos testnet, Kava testnet, Zora Sepolia, Mode Sepolia, Fraxtal
 Hoodi testnet, Berachain Bepolia, Sei Atlantic-2 (EVM), World Chain
 Sepolia, Manta Pacific Sepolia, Unichain Sepolia, Ink Sepolia,
-Abstract Sepolia, Soneium Minato, ApeChain Curtis, Sonic Testnet,
+Abstract Sepolia, Soneium Minato, ApeChain Blue, Sonic Testnet,
 HyperEVM testnet, Monad testnet, Ronin Saigon, Immutable zkEVM
 testnet, Fuse Spark, Syscoin Tanenbaum, Theta testnet, IoTeX testnet,
 X Layer testnet, Astar Shibuya, Telos testnet, Conflux eSpace testnet,

@@ -505,13 +505,17 @@ export const DEVNET_CHAIN_CONFIGS: Record<DevnetChainId, DevnetChainConfig> = {
   apechain: {
     id: 'apechain',
     displayName: 'ApeChain',
-    devnetName: 'ApeChain Curtis',
+    // A-CL9 (2026-12-31): Curtis (33111) was retired 2026-12-21 and
+    // its Caldera RPC no longer answers; Blue is the replacement
+    // testnet. Probed live 2026-12-31: eth_chainId 0x329113
+    // (3313939), eth_getBalance answers, CORS *.
+    devnetName: 'ApeChain Blue',
     symbol: 'APE',
-    networkId: 'eip155:33111',
-    apiBaseUrl: 'https://curtis.rpc.caldera.xyz/http',
-    rpcUrl: 'https://curtis.rpc.caldera.xyz/http',
-    evmChainId: 33111,
-    explorerTxUrl: 'https://curtis.explorer.caldera.xyz/tx/',
+    networkId: 'eip155:3313939',
+    apiBaseUrl: 'https://rpcblue.apechain.com',
+    rpcUrl: 'https://rpcblue.apechain.com',
+    evmChainId: 3313939,
+    explorerTxUrl: 'https://blue.apescan.io/tx/',
   },
   sonic: {
     id: 'sonic',

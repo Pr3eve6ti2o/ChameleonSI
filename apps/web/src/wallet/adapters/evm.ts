@@ -209,6 +209,21 @@ async function estimateL1Fees(
   return { native: native.toString(), token: token.toString() };
 }
 
+/** W-10: Etherscan V2 history needs the builder's own API key. */
+export const ETHERSCAN_API_KEY_ENV = 'VITE_ETHERSCAN_API_KEY';
+export const ETHERSCAN_NOT_CONFIGURED_REASON =
+  'History is not set up yet — Etherscan needs an API key ' +
+  '(VITE_ETHERSCAN_API_KEY) for this chain, so only the balance shows here.';
+
+function readEtherscanApiKey(): string | null {
+  const value = (import.meta.env as Record<string, unknown>)[
+    ETHERSCAN_API_KEY_ENV
+  ];
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  return trimmed === '' ? null : trimmed;
+}
+
 export interface EvmAdapterConfig {
   chain: ChainId;
   networkId: string;
@@ -1805,9 +1820,25 @@ export function createEvmAdapter(
         readAction === 'tokentx' && contract !== undefined
           ? `&contractaddress=${contract}`
           : '';
+      // W-10 (2026-12-31): Etherscan's terms require an API key;
+      // the keyless tier answering is not permission to use it.
+      // Without VITE_ETHERSCAN_API_KEY the read is unavailable
+      // (honest not-set-up voice), never a keyless call. With a
+      // key it rides as apikey=, as Etherscan documents.
+      const etherscanKey =
+        historySource === 'etherscan-v2' ? readEtherscanApiKey() : null;
+      if (historySource === 'etherscan-v2' && etherscanKey === null) {
+        return {
+          status: 'unavailable',
+          reason: ETHERSCAN_NOT_CONFIGURED_REASON,
+        };
+      }
       const url =
         `${historyBaseUrl}${separator}module=account&action=${readAction}` +
-        `&address=${normalized}${contractParam}&page=1&offset=${limit}&sort=desc`;
+        `&address=${normalized}${contractParam}&page=1&offset=${limit}&sort=desc` +
+        (etherscanKey === null
+          ? ''
+          : `&apikey=${encodeURIComponent(etherscanKey)}`);
       // Merge lane (2026-11-24): Etherscan V2's keyless tier allows 1
       // request per 5 s per IP, and answers NOTOK "Missing/Invalid API
       // Key" inside the window — the same message as a missing key, so
@@ -1818,7 +1849,8 @@ export function createEvmAdapter(
       // inside the window, and the store's request counter discards the
       // first (good) result — the page ends on "No transactions yet".
       // One retry after 6 s clears the window; a second NOTOK is
-      // returned as the error, as before. No key is used or needed.
+      // returned as the error, as before. (W-10: a key is now required
+      // and sent; this retry covers quota answers.)
       let raw: unknown;
       for (let attempt = 1; ; attempt += 1) {
         try {

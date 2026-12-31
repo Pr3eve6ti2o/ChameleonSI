@@ -3,8 +3,8 @@
   "generator": "node apps/web/scripts/generate-android-registry.mjs",
   "registry": "chains",
   "version": 1,
-  "generatedAt": "2026-12-31T10:28:50.448Z",
-  "sourceCommit": "56ba30aa2247dfd12925b59e8e9d173d2fb04fd2",
+  "generatedAt": "2026-12-31T11:46:09.234Z",
+  "sourceCommit": "87de930590d53d733ad3c4b6c613ea4252080cc6",
   "sourceDirty": false,
   "chainCount": 95,
   "chains": [
@@ -2059,8 +2059,8 @@
       "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
       "decimals": 18,
       "rpcEndpoints": [
-        "https://fuse.drpc.org",
-        "https://rpc.fuse.io"
+        "https://rpc.fuse.io",
+        "https://fuse.drpc.org"
       ],
       "explorerUrl": "https://explorer.fuse.io",
       "explorerTxUrlPattern": "https://explorer.fuse.io/tx/{hash}",
@@ -3189,8 +3189,8 @@
       "derivationTemplate": "m/44'/144'/{account}'/0/{index}",
       "decimals": 6,
       "rpcEndpoints": [
-        "https://xrplcluster.com",
-        "https://s1.ripple.com:51234"
+        "https://s1.ripple.com:51234",
+        "https://xrplcluster.com"
       ],
       "explorerUrl": "https://xrpscan.com",
       "explorerTxUrlPattern": "https://xrpscan.com/transactions/{hash}",
@@ -4747,15 +4747,15 @@
     {
       "id": "apechain",
       "name": "ApeChain",
-      "devnetName": "ApeChain Curtis",
+      "devnetName": "ApeChain Blue",
       "symbol": "APE",
       "network": "testnet",
-      "networkId": "eip155:33111",
-      "apiBaseUrl": "https://curtis.rpc.caldera.xyz/http",
-      "rpcUrl": "https://curtis.rpc.caldera.xyz/http",
+      "networkId": "eip155:3313939",
+      "apiBaseUrl": "https://rpcblue.apechain.com",
+      "rpcUrl": "https://rpcblue.apechain.com",
       "historyBaseUrl": null,
-      "evmChainId": 33111,
-      "explorerTxUrl": "https://curtis.explorer.caldera.xyz/tx/",
+      "evmChainId": 3313939,
+      "explorerTxUrl": "https://blue.apescan.io/tx/",
       "genesisHash": null,
       "fallbackApiBaseUrl": null
     },

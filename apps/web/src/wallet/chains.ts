@@ -453,6 +453,10 @@ const HISTORY_EVIDENCE_2026_11_23_BROWSER =
 // source — the host itself, no second keyless indexer answers for
 // Linea. The adapter joins the txlist params with '&' because the
 // base URL already carries ?chainid=59144 (see evm.ts).
+// W-10 (2026-12-31): keyless use ended — Etherscan's terms require
+// an API key, so the adapter now sends VITE_ETHERSCAN_API_KEY as
+// apikey= and reports history unavailable without one. The 2026-11-24
+// probe below is history of the response shape, not a licence.
 const HISTORY_EVIDENCE_2026_11_24_LINEA =
   'Verified by apps/web/src/wallet/adapters/evm.test.ts (generic EVM adapter, Etherscan V2 history) + '
   + 'live mainnet cross-check 2026-11-24: Etherscan V2 returns real Linea transactions for a known address keyless (status 1, 1 req/5s keyless tier), and the live response matches the txlist shape the adapter parses. Single source — the host itself, no second keyless indexer answers for Linea.';
@@ -1196,7 +1200,8 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
       'https://rpc.linea.build'],
     evmChainId: 59144,
     // Fix-All Lane A: probed live 2026-11-24 — Etherscan V2 answers
-    // keyless for chain 59144 with real transactions.
+    // for chain 59144 with real transactions. W-10: key required
+    // since 2026-12-31 (see evm.ts); no keyless calls.
     historyBaseUrl: 'https://api.etherscan.io/v2/api?chainid=59144',
     historyExplorerBase: 'https://lineascan.build',
     capabilities: capabilitiesForBalanceChain(

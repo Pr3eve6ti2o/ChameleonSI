@@ -8,6 +8,7 @@ import {
   allowanceCovers,
   buildErc20AllowanceData,
   buildErc20ApproveData,
+  buildErc20RevokeData,
   fetchErc20Allowance,
   normalizeSwapExecution as normalizeSwapExecutionRaw,
   waitForSwapConfirmation,
@@ -120,6 +121,13 @@ describe('ERC-20 approval / allowance calldata', () => {
         '0000000000000000000000006a000f20005980200259b80c5102003040001068' +
         '00000000000000000000000000000000000000000000000000000000000f4240',
     );
+  });
+
+  it('A-T9d: encodes revoke as approve(spender, 0)', () => {
+    expect(buildErc20RevokeData(SPENDER)).toBe(
+      buildErc20ApproveData(SPENDER, '0'),
+    );
+    expect(buildErc20RevokeData(SPENDER).endsWith('0'.repeat(64))).toBe(true);
   });
 
   it('encodes allowance(owner, spender)', () => {

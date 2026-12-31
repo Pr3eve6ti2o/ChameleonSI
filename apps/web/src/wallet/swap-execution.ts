@@ -350,6 +350,15 @@ export function buildErc20ApproveData(
   return `${APPROVE_SELECTOR}${paddedAddress(spender)}${paddedAmount(amountBaseUnits)}`;
 }
 
+/** A-T9d: revoke calldata — approve(spender, 0). The exact-amount
+ * approval bounds exposure after a failed/abandoned swap; whether
+ * to broadcast this automatically (gas, no consent tap) or offer a
+ * revoke button (UI) is an owner decision, so nothing broadcasts
+ * it yet. This pins the encoding ready for either route. */
+export function buildErc20RevokeData(spender: string): string {
+  return buildErc20ApproveData(spender, '0');
+}
+
 export interface Erc20AllowanceInput {
   chain: ChainId;
   /** Token contract whose allowance is read. */
