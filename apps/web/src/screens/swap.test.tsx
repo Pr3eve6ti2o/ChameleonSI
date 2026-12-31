@@ -211,6 +211,8 @@ vi.mock('../wallet/stonfi-signing', () => ({
   // Phase 9 (9B-1): the gas allowance the screen adds to the
   // reviewed from amount for the attached-TON bound.
   STONFI_TON_GAS_ALLOWANCE_NANO: '1000000000',
+  // A-T3: screen binds decoded jetton destinations at signing.
+  decodeStonfiOrderPayload: vi.fn(() => null),
   signStonfiOrderTonOffline: vi.fn(async () => ({
     ok: true,
     signedBocBase64: 'dGVzdGJvYw==',
@@ -390,11 +392,11 @@ const GASZIP_CHAINS_FIXTURE = {
 const GASZIP_QUOTE_FIXTURE = {
   calldata: '0x010036',
   contractDepositTxn: {
-    data: '0xc9630cb00000000000000000000000000000000000000000000000000000000000000036eafd154aed18c7b98205d008dd21f5de29122042000000000000000000000000',
+    data: '0xc9630cb00000000000000000000000000000000000000000000000000000000000000036742d35cc6634c0532925a3b844bc454e4438f44e000000000000000000000000',
     to: '0x2a37D63EAdFe4b4682a3c28C1c2cD4F109Cc2762',
     value: '0x11c37937e08000',
   },
-  expires: 1795697166,
+  expires: Math.floor(Date.now() / 1000) + 300,
   quotes: [
     {
       chain: 8453,
@@ -2706,7 +2708,7 @@ describe('SwapScreen', () => {
       );
       expect(signCall[4]).toBe('5000000000000000');
       expect(signCall[5]).toBe(
-        '0xc9630cb00000000000000000000000000000000000000000000000000000000000000036eafd154aed18c7b98205d008dd21f5de29122042000000000000000000000000',
+        '0xc9630cb00000000000000000000000000000000000000000000000000000000000000036742d35cc6634c0532925a3b844bc454e4438f44e000000000000000000000000',
       );
       expect(signCall[6]).toBe('7');
       expect(signCall[7]).toBe('1000000000');

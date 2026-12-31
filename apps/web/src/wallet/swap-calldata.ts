@@ -116,6 +116,18 @@ export interface SwapCalldataExpectation {
   fromToken?: string;
   /** A-T2: reviewed destination token contract (native sentinel allowed). */
   toToken?: string;
+  /**
+   * N-WB2: reviewed source/destination EVM chain ids. When both
+   * are named and differ, a LI.FI BridgeData tuple in the payload
+   * is decoded field by field (sending asset, receiver, minimum
+   * bridged amount, destination chain) — cross-chain facets carry
+   * that source-side minimum, not a destination-token minimum, so
+   * requiring a destination-minimum word made those routes
+   * display-only. Same-chain calls keep the destination-minimum
+   * binding exactly as before.
+   */
+  sourceChainId?: number;
+  destinationChainId?: number;
 }
 
 function isHexData(value: unknown): value is string {
@@ -198,6 +210,88 @@ const KNOWN_METHOD_FIELDS: Readonly<
 };
 
 /**
+ * N-WB2: decode a LI.FI BridgeData tuple at its ABI position.
+ * Facet calls take BridgeData as the first argument — a dynamic
+ * tuple (it carries two strings), so word 0 is the offset to it
+ * (0x20 for a sole argument, 0x40 when a SwapData array follows).
+ * Tuple head: transactionId, bridge offset, integrator offset,
+ * referrer, sendingAssetId, receiver, minAmount,
+ * destinationChainId, hasSourceSwaps, hasDestinationCall.
+ * Returns the bound fields only when the whole shape validates:
+ * string offsets land inside the payload on printable strings,
+ * address fields are clean ABI words, the booleans are 0/1.
+ * Anything else is null — the caller keeps the presence checks.
+ */
+export function decodeLifiBridgeData(data: string): {
+  sendingAssetId: string;
+  receiver: string;
+  minAmountBaseUnits: string;
+  destinationChainId: number;
+  minAmountWordIndex: number;
+  receiverWordIndex: number;
+} | null {
+  if (!isHexData(data)) return null;
+  const words = swapCalldataWords(data);
+  const offsetWord = words[0];
+  if (offsetWord === undefined) return null;
+  const offset = Number(BigInt(`0x${offsetWord}`));
+  if (offset !== 32 && offset !== 64) return null;
+  const base = offset / 32;
+  const tuple = words.slice(base, base + 10);
+  if (tuple.length < 10) return null;
+  const cleanAddress = (word: string): string | null =>
+    word.startsWith('000000000000000000000000')
+      ? `0x${word.slice(24)}`
+      : null;
+  const referrer = cleanAddress(tuple[3] as string);
+  const sendingAssetId = cleanAddress(tuple[4] as string);
+  const receiver = cleanAddress(tuple[5] as string);
+  if (referrer === null || sendingAssetId === null || receiver === null) {
+    return null;
+  }
+  const boolWord = (word: string): boolean =>
+    word === '0'.repeat(64) || word === `${'0'.repeat(63)}1`;
+  if (!boolWord(tuple[8] as string) || !boolWord(tuple[9] as string)) {
+    return null;
+  }
+  // Bridge/integrator strings: offsets relative to the tuple
+  // start, each landing on a length word + printable bytes.
+  const body = data.slice(2).toLowerCase();
+  const argsStart = 8; // selector hex chars
+  for (const index of [1, 2]) {
+    const rel = Number(BigInt(`0x${tuple[index] as string}`));
+    if (!Number.isSafeInteger(rel) || rel % 32 !== 0 || rel < 320) {
+      return null;
+    }
+    const at = argsStart + (base * 32 + rel) * 2;
+    const lengthHex = body.slice(at, at + 64);
+    if (lengthHex.length < 64) return null;
+    const length = Number(BigInt(`0x${lengthHex}`));
+    if (!Number.isSafeInteger(length) || length === 0 || length > 64) {
+      return null;
+    }
+    const textHex = body.slice(at + 64, at + 64 + length * 2);
+    if (textHex.length < length * 2) return null;
+    for (let i = 0; i < textHex.length; i += 2) {
+      const byte = Number.parseInt(textHex.slice(i, i + 2), 16);
+      if (byte < 0x20 || byte > 0x7e) return null;
+    }
+  }
+  const destinationChainId = Number(BigInt(`0x${tuple[7] as string}`));
+  if (!Number.isSafeInteger(destinationChainId) || destinationChainId <= 0) {
+    return null;
+  }
+  return {
+    sendingAssetId,
+    receiver,
+    minAmountBaseUnits: BigInt(`0x${tuple[6] as string}`).toString(),
+    destinationChainId,
+    minAmountWordIndex: base + 6,
+    receiverWordIndex: base + 5,
+  };
+}
+
+/**
  * True when `data` is shaped like a real swap-router call, carries
  * no forbidden ERC-20 selector at any nesting level, and — where
  * expectations are given — carries the reviewed amount and
@@ -269,6 +363,7 @@ export function isBoundSwapCalldata(
     if (index === -1) return false;
     usedIndexes.add(index);
   }
+  let bridgeReceiverIndex = -1;
   if (minReceived !== null || quotedReceived !== null) {
     // BR-23: the binding word must carry a value at or above the
     // reviewed minimum (a fresh quote may legitimately improve)
@@ -297,7 +392,44 @@ export function isBoundSwapCalldata(
         Math.max(knownFields.recipientWord, knownFields.minReceivedWord)
         ? knownFields
         : undefined;
-    if (known !== undefined) {
+    // N-WB2: a cross-chain LI.FI facet enforces the BridgeData
+    // minAmount (source-side units), not a destination minimum.
+    // When the tuple decodes and every field matches the review
+    // — receiver, destination chain, and a minimum that is a
+    // sane fraction of the reviewed source amount when the
+    // bridged asset is the source asset — that decoded minimum
+    // is the binding, and no destination-minimum word is
+    // required. A tuple that does not match falls through to
+    // the destination-minimum checks below, never around them.
+    const bridge =
+      known === undefined &&
+      expected.sourceChainId !== undefined &&
+      expected.destinationChainId !== undefined &&
+      expected.sourceChainId !== expected.destinationChainId
+        ? decodeLifiBridgeData(data)
+        : null;
+    const bridgeBound =
+      bridge !== null &&
+      bridge.destinationChainId === expected.destinationChainId &&
+      (expected.recipient === undefined ||
+        !/^0x[0-9a-fA-F]{40}$/.test(expected.recipient) ||
+        bridge.receiver === expected.recipient.toLowerCase()) &&
+      BigInt(bridge.minAmountBaseUnits) > 0n &&
+      (expected.fromAmountBaseUnits === undefined ||
+        expected.fromToken === undefined ||
+        !/^0x[0-9a-fA-F]{40}$/.test(expected.fromToken) ||
+        (bridge.sendingAssetId !== expected.fromToken.toLowerCase() &&
+          bridge.sendingAssetId !==
+            '0x0000000000000000000000000000000000000000') ||
+        (BigInt(bridge.minAmountBaseUnits) <=
+          BigInt(expected.fromAmountBaseUnits) &&
+          BigInt(bridge.minAmountBaseUnits) * 2n >=
+            BigInt(expected.fromAmountBaseUnits)));
+    if (bridgeBound && bridge !== null) {
+      usedIndexes.add(bridge.minAmountWordIndex);
+      usedIndexes.add(bridge.receiverWordIndex);
+      bridgeReceiverIndex = bridge.receiverWordIndex;
+    } else if (known !== undefined) {
       const field = head[known.minReceivedWord];
       if (field === undefined) return false;
       const value = BigInt(`0x${field}`);
@@ -337,11 +469,19 @@ export function isBoundSwapCalldata(
       // BR-23: the decoded receiver/beneficiary field itself
       // must be the reviewed recipient, not a decoy word.
       if (head[known.recipientWord] !== recipientWord) return false;
+      usedIndexes.add(known.recipientWord);
+    } else if (
+      bridgeReceiverIndex >= 0 &&
+      head[bridgeReceiverIndex] === recipientWord
+    ) {
+      // N-WB2: the decoded BridgeData receiver field is the
+      // recipient binding; it is already a used word.
     } else {
       const recipientIndex = head.findIndex(
         (word, index) => word === recipientWord && !usedIndexes.has(index),
       );
       if (recipientIndex === -1) return false;
+      usedIndexes.add(recipientIndex);
     }
   } else if (recipient !== undefined) {
     // A031 (2026-12-26): a Solana-shaped recipient (base58,
@@ -379,16 +519,35 @@ export function isBoundSwapCalldata(
     [expected.toToken, known?.toTokenWord],
   ] as const) {
     if (token === undefined) continue;
+    // The zero-address native placeholder carries no identity
+    // as a calldata word (any zero word would match); the
+    // BridgeData sendingAssetId check above is its binding.
+    if (token.toLowerCase() === '0x0000000000000000000000000000000000000000') {
+      continue;
+    }
     const word = tokenWord(token);
     if (word === null) return false;
     if (wordIndex !== undefined) {
       if (head[wordIndex] !== word) return false;
-    } else if (
-      !head.some((candidate, index) => candidate === word && !usedIndexes.has(index))
-    ) {
+      usedIndexes.add(wordIndex);
+    } else {
       // A-T1: the token word must be its own argument word,
-      // not the amount/minimum word doing double duty.
-      return false;
+      // not the amount/minimum/recipient word doing double
+      // duty, and the two token words must be distinct words
+      // unless the reviewed tokens are the same contract.
+      const index = head.findIndex(
+        (candidate, i) => candidate === word && !usedIndexes.has(i),
+      );
+      if (index === -1) {
+        const sameToken =
+          expected.fromToken !== undefined &&
+          expected.toToken !== undefined &&
+          expected.fromToken.toLowerCase() ===
+            expected.toToken.toLowerCase();
+        if (!sameToken) return false;
+      } else {
+        usedIndexes.add(index);
+      }
     }
   }
   if (

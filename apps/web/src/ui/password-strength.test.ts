@@ -38,3 +38,24 @@ describe('A009 passwordRejectionReason', () => {
     expect(passwordRejectionReason('')).toBeNull();
   });
 });
+
+describe('A-M4 expanded rejection', () => {
+  it('refuses guessing-list bases with decoration, walks, patterns, short numeric', () => {
+    for (const weak of [
+      'P@ssw0rd!',
+      'monkey2024',
+      'qwertyuiop',
+      'abcabcabc',
+      '12121212',
+      '19900101',
+      'zxcvbnm123',
+    ]) {
+      expect(passwordRejectionReason(weak), weak).not.toBeNull();
+    }
+  });
+
+  it('still allows a long unpredictable password', () => {
+    expect(passwordRejectionReason('correct-Horse9-battery')).toBeNull();
+    expect(passwordRejectionReason('Tr7!wqZ9#mKp2')).toBeNull();
+  });
+});

@@ -30,6 +30,15 @@ const NATIVE_ETH: SwapTokenChoice = {
 const FROM = '0x742d35Cc6634C0532925a3b844Bc454e4438f44e';
 
 const RATE_FIXTURE = {
+  // A-T2: identity fields the live price route carries.
+  srcToken: '0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE',
+  destToken: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
+  srcAmount: '100000000000000000',
+  srcDecimals: 18,
+  destDecimals: 6,
+  network: 1,
+  contractAddress: '0x6a000f20005980200259b80c5102003040001068',
+  contractMethod: 'swapExactAmountIn',
   blockNumber: 26522213,
   destAmount: '166126609',
   destUSD: '166.08',
@@ -489,5 +498,30 @@ describe('unbounded provider fields (iter49)', () => {
     if (bigGas.status === 'ok') {
       expect(bigGas.execution.gasLimitBaseUnits).toBeNull();
     }
+  });
+});
+
+describe('A-T2 price-route identity binding', () => {
+  it('refuses a route for a different amount or chain', async () => {
+    const input = {
+      fromChain: 'eth' as const,
+      toChain: 'eth' as const,
+      fromToken: NATIVE_ETH,
+      toToken: ETH_USDC,
+      fromAmountBaseUnits: '100000000000000000',
+      fromAddress: FROM,
+    };
+    const wrongAmount = await fetchVeloraQuote(input, {
+      fetcher: fetcherReturning({
+        priceRoute: { ...RATE_FIXTURE, srcAmount: '200000000000000000' },
+      }),
+    });
+    expect(wrongAmount.status).toBe('unavailable');
+    const wrongChain = await fetchVeloraQuote(input, {
+      fetcher: fetcherReturning({
+        priceRoute: { ...RATE_FIXTURE, network: 137 },
+      }),
+    });
+    expect(wrongChain.status).toBe('unavailable');
   });
 });

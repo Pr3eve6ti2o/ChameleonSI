@@ -17,7 +17,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { computeVerification } from './build-verdict.mjs';
 import { planFromNaturalLanguage } from './plan-build.mjs';
-import { extractChains } from './classify-request.mjs';
+import { classifyRequest, extractChains, unknownChainNames } from './classify-request.mjs';
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const REGISTRY_DIR = join(REPO_ROOT, 'registry');
@@ -448,4 +448,17 @@ test('A-BD5: a watch-only request passes the planner gate', (t) => {
     `stdout:\n${result.stdout}\nstderr:\n${result.stderr}`,
   );
   assert.match(result.stdout, /build-wallet: PLAN OK watch-only-wallet btc,eth,trx/);
+});
+
+test('A-BD7: an unrecognised chain name fails closed instead of routing', () => {
+  assert.deepEqual(unknownChainNames('build a web wallet for the Frobnicate chain'), ['frobnicate']);
+  const result = classifyRequest('build a web wallet for the Frobnicate chain');
+  assert.equal(result.unclassifiable, true);
+  assert.match(result.reason, /frobnicate/);
+  // Generic qualifiers and negated mentions still route.
+  assert.equal(classifyRequest('build a multi-chain web wallet').profile, 'web-wallet');
+  assert.equal(
+    classifyRequest('build a web wallet, no Frobnicate chain support').profile,
+    'web-wallet',
+  );
 });

@@ -252,6 +252,12 @@ function parseExecutionRequest(
     fromToken?: string;
     /** ERC-20 from-token: approvalAddress must be named and pinned. */
     requireApprovalAddress: boolean;
+    /** N-WB2: destination chain id, for BridgeData decoding. */
+    toChainId: number;
+    /** A-T1: sender the quote was priced for. */
+    fromAddress: string;
+    /** A-T1: native value the reviewed swap carries (amount or 0). */
+    expectedValueBaseUnits: string;
   },
 ): SwapExecutionRequest | null {
   if (!isRecord(raw)) return null;
@@ -278,6 +284,8 @@ function parseExecutionRequest(
       // it as an EVM word, and refusing those routes would
       // silently reduce coverage.
       fromToken: bound.fromToken,
+      sourceChainId: fromChainId,
+      destinationChainId: bound.toChainId,
     })
   ) {
     return null;
@@ -302,6 +310,11 @@ function parseExecutionRequest(
   }
   const value = asHexQuantity(ownValue(raw, 'value'));
   if (value === null) return null;
+  // A-T1: the native value is bound to the reviewed swap at
+  // parse time, not only at execution normalisation — a quote
+  // carrying more native value than the reviewed amount (or any
+  // value on an ERC-20 source) is display-only here.
+  if (value !== bound.expectedValueBaseUnits) return null;
   const gasLimitRaw = ownValue(raw, 'gasLimit');
   const gasPriceRaw = ownValue(raw, 'gasPrice');
   const gasLimit =
@@ -319,6 +332,16 @@ function parseExecutionRequest(
     return null;
   }
   const from = ownValue(raw, 'from');
+  // A-T1: a transaction priced for a different sender is not
+  // this quote's transaction.
+  if (
+    from !== undefined &&
+    from !== null &&
+    (!isEvmAddress(from) ||
+      from.toLowerCase() !== bound.fromAddress.toLowerCase())
+  ) {
+    return null;
+  }
   const chainId = ownValue(raw, 'chainId');
   // A transaction priced for another chain must never be signed here.
   if (
@@ -397,6 +420,7 @@ function parseQuote(
     fromTokenAddress: string;
     toTokenAddress: string;
     requireApprovalAddress: boolean;
+    fromAddress: string;
   },
 ): SwapQuote | null {
   // A031 (2026-12-26): bind the response identity to the
@@ -464,10 +488,16 @@ function parseQuote(
         toAmountBaseUnits: toAmount,
         toAmountMinBaseUnits: toAmountMin,
         recipient: bound.recipient,
-        fromToken: bound.requireApprovalAddress
-          ? bound.fromTokenAddress
-          : undefined,
+        // N-WB2: bind the source asset in calldata for native
+        // sources too (the zero-address placeholder LI.FI uses),
+        // so BridgeData sendingAssetId can be checked.
+        fromToken: bound.fromTokenAddress,
         requireApprovalAddress: bound.requireApprovalAddress,
+        toChainId: bound.toChainId,
+        fromAddress: bound.fromAddress,
+        expectedValueBaseUnits: bound.requireApprovalAddress
+          ? '0'
+          : bound.fromAmountBaseUnits,
       },
     ),
   };
@@ -549,6 +579,7 @@ export async function fetchSwapQuote(
     fromTokenAddress: lifiTokenAddress(input.fromChain, input.fromToken),
     toTokenAddress: lifiTokenAddress(input.toChain, input.toToken),
     requireApprovalAddress: input.fromToken.kind === 'token',
+    fromAddress: input.fromAddress,
   });
   // A 200 whose body does not parse is a provider hiccup, not proof
   // that no route exists — Relay maps the same case to unavailable,

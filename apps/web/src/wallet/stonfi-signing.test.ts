@@ -116,6 +116,13 @@ async function signStonfiOrderTonOffline(
       messages.map((message) => message.targetAddress),
     maxJettonAmountBaseUnits:
       options.maxJettonAmountBaseUnits ?? '1000000000000',
+    expectedJettonDestinations:
+      options.expectedJettonDestinations ??
+      messages.map(
+        (message) =>
+          decodeStonfiOrderPayload(message.payload)
+            ?.jettonDestination ?? null,
+      ),
   });
 }
 
@@ -269,6 +276,15 @@ describe('signStonfiOrderTonOffline (live-shape order)', () => {
         .storeAddress(
           Address.parse('EQDybO88l2lrrAmALRUqpmgEE_tuxk510F4Yd4xjbQZxC9IA'),
         )
+        // A-T3: complete TEP-74 tail — response destination,
+        // no custom payload, forward amount, inline forward
+        // payload. A truncated tail no longer decodes.
+        .storeAddress(
+          Address.parse('EQDybO88l2lrrAmALRUqpmgEE_tuxk510F4Yd4xjbQZxC9IA'),
+        )
+        .storeBit(0)
+        .storeCoins(1000000n)
+        .storeBit(0)
         .endCell()
         .toBoc()
         .toString('hex');

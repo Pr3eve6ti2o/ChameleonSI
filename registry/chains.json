@@ -3,8 +3,8 @@
   "generator": "node apps/web/scripts/generate-android-registry.mjs",
   "registry": "chains",
   "version": 1,
-  "generatedAt": "2026-12-30T19:27:36.970Z",
-  "sourceCommit": "039b7194cdead8ec5f750b0a50c6a291a7cf86a9",
+  "generatedAt": "2026-12-31T10:28:50.448Z",
+  "sourceCommit": "56ba30aa2247dfd12925b59e8e9d173d2fb04fd2",
   "sourceDirty": false,
   "chainCount": 95,
   "chains": [
@@ -2059,8 +2059,8 @@
       "derivationTemplate": "m/44'/60'/{account}'/0/{index}",
       "decimals": 18,
       "rpcEndpoints": [
-        "https://rpc.fuse.io",
-        "https://fuse.drpc.org"
+        "https://fuse.drpc.org",
+        "https://rpc.fuse.io"
       ],
       "explorerUrl": "https://explorer.fuse.io",
       "explorerTxUrlPattern": "https://explorer.fuse.io/tx/{hash}",
@@ -3189,8 +3189,8 @@
       "derivationTemplate": "m/44'/144'/{account}'/0/{index}",
       "decimals": 6,
       "rpcEndpoints": [
-        "https://s1.ripple.com:51234",
-        "https://xrplcluster.com"
+        "https://xrplcluster.com",
+        "https://s1.ripple.com:51234"
       ],
       "explorerUrl": "https://xrpscan.com",
       "explorerTxUrlPattern": "https://xrpscan.com/transactions/{hash}",

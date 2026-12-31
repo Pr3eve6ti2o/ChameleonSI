@@ -162,6 +162,32 @@ export function buildGasZipDepositTx(
   if (hasForbiddenSwapSelector(quote.depositData)) {
     return { ok: false, reason: 'The refuel quote has no valid deposit calldata.' };
   }
+  // A-T2 (2026-12-31 live probes): every observed deposit call
+  // is selector 0xc9630cb0 plus one 64-byte packed argument —
+  // destination chain code byte(s), the recipient address, and
+  // zero padding. Pin that shape: a different selector, a
+  // different length, non-zero padding, or calldata that does
+  // not carry the reviewed recipient is not the deposit the
+  // quote described. The deposit address itself still rotates
+  // per chain and cannot be pinned from one observation.
+  const depositBody = quote.depositData.slice(2).toLowerCase();
+  if (
+    !depositBody.startsWith('c9630cb0') ||
+    depositBody.length !== 136 ||
+    !/^0+$/.test(depositBody.slice(112))
+  ) {
+    return { ok: false, reason: 'The refuel quote has no valid deposit calldata.' };
+  }
+  if (
+    parties?.toAddress !== undefined &&
+    /^0x[0-9a-fA-F]{40}$/.test(parties.toAddress) &&
+    !depositBody.includes(parties.toAddress.slice(2).toLowerCase())
+  ) {
+    return {
+      ok: false,
+      reason: 'The refuel quote does not name the reviewed recipient.',
+    };
+  }
   let quotedValue: bigint;
   let enteredValue: bigint;
   try {
@@ -615,6 +641,18 @@ export async function fetchGasZipQuote(
     .map((line) => parseQuoteLine(line))
     .filter((line): line is GasZipQuoteLine => line !== null);
   if (parsed.length === 0) {
+    return { status: 'unavailable', reason: GASZIP_UNAVAILABLE_MESSAGE };
+  }
+  // A-T2: one destination chain per call — the quote lines must
+  // be exactly that chain, and the expiry must be a near-future
+  // deadline (live quotes expire in minutes), not a past or
+  // far-future timestamp that would keep a stale quote alive.
+  if (
+    parsed.length !== 1 ||
+    (parsed[0] as GasZipQuoteLine).chainId !== toChainId ||
+    expiresAtMs <= Date.now() ||
+    expiresAtMs > Date.now() + 3_600_000
+  ) {
     return { status: 'unavailable', reason: GASZIP_UNAVAILABLE_MESSAGE };
   }
   return {
