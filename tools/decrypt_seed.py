@@ -111,6 +111,17 @@ def _publish_no_clobber(tmp: str, dest: str) -> None:
 
 def _read_key() -> bytes:
     raw = os.environ.get("BAWA_DATA_KEY")
+    if raw and os.environ.get("BAWA_ALLOW_ENV_DATA_KEY") != "1":
+        # A-TL4: an env-carried key is visible to same-user processes;
+        # accepting it must be an explicit, per-run opt-in, not a
+        # stale export silently taking effect.
+        print(
+            "warning: BAWA_DATA_KEY is set but ignored — set "
+            "BAWA_ALLOW_ENV_DATA_KEY=1 to opt in to env key input, "
+            "or use the non-echoing prompt",
+            file=sys.stderr,
+        )
+        raw = None
     if raw:
         # F-37: a key in the process environment is visible to other
         # processes running as the same user (and to privileged local

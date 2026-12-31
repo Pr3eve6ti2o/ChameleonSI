@@ -1017,9 +1017,18 @@ def main() -> None:
     secrets_dir = os.path.realpath(raw_secrets)
     seed_path = os.path.join(secrets_dir, "seed.enc.json")
 
-    env_path = os.path.expanduser(
-        os.environ.get("BAWA_ENV_FILE", os.path.join(BASE, ".env"))
+    # A-TL9: the public-xpub env file defaults outside the checkout
+    # (~/.local/share/bawa/public.env, XDG_DATA_HOME aware), matching
+    # compare.js; BAWA_ENV_FILE still overrides. Xpubs are public but
+    # privacy-sensitive, so they do not sit in the repo root by default.
+    default_env = os.path.join(
+        os.environ.get(
+            "XDG_DATA_HOME", os.path.join(os.path.expanduser("~"), ".local", "share")
+        ),
+        "bawa",
+        "public.env",
     )
+    env_path = os.path.expanduser(os.environ.get("BAWA_ENV_FILE", default_env))
     if os.path.islink(env_path):
         raise SystemExit("refusing symlinked .env")
     if os.path.exists(seed_path) and not force:
@@ -1123,6 +1132,14 @@ def main() -> None:
     if os.path.islink(raw_bundle):
         raise SystemExit("refusing symlinked backup directory")
     backup_dir = os.path.realpath(raw_bundle)
+    # A-TL3: an explicit BAWA_BACKUP_DIR must not reintroduce the
+    # in-tree default this replaced — recovery material inside the
+    # checkout is one `git add -A` away from a commit.
+    if backup_dir == BASE or backup_dir.startswith(BASE + os.sep):
+        raise SystemExit(
+            "refusing backup directory inside the repository tree; "
+            "set BAWA_BACKUP_DIR outside the checkout"
+        )
     os.makedirs(backup_dir, mode=0o700, exist_ok=True)
     os.chmod(backup_dir, 0o700)
     # Versioned (T43 r1b Fix 3 / F1): a --force regenerate must not
@@ -1140,7 +1157,7 @@ def main() -> None:
     example = os.path.join(BASE, ".env.example")
     if not os.path.isfile(env_path):
         if not os.path.isfile(example):
-            raise SystemExit(".env is missing and .env.example is unavailable")
+            raise SystemExit("public env file is missing and .env.example is unavailable")
         with open(example, encoding="utf-8") as f:
             env_text = f.read()
     else:

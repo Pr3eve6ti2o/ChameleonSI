@@ -1,5 +1,5 @@
 // compare.js — address comparison helper intended for extended public keys.
-// Reads XPUB_BTC/ETH/TRX from the file selected by BAWA_ENV_FILE, or the repository-root .env by default.
+// Reads XPUB_BTC/ETH/TRX from the file selected by BAWA_ENV_FILE, or ~/.local/share/bawa/public.env by default (outside the checkout, A-TL9).
 // NOVA_ENV is a deprecated alias for BAWA_ENV_FILE (warned fallback; both set to different values refuses).
 // Prints public addresses only. Private, bad-checksum, bad-version and
 // version-detectable wrong-chain inputs are rejected before WASM.
@@ -34,15 +34,13 @@ function resolveEnvPath() {
     console.error("warning: NOVA_ENV is deprecated; use BAWA_ENV_FILE");
     return legacy;
   }
-  // A081: the repository-root .env is a convenience default
-  // for public xpubs only. Name it, so the operator can move
-  // to an explicit BAWA_ENV_FILE outside the checkout.
-  console.error(
-    "warning: reading public extended keys from the " +
-      "repository-root .env; set BAWA_ENV_FILE to a file " +
-      "outside the checkout to keep key material separate"
-  );
-  return path.join(__dirname, "..", "..", ".env");
+  // A-TL9: xpubs are public but privacy-sensitive; the default
+  // lives outside the checkout, matching make_wallet.py's writer
+  // default. BAWA_ENV_FILE (or deprecated NOVA_ENV) overrides.
+  const dataHome =
+    process.env.XDG_DATA_HOME ||
+    path.join(require("os").homedir(), ".local", "share");
+  return path.join(dataHome, "bawa", "public.env");
 }
 
 // Read at most maxBytes bytes; refuse when the file is longer. A stat

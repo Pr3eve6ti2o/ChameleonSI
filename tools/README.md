@@ -22,13 +22,15 @@ step:
    both the device and the encrypted bundle.
 4. **Keys travel by pipe, not environment.** A supplied data
    key goes over `BAWA_DATA_KEY_FD`; the environment form
-   (`BAWA_DATA_KEY_HEX`) warns because same-user processes
-   can read it. `decrypt_seed.py` prints only to the
+   (`BAWA_DATA_KEY_HEX`, likewise `BAWA_DATA_KEY` for
+   `decrypt_seed.py`) is refused/ignored unless
+   `BAWA_ALLOW_ENV_DATA_KEY=1` opts in per run, and still warns
+   because same-user processes can read it (A-TL4). `decrypt_seed.py` prints only to the
    terminal, with a warning, never to a pipe or file.
 5. **Public-key comparison stays public.** `compare.js`
-   reads extended public keys from `BAWA_ENV_FILE`; the
-   repository-root `.env` default warns, so public material
-   can move outside the checkout too.
+   reads extended public keys from `BAWA_ENV_FILE`, defaulting
+   to `~/.local/share/bawa/public.env` outside the checkout
+   (A-TL9), matching `make_wallet.py`'s writer default.
 
 The WASM Wallet Core module is a pinned dependency: its
 randomness and derivation are trusted as the qualified

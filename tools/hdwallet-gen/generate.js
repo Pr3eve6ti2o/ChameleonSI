@@ -678,6 +678,15 @@ async function main() {
     }
     const supplied = process.env.BAWA_DATA_KEY_HEX;
     if (supplied === undefined) return crypto.randomBytes(32);
+    // A-TL4: env key input needs explicit per-run opt-in; refusing
+    // (rather than ignoring) avoids silently generating a fresh key
+    // the operator did not expect.
+    if (process.env.BAWA_ALLOW_ENV_DATA_KEY !== "1") {
+      throw new Error(
+        "BAWA_DATA_KEY_HEX is set but env key input is not opted in; " +
+          "set BAWA_ALLOW_ENV_DATA_KEY=1 or unset BAWA_DATA_KEY_HEX"
+      );
+    }
     if (!/^[0-9a-fA-F]{64}$/.test(supplied)) {
       throw new Error(
         "BAWA_DATA_KEY_HEX must be exactly 64 hex characters (32 bytes)"

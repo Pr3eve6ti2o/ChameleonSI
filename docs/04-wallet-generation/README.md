@@ -417,7 +417,7 @@ No `seed.enc.json`, `.env` or backup directory was created. Only an empty secret
 
    > **Expected result**
    >
-   > After you enter the file path, `decrypt_seed.py` can take the data key from the `BAWA_DATA_KEY` environment variable instead of prompting for it. Treat `BAWA_DATA_KEY` as secret material: keep it out of the public .env and logged or saved configuration. Prefer the interactive prompt. With a valid seed bundle and matching key, it displays the mnemonic on the controlling terminal by default.
+   > After you enter the file path, `decrypt_seed.py` ignores `BAWA_DATA_KEY` unless `BAWA_ALLOW_ENV_DATA_KEY=1` opts in per run (A-TL4); the prompt is the default. Treat `BAWA_DATA_KEY` as secret material: keep it out of the public .env and logged or saved configuration. Prefer the interactive prompt. With a valid seed bundle and matching key, it displays the mnemonic on the controlling terminal by default.
 
  Use `--stdout` only for an explicit, controlled pipeline. The `--output` option writes an atomic plaintext file at `0600`; keep any such file offline, outside shared folders and the development tree. If you backed up the mnemonic directly, use that offline copy instead.
 

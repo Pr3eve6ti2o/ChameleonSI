@@ -575,13 +575,13 @@ Carry out this procedure without funding an address. Behaviour that requires spe
 
 3. **Back up the bundle and its matching data key as a pair.**
 
-   Keep backup copies of the seed bundle, the decrypt script and `RECOVERY.md` in `seed-backup/`. The directory must have mode `0700`, and each copied file must have mode `0600`. [M03]
+   Keep backup copies of the seed bundle, the decrypt script and `RECOVERY.md` in `~/.local/share/bawa/seed-backup/` (outside the repo tree, A-TL3). The directory must have mode `0700`, and each copied file must have mode `0600`. [M03]
 
    Back up the matching AES data key as well, and retain its association with this bundle. The encrypted bundle and its data key are a **paired recovery dependency**: `seed.enc.json` without its matching data key is not a recoverable backup. The copies of the script and recovery instructions do not replace that dependency. [M16-F25]
 
 4. **Verify the backup with a decrypt round trip.**
 
-   Use `tools/decrypt_seed.py` to decrypt the backup copy of the bundle with its matching data key. Supply the data key through `BAWA_DATA_KEY` as hex encoding exactly **32 bytes**, or enter it at the prompt `Bawa data key (hex): `. That prompt asks for the AES data key, not the BIP-39 passphrase. [M16-F10, M16-F12]
+   Use `tools/decrypt_seed.py` to decrypt the backup copy of the bundle with its matching data key. Enter the data key at the prompt (`BAWA_DATA_KEY` env form needs `BAWA_ALLOW_ENV_DATA_KEY=1`, A-TL4; hex encoding exactly **32 bytes**), or enter it at the prompt `Bawa data key (hex): `. That prompt asks for the AES data key, not the BIP-39 passphrase. [M16-F10, M16-F12]
 
    Use the default output for this check: the mnemonic is written only to `/dev/tty`. The alternatives `--stdout` and `--output` are mutually exclusive. `--output` writes atomically with mode `0600` and refuses symlinked outputs; neither alternative is needed for the default terminal check. Most decryption refusals appear as Python tracebacks with exit status `1`. Treat a refusal as a failed check. [M16-F10, M16-F12]
 
