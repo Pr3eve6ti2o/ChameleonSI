@@ -88,8 +88,17 @@ describe('Velora router pinning (Lane P2)', () => {
       {
         fetcher: fetcherReturning({
           priceRoute: {
+            // A-T2: live-shaped identity fields.
+            srcToken: '0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE',
+            destToken: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
+            srcAmount: '100000000000000000',
+            srcDecimals: 18,
+            destDecimals: 6,
+            network: 1,
+            side: 'SELL',
             destAmount: '152213446',
             tokenTransferProxy: VELORA_ROUTER_ADDRESS,
+            contractAddress: VELORA_ROUTER_ADDRESS,
             bestRoute: [],
           },
         }),

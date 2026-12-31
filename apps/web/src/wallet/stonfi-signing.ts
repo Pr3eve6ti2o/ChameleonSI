@@ -154,6 +154,15 @@ function hexBocToBase64(hex: string): string {
   return bytesToBase64(hexToBytes(hex));
 }
 
+function isParseableBoc(hex: string): boolean {
+  try {
+    const boc = parseBoc(hexToBytes(hex));
+    return boc.cells[boc.rootIndex] !== undefined;
+  } catch {
+    return false;
+  }
+}
+
 function isValidOrderMessage(value: unknown): value is {
   targetAddress: string;
   sendAmount: string;
@@ -248,8 +257,10 @@ export function decodeStonfiOrderPayload(
       slice.maybeRef(); // custom_payload
       forwardTonNano = slice.coins().toString();
     } catch {
-      // A truncated tail keeps the amount/destination decode;
-      // the fields above stay undefined rather than guessed.
+      // A-T3: a truncated TEP-74 tail is not a decodable jetton
+      // transfer — refuse the decode whole rather than signing
+      // a payload whose refund/forward legs cannot be read.
+      return null;
     }
     return {
       opcode,
@@ -346,6 +357,14 @@ export async function signStonfiOrderTonOffline(
      * refuses — the refund leg is not provider-chosen.
      */
     expectedResponseDestination?: string;
+    /**
+     * A-T3: decoded jetton-transfer destination per message
+     * (null for a message with no jetton payload), as reviewed
+     * at build time. Required: the destination the jettons
+     * actually move to must be bound, not only the message
+     * target (the sender's jetton wallet).
+     */
+    expectedJettonDestinations: (string | null)[];
   },
 ): Promise<StonfiTonSignedOrder> {
   // P2.4: the order's message target is provider-chosen and
@@ -378,6 +397,7 @@ export async function signStonfiOrderTonOffline(
     options.expectedFromAddress === '' ||
     !Array.isArray(options.expectedTargets) ||
     options.expectedTargets.length === 0 ||
+    !Array.isArray(options.expectedJettonDestinations) ||
     typeof options.maxJettonAmountBaseUnits !== 'string' ||
     !/^[0-9]+$/.test(options.maxJettonAmountBaseUnits)
   ) {
@@ -457,7 +477,26 @@ export async function signStonfiOrderTonOffline(
   // bound (wave 2: per-message bounds let four messages
   // move four times the reviewed amount).
   let totalJettonAmount = 0n;
-  for (const message of messages) {
+  for (const [messageIndex, message] of messages.entries()) {
+    // A-T3: targets and payloads are bounded and mainnet-shaped
+    // before any decode — a provider message naming a testnet
+    // or malformed target, an oversized payload, or a stateInit
+    // that is not a parseable BoC refuses here.
+    if (
+      !isValidMainnetTonAddress(message.targetAddress) ||
+      message.payload.length > 65_536 ||
+      (message.jettonWalletStateInit !== undefined &&
+        message.jettonWalletStateInit !== '' &&
+        (message.jettonWalletStateInit.length > 65_536 ||
+          !isParseableBoc(message.jettonWalletStateInit)))
+    ) {
+      return {
+        ok: false,
+        code: 'invalid-input',
+        reason:
+          'Invalid STON.fi order: a message target or payload is not mainnet-shaped.',
+      };
+    }
     const decoded = decodeStonfiOrderPayload(message.payload);
     if (
       decoded === null ||
@@ -473,6 +512,32 @@ export async function signStonfiOrderTonOffline(
     }
     if (decoded.jettonAmountBaseUnits !== undefined) {
       totalJettonAmount += BigInt(decoded.jettonAmountBaseUnits);
+    }
+    // A-T3: bind the decoded jetton destination to the reviewed
+    // one, require it to be a mainnet account, and bound the
+    // forwarded TON by the TON attached to the same message —
+    // a payload forwarding more than was attached is not the
+    // reviewed order.
+    const expectedDestination =
+      options.expectedJettonDestinations[messageIndex] ?? null;
+    const decodedDestination = decoded.jettonDestination ?? null;
+    if (
+      (decodedDestination === null) !== (expectedDestination === null) ||
+      (decodedDestination !== null &&
+        expectedDestination !== null &&
+        tonAccountIdentity(decodedDestination) !==
+          tonAccountIdentity(expectedDestination)) ||
+      (decodedDestination !== null &&
+        !isValidMainnetTonAddress(decodedDestination)) ||
+      (decoded.jettonForwardTonNano !== undefined &&
+        BigInt(decoded.jettonForwardTonNano) > BigInt(message.sendAmount))
+    ) {
+      return {
+        ok: false,
+        code: 'invalid-input',
+        reason:
+          'Invalid STON.fi order: the jetton destination is not the reviewed one.',
+      };
     }
     if (
       options.expectedResponseDestination !== undefined &&

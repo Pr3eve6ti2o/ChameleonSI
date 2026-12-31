@@ -71,6 +71,8 @@ export interface SwapExecutionExpectation {
   fromToken?: string;
   /** A-T2: reviewed destination token contract (Velora field decode). */
   toToken?: string;
+  /** N-WB2: reviewed destination EVM chain id (BridgeData decode). */
+  destinationChainId?: number;
   /**
    * A037: the reviewed maximum network fee (gasPrice x
    * gasLimit, wei). A fresh transaction whose maximum fee
@@ -189,6 +191,8 @@ export function normalizeSwapExecution(
       recipient: expected.recipient,
       fromToken: expected.fromToken,
       toToken: expected.toToken,
+      sourceChainId: expected.chainId,
+      destinationChainId: expected.destinationChainId,
     })
   ) {
     return null;

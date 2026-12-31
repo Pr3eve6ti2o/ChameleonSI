@@ -126,3 +126,27 @@ describe('unbounded ENS names and cache (iter49)', () => {
     expect(client.getEnsAddress.mock.calls.length).toBe(calls + 1);
   });
 });
+
+describe('A-T9b 2-of-3 quorum', () => {
+  const clientReturning = (address: string | null) => ({
+    getEnsAddress: vi.fn(async () => address as `0x${string}` | null),
+  });
+  const A = '0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045';
+  const B = '0x1111111111111111111111111111111111111111';
+
+  it('two agreeing RPCs resolve despite a third disagreeing', async () => {
+    await expect(
+      resolveEnsName('quorum-agree.eth', {
+        clients: [clientReturning(A), clientReturning(B), clientReturning(A)],
+      }),
+    ).resolves.toEqual({ ok: true, address: A });
+  });
+
+  it('a lone answer with no pair agreeing fails', async () => {
+    await expect(
+      resolveEnsName('quorum-lone.eth', {
+        clients: [clientReturning(A), clientReturning(B), clientReturning(null)],
+      }),
+    ).resolves.toEqual({ ok: false });
+  });
+});

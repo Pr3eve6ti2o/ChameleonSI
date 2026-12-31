@@ -225,11 +225,45 @@ function isEvmAddress(value: unknown): value is string {
 function parseVeloraQuote(
   raw: unknown,
   slippageBps: number,
+  identity?: {
+    chainId: number;
+    srcToken: string;
+    destToken: string;
+    srcAmount: string;
+    srcDecimals: number;
+    destDecimals: number;
+  },
 ): VeloraQuote | null {
   if (!isValidSlippageBps(slippageBps)) return null;
   if (!isRecord(raw)) return null;
   const destAmount = asBaseUnits(ownValue(raw, 'destAmount'));
   const proxy = ownValue(raw, 'tokenTransferProxy');
+  // A-T2: bind the price route's identity to the request. The
+  // live route names srcToken/destToken/srcAmount/network/side
+  // and both decimals; a route for a different pair, amount or
+  // chain is not a quote for this swap, however well-formed its
+  // destAmount looks. contractAddress, when named, must be the
+  // pinned AugustusSwapper the transaction will call.
+  if (identity !== undefined) {
+    const sameAddress = (value: unknown, expected: string): boolean =>
+      typeof value === 'string' &&
+      value.toLowerCase() === expected.toLowerCase();
+    const contractAddress = ownValue(raw, 'contractAddress');
+    if (
+      !sameAddress(ownValue(raw, 'srcToken'), identity.srcToken) ||
+      !sameAddress(ownValue(raw, 'destToken'), identity.destToken) ||
+      asBaseUnits(ownValue(raw, 'srcAmount')) !== identity.srcAmount ||
+      ownValue(raw, 'network') !== identity.chainId ||
+      ownValue(raw, 'side') !== 'SELL' ||
+      ownValue(raw, 'srcDecimals') !== identity.srcDecimals ||
+      ownValue(raw, 'destDecimals') !== identity.destDecimals ||
+      (contractAddress !== undefined &&
+        contractAddress !== null &&
+        !isPinnedVeloraRouter(contractAddress))
+    ) {
+      return null;
+    }
+  }
   // Lane P2: the proxy is the approval spender — it must be the
   // pinned AugustusSwapper from the live fixtures, not merely a
   // well-formed provider-named address.
@@ -369,7 +403,14 @@ export async function fetchVeloraQuote(
   } finally {
     if (timeoutId !== undefined) clearTimeout(timeoutId);
   }
-  const quote = parseVeloraQuote(raw, slippageBps);
+  const quote = parseVeloraQuote(raw, slippageBps, {
+    chainId,
+    srcToken: veloraTokenAddress(input.fromToken),
+    destToken: veloraTokenAddress(input.toToken),
+    srcAmount: input.fromAmountBaseUnits,
+    srcDecimals: input.fromToken.decimals,
+    destDecimals: input.toToken.decimals,
+  });
   if (quote === null) {
     return { status: 'unavailable', reason: UNAVAILABLE_MESSAGE };
   }
@@ -576,6 +617,12 @@ export async function buildVeloraSwapTx(
     execution.chainId !== chainId ||
     execution.from.toLowerCase() !== input.fromAddress.toLowerCase() ||
     execution.to.toLowerCase() !== input.quote.tokenTransferProxy.toLowerCase() ||
+    // A-T2: native value bound at build time — the reviewed
+    // amount for a native source, zero for an ERC-20 source.
+    execution.valueBaseUnits !==
+      (input.fromToken.kind === 'native'
+        ? input.fromAmountBaseUnits
+        : '0') ||
     // Lane P2: and that router is the pinned AugustusSwapper — the
     // approval spender can never be a provider-substituted address.
     !isPinnedVeloraRouter(execution.to) ||

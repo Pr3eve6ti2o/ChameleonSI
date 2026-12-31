@@ -1589,7 +1589,11 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     coinTypeName: 'ethereum',
     ...evmChainFacts(122),
     pathFor: expandedPathFor(EVM_PATH),
-    rpcEndpoints: ['https://rpc.fuse.io', 'https://fuse.drpc.org'],
+    // A-CL10 (probed 2026-12-31): rpc.fuse.io answers without a
+    // CORS header, so a browser can never read it; fuse.drpc.org
+    // answers CORS * and goes first. rpc.fuse.io stays as the
+    // non-browser fallback.
+    rpcEndpoints: ['https://fuse.drpc.org', 'https://rpc.fuse.io'],
     evmChainId: 122,
     historyExplorerBase: 'https://explorer.fuse.io',
     capabilities: capabilitiesForExpandedBalanceChain(
@@ -1991,7 +1995,10 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     assetId: 'xrpl:0/slip44:144',
     profileId: 'bawa-xrp-bip44-v1',
     pathFor: expandedPathFor("m/44'/144'/{account}'/0/{index}"),
-    rpcEndpoints: ['https://s1.ripple.com:51234', 'https://xrplcluster.com'],
+    // A-CL10 (probed 2026-12-31): s1.ripple.com answers without
+    // a CORS header; xrplcluster.com answers CORS * and is the
+    // adapter's source, so it goes first.
+    rpcEndpoints: ['https://xrplcluster.com', 'https://s1.ripple.com:51234'],
     evmChainId: null,
     // Iteration 29 (2026-12-16, probed live): native balance
     // via xrplcluster.com account_info (drops; actNotFound is a genuine zero), keyless with CORS; balance verified

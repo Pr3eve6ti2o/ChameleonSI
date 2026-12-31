@@ -115,7 +115,9 @@ const QUOTE_FIXTURE = {
     to: '0x2a37D63EAdFe4b4682a3c28C1c2cD4F109Cc2762',
     value: '0x11c37937e08000',
   },
-  expires: 1795697166,
+  // A-T2: expiry must be near-future at parse time; the live
+  // fixture value (1795697166) is in the past now.
+  expires: Math.floor(Date.now() / 1000) + 300,
   quotes: [
     {
       chain: 8453,
@@ -233,7 +235,7 @@ describe('fetchGasZipQuote', () => {
     // The fixture's real `expires` (1795697166) is the moment the
     // live quote was fetched — it has passed by now, so staleness is
     // covered by the dedicated test below, not here.
-    expect(result.quote.expiresAtMs).toBe(1795697166000);
+    expect(result.quote.expiresAtMs).toBe(QUOTE_FIXTURE.expires * 1000);
   });
 
   it('drops an unbounded speed figure (iter57)', async () => {
@@ -445,6 +447,29 @@ describe('buildGasZipDepositTx (Lane 3, refuel execution)', () => {
       buildGasZipDepositTx({ ...QUOTE, depositData: '0x' }, '5000000000000000')
         .ok,
     ).toBe(false);
+  });
+
+  it('A-T2: refuses a non-deposit selector or calldata naming another recipient', () => {
+    expect(
+      buildGasZipDepositTx(
+        {
+          ...QUOTE,
+          depositData: QUOTE.depositData.replace('c9630cb0', '12345678'),
+        },
+        '5000000000000000',
+      ).ok,
+    ).toBe(false);
+    expect(
+      buildGasZipDepositTx(QUOTE, '5000000000000000', {
+        toAddress: '0x1111111111111111111111111111111111111111',
+      }).ok,
+    ).toBe(false);
+    // The fixture calldata carries this recipient.
+    expect(
+      buildGasZipDepositTx(QUOTE, '5000000000000000', {
+        toAddress: '0xEafd154aEd18C7B98205D008DD21F5De29122042',
+      }).ok,
+    ).toBe(true);
   });
 
   it('refuses a zero deposit amount', () => {

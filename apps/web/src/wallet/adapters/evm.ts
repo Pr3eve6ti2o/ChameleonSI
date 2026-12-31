@@ -1326,17 +1326,32 @@ export function createEvmAdapter(
     }
     deleteVerifiedChainEndpointsForNetwork(networkId);
   });
+  // A-CL7/A-CL10: an endpoint that just failed (429 from a
+  // public gateway, a CORS-refused or dead endpoint) sorts
+  // last for a minute in the failover sweep too, not only in
+  // quorum cross-checks — it is still tried when every
+  // endpoint is cooling down, and a success clears it below.
+  const endpointFailedAtMs = new Map<string, number>();
   const orderedClients = (timeoutMs: number): EndpointClient[] => {
     const clients = getClients(timeoutMs);
-    if (pinnedUrl === null) return clients;
-    const pinnedIndex = clients.findIndex(
-      ({ url }) => url !== undefined && url === pinnedUrl,
-    );
-    if (pinnedIndex <= 0) return clients;
-    const ordered = [...clients];
-    const [pinned] = ordered.splice(pinnedIndex, 1);
-    if (pinned !== undefined) ordered.unshift(pinned);
-    return ordered;
+    let ordered = clients;
+    if (pinnedUrl !== null) {
+      const pinnedIndex = clients.findIndex(
+        ({ url }) => url !== undefined && url === pinnedUrl,
+      );
+      if (pinnedIndex > 0) {
+        ordered = [...clients];
+        const [pinned] = ordered.splice(pinnedIndex, 1);
+        if (pinned !== undefined) ordered.unshift(pinned);
+      }
+    }
+    const nowMs = Date.now();
+    const cooling = (entry: EndpointClient): number =>
+      entry.url !== undefined &&
+      nowMs - (endpointFailedAtMs.get(entry.url) ?? 0) < 60_000
+        ? 1
+        : 0;
+    return [...ordered].sort((a, b) => cooling(a) - cooling(b));
   };
 
   // One endpoint, chain-verified, then the operation. Extracted
@@ -1344,11 +1359,9 @@ export function createEvmAdapter(
   // ask specific endpoints independently; every quorum reader goes
   // through the same eth_chainId assertion as the failover sweep,
   // so a wrong-chain (lying) provider never counts as an answer.
-  // Endpoint failure memory (audit B40): an endpoint that just
-  // failed is not asked again as a quorum cross-check for a
-  // minute — the pin already routes reads around it, and quorum
-  // must not resurrect a hanging endpoint on every funded read.
-  const endpointFailedAtMs = new Map<string, number>();
+  // Endpoint failure memory (audit B40): declared above
+  // orderedClients, which demotes a just-failed endpoint in
+  // the sweep; quorum cross-checks skip it for a minute too.
   const runOnClient = async <T>(
     entry: EndpointClient,
     operation: (client: PublicClient) => Promise<T>,

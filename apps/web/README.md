@@ -302,6 +302,23 @@ TON is derived at `m/44'/607'/0'` (V4 R2) — see the TON entry below.
  vault password, and the same 24 words with a different passphrase — or
  none — open a different wallet (`docs/CREATE-THIS-SPEC.md` §4).
 - No secrets reach any provider, and there is no telemetry.
+- Swap/provider binding (2026-12-31, partly-30 web lane): LI.FI
+ quotes bind native value, sender and source asset at parse time, and
+ cross-chain BridgeData tuples are decoded field by field (receiver,
+ destination chain, minimum bridged amount) instead of requiring a
+ destination-minimum word those facets do not carry. Velora price
+ routes bind pair/amount/chain/decimals identity and native value.
+ gas.zip deposits pin the observed deposit selector/shape and require
+ the reviewed recipient inside the calldata; the deposit address
+ itself still rotates per chain, so that path stays behind the
+ unverified-paths gate. STON.fi signing binds each decoded jetton
+ destination, requires a complete TEP-74 tail, and bounds forwarded
+ TON by the attached amount; its router/escrow target remains
+ provider-chosen and gated. ENS resolution is 2-of-3 RPC agreement.
+ A vault password being set is refused at the vault layer when it is
+ a guessing-list password (decorated, keyboard-walk, repeated-pattern
+ and short-numeric shapes included); empty remains the acknowledged
+ no-password choice.
 - Mainnet-first in direction (ADR-0003), with read-only mainnet data via
  adapters. Broadcast is implemented for EVM chains via a single Send tap
  (`docs/DECISIONS.md` §73); the non-EVM Send adapters do not broadcast (STON.fi swap orders broadcast to TON mainnet when the unverified paths are enabled), and

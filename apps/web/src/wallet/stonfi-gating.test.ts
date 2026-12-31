@@ -45,6 +45,7 @@ const boundOptions = () => ({
   expectedFromAddress: TEST_TON_ADDRESS,
   expectedTargets: [ORDER.messages[0]!.targetAddress],
   maxJettonAmountBaseUnits: '0',
+  expectedJettonDestinations: [null],
 });
 
 beforeEach(() => {

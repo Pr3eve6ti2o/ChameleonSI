@@ -213,6 +213,9 @@ function createJsonRpcClient(
                 error instanceof Error ? error.message : '';
               if (
                 message === 'HTTP 429' ||
+                message === 'HTTP 502' ||
+                message === 'HTTP 503' ||
+                message === 'HTTP 504' ||
                 message.startsWith('Network error:')
               ) {
                 rpcEndpointCooldowns.set(
