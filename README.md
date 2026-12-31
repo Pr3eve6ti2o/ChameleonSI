@@ -17,7 +17,7 @@ The live demo is the latest published build of this branch. [Live demo](https://
 
 <a href="https://pr3eve6ti2o.github.io/ChameleonSI/"><img src="docs/preview/home-desktop.png" alt="Home screen of the Chameleonkit example web wallet on desktop" width="100%"></a>
 
-<sub>Example web wallet, desktop, fully loaded in watch-only mode on a public address. Build your own in a few prompts — ready to try straight away.</sub>
+<sub>Example web wallet homepage on desktop. Build your own in a few prompts — ready to try straight away.</sub>
 
 </div>
 
