@@ -20,15 +20,54 @@ terms-compliance guarantee for a production wallet on Pages is
 claimed here (W-11).
 
 Publishing from a branch means every published bundle is committed
-to `gh-pages` history. The artifact-based alternative
-(`actions/upload-pages-artifact` plus `actions/deploy-pages`) avoids
-that bloat, but it only works after the repository Pages source is
-switched from "Deploy from a branch" to "GitHub Actions" in
-Settings → Pages. Switching the workflow before that settings change
-would break publishing, so the migration is recorded here and not
-half-applied: change the setting first, then replace the publish
-job's worktree push with the artifact deploy, keeping the CI gate
-and the `.nojekyll` / `404.html` behaviour.
+to `gh-pages` history. The artifact-based alternative is now in the
+tree and ready, but deliberately inert:
+`.github/workflows/publish-pages-artifact.yml` deploys the same
+strict payer-key build (same exact-SHA CI gate, same `production`
+environment, same `.nojekyll` / `404.html` published shape) through
+`actions/upload-pages-artifact` plus `actions/deploy-pages`, so no
+bundle enters git history. It does not run automatically, and the
+branch route above is unchanged, until the owner completes the
+cutover — a repository-settings action no branch can perform:
+
+1. Settings → Pages → Build and deployment → Source: change
+   "Deploy from a branch" to "GitHub Actions". Before this step an
+   artifact deploy fails; the branch route keeps serving the site.
+2. Run "Publish (Pages artifact)" manually (`workflow_dispatch`)
+   with the current `main` SHA and `confirm_pages_source` set to
+   `github-actions`, approve the `production` environment if
+   prompted, and check the live site (home, `/pay/`, and
+   `/.well-known/security.txt`).
+3. Settings → Secrets and variables → Actions → Variables: set
+   `PAGES_DEPLOY_MODE` to `artifact`. From then on the artifact
+   workflow publishes automatically after green CI, and the
+   `publish` job in `publish.yml` is disabled by the same variable,
+   so exactly one route publishes and `gh-pages` stops growing.
+
+Rolling back is the reverse: delete the variable (branch publishing
+resumes) and set the Pages source back to the `gh-pages` branch.
+Deleting the `gh-pages` branch afterwards is a separate owner
+decision; it removes the ref, but how much history GitHub then
+reclaims is GitHub's, and no history shrink is claimed here. Until
+step 3, A-SC35 stays partly open: the workflow is ready, the live
+deployment source is still the branch, by owner decision.
+
+## Optional API-key verification server (A-L4)
+
+No server verifies the `bwk_` API key in the default deployment,
+and none is required: the key is verified locally in the browser,
+and the owner decision of 2026-12-26 is that no server hosting is
+required. For a merchant who chooses to run their own watch-only
+server, `tools/api-key-server/` is a zero-dependency reference that
+verifies a presented `bwk_` credential against an enrolled one-way
+hash of the key (optionally peppered) — no seed phrase, xpub or
+private key is held, enrolled or accepted, and a verified key
+authorises nothing beyond the merchant server's own watch-only
+routes. It is not deployed anywhere by this repository, it does not
+change the wallet or the payer page, and operating it (hosting,
+TLS, persistence, chain watching) is the merchant's choice and
+cost. `tools/api-key-server/README.md` records the options,
+including the no-server default.
 
 ## Branch protection on main (A-SC5)
 

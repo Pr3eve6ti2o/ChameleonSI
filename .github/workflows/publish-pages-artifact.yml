@@ -1,0 +1,139 @@
+name: Publish (Pages artifact)
+
+# A-SC35: artifact-based GitHub Pages deployment, ready but inert.
+#
+# Publishing from the gh-pages branch commits every built bundle to
+# branch history. Deploying a Pages artifact instead keeps bundles
+# out of git history entirely. This workflow is that alternative,
+# with the same gates as publish.yml: green CI for the exact SHA
+# (scripts/publish-gate.mjs), the production environment, and the
+# strict payer-key build that fails closed without secrets.
+#
+# It does nothing until the owner completes the cutover in
+# docs/REPOSITORY-OPERATIONS.md (A-SC35), in this order:
+#   1. Settings -> Pages -> Source: "GitHub Actions"
+#      (not "Deploy from a branch"). Until this is set, a deploy
+#      attempt fails and the branch route keeps serving the site.
+#   2. Settings -> Secrets and variables -> Actions -> Variables:
+#      PAGES_DEPLOY_MODE = artifact. This enables the automatic
+#      run below and disables the gh-pages push in publish.yml,
+#      so exactly one route publishes.
+# A manual dispatch before step 2 is allowed as the cutover test,
+# but only with the confirmation input set, so it cannot be run
+# by accident while Pages still deploys from the branch.
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: "Commit SHA to publish (must have green CI)"
+        required: true
+        type: string
+      confirm_pages_source:
+        description: "Type github-actions only after Settings -> Pages -> Source is GitHub Actions"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    # Automatic runs stay inert until the owner sets the variable;
+    # manual runs require the typed confirmation instead.
+    if: >-
+      vars.PAGES_DEPLOY_MODE == 'artifact' ||
+      (github.event_name == 'workflow_dispatch' &&
+       inputs.confirm_pages_source == 'github-actions')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      sha: ${{ steps.sha.outputs.sha }}
+    steps:
+      - name: Resolve publish SHA
+        id: sha
+        run: |
+          sha="${{ inputs.sha || github.event.workflow_run.head_sha }}"
+          test -n "$sha"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout publish SHA
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # checkout@v7.0.1
+        with:
+          ref: ${{ steps.sha.outputs.sha }}
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # setup-node@v7.2.0
+        with:
+          node-version: '22.23.4'
+
+      - name: Refuse unless CI succeeded for this exact SHA
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CI_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          CI_HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: node scripts/publish-gate.mjs --sha "${{ steps.sha.outputs.sha }}"
+
+  deploy:
+    needs: gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment:
+      name: production
+      url: ${{ steps.deployment.outputs.page_url }}
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    steps:
+      - name: Checkout publish SHA
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # checkout@v7.0.1
+        with:
+          ref: ${{ needs.gate.outputs.sha }}
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # setup-node@v7.2.0
+        with:
+          node-version: '22.23.4'
+
+      - name: Re-check gate immediately before building
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/publish-gate.mjs --sha "${{ needs.gate.outputs.sha }}"
+
+      - name: Install and build (strict payer keys, fail-closed)
+        working-directory: apps/web
+        env:
+          BAWA_REQUIRE_PAYER_KEYS: "1"
+          VITE_ANKR_API_KEY: ${{ secrets.VITE_ANKR_API_KEY }}
+          VITE_NODEREAL_API_KEY: ${{ secrets.VITE_NODEREAL_API_KEY }}
+          VITE_COINGECKO_DEMO_KEY: ${{ secrets.VITE_COINGECKO_DEMO_KEY }}
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run build
+
+      - name: Prepare Pages artifact (SPA fallback, .well-known)
+        run: |
+          # Same published shape as the gh-pages route: 404.html is
+          # the SPA fallback for deep links, and .nojekyll keeps
+          # .well-known/security.txt reachable.
+          touch apps/web/dist/.nojekyll
+          cp apps/web/dist/index.html apps/web/dist/404.html
+          test -f apps/web/dist/.well-known/security.txt
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # upload-pages-artifact@v5.0.1
+        with:
+          path: apps/web/dist
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # deploy-pages@v5.0.1

@@ -9,6 +9,14 @@ name: Publish
 # `production` environment (configure required reviewers in repo
 # settings) and fails closed without payer-key secrets: the strict
 # build refuses a keyless bundle.
+#
+# A-SC35 cutover: this branch route is the live route until the
+# owner switches Settings -> Pages -> Source to "GitHub Actions"
+# and sets the PAGES_DEPLOY_MODE=artifact repository variable.
+# Setting that variable disables this workflow's publish job and
+# enables publish-pages-artifact.yml, so exactly one route
+# publishes and built bundles stop entering gh-pages history.
+# Unset (the current state), behaviour here is unchanged.
 on:
   workflow_run:
     workflows: ["CI"]
@@ -61,6 +69,9 @@ jobs:
         run: node scripts/publish-gate.mjs --sha "${{ steps.sha.outputs.sha }}"
 
   publish:
+    # Disabled only after the A-SC35 artifact cutover (see header);
+    # with the variable unset this job runs exactly as before.
+    if: vars.PAGES_DEPLOY_MODE != 'artifact'
     needs: gate
     runs-on: ubuntu-24.04
     timeout-minutes: 20
