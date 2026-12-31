@@ -822,9 +822,23 @@ jobs:
           echo "13830ba664d5c7bf412de2979203b543f804165ac107a088e2fa11bdf7c1f7f1  wallet-core-4.11.2.aar" | sha256sum -c -
           echo "68757a33472d9726af70a53090a3e2515462fc02589eb2e30d837cf8028cea73  wallet-core-proto-4.11.2.jar" | sha256sum -c -
 
+      # 2026-12-31: main run 52987390218 failed here only because
+      # Gradle could not download the Robolectric
+      # nativeruntime-dist-compat jar from Maven (same flake as
+      # the partly30 integration run, which passed on rerun).
+      # Bounded retry: a real test failure still fails all
+      # attempts; a transient artifact-fetch failure recovers.
       - name: Android unit tests
         working-directory: apps/android
-        run: ./gradlew testDebugUnitTest
+        run: |
+          for attempt in 1 2 3; do
+            if ./gradlew testDebugUnitTest; then
+              exit 0
+            fi
+            echo "Android unit tests attempt $attempt failed; retrying"
+            sleep 20
+          done
+          exit 1
 
       # Audit A071/A085: the 2026-12-25 Android unit-test failure
       # (run 51812362032) left no diagnosable record — logs were
