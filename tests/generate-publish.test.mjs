@@ -26,7 +26,7 @@ describe('generate.js publish (F-12/F-13)', () => {
       const encPath = join(dir, 'seed.enc.json');
       const lockPath = acquirePublishLock(encPath);
       assert.equal(lockPath, encPath + '.lock');
-      assert.equal(readFileSync(lockPath, 'utf8'), String(process.pid));
+      assert.match(readFileSync(lockPath, 'utf8'), new RegExp('^' + process.pid + ':[0-9a-f]{32}$')); // A-TL8 pid:token
       releasePublishLock(lockPath);
       assert.equal(existsSync(lockPath), false);
       releasePublishLock(lockPath);
@@ -53,7 +53,7 @@ describe('generate.js publish (F-12/F-13)', () => {
         const waited = Date.now() - start;
         assert.equal(acquired, lockPath);
         assert.ok(waited < 5000, `reclaim took ${waited} ms, expected prompt (<5000)`);
-        assert.equal(readFileSync(lockPath, 'utf8'), String(process.pid));
+        assert.match(readFileSync(lockPath, 'utf8'), new RegExp('^' + process.pid + ':[0-9a-f]{32}$')); // A-TL8 pid:token
         releasePublishLock(lockPath, process.pid);
         assert.equal(existsSync(lockPath), false);
       }
@@ -202,5 +202,22 @@ describe('generate.js publish (F-12/F-13)', () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+describe('A-TL1/A-TL7 source guards', () => {
+  const src = readFileSync(join(toolsDir, 'generate.js'), 'utf8');
+  test('entropy is local CSPRNG, never WASM-internal HDWallet.create', () => {
+    assert.equal(src.includes('HDWallet.create('), false);
+    assert.match(src, /crypto\.randomBytes\(32\)/);
+    assert.match(src, /createWithEntropy\(entropy/);
+  });
+  test('seed shown+confirmed and cleared before data key appears', () => {
+    const seed = src.indexOf('SEED PHRASE (24 words)');
+    const confirm = src.indexOf('Seed phrase confirmation failed');
+    const clear = src.indexOf('clearTerminal(tty);', confirm);
+    const key = src.indexOf('DATA KEY (hex)');
+    assert.ok(seed > 0 && confirm > seed && clear > confirm && key > clear,
+      `order seed=${seed} confirm=${confirm} clear=${clear} key=${key}`);
   });
 });

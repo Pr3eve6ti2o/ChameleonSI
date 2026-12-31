@@ -195,6 +195,16 @@ function resolveSecretsDir(env = process.env) {
   return resolved;
 }
 
+// A-TL8: ownership record for locks this process acquired:
+// lockPath -> { pid, token, ino, dev }. The lock file carries
+// "pid:token" (random 128-bit token) so the publish fence can tell
+// OUR lock from a same-PID-reused or rival-recreated one, and the
+// recorded inode detects a rename-aside-and-recreate swap even if the
+// content were copied. This narrows and detects the reclaim race; it
+// does not close the check-to-rename syscall gap (only a kernel flock
+// on a stable inode would; no Node stdlib binding exists).
+const heldPublishLocks = new Map();
+
 function acquirePublishLock(encPath) {
   const lockPath = encPath + ".lock";
   const deadline = Date.now() + 10000;
@@ -231,8 +241,9 @@ function acquirePublishLock(encPath) {
         return { live: false, exists: true, ino: st.ino, dev: st.dev };
       }
       const pidText = fs.readFileSync(fd, "utf8").trim();
-      const pid = Number(pidText);
-      if (!/^\d+$/.test(pidText) || !Number.isSafeInteger(pid) || pid <= 0) {
+      const pidMatch = /^(\d+)(?::[0-9a-f]{32})?$/.exec(pidText);
+      const pid = pidMatch ? Number(pidMatch[1]) : NaN;
+      if (!pidMatch || !Number.isSafeInteger(pid) || pid <= 0) {
         return { live: false, exists: true, ino: st.ino, dev: st.dev };
       }
       try {
@@ -342,9 +353,11 @@ function acquirePublishLock(encPath) {
     // our write — the write would then land in a deleted inode and we
     // would wrongly believe we hold the lock. If the live file is not
     // ours, release nothing (it is not ours to remove) and retry.
+    const lockToken = crypto.randomBytes(16).toString("hex");
+    const lockContent = process.pid + ":" + lockToken;
     let lockFdNeedsClose = true;
     try {
-      fs.writeFileSync(lockFd, String(process.pid));
+      fs.writeFileSync(lockFd, lockContent);
       // Do not retry close if it throws; the fd may already be released.
       lockFdNeedsClose = false;
       fs.closeSync(lockFd);
@@ -362,7 +375,13 @@ function acquirePublishLock(encPath) {
 
     let owned;
     try {
-      owned = fs.readFileSync(lockPath, "utf8").trim() === String(process.pid);
+      const st = fs.statSync(lockPath);
+      owned = fs.readFileSync(lockPath, "utf8").trim() === lockContent;
+      if (owned) {
+        heldPublishLocks.set(lockPath, {
+          pid: process.pid, token: lockToken, ino: st.ino, dev: st.dev,
+        });
+      }
     } catch (_) {
       owned = false;
     }
@@ -378,7 +397,15 @@ function acquirePublishLock(encPath) {
 function releasePublishLock(lockPath, pid) {
   try {
     const owner = fs.readFileSync(lockPath, "utf8").trim();
-    if (pid !== undefined && owner !== String(pid)) return;
+    const held = heldPublishLocks.get(lockPath);
+    if (held) {
+      // A-TL8: only unlink the exact lock we acquired (pid+token).
+      if (owner !== held.pid + ":" + held.token) return;
+      heldPublishLocks.delete(lockPath);
+    } else if (pid !== undefined) {
+      const ownerPid = /^(\d+)(?::[0-9a-f]{32})?$/.exec(owner);
+      if (!ownerPid || ownerPid[1] !== String(pid)) return;
+    }
     fs.unlinkSync(lockPath);
   } catch (_) {
     // Ignore ENOENT and all other cleanup errors; release must never throw.
@@ -422,7 +449,23 @@ function assertPublishLockHeld(lockPath, lockPid, encPath) {
   } catch (_) {
     owner = null;
   }
-  if (owner !== String(lockPid)) {
+  const held = heldPublishLocks.get(lockPath);
+  if (held && held.pid === lockPid) {
+    // A-TL8: exact content (pid+token) AND same inode we acquired.
+    let sameInode;
+    try {
+      const st = fs.statSync(lockPath);
+      sameInode = st.ino === held.ino && st.dev === held.dev;
+    } catch (_) {
+      sameInode = false;
+    }
+    if (owner !== held.pid + ":" + held.token || !sameInode) {
+      throw new Error("publish lock lost for " + encPath);
+    }
+    return;
+  }
+  const ownerPid = owner && /^(\d+)(?::[0-9a-f]{32})?$/.exec(owner);
+  if (!ownerPid || ownerPid[1] !== String(lockPid)) {
     throw new Error("publish lock lost for " + encPath);
   }
 }
@@ -448,6 +491,22 @@ function publishSeedBundle({ encPath, tmpPath, force, lockPath, lockPid }) {
     fs.renameSync(tmpPath, encPath);
   }
   fsyncDir(path.dirname(encPath));
+  // A-TL8: post-publish fence re-check. If the lock was stolen in the
+  // check-to-rename gap, the bundle is already published and cannot be
+  // safely unpublished here — fail loudly so the operator verifies
+  // which bundle is live instead of trusting this run's output.
+  if (fenceHeld) {
+    try {
+      assertPublishLockHeld(lockPath, lockPid, encPath);
+    } catch (err) {
+      throw new Error(
+        "publish lock lost during publication for " + encPath +
+          "; bundle was published but a rival publisher may also have " +
+          "published — verify the live bundle before use",
+        { cause: err }
+      );
+    }
+  }
 }
 
 // Back up the existing bundle before a --force replacement (T43 r1b
@@ -607,7 +666,23 @@ async function main() {
 
   // Fresh 256-bit BIP-39 wallet. Bawa's application policy uses an empty
   // BIP-39 passphrase; changing that policy creates a different wallet.
-  const w = HDWallet.create(256, "");
+  // A-TL7: entropy comes from Node's CSPRNG (crypto.randomBytes, OS
+  // backed), not from inside the npm wallet-core WASM: HDWallet.create
+  // would seed inside the library, so a compromised or broken WASM RNG
+  // could mint a predictable wallet undetectably. createWithEntropy
+  // keeps wallet-core to the BIP-39 encoding/derivation. Constant-byte
+  // entropy (broken/stubbed RNG) is refused, mirroring apps/web core.ts.
+  const entropy = crypto.randomBytes(32);
+  let w;
+  try {
+    if (entropy.every((byte) => byte === entropy[0])) {
+      throw new Error("CSPRNG returned constant bytes; refusing to create a wallet");
+    }
+    w = HDWallet.createWithEntropy(entropy, "");
+  } finally {
+    entropy.fill(0);
+  }
+  if (!w) throw new Error("Unable to create wallet.");
   const mnemonic = w.mnemonic();
   ok("mnemonic_24_words",
     mnemonic.trim().split(/\s+/).length === 24 && core.Mnemonic.isValid(mnemonic)
@@ -736,12 +811,14 @@ async function main() {
     show("even after the screen is cleared. Press Enter when ready (Ctrl-C to abort): ");
     readLine(ttyIn);
     clearTerminal(tty);
+    // A-TL1: seed phrase and data key are never on screen together.
+    // The seed is shown and confirmed first, the terminal (screen +
+    // scrollback) is cleared, and only then is the data key shown and
+    // confirmed — a single screenshot/recording frame or scrollback
+    // capture cannot hold both secrets at once. This does not retract
+    // what a session recorder captured across both steps.
     show("\n" + "=".repeat(64) + "\n");
     show("SEED PHRASE (24 words) — write down OFFLINE, never share:\n  " + mnemonic + "\n");
-    show("=".repeat(64) + "\n");
-    show("DATA KEY (hex) — save separately; never store it with the ciphertext:\n  " +
-      dataKey.toString("hex") + "\n");
-    show("Losing the data key makes the bundle undecryptable — there is no recovery.\n");
     show("=".repeat(64) + "\n");
 
     // T41: full re-entry confirmation (replaces the old first-word-only
@@ -766,13 +843,23 @@ async function main() {
     if (!wordsMatch(enteredWords.join(" "), mnemonic)) {
       throw new Error("Seed phrase confirmation failed — the re-typed words do not match; not writing seed.enc.json");
     }
+    // A-TL1: clear seed from screen/scrollback before the data key appears.
+    clearTerminal(tty);
+    // A-TL6: one hex string copy, reused for display + confirmation;
+    // JS strings cannot be zeroed (see docs/SECURITY.md residual).
+    const dataKeyHex = dataKey.toString("hex");
+    show("=".repeat(64) + "\n");
+    show("DATA KEY (hex) — save separately; never store it with the ciphertext:\n  " +
+      dataKeyHex + "\n");
+    show("Losing the data key makes the bundle undecryptable — there is no recovery.\n");
+    show("=".repeat(64) + "\n");
 
     // T41: data-key re-entry (replaces the old "Type SAVED" step, which
     // proved nothing about the saved copy). The operator re-types the
     // key from the saved copy; echoing is harmless — the key was just
     // displayed above. A mismatch aborts before the bundle is written.
     show("Re-type the data key from your saved copy: ");
-    if (!keyMatches(readLine(ttyIn), dataKey.toString("hex"))) {
+    if (!keyMatches(readLine(ttyIn), dataKeyHex)) {
       throw new Error("Data key confirmation failed — the re-typed key does not match; not writing seed.enc.json");
     }
     fs.closeSync(ttyIn);

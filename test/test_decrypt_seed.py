@@ -133,13 +133,28 @@ class TestMainStdout(unittest.TestCase):
             env = dict(os.environ, BAWA_DATA_KEY=key.hex(), BAWA_ALLOW_ENV_DATA_KEY="1")
             result = subprocess.run(
                 [sys.executable, os.path.join(TOOLS_DIR, "decrypt_seed.py"),
-                 "--stdout", path],
+                 "--stdout", "--allow-plaintext-export", path],
                 capture_output=True,
                 text=True,
                 env=env,
                 timeout=30,
             )
             return result
+
+    def test_stdout_without_plaintext_export_flag_refuses(self):
+        # A-TL5: --stdout alone must refuse before emitting plaintext.
+        key = os.urandom(32)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = _write_bundle(_MNEMONIC_24.encode("utf-8"), key, tmp)
+            env = dict(os.environ, BAWA_DATA_KEY=key.hex())
+            result = subprocess.run(
+                [sys.executable, os.path.join(TOOLS_DIR, "decrypt_seed.py"),
+                 "--stdout", path],
+                capture_output=True, text=True, env=env, timeout=30,
+            )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(result.stdout, "")
+        self.assertIn("--allow-plaintext-export", result.stderr)
 
     def test_stdout_valid_mnemonic_exits_zero(self):
         key = os.urandom(32)
@@ -163,7 +178,7 @@ class TestMainStdout(unittest.TestCase):
             env = dict(os.environ, BAWA_DATA_KEY=wrong_key.hex(), BAWA_ALLOW_ENV_DATA_KEY="1")
             result = subprocess.run(
                 [sys.executable, os.path.join(TOOLS_DIR, "decrypt_seed.py"),
-                 "--stdout", path],
+                 "--stdout", "--allow-plaintext-export", path],
                 capture_output=True,
                 text=True,
                 env=env,
@@ -186,7 +201,7 @@ class TestMainOutput(unittest.TestCase):
                 env.update(extra_env)
             result = subprocess.run(
                 [sys.executable, os.path.join(TOOLS_DIR, "decrypt_seed.py"),
-                 "--output", out_path, path],
+                 "--output", out_path, "--allow-plaintext-export", path],
                 capture_output=True,
                 text=True,
                 env=env,
@@ -243,7 +258,7 @@ class TestMainOutput(unittest.TestCase):
             output_dir = os.path.join(tmp, "output")
             os.mkdir(output_dir, 0o700)
             out_path = os.path.join(output_dir, "recovered.txt")
-            argv = ["decrypt_seed.py", "--output", out_path, bundle_path]
+            argv = ["decrypt_seed.py", "--output", out_path, "--allow-plaintext-export", bundle_path]
             with mock.patch.object(sys, "argv", argv):
                 with mock.patch.dict(os.environ, {"BAWA_DATA_KEY": key.hex(), "BAWA_ALLOW_ENV_DATA_KEY": "1"}):
                     with mock.patch("os.link", side_effect=FileExistsError):
@@ -269,7 +284,7 @@ class TestMainOutput(unittest.TestCase):
             out_path = os.path.join(output_dir, "recovered.txt")
             with open(out_path, "w", encoding="utf-8") as fh:
                 fh.write("previous recovery — must survive\n")
-            argv = ["decrypt_seed.py", "--output", out_path, bundle_path]
+            argv = ["decrypt_seed.py", "--output", out_path, "--allow-plaintext-export", bundle_path]
             real_lexists = os.path.lexists
             with mock.patch.object(sys, "argv", argv):
                 with mock.patch.dict(os.environ, {"BAWA_DATA_KEY": key.hex(), "BAWA_ALLOW_ENV_DATA_KEY": "1"}):
@@ -315,7 +330,7 @@ class TestMainOutput(unittest.TestCase):
             output_dir = os.path.join(tmp, "output")
             os.mkdir(output_dir, 0o700)
             out_path = os.path.join(output_dir, "recovered.txt")
-            argv = ["decrypt_seed.py", "--output", out_path, bundle_path]
+            argv = ["decrypt_seed.py", "--output", out_path, "--allow-plaintext-export", bundle_path]
             calls = []
             real_fsync = os.fsync
 
@@ -475,7 +490,7 @@ class TestStaleTemporaryCleanup(unittest.TestCase):
     def _run_output(self, tmp, out_path):
         key = os.urandom(32)
         bundle_path = _write_bundle(_MNEMONIC_24.encode("utf-8"), key, tmp)
-        argv = ["decrypt_seed.py", "--output", out_path, bundle_path]
+        argv = ["decrypt_seed.py", "--output", out_path, "--allow-plaintext-export", bundle_path]
         err = io.StringIO()
         with mock.patch.object(sys, "argv", argv):
             with mock.patch.dict(os.environ, {"BAWA_DATA_KEY": key.hex(), "BAWA_ALLOW_ENV_DATA_KEY": "1"}):
@@ -524,7 +539,7 @@ class TestStaleTemporaryCleanup(unittest.TestCase):
             with open(stale, "w") as f:
                 f.write("stale plaintext from an interrupted run\n")
             out_path = os.path.join(output_dir, "recovered.txt")
-            argv = ["decrypt_seed.py", "--output", out_path, bundle_path]
+            argv = ["decrypt_seed.py", "--output", out_path, "--allow-plaintext-export", bundle_path]
             with mock.patch.object(sys, "argv", argv):
                 with mock.patch.dict(os.environ, {"BAWA_DATA_KEY": key.hex(), "BAWA_ALLOW_ENV_DATA_KEY": "1"}):
                     with self.assertRaises(SystemExit) as caught:
@@ -565,7 +580,7 @@ class TestResolveSecretsDir(unittest.TestCase):
             self.assertEqual(
                 os.path.basename(bundle_path), "seed.enc.json"
             )
-            argv = ["decrypt_seed.py", "--stdout"]
+            argv = ["decrypt_seed.py", "--stdout", "--allow-plaintext-export"]
             out, err = io.StringIO(), io.StringIO()
             with mock.patch.object(sys, "argv", argv):
                 with mock.patch.dict(
@@ -584,7 +599,7 @@ class TestResolveSecretsDir(unittest.TestCase):
             secrets = os.path.join(tmp, "secrets")
             os.mkdir(secrets)
             _write_bundle(_MNEMONIC_24.encode("utf-8"), key, secrets)
-            argv = ["decrypt_seed.py", "--stdout"]
+            argv = ["decrypt_seed.py", "--stdout", "--allow-plaintext-export"]
             out, err = io.StringIO(), io.StringIO()
             env = dict(os.environ, BAWA_DATA_KEY=key.hex(), BAWA_ALLOW_ENV_DATA_KEY="1")
             env.pop("BAWA_SECRETS_DIR", None)

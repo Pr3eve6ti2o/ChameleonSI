@@ -35,7 +35,7 @@ describe('publish lock (T44-F8)', () => {
 
   test('acquire creates the lock with our pid; release removes it', () => {
     const lockPath = acquirePublishLock(encPath);
-    assert.equal(readFileSync(lockPath, 'utf8').trim(), String(process.pid));
+    assert.match(readFileSync(lockPath, 'utf8').trim(), new RegExp('^' + process.pid + ':[0-9a-f]{32}$')); // A-TL8 pid:token
     releasePublishLock(lockPath, process.pid);
     assert.equal(existsSync(lockPath), false);
   });
@@ -51,7 +51,7 @@ describe('publish lock (T44-F8)', () => {
   test('acquire reclaims a stale (dead-pid) lock', () => {
     writeFileSync(`${encPath}.lock`, '99999999');
     const lockPath = acquirePublishLock(encPath);
-    assert.equal(readFileSync(lockPath, 'utf8').trim(), String(process.pid));
+    assert.match(readFileSync(lockPath, 'utf8').trim(), new RegExp('^' + process.pid + ':[0-9a-f]{32}$')); // A-TL8 pid:token
     releasePublishLock(lockPath, process.pid);
     assert.equal(existsSync(lockPath), false);
   });
@@ -95,7 +95,7 @@ describe('publish lock (T44-F8)', () => {
     const lockPath = acquirePublishLock(encPath);
     const waited = Date.now() - start;
     assert.ok(waited < 5000, `FIFO reclaim took ${waited} ms, expected prompt (<5000)`);
-    assert.equal(readFileSync(lockPath, 'utf8').trim(), String(process.pid));
+    assert.match(readFileSync(lockPath, 'utf8').trim(), new RegExp('^' + process.pid + ':[0-9a-f]{32}$')); // A-TL8 pid:token
     releasePublishLock(lockPath, process.pid);
     assert.equal(existsSync(lockPath), false);
   });
