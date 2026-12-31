@@ -56,6 +56,7 @@ import {
 import { fetchJson } from './adapters/types';
 import { base64ToHex } from './adapters/ton';
 import { evmClientForChain, type EvmRpcClient } from './adapters/token-balances';
+import { noderealApiKey, noderealEndpoint } from './adapters/nodereal';
 import { isRecord } from './guards';
 import { hashIdentity } from './identity';
 import type { PaymentIncomingTx } from './payment-pages';
@@ -362,6 +363,113 @@ async function fetchBtcChainView(
 }
 
 /**
+ * BR-11: internal native transfers from a transaction trace. A
+ * native payment from a contract wallet moves value in an internal
+ * call — the top-level value/recipient names the wallet contract,
+ * so binding on it alone would refuse the honest payment for ever.
+ * Best-effort, in order: `debug_traceTransaction` (callTracer) on
+ * the pinned RPCs; `trace_transaction` (Parity-style flat trace) on
+ * the same RPCs for nodes that expose trace_ but disable debug_;
+ * and on BSC, `debug_traceTransaction` against the keyed NodeReal
+ * endpoint the history source already uses, when a key is
+ * configured. Every failure leaves the binding to the top-level
+ * transfer and logs, exactly as before — never a weaker verdict.
+ */
+async function traceInternalTransfers(
+  chain: ChainId,
+  hash: string,
+  client: EvmRpcClient,
+): Promise<ChainViewTransfer[]> {
+  const fromCallTracer = async (
+    rpc: EvmRpcClient,
+  ): Promise<ChainViewTransfer[]> => {
+    const traceRaw = await rpc.request({
+      method: 'debug_traceTransaction',
+      params: [hash, { tracer: 'callTracer' }],
+    });
+    if (!isRecord(traceRaw)) throw new Error('Unexpected trace shape.');
+    const transfers: ChainViewTransfer[] = [];
+    let budget = 500;
+    const walk = (node: unknown, depth: number): void => {
+      if (budget <= 0 || depth > 32 || !isRecord(node)) return;
+      budget -= 1;
+      const value = parseHexBigInt(node.value);
+      if (
+        depth > 0 &&
+        node.type === 'CALL' &&
+        node.error === undefined &&
+        typeof node.to === 'string' &&
+        value !== null &&
+        value > 0n
+      ) {
+        transfers.push({
+          recipient: node.to,
+          amountBaseUnits: value.toString(),
+          tokenContract: null,
+        });
+      }
+      if (Array.isArray(node.calls)) {
+        for (const child of node.calls.slice(0, 100)) {
+          walk(child, depth + 1);
+        }
+      }
+    };
+    walk(traceRaw, 0);
+    return transfers;
+  };
+  try {
+    return await fromCallTracer(client);
+  } catch {
+    // Fall through to the Parity-style trace.
+  }
+  try {
+    const traceRaw = await client.request({
+      method: 'trace_transaction',
+      params: [hash],
+    });
+    if (!Array.isArray(traceRaw)) throw new Error('Unexpected trace shape.');
+    const transfers: ChainViewTransfer[] = [];
+    for (const entry of traceRaw.slice(0, 500)) {
+      if (!isRecord(entry) || entry.error !== undefined) continue;
+      // The top-level call (empty traceAddress) duplicates the
+      // transaction value already decoded — internal calls only.
+      if (!Array.isArray(entry.traceAddress) || entry.traceAddress.length === 0) {
+        continue;
+      }
+      if (entry.type !== 'call' || !isRecord(entry.action)) continue;
+      const value = parseHexBigInt(entry.action.value);
+      if (
+        typeof entry.action.to === 'string' &&
+        value !== null &&
+        value > 0n
+      ) {
+        transfers.push({
+          recipient: entry.action.to,
+          amountBaseUnits: value.toString(),
+          tokenContract: null,
+        });
+      }
+    }
+    return transfers;
+  } catch {
+    // Fall through to the BSC keyed endpoint.
+  }
+  if (chain === 'bsc') {
+    const apiKey = noderealApiKey();
+    if (apiKey !== null) {
+      try {
+        return await fromCallTracer(
+          evmClientForChain(chain, noderealEndpoint(apiKey)),
+        );
+      } catch {
+        // Trace unavailable everywhere: binding falls back.
+      }
+    }
+  }
+  return [];
+}
+
+/**
  * EVM chain view from the pinned RPC: the transaction receipt
  * (inclusion height + hash + execution status), the tip height, the
  * finalised block number, and the canonical block hash at the
@@ -493,47 +601,9 @@ async function fetchEvmChainView(
     } catch {
       // Unbound verdict; finality assessment proceeds.
     }
-    // BR-11: a native payment from a contract wallet moves
-    // value in an internal call — the top-level value/recipient
-    // above names the wallet contract, so binding on it alone
-    // would refuse the honest payment for ever. Trace the call
-    // tree (best-effort: many public RPCs disable debug_) and
-    // add every successful value-bearing internal CALL.
-    try {
-      const traceRaw = await client.request({
-        method: 'debug_traceTransaction',
-        params: [hash, { tracer: 'callTracer' }],
-      });
-      let budget = 500;
-      const walk = (node: unknown, depth: number): void => {
-        if (budget <= 0 || depth > 32 || !isRecord(node)) return;
-        budget -= 1;
-        const value = parseHexBigInt(node.value);
-        if (
-          depth > 0 &&
-          node.type === 'CALL' &&
-          node.error === undefined &&
-          typeof node.to === 'string' &&
-          value !== null &&
-          value > 0n
-        ) {
-          transfers.push({
-            recipient: node.to,
-            amountBaseUnits: value.toString(),
-            tokenContract: null,
-          });
-        }
-        if (Array.isArray(node.calls)) {
-          for (const child of node.calls.slice(0, 100)) {
-            walk(child, depth + 1);
-          }
-        }
-      };
-      walk(traceRaw, 0);
-    } catch {
-      // Trace unavailable: binding falls back to the top-level
-      // transfer and logs, exactly as before.
-    }
+    // BR-11: internal-call transfers from the trace (see
+    // traceInternalTransfers for the fallback order).
+    transfers.push(...(await traceInternalTransfers(chain, hash, client)));
     if (Array.isArray(receiptRaw.logs)) {
       for (const log of receiptRaw.logs.slice(0, 100)) {
         if (!isRecord(log) || !Array.isArray(log.topics)) continue;
