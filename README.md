@@ -3,9 +3,7 @@
 
 <img src="docs/chameleon.png" alt="ChameleonSI chameleon mascot" width="280">
 
-# ChameleonSI
-
-### Open-source wallet builder and kit for AI agents and lazy devs
+## Open-source wallet builder and kit for AI agents and lazy devs
 
 [![CI](https://github.com/Pr3eve6ti2o/ChameleonSI/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Pr3eve6ti2o/ChameleonSI/actions/workflows/ci.yml?query=branch%3Amain) [![CodeQL](https://github.com/Pr3eve6ti2o/ChameleonSI/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/Pr3eve6ti2o/ChameleonSI/actions/workflows/codeql.yml?query=branch%3Amain) [![MIT licence](https://img.shields.io/github/license/Pr3eve6ti2o/ChameleonSI)](LICENSE) [![Live demo](https://img.shields.io/badge/demo-live-brightgreen)](https://pr3eve6ti2o.github.io/ChameleonSI/) [![95 chains](https://img.shields.io/badge/chains-95-blue)](docs/CAPABILITY-MAP.md) [![Web and Android](https://img.shields.io/badge/platforms-web%20%2B%20Android-orange)](#features)
 
