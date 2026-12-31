@@ -340,6 +340,7 @@ These 2 live files had no row in the table (second deep-audit finding M-21): `do
 | `docs/X402.md` | Bawa | 2026-12-28 | x402 coming-soon guide: files, data and costs a builder needs to add x402 later; PROPOSED / DOCUMENTED_NOT_TESTED, not a shipped feature. |
 | `docs/AUTO-SWEEP.md` | Bawa | 2026-12-28 | Auto-sweep optional module: EVM and Tron only, testnet-first, contracts unaudited; the default payment flow needs no server and no sweep. |
 | `docs/OPTIONAL-FEATURES.md` | Bawa | 2026-12-29 | Optional features guide: 17 proposed features with cost/needs and safety gates; PROPOSED / DOCUMENTED_NOT_TESTED, not in the web wallet or required sequence. |
+| `docs/RESIDUALS-NOTFIXED26-WEB-2026-12-31.md` | Bawa | 2026-12-31 | Notfixed26 web residuals: owner/by-design items and partly verdicts from the 26 not-fixed programme. |
 | `docs/archive/tasks/plan.md` | Bawa | 2026-12-29 | Historical Lane P5 plan record, moved from root tasks/ in rename batches. |
 | `docs/archive/tasks/todo.md` | Bawa | 2026-12-29 | Historical Lane P5 todo record, moved from root tasks/ in rename batches. |
 
