@@ -112,7 +112,7 @@ import { clearSolanaDerivationSelection } from './solana-derivation';
 import { accountName } from './account-names';
 import { broadcastVaultChange } from './lock-signal';
 import { cleanDisplayText } from './guards';
-import { passwordRejectionReason } from './password-policy';
+import { passwordRejectionReason } from '../ui/password-policy';
 
 export const VAULT_STORAGE_KEY = 'bawa-vault';
 export const VAULT_BACKUP_STORAGE_KEY = 'bawa-vault-backup';

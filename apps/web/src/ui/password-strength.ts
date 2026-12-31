@@ -6,9 +6,9 @@
 // and the vault file can be attacked offline if the device storage is
 // copied — length and unpredictability are what slow that down.
 
-import { COMMON_PASSWORDS } from '../wallet/password-policy';
+import { COMMON_PASSWORDS } from './password-policy';
 
-export { passwordRejectionReason } from '../wallet/password-policy';
+export { passwordRejectionReason } from './password-policy';
 
 export type PasswordStrength = 'empty' | 'weak' | 'fair' | 'strong';
 
