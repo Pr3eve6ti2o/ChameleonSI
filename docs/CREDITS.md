@@ -2,15 +2,15 @@
 
 ## What this file is
 
-The full credits list for Bawa. The root README links
+The full credits list for Chameleonkit. The root README links
 here.
 
-Bawa stands on open-source work. The repositories below are the ones
-the repo survey of 2026-11-29 surfaced as what Bawa uses, builds on,
+Chameleonkit stands on open-source work. The repositories below are the ones
+the repo survey of 2026-11-29 surfaced as what Chameleonkit uses, builds on,
 or learns from. Licences were read from each repo's licence file or
 the survey's licence verification. The tables distinguish four kinds
-of relationship, and the distinction matters: a repo Bawa *uses* is a
-dependency or a called service; a repo Bawa *learns from* is a
+of relationship, and the distinction matters: a repo Chameleonkit *uses* is a
+dependency or a called service; a repo Chameleonkit *learns from* is a
 reference whose patterns were studied; a repo marked *study-only* was
 read and never bundled; and a repo marked *NOT adopted* was evaluated
 and deliberately not taken. GPL and AGPL entries in the tables below
@@ -26,14 +26,14 @@ use".
 
 ### Web wallet
 
-| Repo | What Bawa uses / learns | Licence |
+| Repo | What Chameleonkit uses / learns | Licence |
 | --- | --- | --- |
-| [ethereum-lists/chains](https://github.com/ethereum-lists/chains) | Canonical EVM registry; Bawa validates its EVM entries and RPCs against it | MIT |
+| [ethereum-lists/chains](https://github.com/ethereum-lists/chains) | Canonical EVM registry; Chameleonkit validates its EVM entries and RPCs against it | MIT |
 | [ethereum/clear-signing-erc7730-registry](https://github.com/ethereum/clear-signing-erc7730-registry) | Upstream ERC-7730 clear-signing metadata | CC0-1.0 |
 | [LedgerHQ/clear-signing-erc7730-builder](https://github.com/LedgerHQ/clear-signing-erc7730-builder) | Dev tool for building ERC-7730 metadata | Apache-2.0 |
 | [sourcifyeth/erc7730-spec-tests](https://github.com/sourcifyeth/erc7730-spec-tests) | Dev tool, ERC-7730 spec tests | CC0-1.0 |
 | [VeloraDEX/sdk](https://github.com/VeloraDEX/sdk) | No-key EVM swap source | MIT |
-| [Uniswap/token-lists](https://github.com/Uniswap/token-lists) | Token-list standard for Bawa's registry | MIT |
+| [Uniswap/token-lists](https://github.com/Uniswap/token-lists) | Token-list standard for Chameleonkit's registry | MIT |
 | [1inch/spot-price-aggregator](https://github.com/1inch/spot-price-aggregator) | Study/reference only — NOT called by the web app (spec §27.6: "Not in this programme"); no 1inch spot-price call in `apps/web/src` | MIT |
 | [toolcrypto/crypto-qr](https://github.com/toolcrypto/crypto-qr) | Correct per-chain payment URIs (EIP-681 / BIP-21 / Solana Pay / TON) | MIT |
 | [Rabbit-Company/QRCode-JS](https://github.com/Rabbit-Company/QRCode-JS) | QR generation engine | MIT |
@@ -43,7 +43,7 @@ use".
 | [LevCodeLab/browser-encrypted-vault](https://github.com/LevCodeLab/browser-encrypted-vault) | Browser encrypted-vault patterns | MIT |
 | [iamnotstatic/multichain-crypto-wallet](https://github.com/iamnotstatic/multichain-crypto-wallet) | Multi-chain wallet reference | MIT |
 | [getkenning/kenning](https://github.com/getkenning/kenning) | Address-poisoning detection rules + 17 test cases; address-book model | MIT |
-| [jup-ag/jupiter-swap-api-client](https://github.com/jup-ag/jupiter-swap-api-client) | Solana swap API — Bawa uses the API, not the client (no licence file in the repo) | No licence file |
+| [jup-ag/jupiter-swap-api-client](https://github.com/jup-ag/jupiter-swap-api-client) | Solana swap API — Chameleonkit uses the API, not the client (no licence file in the repo) | No licence file |
 | GoPlus Security API (via the goplus-okx-plugin) | Study/reference only — NOT called by the web app; no GoPlus call in `apps/web/src` (only this row, a MAINNET-GUIDE research line, a DECISIONS "not reused" note, and one comment in `scripts/verify-token-bitget.mjs`) | No licence file |
 
 Reading notes for the web-wallet table. *ERC-7730* is the clear-signing
@@ -53,7 +53,7 @@ description of what a contract call will do, instead of raw hex. The
 explicitly study-only — the survey checked the web app's source and
 found no call to either, and the rows say so precisely so that a
 future reader does not assume a dependency that does not exist. The
-Jupiter entry is the opposite case: Bawa uses the Jupiter swap *API*
+Jupiter entry is the opposite case: Chameleonkit uses the Jupiter swap *API*
 (the HTTP service), not the client library, and the client repo has
 no licence file — so the client is not reused. GoPlus likewise has no
 licence file, which is one more reason it stays study-only.
@@ -83,7 +83,7 @@ copy has those corners made transparent.
 
 ### Android wallet
 
-| Repo | What Bawa uses / learns | Licence |
+| Repo | What Chameleonkit uses / learns | Licence |
 | --- | --- | --- |
 | [horizontalsystems/unstoppable-wallet-android](https://github.com/horizontalsystems/unstoppable-wallet-android) | Whole-app reference; kit architecture and fee services | MIT |
 | [bitcoindevkit/bdk-ffi](https://github.com/bitcoindevkit/bdk-ffi) | BTC stack candidate: descriptors, coin selection, PSBT | MIT / Apache-2.0 |
@@ -101,7 +101,7 @@ itself is part of the record.
 
 ### Bot API
 
-| Repo | What Bawa uses / learns | Licence |
+| Repo | What Chameleonkit uses / learns | Licence |
 | --- | --- | --- |
 | [grammyjs/grammY](https://github.com/grammyjs/grammY) | Telegram bot framework | MIT |
 | [grammyjs/awesome-grammY](https://github.com/grammyjs/awesome-grammY) | Curated index of the grammY ecosystem | CC0-1.0 |
@@ -126,14 +126,14 @@ itself is part of the record.
 The bot-API table lists alternatives as well as adoptions: fastify
 and hono are both API-server options, grammY / aiogram / go-telegram
 are the same framework choice in three languages. Crediting an
-alternative is not claiming it is used — the "What Bawa uses / learns"
+alternative is not claiming it is used — the "What Chameleonkit uses / learns"
 column says which role each entry played, and the conditional
 wording ("if the bot is Python", "if the bot is Go") marks the ones
 that were evaluated but not chosen.
 
 ### Future features
 
-| Repo | What Bawa uses / learns | Licence |
+| Repo | What Chameleonkit uses / learns | Licence |
 | --- | --- | --- |
 | [1inch/fusion-sdk](https://github.com/1inch/fusion-sdk) | NOT adopted — keyed, MEV-protected swaps; needs an owner-approved key (spec §27.6) | MIT |
 | [1inch/cross-chain-sdk](https://github.com/1inch/cross-chain-sdk) | NOT adopted — keyed cross-chain swaps; needs an owner-approved key (spec §27.6) | MIT |
@@ -190,7 +190,7 @@ than guessed.
 
 ### Study references — read, not used
 
-These repos were read for patterns only. Their code is not in Bawa and
+These repos were read for patterns only. Their code is not in Chameleonkit and
 their licences would block use, so they are credited here as study
 references, not as dependencies. The distinction is the point of this
 section: a reader who sees a repo named in a credits file reasonably
@@ -221,8 +221,8 @@ and nothing more.
 ### Studied threats — not credits
 
 Two repos the survey flagged are deliberately **not** listed in the tables in this file as
-credits. Bawa does not use them, and listing them would mislead readers
-into thinking Bawa uses or endorses them:
+credits. Chameleonkit does not use them, and listing them would mislead readers
+into thinking Chameleonkit uses or endorses them:
 
 - `cryst4linqq/TurkoRat` — a wallet stealer, studied defensively only.
  That note was removed in the 2026-12-14 docs cleanup; the decision record remains in DECISIONS.md.
@@ -234,7 +234,7 @@ into thinking Bawa uses or endorses them:
 These two are named here only so that a reader who finds them in the
 survey or in that note understands why they are absent
 from the credits tables. TurkoRat is malware, a wallet stealer, and
-it was studied only to understand what it does, so Bawa can defend
+it was studied only to understand what it does, so Chameleonkit can defend
 against it. TonTradingBot is a cautionary example: a live bot token
 and a Redis URL leaked in a public commit. The leaked values were
 never used and are not recorded anywhere in this repo, and they must
@@ -254,4 +254,4 @@ would spread it further.
 
 ## Android UI resources
 
-The Android crypto wallet UI resource list supplied by the owner on 2026-12-15 is credited in [ANDROID-UI-RESOURCES.md](ANDROID-UI-RESOURCES.md), with every resource named to its author or marketplace and its licence position, and the full inventory in [templates/android/ui-resources/manifest.json](../templates/android/ui-resources/manifest.json). Those resources are references for template creation; none of their code or design files is bundled into Bawa, paid kits are buy-only, copyleft material is study-only, and no-licence repositories are not reused.
+The Android crypto wallet UI resource list supplied by the owner on 2026-12-15 is credited in [ANDROID-UI-RESOURCES.md](ANDROID-UI-RESOURCES.md), with every resource named to its author or marketplace and its licence position, and the full inventory in [templates/android/ui-resources/manifest.json](../templates/android/ui-resources/manifest.json). Those resources are references for template creation; none of their code or design files is bundled into Chameleonkit, paid kits are buy-only, copyleft material is study-only, and no-licence repositories are not reused.

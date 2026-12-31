@@ -1,4 +1,4 @@
-# Bawa capability map
+# Chameleonkit capability map
 
 > **Current state (2026-12-27):** 95 chains supported, 94 balance-verified,
 > 34 history-verified, 33 payable, 69 offline-signing chains, Send
@@ -15,17 +15,17 @@
 > of this file were removed on 2026-12-16 so stale figures are not read
 > as current; the decision history is in [DECISIONS.md](DECISIONS.md).
 
-- **Repository:** `Pr3eve6ti2o/bawa`
+- **Repository:** `Pr3eve6ti2o/ChameleonSI`
 - **Audited base:** `e493720` on `panel-rebuild/adopt-proper`; documentation refresh on `panel-rebuild/org-docs`. The earlier working-copy pin `85b8d47` is historical.
 - **Audit date:** 2026-11-20 refresh, verified first-hand; original audit dated 2026-11-14.
-- **Lane:** D1 (audit + capability map), Bawa DX transformation re-dispatch.
+- **Lane:** D1 (audit + capability map), Chameleonkit DX transformation re-dispatch.
 - **Method:** first-hand inspection on the VM via VM (repo tree, `docs/`, `tools/`, `scripts/`, `ai/`, `registry/`, `apps/`, `templates/`, `tests/`, CI workflows, all 5 branch worktrees), then 4 gpt-6.1-sol (API 2, max reasoning) drafting calls; every factual claim below was checked against the actual file on the VM by the lane before assembly. No test suite was executed in this lane, so no test is claimed passed in this run — "IMPLEMENTED_AND_VERIFIED" below rests on supplied historical/CI evidence, scoped as stated.
 - **Scope note (standing rule):** a guide or blueprint is not an implementation. A passing generator test does not verify custody, recovery, signing, broadcast, transaction construction or mainnet readiness.
-- **Launcher:** `tools/bawa_cli.py` exists on this branch. It provides five main options, Create an HD wallet; Create or Configure a Watch-Only Wallet; Build a Cryptocurrency Wallet Application; Build Cryptocurrency Tools; Security, Recovery and Development, plus `0. Exit`. "Direct" launcher relevance below means direct reuse through this existing launcher, not a proposed integration.
+- **Launcher:** `tools/chameleonkit_cli.py` exists on this branch. It provides five main options, Create an HD wallet; Create or Configure a Watch-Only Wallet; Build a Cryptocurrency Wallet Application; Build Cryptocurrency Tools; Security, Recovery and Development, plus `0. Exit`. "Direct" launcher relevance below means direct reuse through this existing launcher, not a proposed integration.
 
 ## Who this map is for
 
-This map is for a reader who needs the honest capability picture of the Bawa repository — what the engine, the mainnet tooling, the web starter, the full Android wallet, the one-prompt builder and the documentation can actually do, and what they cannot. After reading it you will be able to state the capability of each area with its evidence label, find the mainnet-readiness gap, read the honest list of what is not implemented or verified, and use the appendices to check discrepancies and the audit method.
+This map is for a reader who needs the honest capability picture of the ChameleonSI repository — what the engine, the mainnet tooling, the web starter, the full Android wallet, the one-prompt builder and the documentation can actually do, and what they cannot. After reading it you will be able to state the capability of each area with its evidence label, find the mainnet-readiness gap, read the honest list of what is not implemented or verified, and use the appendices to check discrepancies and the audit method.
 
 **How to read the dated blocks.** The front matter above is a series of dated update blocks, newest first (2026-12-05 at the top, 2026-11-20 at the bottom). Each block states the gates at one tip and leaves the older blocks as the dated record. The current-state block at the top supersedes the dated figures; verify against the live state before relying on any figure here. A guide or blueprint is not an implementation, and `IMPLEMENTED_AND_VERIFIED` is limited to the checks stated.
 
@@ -43,7 +43,7 @@ This map is for a reader who needs the honest capability picture of the Bawa rep
 
 Evidence labels follow AGENTS.md §5; this file does not define a separate status vocabulary.
 
-**Scope.** This map covers the HD wallet engine and native-asset mainnet tooling in `Pr3eve6ti2o/bawa` on `panel-rebuild/org-docs`, based on `panel-rebuild/adopt-proper` at `e493720`. The `85b8d47` pin belongs to the historical 2026-11-14 audit. A guide or blueprint is not an implementation. Evidence now includes first-hand verification on 2026-11-20, including executed web Vitest and `tools/hdwallet-gen` `npm test` runs, alongside explicitly dated historical records. `IMPLEMENTED_AND_VERIFIED` is limited to the checks stated; it does not imply complete browser integration or establish Android's executed passing count. `tools/bawa_cli.py` exists: "direct" launcher relevance means direct reuse via that launcher.
+**Scope.** This map covers the HD wallet engine and native-asset mainnet tooling in `Pr3eve6ti2o/ChameleonSI` on `panel-rebuild/org-docs`, based on `panel-rebuild/adopt-proper` at `e493720`. The `85b8d47` pin belongs to the historical 2026-11-14 audit. A guide or blueprint is not an implementation. Evidence now includes first-hand verification on 2026-11-20, including executed web Vitest and `tools/hdwallet-gen` `npm test` runs, alongside explicitly dated historical records. `IMPLEMENTED_AND_VERIFIED` is limited to the checks stated; it does not imply complete browser integration or establish Android's executed passing count. `tools/chameleonkit_cli.py` exists: "direct" launcher relevance means direct reuse via that launcher.
 
 ## 1. HD wallet engine (Trust Wallet Core 4.11.2)
 
@@ -123,7 +123,7 @@ In this section you will learn the capability of the mainnet transaction tooling
 
 ## 3. Web example wallet (apps/web)
 
-*Scope: `Pr3eve6ti2o/bawa`, working copy at `e493720` (2026-11-20 refresh; the `85b8d47` pin was the 2026-11-14 audit). Tested labels below refer to recorded, limited verification—not tests run in this lane.*
+*Scope: `Pr3eve6ti2o/ChameleonSI`, working copy at `e493720` (2026-11-20 refresh; the `85b8d47` pin was the 2026-11-14 audit). Tested labels below refer to recorded, limited verification—not tests run in this lane.*
 
 - **IMPLEMENTED_AND_VERIFIED — starter build/unit/HTTP scope only.** Source: `apps/web/`; overview: `apps/web/README.md`. Stack: React **19.2.7**, Vite **8.3.8**, TypeScript **5.9.3**, Tailwind **4.2.4**, Vitest **4.1.12**, wallet-core **4.11.2**. Vendored token-ui supplies UI components only; provenance and exclusions are in §6.
 - The documented 14-screen inventory (`docs/14-wallet-app-implementation/README.md`, §5.1) covers welcome, create, import, dashboard, asset list/detail, send, receive, transaction history/detail, network selection, wallet management, security settings and mnemonic backup. Screen inventory does **not** establish functional sending or transaction history.
@@ -145,7 +145,7 @@ Merged 2026-12-24, replacing the watch-only starter (starter-era
 records below this section in older revisions are history).
 
 - **IMPLEMENTED_AND_VERIFIED — unit/lint/build scope.** `apps/android`
-  is the full Bawa Android wallet (`com.bawa.wallet`, Bawa wallet,
+  is the full Chameleonkit Android wallet (`com.chameleonsi.wallet`, Chameleonkit wallet,
   0.10.88/versionCode 110): on-device create/import/restore, vault
   (Argon2id, Keystore AES-GCM, biometric unlock, auto-lock), send,
   swap, history, prices, NFTs, approvals, watch-only mode,
@@ -326,7 +326,7 @@ In this appendix you will find the discrepancies: 4 RESOLVED, 0 OPEN.
 In this appendix you will find the audit method and the Sol calls the lane made.
 
 - VM reachability proved first: worktree HEAD `85b8d47`, clean tree, before any model call.
-- 4 Sol calls (gpt-6.1-sol, API 2, reasoning max, via the lane-local caller `mcp-chat-sol-api2.mjs` in the lane directory (`bawa-dx/D1-audit/`, outside the repo)); prompts and answers saved verbatim in this lane dir (`prompt-0*.md`, `sol-0*.md`). Call log: `RUN-LOG.jsonl`.
+- 4 Sol calls (gpt-6.1-sol, API 2, reasoning max, via the lane-local caller `mcp-chat-sol-api2.mjs` in the lane directory (`chameleonkit-dx/D1-audit/`, outside the repo)); prompts and answers saved verbatim in this lane dir (`prompt-0*.md`, `sol-0*.md`). Call log: `RUN-LOG.jsonl`.
 - Durations: call 1, 323,503 ms; call 2, 314,614 ms; call 3, 394,244 ms; call 4, 186,667 ms. Calls 1–3 landed under 500 s and call 4 well under it; per the owner rule received with the resume, fast calls are recorded as-is and were not re-run to pad time. The first launch attempt of call 1 failed outright (no process, no log file) and was relaunched successfully; see RUN-LOG.jsonl.
 - Duration-rule note: a 500–600 s target with a hard 600 s kill arrived after all four calls had already landed, and was then superseded (~03:58 IST) by the owner order removing the kill entirely — no call ran under `timeout 600` and no call was killed. No further Sol calls were needed: assembly and first-hand verification were done by the lane.
 - Lane reconciliation edits applied at assembly (first-hand verified): exact `tests/mainnet-*.test.mjs` filenames supplied in §2; §7 procedure labels for docs/04, 05, 08 and 11 aligned with §§1–2 (CI-tested scope), as listed in the section table. No other Sol claim was altered; where Sol hedged, the hedge is preserved.

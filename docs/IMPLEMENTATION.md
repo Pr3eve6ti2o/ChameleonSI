@@ -1,6 +1,6 @@
-# Bawa Reference Implementation
+# Chameleonkit Reference Implementation
 
-> **Scope:** Bawa contains a small, security-conscious reference implementation for one-time wallet creation and watch-only public derivation. It is deliberately narrower than a commercial wallet product: it creates wallet material and derives public addresses from it, and it does not track, reconcile, send, or broadcast. This page states what the implementation is, what each tool does, and what is verified — and what is not.
+> **Scope:** Chameleonkit contains a small, security-conscious reference implementation for one-time wallet creation and watch-only public derivation. It is deliberately narrower than a commercial wallet product: it creates wallet material and derives public addresses from it, and it does not track, reconcile, send, or broadcast. This page states what the implementation is, what each tool does, and what is verified — and what is not.
 >
 > **What you will be able to do after reading this page:** run the generator and the derivation tools, drive the derivation daemon's JSON protocol, name the three verification layers and their gaps, and tell whether a given deployment step is in scope for this reference code or is an external application's job.
 >

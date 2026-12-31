@@ -15,22 +15,22 @@
 - [9. From entropy to seed: the checked boundaries](#9-from-entropy-to-seed-the-checked-boundaries)
 - [10. From mnemonic to seed: PBKDF2, normalisation, passphrase](#10-from-mnemonic-to-seed-pbkdf2-normalisation-passphrase)
 - [11. Beginner mistakes](#11-beginner-mistakes)
-- [12. From scratch, without Bawa code](#12-from-scratch-without-bawa-code)
+- [12. From scratch, without Chameleonkit code](#12-from-scratch-without-chameleonkit-code)
 - [13. Primary standards and sources](#13-primary-standards-and-sources)
 
 ## Who this chapter is for
 
-This chapter is for a reader who builds, audits or restores a Bawa wallet and needs the cryptographic foundations stated exactly once, with every number, boundary and failure mode in place. After reading it you will be able to generate entropy correctly, derive a BIP-39 mnemonic and seed, walk the BIP-32/BIP-44 derivation tree, tell a mnemonic, a seed, a private key and an extended public key apart, design a watch-only export that cannot leak signing authority, and recognise the eight beginner mistakes that lose funds.
+This chapter is for a reader who builds, audits or restores a Chameleonkit wallet and needs the cryptographic foundations stated exactly once, with every number, boundary and failure mode in place. After reading it you will be able to generate entropy correctly, derive a BIP-39 mnemonic and seed, walk the BIP-32/BIP-44 derivation tree, tell a mnemonic, a seed, a private key and an extended public key apart, design a watch-only export that cannot leak signing authority, and recognise the eight beginner mistakes that lose funds.
 
-**Prerequisites.** You should be comfortable reading hex, following a hash-function construction, and running commands on a Unix-like system. You do not need to know elliptic-curve mathematics: the chapter states what each operation does and what it protects, and cites the standard that defines it. No Bawa code is required for this chapter; §12 works through the whole flow without it.
+**Prerequisites.** You should be comfortable reading hex, following a hash-function construction, and running commands on a Unix-like system. You do not need to know elliptic-curve mathematics: the chapter states what each operation does and what it protects, and cites the standard that defines it. No Chameleonkit code is required for this chapter; §12 works through the whole flow without it.
 
-**Scope.** This chapter covers the deterministic foundations only: entropy, BIP-39 mnemonics, BIP-32 HD derivation, BIP-43/44 paths, extended-key serialisation, and the recording rules that make a backup restorable. It does not cover chain-specific address formats (those live in docs/02), sending or signing (see docs/09), or recovery procedures (see docs/08 and [RECOVERY.md](../RECOVERY.md)). Where a rule is Bawa policy rather than a BIP requirement, the text says so explicitly — do not read a Bawa policy as a property of the standard, or of another wallet.
+**Scope.** This chapter covers the deterministic foundations only: entropy, BIP-39 mnemonics, BIP-32 HD derivation, BIP-43/44 paths, extended-key serialisation, and the recording rules that make a backup restorable. It does not cover chain-specific address formats (those live in docs/02), sending or signing (see docs/09), or recovery procedures (see docs/08 and [RECOVERY.md](../RECOVERY.md)). Where a rule is Chameleonkit policy rather than a BIP requirement, the text says so explicitly — do not read a Chameleonkit policy as a property of the standard, or of another wallet.
 
 ## Terminology
 
 Terms are defined here, at first use, and used in exactly these senses throughout the chapter.
 
-- **Entropy:** the raw random input, measured in bits, from which everything else is derived. A 24-word Bawa mnemonic holds 256 bits of entropy.
+- **Entropy:** the raw random input, measured in bits, from which everything else is derived. A 24-word Chameleonkit mnemonic holds 256 bits of entropy.
 - **Mnemonic:** the ordered sequence of BIP-39 words (12, 15, 18, 21 or 24) that encodes entropy plus a checksum. It is a human-readable encoding, not a key.
 - **Seed:** the 64-byte value PBKDF2 derives from the mnemonic (and passphrase). It is the root material for all keys.
 - **Private key:** the scalar used to sign for one address. A single private key cannot derive other keys.
@@ -52,7 +52,7 @@ For a 24-word [BIP-39](https://github.com/bitcoin/bips/blob/master/bip-0039.medi
 
 The exact construction is:
 
-> Seed = PBKDF2-HMAC-SHA512(mnemonic in UTF-8 NFKD, salt "mnemonic" + passphrase in UTF-8 NFKD, 2048 iterations, 64-byte output). With Bawa's empty passphrase the salt is the literal string "mnemonic".
+> Seed = PBKDF2-HMAC-SHA512(mnemonic in UTF-8 NFKD, salt "mnemonic" + passphrase in UTF-8 NFKD, 2048 iterations, 64-byte output). With Chameleonkit's empty passphrase the salt is the literal string "mnemonic".
 
 **Empty passphrase.** BIP-39 defines the empty string as the default when you do not supply a passphrase. The guide-model / CLI-tools policy is empty-only: the CLI tools take no passphrase input (`generate.js` creates with an empty passphrase), so a non-empty passphrase is never supplied there. The example web wallet is different: it accepts a non-empty BIP-39 passphrase at import (it splits a pasted 25-word form and derives with it, `import-wallet.tsx:354-368`; `vault.ts:675` keeps a session passphrase). That acceptance is the web wallet's behaviour, not a violation of the guide-model rule. Do not read the empty-only rule as a property of the web wallet. (Correction 2026-12-01, Phase 4 Lane 4E.)
 
@@ -70,7 +70,7 @@ Listing 2-1 — BIP-39 word counts by entropy length:
 
 The English list has 2048 words, with indices 0–2047. A 24-word mnemonic holds 256 entropy bits plus 8 checksum bits — not 264 bits of randomness. The 8 checksum bits are derived from the entropy, so they add error detection, not randomness.
 
-Bawa generates 24-word mnemonics. The repository's offline CLI tools do not provide a mnemonic-import entry point — but the web wallet does: it imports 24-word mnemonics and 25-word forms (the 25th word is the BIP-39 passphrase; see `apps/web/src/screens/import-wallet.tsx:354-368`). BIP-39 itself does not oblige an application to support all five word counts, so a wallet that accepts only 24-word mnemonics is still BIP-39-conformant.
+Chameleonkit generates 24-word mnemonics. The repository's offline CLI tools do not provide a mnemonic-import entry point — but the web wallet does: it imports 24-word mnemonics and 25-word forms (the 25th word is the BIP-39 passphrase; see `apps/web/src/screens/import-wallet.tsx:354-368`). BIP-39 itself does not oblige an application to support all five word counts, so a wallet that accepts only 24-word mnemonics is still BIP-39-conformant.
 
 **Published checksum test — test data only, never fund.** The published English test vector in [trezor/python-mnemonic's `vectors.json`](https://github.com/trezor/python-mnemonic/blob/b57a5ad77a981e743f4167ab2f7927a55c1e82a8/vectors.json) starts with 128 zero bits: 16 zero bytes. Work through it to check your own implementation:
 
@@ -197,13 +197,13 @@ Branch `0` is external/receiving; branch `1` is internal/change. Ethereum toolin
 
 Store the index in your application; never reconstruct it by guessing from a few addresses. Persist the last-used and next index per account and branch. Record allocations before payment arrives: an unpaid address can look unused. BIP-44 discovery scans only the external (receiving) chain and stops after 20 consecutive unused addresses, so keep per-branch allocation high-water marks and use them to extend restoration scans, because an issued-but-unused address can contribute to a gap that hides later activity from default discovery. The failure mode is a restore that reports an empty wallet while funds sit at a higher index, beyond the gap.
 
-**Why the path and passphrase are fixed.** The fixed derivation path and empty BIP-39 passphrase are Bawa policy, not BIP requirements. Keeping both fixed makes the same mnemonic reproduce the same addresses. The tools expose no passphrase input and always use the empty passphrase. A different path or a non-empty passphrase used elsewhere gives you different addresses and can make the wallet appear empty. Funds at addresses derived outside Bawa's policy are not lost, but they are unreachable with these tools. Do not add any alternative-path or passphrase option: every option added is a new way for a restore to silently land on the wrong addresses.
+**Why the path and passphrase are fixed.** The fixed derivation path and empty BIP-39 passphrase are Chameleonkit policy, not BIP requirements. Keeping both fixed makes the same mnemonic reproduce the same addresses. The tools expose no passphrase input and always use the empty passphrase. A different path or a non-empty passphrase used elsewhere gives you different addresses and can make the wallet appear empty. Funds at addresses derived outside Chameleonkit's policy are not lost, but they are unreachable with these tools. Do not add any alternative-path or passphrase option: every option added is a new way for a restore to silently land on the wrong addresses.
 
 ## 5. Mnemonic, seed, private key, extended public key: what each is
 
 Keep these distinct:
 
-- **Mnemonic:** the 24-word BIP-39 sequence Bawa generates. It is the human-readable backup. It reproduces the seed only with the same passphrase.
+- **Mnemonic:** the 24-word BIP-39 sequence Chameleonkit generates. It is the human-readable backup. It reproduces the seed only with the same passphrase.
 - **Seed:** the 64-byte value PBKDF2 derives from the mnemonic. It is the root material for the whole tree.
 - **Private key:** the key you use to sign for one address. It signs for that address only and cannot derive other keys.
 - **Extended public key:** a key that derives public children without signing authority. It can see, but never spend.
@@ -293,7 +293,7 @@ For 24 words, 256 entropy bits plus 8 checksum bits make 264 bits. The last word
 | Salt | `"mnemonic" + passphrase` |
 | Iterations | 2048 |
 | Output | 64 bytes: the seed |
-| Bawa's empty passphrase | `""`, so the salt is the literal string `"mnemonic"` |
+| Chameleonkit's empty passphrase | `""`, so the salt is the literal string `"mnemonic"` |
 
 Every row of this table is a boundary: change any one value and the seed changes, the tree changes, and every address changes with it. There is no error message for a wrong iteration count or a wrong salt — the derivation succeeds and produces a different, valid-looking wallet.
 
@@ -344,7 +344,7 @@ The separation rule exists so that the compromise of one record does not hand an
 
 **Unfunded testnet recovery check:** use a disposable testnet wallet and leave it unfunded. Record its first receiving address. Restore with the same words and the exact BIP-39 passphrase, then repeat with a deliberately altered passphrase. Keep the path, index and address type unchanged. The exact restore reproduces the recorded address; the altered passphrase gives a different address, although both wallets look empty. Compare addresses, not balances. Keep recovery records offline and publish no account `xpub`. BIP-44 account discovery scans only the external (receiving) chain and stops its address scan after 20 consecutive unused addresses (the gap limit). This check is the cheapest way to prove you understand §10: it demonstrates, with your own hands, that a passphrase typo silently selects another wallet.
 
-## 12. From scratch, without Bawa code
+## 12. From scratch, without Chameleonkit code
 
 In this section you will work through the complete wallet-creation flow using only the standards and an offline tool, so that every step in §§1–11 is verified by doing it once by hand.
 
@@ -381,7 +381,7 @@ In this section you will find the canonical source for every standard cited in t
 - [SLIP-0044](https://github.com/satoshilabs/slips/blob/master/slip-0044.md)
 - [SLIP-0132](https://github.com/satoshilabs/slips/blob/master/slip-0132.md)
 
-Bawa does not name a concrete CSPRNG, mnemonic or PBKDF2 API here, or give exact normalisation or text-encoding rules beyond the BIP-39 reference. This section contains no byte-for-byte test-vector inputs and outputs, no executable end-to-end example and no expected seed value. Check your implementation against the published test vectors in the [BIP-39 specification](https://github.com/bitcoin/bips/blob/master/bip-0039.mediawiki) itself.
+Chameleonkit does not name a concrete CSPRNG, mnemonic or PBKDF2 API here, or give exact normalisation or text-encoding rules beyond the BIP-39 reference. This section contains no byte-for-byte test-vector inputs and outputs, no executable end-to-end example and no expected seed value. Check your implementation against the published test vectors in the [BIP-39 specification](https://github.com/bitcoin/bips/blob/master/bip-0039.mediawiki) itself.
 
 There is no runnable derivation or signing workflow with expected outputs here. Follow the full [BIP-32 procedure](https://github.com/bitcoin/bips/blob/master/bip-0032.mediawiki), choose a documented API and check your derivation against the published BIP-32 test vectors.
 

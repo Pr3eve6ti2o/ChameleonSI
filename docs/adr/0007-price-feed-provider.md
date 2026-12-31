@@ -20,7 +20,7 @@
 
 A wallet that shows a fiat total, "your portfolio is worth $X", needs a
 price for every asset it holds. Prices come from providers: public APIs
-that answer "what is the current USD price of this token?" Bawa had to
+that answer "what is the current USD price of this token?" Chameleonkit had to
 choose one provider as the default, decide what happens when that provider
 is down or does not list a token, and do it without an API key in the
 default configuration, because a key would have to be shipped in the

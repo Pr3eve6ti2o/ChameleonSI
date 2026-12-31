@@ -7,7 +7,7 @@ key appears here or was printed during the rehearsal.
 
 - Tool: `tools/hdwallet-gen/recovery-rehearsal.js` (`create` then
   `restore`), Trust Wallet Core WASM, Node v22.23.4, empty BIP-39
-  passphrase (Bawa policy), 24-word disposable wallet generated
+  passphrase (Chameleonkit policy), 24-word disposable wallet generated
   in-process. Mnemonic written only to a `0600` file in a temp
   fixture directory, never printed, shredded after restore.
 - Clean install, twice: two separate fresh directories, each

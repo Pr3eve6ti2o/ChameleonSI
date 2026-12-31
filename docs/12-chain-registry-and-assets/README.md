@@ -1,6 +1,6 @@
 ---
 title: Chain Registry & Asset Metadata
-description: Interpret Wallet Core's registry.json and Trust Wallet Assets for Bawa's chains; keep coin, network, derivation, address and asset identities separate; prepare chain and asset metadata changes.
+description: Interpret Wallet Core's registry.json and Trust Wallet Assets for Chameleonkit's chains; keep coin, network, derivation, address and asset identities separate; prepare chain and asset metadata changes.
 last-updated: 2026-12-01
 ---
 
@@ -32,8 +32,8 @@ Reference.
 ## Contents
 
 - [Trust Wallet Core registry](#trust-wallet-core-registry)
-- [Bawa's four original chains in the registry](#bawas-four-original-chains-in-the-registry)
-- [Bawa's own chain support](#bawas-own-chain-support)
+- [Chameleonkit's four original chains in the registry](#chameleonkits-four-original-chains-in-the-registry)
+- [Chameleonkit's own chain support](#chameleonkits-own-chain-support)
 - [Testnet and the registry](#testnet-and-the-registry)
 - [Cosmos Chain Registry](#cosmos-chain-registry)
 - [Trust Wallet Assets](#trust-wallet-assets)
@@ -52,33 +52,33 @@ Reference.
 
 **Status:** Metadata reference; contribution and validation procedures are incomplete.
 
-Bawa ships a local chain registry: `registry/capabilities.json` (v4, with 95 chains in `chainSupport`), `registry/engines.json`, `registry/profiles.json`, and `registry/ui.json`. This section interprets Bawa’s local registry alongside the upstream Trust Wallet Core registry (`registry.json`) and Trust Wallet Assets, and explains what each can and cannot answer for Bawa.
+Chameleonkit ships a local chain registry: `registry/capabilities.json` (v4, with 95 chains in `chainSupport`), `registry/engines.json`, `registry/profiles.json`, and `registry/ui.json`. This section interprets Chameleonkit’s local registry alongside the upstream Trust Wallet Core registry (`registry.json`) and Trust Wallet Assets, and explains what each can and cannot answer for Chameleonkit.
 
-The Trust Wallet Core registry is mainnet metadata: it holds 168 entries and zero testnet entries. Re-count (2026-12-02, fix-audit-2 Lane B): the 4.9.3 registry still holds 168 entries (`registry.json` at tag 4.9.3, fetched and counted first-hand); the 4.9.2 measurements below stay as 4.9.2 measurements. It describes coin, derivation and address parameters for Trust Wallet Core; it does not define Bawa's supported networks. Trust Wallet Assets supplies asset metadata for identification and display; an entry there does not establish Bawa's engine compatibility or payment support.
+The Trust Wallet Core registry is mainnet metadata: it holds 168 entries and zero testnet entries. Re-count (2026-12-02, fix-audit-2 Lane B): the 4.9.3 registry still holds 168 entries (`registry.json` at tag 4.9.3, fetched and counted first-hand); the 4.9.2 measurements below stay as 4.9.2 measurements. It describes coin, derivation and address parameters for Trust Wallet Core; it does not define Chameleonkit's supported networks. Trust Wallet Assets supplies asset metadata for identification and display; an entry there does not establish Chameleonkit's engine compatibility or payment support.
 
 For payment tracking, use the canonical payment-request record and reconciliation guidance. Upstream metadata does not replace that record or its reconciliation rules.
 
 ## Who this chapter is for
 
-This chapter is for a maintainer who prepares chain or asset metadata changes and needs to interpret upstream registry data correctly — keeping coin, network, derivation, address and asset identities separate. After reading it you will be able to read the Trust Wallet Core registry without collapsing identifiers, state what Bawa's own registry records per chain, explain the Bitcoin testnet4 deviation, work with Trust Wallet Assets logos, establish token identity unambiguously, and prepare a metadata change with its validation.
+This chapter is for a maintainer who prepares chain or asset metadata changes and needs to interpret upstream registry data correctly — keeping coin, network, derivation, address and asset identities separate. After reading it you will be able to read the Trust Wallet Core registry without collapsing identifiers, state what Chameleonkit's own registry records per chain, explain the Bitcoin testnet4 deviation, work with Trust Wallet Assets logos, establish token identity unambiguously, and prepare a metadata change with its validation.
 
 **Prerequisites.** Chain-specific rules and verified network scope (docs/02); Trust Wallet Core integration and independent verification (docs/11). The verification record above is dated 2026-11-08 against `754721cd`, partially verified, with the currency notes stating what has changed since — including the 2026-12-05 registry regeneration, which closed the history lag (`node scripts/validate-registry.mjs` PASS).
 
-**Scope.** This chapter is a metadata reference. Contribution and validation procedures are incomplete — the chapter says so rather than implying a complete workflow. It does not define Bawa's supported networks: the Core registry is mainnet metadata (168 entries, zero testnet entries), and an entry in Trust Wallet Assets does not establish engine compatibility or payment support. Cost figures live in [FREE-PAID-GUIDE.md](../FREE-PAID-GUIDE.md), not here.
+**Scope.** This chapter is a metadata reference. Contribution and validation procedures are incomplete — the chapter says so rather than implying a complete workflow. It does not define Chameleonkit's supported networks: the Core registry is mainnet metadata (168 entries, zero testnet entries), and an entry in Trust Wallet Assets does not establish engine compatibility or payment support. Cost figures live in [FREE-PAID-GUIDE.md](../FREE-PAID-GUIDE.md), not here.
 
 ## Terminology
 
-- **Registry:** a structured record of chain and asset metadata. Bawa has its own local registry (`registry/capabilities.json`, `registry/chains.json`, `registry/engines.json`, `registry/profiles.json`, `registry/ui.json`) and interprets two upstream ones — Trust Wallet Core's `registry.json` and Trust Wallet Assets.
+- **Registry:** a structured record of chain and asset metadata. Chameleonkit has its own local registry (`registry/capabilities.json`, `registry/chains.json`, `registry/engines.json`, `registry/profiles.json`, `registry/ui.json`) and interprets two upstream ones — Trust Wallet Core's `registry.json` and Trust Wallet Assets.
 - **Coin identity:** which coin a record is about (coin type, symbol, derivation). It is not network identity.
 - **Network identity:** which network a record is about (chain ID, RPC endpoint, explorer). The same coin on two networks is two identities.
-- **Derivation identity:** the path and scheme that produce an address. Registry metadata records what upstream ships; Bawa's derivation policy (`bawa-derivation-policy-v1`, docs/09) states what Bawa uses. Never collapse the two.
+- **Derivation identity:** the path and scheme that produce an address. Registry metadata records what upstream ships; Chameleonkit's derivation policy (`chameleonkit-derivation-policy-v1`, docs/09) states what Chameleonkit uses. Never collapse the two.
 - **Token identity:** the unambiguous key for an asset — `(chain_id, contract_address)`, plus `token_id` for individual NFTs. A ticker symbol is metadata, never identity.
-- **Capabilities registry:** `registry/capabilities.json` (v4) — Bawa's per-chain record of what is implemented and verified (history, balance, tokens). The 2026-12-05 regeneration records history `IMPLEMENTED_AND_VERIFIED` for 30 chains and 23 tokens.
+- **Capabilities registry:** `registry/capabilities.json` (v4) — Chameleonkit's per-chain record of what is implemented and verified (history, balance, tokens). The 2026-12-05 regeneration records history `IMPLEMENTED_AND_VERIFIED` for 30 chains and 23 tokens.
 
 
 ## Trust Wallet Core registry
 
-The field inventory in this section was verified against the four original Bawa entries (Bitcoin, Ethereum, TRON, TON) on 2026-11-08; the eighteen additional chains are covered in [Bawa's own chain support](#bawas-own-chain-support) below.
+The field inventory in this section was verified against the four original Chameleonkit entries (Bitcoin, Ethereum, TRON, TON) on 2026-11-08; the eighteen additional chains are covered in [Chameleonkit's own chain support](#chameleonkits-own-chain-support) below.
 
 This is a selected subset of fields in `registry.json`, not a complete inventory:
 
@@ -87,7 +87,7 @@ This is a selected subset of fields in `registry.json`, not a complete inventory
 - Native symbol and decimals.
 - Blockchain implementation family.
 - Derivation paths and alternate derivations.
-- Bitcoin-style extended-key formats inside `derivation`; among Bawa's four chains, these are present only for Bitcoin.
+- Bitcoin-style extended-key formats inside `derivation`; among Chameleonkit's four chains, these are present only for Bitcoin.
 - Elliptic curve and public-key type.
 - Address prefixes and [HRP](../GLOSSARY.md) values (human-readable part: the readable prefix in an address encoding).
 - Network identifiers, including the optional `chainId` field. In the Wallet Core 4.9.2 registry, this field is present on 100 of 168 entries, with all values stored as strings. It carries both EVM chain IDs and non-EVM network identifiers such as `cosmoshub-4`.
@@ -101,8 +101,8 @@ Keep these categories separate when interpreting metadata or preparing changes:
 2. **Coin identity.** The **Wallet Core coin ID** identifies a coin to the engine. The **SLIP-44 coin type** identifies the coin type used in derivation. Neither substitutes for network identity or a complete derivation policy.
 3. **Network identity.** Specify the intended mainnet or testnet and its network identifier separately from the coin. An EVM chain ID belongs here; the optional `chainId` field is not a complete network catalogue.
 4. **Token identity.** Combine the network with the token's chain-specific identifier, such as a contract address. Symbol and decimals describe the token; they do not uniquely identify it. Keep native assets distinct from token contracts.
-5. **Wallet policy and formats.** Derivation paths, alternate derivations and Bitcoin-style extended-key formats describe available wallet options. Apply Bawa's chain-specific policy rather than treating every upstream option as enabled.
-6. **Engine compatibility.** Blockchain family, elliptic curve and public-key type describe engine requirements. Their presence in the Trust Wallet Core registry does not verify Bawa's integration.
+5. **Wallet policy and formats.** Derivation paths, alternate derivations and Bitcoin-style extended-key formats describe available wallet options. Apply Chameleonkit's chain-specific policy rather than treating every upstream option as enabled.
+6. **Engine compatibility.** Blockchain family, elliptic curve and public-key type describe engine requirements. Their presence in the Trust Wallet Core registry does not verify Chameleonkit's integration.
 7. **Address encoding.** Prefixes and HRPs describe how an address is encoded. The resulting address string need not uniquely identify a network.
 8. **References.** Explorer and documentation links provide supporting context; they do not define coin, network or token identity.
 
@@ -110,13 +110,13 @@ An EVM address can be identical across networks while the chain ID, native asset
 
 ### Field map: what belongs where
 
-This is a Bawa-focused interpretation map, not an exhaustive schema for all 168 entries. The categories are groupings; the "Fields to check" column gives the literal JSON keys and their nesting from the four-entry Bawa inventory. There is no top-level field called `coin`.
+This is a Chameleonkit-focused interpretation map, not an exhaustive schema for all 168 entries. The categories are groupings; the "Fields to check" column gives the literal JSON keys and their nesting from the four-entry Chameleonkit inventory. There is no top-level field called `coin`.
 
 | Category | Fields to check | How to read them |
 |---|---|---|
 | Registry identity | `id`, `name`, `displayName` | `id` is the internal ID. `name` is the "More readable name"; optional `displayName` overrides `name` where visible to the user. |
 | Coin identity | `coinId` | Wallet Core's internal chain ID. "In most cases" it is the BIP-44 derivation ID, but there are special cases. |
-| Chain/blockchain metadata | `blockchain`, `chainId` | `blockchain` records the blockchain family. `chainId` is optional, stored as a string when present, and used for both EVM chain IDs and non-EVM network identifiers. Among the four Bawa entries, only Ethereum has `chainId`: its value is the string `"1"`, not a JSON number. |
+| Chain/blockchain metadata | `blockchain`, `chainId` | `blockchain` records the blockchain family. `chainId` is optional, stored as a string when present, and used for both EVM chain IDs and non-EVM network identifiers. Among the four Chameleonkit entries, only Ethereum has `chainId`: its value is the string `"1"`, not a JSON number. |
 | Token identity: native-asset metadata | `symbol`, `decimals`, `nativeTokenName` | These describe the native asset. `nativeTokenName` is optional and appears only on TON among the four entries. |
 | Derivations and extended-key formats | `derivation` → `name`, `path`, `xpub`, `xprv` | The first derivation is the default; an alternative path is optional. `xpub` and `xprv` live inside `derivation` and define Bitcoin-style extended-key formats, present only for Bitcoin among the four entries. This is not a complete wallet-policy specification. |
 | Cryptographic parameters | `curve`, `publicKeyType` | These are cryptographic parameters, not independent proof of integration compatibility. |
@@ -145,11 +145,11 @@ In `registry.json` at 4.9.2, the `explorer` object is present on 168/168 entries
 
 Pin for both sources: tag `4.9.3`, commit `7a21615fad32edd8dc0b040d845de3973cde2c5a`, published 2026-11-11, fetched and re-verified via the GitHub API 2026-11-20. R08 qualified 4.9.3 on 2026-11-12; E02 applied it on 2026-11-13. The Core 4.8.4 comparison commit is `d40d24a63d92619167903369308bf0e2f7eb3a59`. Re-pin and re-verify whenever the Core pin moves.
 
-Verification recorded on 8 November 2026, on muse-vm, for repository snapshot e3b65fb832db287fdc8d54794980dd0b3456cc12. This page cites Wallet Core 4.9.2. Its registry was fetched live, and the 4.9.2 field reference returned HTTP 200. The four Bawa registry entries were byte-identical at 4.8.4, 4.9.2 and the then-current master. The equality check applies only to those four entries at that date, not to the whole registry or future master contents.
+Verification recorded on 8 November 2026, on muse-vm, for repository snapshot e3b65fb832db287fdc8d54794980dd0b3456cc12. This page cites Wallet Core 4.9.2. Its registry was fetched live, and the 4.9.2 field reference returned HTTP 200. The four Chameleonkit registry entries were byte-identical at 4.8.4, 4.9.2 and the then-current master. The equality check applies only to those four entries at that date, not to the whole registry or future master contents.
 
 ### Nine-chain pins (Core 4.9.3)
 
-The following mainnet metadata pins were verified against [Wallet Core 4.9.3 `registry.json`](https://raw.githubusercontent.com/trustwallet/wallet-core/4.9.3/registry.json) and the `registry/capabilities.json` catalogue. The nine rows were **prospective** metadata when verified; the nine chains are now implemented Bawa `CHAINS` entries (create, derive, restore, receive and balance verified — see [Bawa's own chain support](#bawas-own-chain-support)). This 4.9.3 check is separate from the existing four-chain 4.9.2 pin.
+The following mainnet metadata pins were verified against [Wallet Core 4.9.3 `registry.json`](https://raw.githubusercontent.com/trustwallet/wallet-core/4.9.3/registry.json) and the `registry/capabilities.json` catalogue. The nine rows were **prospective** metadata when verified; the nine chains are now implemented Chameleonkit `CHAINS` entries (create, derive, restore, receive and balance verified — see [Chameleonkit's own chain support](#chameleonkits-own-chain-support)). This 4.9.3 check is separate from the existing four-chain 4.9.2 pin.
 
 | Registry id | `coinId` | `slip44` | EVM `chainId` | Derivation path | Status |
 | --- | --- | --- | --- | --- | --- |
@@ -168,9 +168,9 @@ The following mainnet metadata pins were verified against [Wallet Core 4.9.3 `re
 Keep `coinId`, optional `slip44`, EVM `chainId` and the literal derivation path separate. Every EVM chain in this table derives on `60'`, regardless of `coinId` or `slip44`. SLIP-44 row `137` is Rootstock and row `10` is Blackcoin, so a chain ID must never be read as a coin type.
 
 
-## Bawa's four original chains in the registry
+## Chameleonkit's four original chains in the registry
 
-The table gives Core's `registry.json` values at tag `4.9.2`, commit `17e3cd4df5d53f061ade3bbdc07d196f5ed5a8e3`, fetched 2026-11-08. These are the registry's values, not Bawa's derivation policy. For Bawa's pinned selections at repo commit `e3b65fb832db287fdc8d54794980dd0b3456cc12`, use docs/02's Derivation and network policy. The table covers the four original chains only; the eighteen additional chains are listed with their derivation paths in [Bawa's own chain support](#bawas-own-chain-support) below, and the nine newer chains have their registry pins in the [nine-chain pins table](#nine-chain-pins-core-493) above — their entries also live in `registry/capabilities.json`.
+The table gives Core's `registry.json` values at tag `4.9.2`, commit `17e3cd4df5d53f061ade3bbdc07d196f5ed5a8e3`, fetched 2026-11-08. These are the registry's values, not Chameleonkit's derivation policy. For Chameleonkit's pinned selections at repo commit `e3b65fb832db287fdc8d54794980dd0b3456cc12`, use docs/02's Derivation and network policy. The table covers the four original chains only; the eighteen additional chains are listed with their derivation paths in [Chameleonkit's own chain support](#chameleonkits-own-chain-support) below, and the nine newer chains have their registry pins in the [nine-chain pins table](#nine-chain-pins-core-493) above — their entries also live in `registry/capabilities.json`.
 
 | Registry field | Bitcoin | Ethereum | Tron | TON (`id: "ton"`) |
 | --- | --- | --- | --- | --- |
@@ -190,7 +190,7 @@ Keep coin identity separate from network identity. Ethereum's `coinId` is 60, wh
 
 For these four chains, the SLIP-44 coin value is the `coinId`: 0, 60, 195 and 607 respectively. Only 12 of the 168 registry entries carry a separate `slip44` key, and none of these four does.
 
-Bitcoin's testnet derivation is reproduced as stored, including the registry's `xpub: "zpub"` label. Do not treat that label as Bawa's testnet extended-key policy. Use the complete testnet SLIP-0132 table in docs/02's policy section for that reference.
+Bitcoin's testnet derivation is reproduced as stored, including the registry's `xpub: "zpub"` label. Do not treat that label as Chameleonkit's testnet extended-key policy. Use the complete testnet SLIP-0132 table in docs/02's policy section for that reference.
 
 ### TON: the native registry entry
 
@@ -200,7 +200,7 @@ Use the entry ID `ton` as the lookup anchor, with coin ID 607 as corroboration. 
 
 At tag `4.9.2`, the entry's derivation is `[{path: "m/44'/607'/0'"}]`: an account node with no `/0/0` level. That literal path comes from Core's registry, not from inferring a path from coin ID 607.
 
-In Bawa's CLI tools, TON support is **generation-only**. The generator outputs one deposit address per wallet, records `ton_address` and `ton_path`, and exports no TON xpub. Neither `derive.js` nor `derive-daemon.js` supports TON (watch-only TON derivation lives in `derive-ton.js`). The web app is not generation-only for TON: it has TON balance and history adapters and offline signing (`signTonOffline` in `send.ts`); mainnet broadcast is disabled for non-EVM chains. Bawa stores the Wallet Core-derived value as `ton_path`, obtained from `CoinTypeExt.derivationPath(CoinType.ton)`; see docs/02's Derivation and network policy for its interpretation.
+In Chameleonkit's CLI tools, TON support is **generation-only**. The generator outputs one deposit address per wallet, records `ton_address` and `ton_path`, and exports no TON xpub. Neither `derive.js` nor `derive-daemon.js` supports TON (watch-only TON derivation lives in `derive-ton.js`). The web app is not generation-only for TON: it has TON balance and history adapters and offline signing (`signTonOffline` in `send.ts`); mainnet broadcast is disabled for non-EVM chains. Chameleonkit stores the Wallet Core-derived value as `ton_path`, obtained from `CoinTypeExt.derivationPath(CoinType.ton)`; see docs/02's Derivation and network policy for its interpretation.
 
 For TON wallet configuration, the registry answers derivation only: it carries no wallet ID, no contract version and no testnet flag. The mainnet `info.rpc` endpoint does not supply those wallet settings.
 
@@ -223,9 +223,9 @@ The wallet ID was the missing configuration parameter: Wallet V4 R2 with wallet 
 The `UQC7…` form is a mainnet presentation, not a testnet address. Use the labelled testnet forms when referring to this fixture on testnet.
 
 
-## Bawa's own chain support
+## Chameleonkit's own chain support
 
-This section is about Bawa's own registry (`registry/capabilities.json`,
+This section is about Chameleonkit's own registry (`registry/capabilities.json`,
 `chainSupport`) and `apps/web/src/wallet/chains.ts` — not the upstream Trust
 Wallet Core registry described above. Statuses are `IMPLEMENTED_AND_VERIFIED`,
 `DOCUMENTED_NOT_TESTED` or `NOT_SUPPORTED`, as recorded in
@@ -243,7 +243,7 @@ balance adapter in the app (none is in the 24 derive-only chains,
 
 ```mermaid
 flowchart TB
-    accTitle: Bawa chain support overview
+    accTitle: Chameleonkit chain support overview
     accDescr: token-gaps supports BTC, ETH and TRX with all ten operations verified, plus TON with fee-quote and verify-signature documented but untested, plus eighteen additional chains with create, derive, restore, receive and balance verified and the remaining five operations unsupported (history verified for 15 of the 18 at token-gaps — SOL, BSC, MATIC, ARB, OP, Base, AVAX, LTC, DOGE, CELO, Gnosis, Linea, Mantle, Scroll, Aurora — per chains.ts and docs/06; BSC and Base joined 2026-12-04 via keyed indexers; 30 chains have verified history today, see the correction notes at the top). The registry grew from 13 chains (multichain-create) to 95: 22 curated + 73 expansion.
 
     S["Sources of truth<br/>registry/capabilities.json: chainSupport<br/>apps/web/src/wallet/chains.ts:<br/>ChainId, pathFor, per-chain capabilities with evidence"]
@@ -262,7 +262,7 @@ flowchart TB
     A --> D
 ```
 
-Derivation paths below are Bawa's pinned `pathFor` values
+Derivation paths below are Chameleonkit's pinned `pathFor` values
 (`apps/web/src/wallet/chains.ts`; `a` = account, `i` = index). TON and SOL
 are single-address: their paths ignore account and index. The sixty EVM chains beyond ETH that share its derivation scheme all use coin type 60, the same path shape as ETH — they are distinct chains that share a derivation scheme, not the same chain. Four more EVM chains (Theta, IoTeX, Rootstock, Ethereum Classic) derive on their own coin paths; Filecoin is not an EVM-transaction chain.
 
@@ -308,7 +308,7 @@ Note (resolved 2026-11-26 by the registry v4 update, commit `2a0fa75`): history 
 
 ## Testnet and the registry
 
-Core's registry is not a testnet directory. The registry provides mainnet-scoped chain metadata, not Bawa's testnet identities. The guides target Bitcoin testnet4, Ethereum Sepolia, TRON Nile and TON testnet.
+Core's registry is not a testnet directory. The registry provides mainnet-scoped chain metadata, not Chameleonkit's testnet identities. The guides target Bitcoin testnet4, Ethereum Sepolia, TRON Nile and TON testnet.
 
 Sepolia's guide configuration uses chain ID `11155111`; the registry's Ethereum `chainId` value `1` describes mainnet and must not be substituted for it. The TRON registry entry supplies no `chainId`. Bitcoin's embedded testnet derivation is derivation metadata, not a separate testnet chain entry.
 
@@ -323,17 +323,17 @@ The following results come from live endpoint checks on **2026-11-08**, not from
 
 ### The Bitcoin testnet4 deviation
 
-> **Project deviation:** Bawa pins Core's default mainnet SegWit derivation, selected explicitly in `generate.js`, and applies it to testnet4. Bawa's Bitcoin testnet4 workflow retains `m/84'/0'/0'/0/i` and `zpub` serialisation. This is not the BIP-44/SLIP-44 testnet convention.
+> **Project deviation:** Chameleonkit pins Core's default mainnet SegWit derivation, selected explicitly in `generate.js`, and applies it to testnet4. Chameleonkit's Bitcoin testnet4 workflow retains `m/84'/0'/0'/0/i` and `zpub` serialisation. This is not the BIP-44/SLIP-44 testnet convention.
 >
 > See the **canonical deviation explanation in docs/02**.
 
 The registry states: "The first derivation is considered the default". Its first derivation is mainnet SegWit `m/84'/0'/0'/0/0`. That ordering rule does not specify automatic testnet selection.
 
-The standards-conformant testnet pair under BIP-84 and SLIP-0132 is `m/84'/1'/0'/0/i` with `vpub` (`0x045f1cf6`). Core ships that derivation too. A standard BIP-84 testnet wallet following the coin-type-`1'` path will derive different keys and addresses from the same mnemonic, so it will not discover Bawa-path addresses or any associated funds.
+The standards-conformant testnet pair under BIP-84 and SLIP-0132 is `m/84'/1'/0'/0/i` with `vpub` (`0x045f1cf6`). Core ships that derivation too. A standard BIP-84 testnet wallet following the coin-type-`1'` path will derive different keys and addresses from the same mnemonic, so it will not discover Chameleonkit-path addresses or any associated funds.
 
 The registry's embedded testnet row records `m/84'/1'/0'/0/0` with its `xpub` field set to `"zpub"`. Core's registry labels this testnet row `zpub`, whereas standard testnet BIP-84 serialisation uses `vpub` (`0x045f1cf6`). Do not assume the registry label establishes the exported version bytes; verify Core's actual testnet export behaviour.
 
-The registry's `xpub` field declares its XPub/XPriv format metadata; it is not itself a SLIP-0132 registration. This testnet row is not a justification for Bawa's coin-type-`0'` path.
+The registry's `xpub` field declares its XPub/XPriv format metadata; it is not itself a SLIP-0132 registration. This testnet row is not a justification for Chameleonkit's coin-type-`0'` path.
 
 In a Bitcoin Core descriptor, the testnet extended public key is conventionally `tpub`, and the `wpkh(...)` wrapper carries the script type. For a BIP-84 testnet account export, the standards prefix is `vpub` (`0x045f1cf6`). Changing an extended-key prefix re-encodes the same node; it does not move it onto another derivation path. Reserialising `zpub` as `vpub` does not derive a different testnet account.
 
@@ -342,7 +342,7 @@ The complete testnet rows in docs/02 cover BIP-44 (`tpub`), BIP-49 (`upub`) and 
 
 ## Cosmos Chain Registry
 
-[`cosmos/chain-registry`](https://github.com/cosmos/chain-registry) is a complementary source for Cosmos testnet chain metadata: chain IDs, address prefixes, endpoints, asset lists and SLIP-0044 values. Its scope is chain metadata, not wallet signing, and listed endpoints carry no availability guarantee. It does not establish Cosmos as a supported Bawa chain.
+[`cosmos/chain-registry`](https://github.com/cosmos/chain-registry) is a complementary source for Cosmos testnet chain metadata: chain IDs, address prefixes, endpoints, asset lists and SLIP-0044 values. Its scope is chain metadata, not wallet signing, and listed endpoints carry no availability guarantee. It does not establish Cosmos as a supported Chameleonkit chain.
 
 
 ## Trust Wallet Assets
@@ -358,9 +358,9 @@ Keep the following separate:
 | RPC / node / indexer | Current chain state, history, logs and UTXOs |
 | Application database | Address allocation, orders, payments and reconciliation |
 
-Bawa's tools derive addresses for native assets only. (This paragraph is about the CLI tools, not the app — in the app, BTC/ETH/TRX/TON/SOL sign offline; ETH broadcasts, and mainnet broadcast is disabled for non-EVM chains.) BTC, ETH and TRX are watch-only in the tools; TON is generation-only, with one deposit address and no xpub. SOL is wired (adapter + balance + offline signing); ADA is derive-only (CIP-1852, receive works, no balance/history/send adapter). The tools provide no token derivation, token balances or token transfers.
+Chameleonkit's tools derive addresses for native assets only. (This paragraph is about the CLI tools, not the app — in the app, BTC/ETH/TRX/TON/SOL sign offline; ETH broadcasts, and mainnet broadcast is disabled for non-EVM chains.) BTC, ETH and TRX are watch-only in the tools; TON is generation-only, with one deposit address and no xpub. SOL is wired (adapter + balance + offline signing); ADA is derive-only (CIP-1852, receive works, no balance/history/send adapter). The tools provide no token derivation, token balances or token transfers.
 
-Token tracking in `docs/06` and `docs/07` (ERC-20, TRC-20 and [SPL](https://github.com/solana-foundation/solana-com/blob/main/apps/docs/content/docs/en/tokens/index.mdx), indexers, `Transfer` events and token metadata) is downstream consumption of chain data, not Bawa functionality.
+Token tracking in `docs/06` and `docs/07` (ERC-20, TRC-20 and [SPL](https://github.com/solana-foundation/solana-com/blob/main/apps/docs/content/docs/en/tokens/index.mdx), indexers, `Transfer` events and token metadata) is downstream consumption of chain data, not Chameleonkit functionality.
 
 ### Logos actually vendored in the app
 
@@ -390,9 +390,9 @@ and rendered by `apps/web/src/screens/token-logo.tsx`
 on-chain spelling aliases `USD₮` → USDT, `USD₮0` → USDT0).
 
 Native chain logos live at `blockchains/<dir>/info/logo.png`
-(`<dir>` is the Trust Wallet directory, not the Bawa chain id):
+(`<dir>` is the Trust Wallet directory, not the Chameleonkit chain id):
 
-| Bawa chain | Trust Wallet directory | Bawa chain | Trust Wallet directory |
+| Chameleonkit chain | Trust Wallet directory | Chameleonkit chain | Trust Wallet directory |
 |---|---|---|---|
 | btc (Bitcoin) | `bitcoin` | doge (Dogecoin) | `doge` |
 | eth (Ethereum) | `ethereum` | gnosis (Gnosis) | `xdai` |
@@ -495,7 +495,7 @@ Keep these identifier representations distinct:
 
 The abbreviated example `c60_t0x4Fabb...` denotes an Ethereum token (coinId 60) at the address shown. Here, 60 is Ethereum's coinId in the Assets format; it does not establish a deployment-network `network_id`. Do not substitute the coinId for that network identifier.
 
-USDC's Ethereum and Base deployments have separate identities. Matching symbols do not merge the deployments. Each record must retain its network, canonical contract address and expected decimals and metadata, with the verification required above. Bawa's tools provide no USDC or Base token functionality.
+USDC's Ethereum and Base deployments have separate identities. Matching symbols do not merge the deployments. Each record must retain its network, canonical contract address and expected decimals and metadata, with the verification required above. Chameleonkit's tools provide no USDC or Base token functionality.
 
 ### Worked identifier example
 
@@ -577,7 +577,7 @@ Keep the six-field application request separate from the QR payload. Serialise o
 
 For TON, use a full testnet address presentation, such as `kQC7gZvGVdCxZhPAazZj43bagBcSYfNvwQZomejemM5wD5qo` or `0QC7gZvGVdCxZhPAazZj43bagBcSYfNvwQZomejemM5wD8dt`, never the `UQC7…` mainnet presentation.
 
-All four forms carry the recipient. The BTC, ETH and TON profiles fix the asset to the native asset; TRX asset identity comes from context. Memo/tag is carried only by TON `text`; otherwise it is not carried. Expiry is not carried by any approved form and stays in the request record. "Not carried" refers to these approved Bawa output forms, not to the capabilities of the underlying protocols.
+All four forms carry the recipient. The BTC, ETH and TON profiles fix the asset to the native asset; TRX asset identity comes from context. Memo/tag is carried only by TON `text`; otherwise it is not carried. Expiry is not carried by any approved form and stays in the request record. "Not carried" refers to these approved Chameleonkit output forms, not to the capabilities of the underlying protocols.
 
 A supported amount-less payload, including TRX's address-only form, is not by itself a complete six-field request. If a scan has no associated request metadata, leave missing fields unavailable rather than assigning defaults or claiming they were verified.
 
@@ -588,9 +588,9 @@ Set QR error correction explicitly to at least `M` (~15%) — `H` (~30%) where a
 
 ## Preparing registry and asset metadata
 
-Before adding a chain, confirm the Bawa chains' derivation and network policy in docs/02's "Derivation and network policy" section (Bitcoin, Ethereum, TRON, TON).
+Before adding a chain, confirm the Chameleonkit chains' derivation and network policy in docs/02's "Derivation and network policy" section (Bitcoin, Ethereum, TRON, TON).
 
-This checklist covers metadata preparation only; it is not a complete contribution procedure. Do not rely on Bawa for the exact JSON schemas, complete rules for required and optional fields, asset directory layout, validation commands and outputs, submission steps, or engine integration and testing requirements. This document does not reproduce the Assets contribution guide. Engine integration requirements are also undocumented; their home is `docs/11`.
+This checklist covers metadata preparation only; it is not a complete contribution procedure. Do not rely on Chameleonkit for the exact JSON schemas, complete rules for required and optional fields, asset directory layout, validation commands and outputs, submission steps, or engine integration and testing requirements. This document does not reproduce the Assets contribution guide. Engine integration requirements are also undocumented; their home is `docs/11`.
 
 Use this checklist to prepare and review an addition. Do not rely on it as a verified submission procedure. Treat the checks as review criteria rather than tool output.
 
@@ -638,7 +638,7 @@ Do not treat this checklist as a ready-to-apply chain or asset patch, or present
 In this section you will find the reader checklist for this chapter.
 
 - [ ] Confirm the registry source is Core 4.9.2 against its recorded tag, commit and fetch date.
-- [ ] Confirm the four Bawa entries against the values table.
+- [ ] Confirm the four Chameleonkit entries against the values table.
 - [ ] Confirm that you understand the `testnet4` deviation note before deriving testnet addresses.
 - [ ] Confirm that each token identity includes its network, canonical contract address and verified decimals.
 - [ ] Confirm that a payment request's quote is frozen before the request is presented.
@@ -647,6 +647,6 @@ In this section you will find the reader checklist for this chapter.
 
 **Expected result:**
 
-The registry source is confirmed as Core 4.9.2, with its tag, commit and fetch date checked. The four Bawa entries match the values table. The `testnet4` deviation is understood before testnet addresses are derived.
+The registry source is confirmed as Core 4.9.2, with its tag, commit and fetch date checked. The four Chameleonkit entries match the values table. The `testnet4` deviation is understood before testnet addresses are derived.
 
 Token identities include their network, canonical contract address and verified decimals. Payment-request quotes are frozen before presentation. Receive QRs use the approved per-chain payload and error correction M, with their actual output decode-verified. Asset additions follow the Assets README and web app, not the redirected developer guide.

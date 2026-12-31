@@ -1,6 +1,6 @@
 # Testing Strategy
 
-Bawa uses layered testing because a wallet implementation can be internally consistent and still be wrong.
+Chameleonkit uses layered testing because a wallet implementation can be internally consistent and still be wrong.
 
 ## Who this document is for
 
@@ -33,7 +33,7 @@ The current Trust Wallet Core generator contains public regression fixtures. **F
 
 ## Independent differential verification
 
-Bawa uses bip_utils only as an independent reference implementation for overlapping standards and paths.
+Chameleonkit uses bip_utils only as an independent reference implementation for overlapping standards and paths.
 
 ~~~text
 official vector
@@ -142,7 +142,7 @@ When a mocked run fails, first decide which side is wrong: the app, the spec's p
 
 ## Wallet verification methods (2026-12-11)
 
-Privacy and sovereignty claims ("no address is linked to personal information", "the wallet works through the user's own node alone", "a lying provider cannot invent balances") are not proven by reading the code. Each needs a run. These are the methods; Bawa needs its own small equivalents (scripts + a test runbook), not a dependency on another project's tooling.
+Privacy and sovereignty claims ("no address is linked to personal information", "the wallet works through the user's own node alone", "a lying provider cannot invent balances") are not proven by reading the code. Each needs a run. These are the methods; Chameleonkit needs its own small equivalents (scripts + a test runbook), not a dependency on another project's tooling.
 
 - **Traffic audit (mitmproxy).** Run the wallet in a dedicated browser profile (or an emulated Android device) behind a local proxy, capture every request, and annotate what each request carries: address? IP? seed or key material? browsing history? orderflow? The audit proves the address-correlation and privacy-hygiene rules in `docs/SECURITY.md` instead of asserting them. Any request that carries key material is a failure, not a finding to triage.
 - **Lying-provider test.** Point the wallet at a local proxy that forwards to a real upstream but inflates every balance result (for example ×1,000,000) and see whether the wallet displays the fake balance, warns, or refuses. Adapt the lied-about method per chain's balance path (chains that read balances from an indexer API instead of a chain call need the lie adapted to their path). This is the cheap check that stands in for a full light-client integration — the light client itself is OPTIONAL (§33.3), the test is not.

@@ -1,12 +1,12 @@
 ---
 title: Recovery Procedure
-description: Recover a Bawa wallet from the mnemonic or the encrypted seed bundle, test the recovery before funding, and handle compromised seeds, device loss, backup separation, disaster and inheritance; testnet only, with disposable test fixtures.
+description: Recover a Chameleonkit wallet from the mnemonic or the encrypted seed bundle, test the recovery before funding, and handle compromised seeds, device loss, backup separation, disaster and inheritance; testnet only, with disposable test fixtures.
 last-updated: 2026-12-01
 ---
 
 # Recovery procedure
 
-How-to guide. Recover a Bawa wallet from the mnemonic or the encrypted seed bundle, test the recovery before funding, and handle compromised seeds, device loss, backup separation, disaster and inheritance. Testnet only, with disposable test fixtures — the tools' testnet reference policy (`bawa-derivation-policy-v1`, the four chains BTC/ETH/TRX/TON). The example web wallet is a mainnet wallet (95 chains from the same phrase) with its own import/recovery flow — Import a wallet (`apps/web/src/screens/import-wallet.tsx`) restores a mnemonic into the vault, and Backup (`apps/web/src/screens/backup.tsx`) shows the phrase for backup. The "testnet signing check" steps below cannot run in the web wallet on mainnet; EVM sending is live since 2026-11-29 (first live mainnet send OP Mainnet, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250); other chains still cannot broadcast.
+How-to guide. Recover a Chameleonkit wallet from the mnemonic or the encrypted seed bundle, test the recovery before funding, and handle compromised seeds, device loss, backup separation, disaster and inheritance. Testnet only, with disposable test fixtures — the tools' testnet reference policy (`chameleonkit-derivation-policy-v1`, the four chains BTC/ETH/TRX/TON). The example web wallet is a mainnet wallet (95 chains from the same phrase) with its own import/recovery flow — Import a wallet (`apps/web/src/screens/import-wallet.tsx`) restores a mnemonic into the vault, and Backup (`apps/web/src/screens/backup.tsx`) shows the phrase for backup. The "testnet signing check" steps below cannot run in the web wallet on mainnet; EVM sending is live since 2026-11-29 (first live mainnet send OP Mainnet, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250); other chains still cannot broadcast.
 
 ## Who this guide is for
 
@@ -14,7 +14,7 @@ This guide is for a reader who has lost access to a wallet and needs to recover 
 
 **Read Part 3 before you need it.** Part 3 states what recovery cannot do — the limits that no procedure can work around. If you are recovering under pressure, read Part 3 first, then follow Part 1 step by step.
 
-**Scope.** This procedure covers the tools' testnet reference policy (`bawa-derivation-policy-v1`, BTC/ETH/TRX/TON) and the encrypted seed bundle. The example web wallet's own import/recovery flow is separate: Import a wallet restores a mnemonic into the vault; Backup shows the phrase for backup. Last updated 2026-12-01.
+**Scope.** This procedure covers the tools' testnet reference policy (`chameleonkit-derivation-policy-v1`, BTC/ETH/TRX/TON) and the encrypted seed bundle. The example web wallet's own import/recovery flow is separate: Import a wallet restores a mnemonic into the vault; Backup shows the phrase for backup. Last updated 2026-12-01.
 
 ## Terminology
 
@@ -25,7 +25,7 @@ This guide is for a reader who has lost access to a wallet and needs to recover 
 - **Watch-only derivation:** deriving public addresses from the seed without exposing it, used to check that a recovery produced the right wallet.
 
 > **Scope note (2026-11-27):** this procedure covers the tools'
-> testnet reference policy (`bawa-derivation-policy-v1`, the four
+> testnet reference policy (`chameleonkit-derivation-policy-v1`, the four
 > chains BTC/ETH/TRX/TON) and the encrypted seed bundle. The example
 > web wallet is a mainnet wallet (95 chains from the same phrase) with
 > its own import/recovery flow — Import a wallet
@@ -82,7 +82,7 @@ Do not rely on an xpub or zpub to recover the wallet. It can reproduce only publ
 
 ### Derivation policy and seed construction
 
-Use derivation policy bawa-derivation-policy-v1, with BIP-39 256-bit entropy, a 24-word mnemonic and an empty BIP-39 passphrase. Preserve these fixed paths:
+Use derivation policy chameleonkit-derivation-policy-v1, with BIP-39 256-bit entropy, a 24-word mnemonic and an empty BIP-39 passphrase. Preserve these fixed paths:
 
 - BTC: m/84'/0'/0'/0/i
 - ETH: m/44'/60'/0'/0/i
@@ -159,7 +159,7 @@ If no independent original public output is available, recover that evidence bef
 
 ### 2. Prepare a clean, trusted machine
 
-Use a clean operating system from trusted installation media, together with a Bawa checkout and dependencies you have checked. Do not treat restoration of an old wallet directory or an entire old home directory as a clean recovery test.
+Use a clean operating system from trusted installation media, together with a Chameleonkit checkout and dependencies you have checked. Do not treat restoration of an old wallet directory or an entire old home directory as a clean recovery test.
 
 Complete software installation before introducing secret material. Where the tooling permits, perform secret recovery and public-address derivation offline.
 
@@ -191,7 +191,7 @@ Use the --stdout option only for an explicit, controlled pipeline whose destinat
 
 Use trusted local BIP-39 tooling to check the word list, word count, order and checksum. Treat the checksum as a way to detect many transcription mistakes, not as proof that the mnemonic belongs to the intended wallet.
 
-Use **bawa-derivation-policy-v1** as the current Bawa reference policy: BIP-39 with 256-bit entropy, 24 words and an empty passphrase. Retain its fixed paths:
+Use **chameleonkit-derivation-policy-v1** as the current Chameleonkit reference policy: BIP-39 with 256-bit entropy, 24 words and an empty passphrase. Retain its fixed paths:
 
 - BTC: m/84'/0'/0'/0/i
 - ETH: m/44'/60'/0'/0/i
@@ -204,7 +204,7 @@ For this reference policy, set the BIP-39 passphrase to **zero characters**. Do 
 
 If the original record documents a departure from the current empty policy, reproduce that historical passphrase policy exactly. Do not silently replace it with today's default. Ensure that any non-empty passphrase is itself recoverable; do not rely on a note saying only that one existed.
 
-The live departure is the web app's optional BIP-39 passphrase: a wallet created or imported in the web app with a non-empty passphrase records only that a passphrase was used (`bawa-vault-passphrase-used`), never the passphrase itself — the backup screen warns that the 24 words alone are not the whole backup. Recover it with the exact passphrase, and confirm by comparing the restored addresses with the recorded originals: a wrong passphrase produces another valid wallet, so a successful-looking restore proves nothing on its own.
+The live departure is the web app's optional BIP-39 passphrase: a wallet created or imported in the web app with a non-empty passphrase records only that a passphrase was used (`chameleonkit-vault-passphrase-used`), never the passphrase itself — the backup screen warns that the 24 words alone are not the whole backup. Recover it with the exact passphrase, and confirm by comparing the restored addresses with the recorded originals: a wrong passphrase produces another valid wallet, so a successful-looking restore proves nothing on its own.
 
 NFKD-normalise the mnemonic and the BIP-39 passphrase. Then derive the **64-byte seed** with **PBKDF2-HMAC-SHA512**, using **2,048 iterations**, the normalised mnemonic as the password, and the literal string **"mnemonic"** concatenated with the normalised passphrase as the salt.
 
@@ -218,7 +218,7 @@ Apply the recorded settings explicitly rather than accepting the restoring tool'
 
 Treat the following entries as **recovery guidance for your own backup**, not as reported test results for your assets. Do not identify any asset as **tested** from this section alone: the live verification (V1, 8 November 2026) exercised the recovery procedure end to end on a generated test wallet (decrypt round trip byte-identical), not your backup. Obtain each expected account-0 address form from the independent original record, because no asset-specific address forms are specified here.
 
-Use this per-asset checklist for **bawa-derivation-policy-v1**:
+Use this per-asset checklist for **chameleonkit-derivation-policy-v1**:
 
 - **BTC (theoretical)**
  - **Derivation path:** Apply m/84'/0'/0'/0/i with the recorded address index i.
@@ -321,12 +321,12 @@ Use the matching key with the original nonce and ciphertext and that exact AAD. 
 
 ### 2. Supply the 32-byte data key
 
-The prompt is the default route (A-TL4). `BAWA_DATA_KEY` is
-ignored unless `BAWA_ALLOW_ENV_DATA_KEY=1` explicitly opts in to
+The prompt is the default route (A-TL4). `CHAMELEONKIT_DATA_KEY` is
+ignored unless `CHAMELEONKIT_ALLOW_ENV_DATA_KEY=1` explicitly opts in to
 environment key input for that run:
 
-- With the opt-in set, a **non-empty** `BAWA_DATA_KEY` value is used as the hexadecimal key (with a warning: same-user processes can read it).
-- Otherwise the tool asks interactively with `Bawa data key (hex): `. The prompt does not echo the key.
+- With the opt-in set, a **non-empty** `CHAMELEONKIT_DATA_KEY` value is used as the hexadecimal key (with a warning: same-user processes can read it).
+- Otherwise the tool asks interactively with `Chameleonkit data key (hex): `. The prompt does not echo the key.
 
 For either route, supply 64 hexadecimal digits, represented here by `<YOUR-32-BYTE-HEX-KEY>`. Both routes strip surrounding whitespace and then decode hexadecimal. The decoded result must be **exactly 32 bytes**. Supply a data-encryption key, not a password, mnemonic or wallet private key.
 
@@ -335,7 +335,7 @@ of any other length raises `data key must be exactly 32 bytes`. A bad
 non-empty environment value is different (T41): invalid hex, or a
 decoded value that is not 32 bytes, prints a warning naming only the
 variable and falls through to the prompt instead of aborting — so an
-unusable `BAWA_DATA_KEY` does trigger a retry through the prompt.
+unusable `CHAMELEONKIT_DATA_KEY` does trigger a retry through the prompt.
 
 For manual recovery, prefer the prompt. For automation, inject the environment variable through a protected secret-handling mechanism. Do not place the real key in a shell command that may enter history, in a script or in a job log.
 
@@ -484,7 +484,7 @@ Use an address match only to confirm agreement in public derivation. Do not trea
 
 Do not expect a "wrong passphrase" error. BIP-39 processes the mnemonic through PBKDF2 with the passphrase included in the salt, so every passphrase yields a valid, different wallet. A wrong passphrase, whether caused by a typo, a capital letter or a trailing space, derives a different, apparently empty wallet.
 
-Use Bawa's current **empty-passphrase** policy exactly: no characters at all, including spaces. If you cannot verify the mnemonic and the exact passphrase policy, mark recovery **incomplete** and **do not fund** the wallet.
+Use Chameleonkit's current **empty-passphrase** policy exactly: no characters at all, including spaces. If you cannot verify the mnemonic and the exact passphrase policy, mark recovery **incomplete** and **do not fund** the wallet.
 
 > **Expected result:** Agreement with a previously recorded reference, such as `<RECORDED_WALLET_FINGERPRINT>` or `<RECORDED_RECEIVING_ADDRESS>`, using the original derivation policy. Treat this as an identification cross-check, not proof of spending capability. Do not accept the absence of an error or a zero balance as evidence of recovery.
 
@@ -492,7 +492,7 @@ Use Bawa's current **empty-passphrase** policy exactly: no characters at all, in
 
 Do not rely on the mnemonic to supply a lost BIP-39 passphrase. For a passphrase-protected wallet, the mnemonic alone is insufficient. Without the exact passphrase, you cannot restore that wallet or spend its funds.
 
-Bawa documents non-empty passphrase setup — the web app offers an optional non-empty BIP-39 passphrase (`CREATE-THIS-SPEC.md` §4; the backup screen warns the 24 words alone are not the whole backup) — but not lost-passphrase handling. No check reveals the missing passphrase from the mnemonic. (Corrected 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F46; was "Bawa does not document non-empty passphrase setup or lost-passphrase handling".)
+Chameleonkit documents non-empty passphrase setup — the web app offers an optional non-empty BIP-39 passphrase (`CREATE-THIS-SPEC.md` §4; the backup screen warns the 24 words alone are not the whole backup) — but not lost-passphrase handling. No check reveals the missing passphrase from the mnemonic. (Corrected 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1F-F46; was "Chameleonkit does not document non-empty passphrase setup or lost-passphrase handling".)
 
 > **Expected result:** Restoring the mnemonic with an empty passphrase recovers only the main, empty-passphrase wallet, not the protected wallet. Do not treat access to the main wallet as verification of the protected wallet's recovery.
 
@@ -516,7 +516,7 @@ The checksum does not test the passphrase, derivation path, account selection or
 
 Do not treat changes to a device PIN or app password, or an app reinstall, as a remedy for an exposed seed. Changing the vault unlock passphrase cannot secure an exposed mnemonic. These actions affect local access only; they do not revoke the seed or affect copies of the words held elsewhere.
 
-With Bawa's empty-passphrase policy, anyone holding the words can rebuild the wallet on their own device. Treat an exposed seed as compromised. Move remaining funds to a wallet with a newly generated mnemonic and verified recovery, not merely another account under the exposed seed. Retire the old wallet.
+With Chameleonkit's empty-passphrase policy, anyone holding the words can rebuild the wallet on their own device. Treat an exposed seed as compromised. Move remaining funds to a wallet with a newly generated mnemonic and verified recovery, not merely another account under the exposed seed. Retire the old wallet.
 
 > **Expected result:** Confirmed transfers to `<NEW_WALLET_RECEIVING_ADDRESS>`, with that address independently verified against the new wallet. No check can make the exposed seed secret again.
 
@@ -547,7 +547,7 @@ Note that the rehearsal procedure was demonstrated end to end on a generated tes
 
 2. **Name and prepare a clean wallet recovery setup.**
 
- Bawa's Node tools generate and decrypt seed material; they do not import a mnemonic into a wallet. The example web wallet does: its Import flow restores a pasted mnemonic into the vault. For a tools-based rehearsal, name the external wallet software or hardware recovery setup you will use and record its software and firmware versions, as applicable. Independently verify testnet compatibility for that setup and those versions. Obtain and install clean software using that wallet provider's own acquisition and release-verification instructions. For hardware recovery, use a trusted device with verified firmware. Keep mnemonic entry on the hardware device where that is the intended recovery method.
+ Chameleonkit's Node tools generate and decrypt seed material; they do not import a mnemonic into a wallet. The example web wallet does: its Import flow restores a pasted mnemonic into the vault. For a tools-based rehearsal, name the external wallet software or hardware recovery setup you will use and record its software and firmware versions, as applicable. Independently verify testnet compatibility for that setup and those versions. Obtain and install clean software using that wallet provider's own acquisition and release-verification instructions. For hardware recovery, use a trusted device with verified firmware. Keep mnemonic entry on the hardware device where that is the intended recovery method.
 
    > **Expected result:** A named external wallet recovery setup with the intended software and firmware versions recorded as applicable, provenance checked and testnet compatibility independently verified, with no existing wallet state mistaken for a recovery.
 
@@ -625,7 +625,7 @@ Put containment first. Revoke sessions and escalate the incident to the maintain
 
 Treat a leaked seed (mnemonic) as permanently compromised. Anyone with the necessary seed material can derive the wallet's private keys and authorise spending; no account administrator can reset that authority. [2]
 
-Follow Bawa's rule of replacement, not repair. Distinguish recovery on a trusted device from migration to a fresh seed. Do not rely on changing the vault unlock passphrase: it cannot secure an exposed mnemonic. Move the funds to a fresh wallet with an independent seed, not the old wallet with a new password.
+Follow Chameleonkit's rule of replacement, not repair. Distinguish recovery on a trusted device from migration to a fresh seed. Do not rely on changing the vault unlock passphrase: it cannot secure an exposed mnemonic. Move the funds to a fresh wallet with an independent seed, not the old wallet with a new password.
 
 1. **Generate a new wallet on a fresh trusted device.**
 
@@ -713,7 +713,7 @@ Keep **2 to 3 offline copies** in places that do not share a fire or flood risk.
 
 Never store the seed backup with the wallet device.
 
-For Bawa's application-specific encrypted artefact, keep `seed.enc.json`, its separate **32-byte data key** and the offline mnemonic in different places.
+For Chameleonkit's application-specific encrypted artefact, keep `seed.enc.json`, its separate **32-byte data key** and the offline mnemonic in different places.
 
 Keep the mnemonic, the **BIP-39 passphrase** and the data key in separate places, so no single loss or theft exposes the wallet. If you do not use a passphrase, treat mnemonic theft alone as compromise.
 
@@ -723,7 +723,7 @@ Preserve this separation when making additional copies. Never put the artefact, 
 
 #### Step 2, choose media and record access controls
 
-Choose backup media and protective storage for the risks at each location. Bawa does not prescribe either.
+Choose backup media and protective storage for the risks at each location. Chameleonkit does not prescribe either.
 
 - **Paper:** Allow for degradation, fire and water damage. Use protective packaging with the understanding that it helps but does not remove these failure modes.
 - **Metal:** Do not mistake resistance to fire and water for secrecy. Treat a stolen metal seed backup as giving full spending access unless a separately held BIP-39 passphrase is required.
@@ -749,8 +749,8 @@ Re-test **quarterly and after firmware updates**, including any separately held 
 Write down how to respond to each event:
 
 - **Fire or flood destroys one location:** Recover using a separated copy. Do not make recovery depend on retrieving anything from the damaged site. Once you have restored access, replace the lost backup capacity without undoing the separation.
-- **One copy is stolen:** Use the recorded physical access controls and, where used, a BIP-39 passphrase held separately from the mnemonic as defences. Do not confuse that passphrase with Bawa's data key. Treat theft of both the mnemonic and its passphrase as compromise. Without a passphrase, treat mnemonic theft alone as compromise. Treat theft of `seed.enc.json` together with its data key as exposure of the stored secret. Following compromise, move funds to a fresh wallet with new recovery material.
-- **The only copy is lost:** Treat this as the **lost-wallet case**, with no backup recovery route. Check whether a still-working device lets you move funds to a newly backed-up wallet. Without that access or surviving recovery material, Bawa cannot recover the funds.
+- **One copy is stolen:** Use the recorded physical access controls and, where used, a BIP-39 passphrase held separately from the mnemonic as defences. Do not confuse that passphrase with Chameleonkit's data key. Treat theft of both the mnemonic and its passphrase as compromise. Without a passphrase, treat mnemonic theft alone as compromise. Treat theft of `seed.enc.json` together with its data key as exposure of the stored secret. Following compromise, move funds to a fresh wallet with new recovery material.
+- **The only copy is lost:** Treat this as the **lost-wallet case**, with no backup recovery route. Check whether a still-working device lets you move funds to a newly backed-up wallet. Without that access or surviving recovery material, Chameleonkit cannot recover the funds.
 
 > **Expected result:** A usable fallback after losing one site, a clear compromise response after theft and no promise of recovery when the last usable recovery route is gone.
 
@@ -781,7 +781,7 @@ Never embed the mnemonic in a legal will, as the will may become public or be wi
 
 In this section you will find the sources for this guide.
 
-Community reading on mnemonic backups and recovery testing, not specifications for Bawa derivation or TON configuration. Numbered [1]-[2] are cited in the compromised-seed playbook.
+Community reading on mnemonic backups and recovery testing, not specifications for Chameleonkit derivation or TON configuration. Numbered [1]-[2] are cited in the compromised-seed playbook.
 
 1. [Coin Bureau, Top mistakes to avoid when using hardware wallets](https://coinbureau.com/education/top-mistakes-to-avoid-when-using-hardware-wallets)
 2. [Bitcoin.com, What is a private key?](https://www.bitcoin.com/wallet/what-is-a-private-key/)

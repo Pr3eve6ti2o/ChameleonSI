@@ -1,8 +1,10 @@
 # WALLET_BUILDER.md
 
+**ChameleonSI** — open-source wallet builder and kit for AI agents and lazy devs. This builder generates **Chameleonkit** wallets from one plain request.
+
 > **Android — 2026-12-24 merge (canonical, supersedes starter text):**
-> `apps/android` is now the full Bawa Android wallet — native
-> Kotlin/Compose, package `com.bawa.wallet`, app name **Bawa wallet**,
+> `apps/android` is now the full Chameleonkit Android wallet — native
+> Kotlin/Compose, package `com.chameleonsi.wallet`, app name **Chameleonkit wallet**,
 > 0.10.88 / versionCode 110, self-custodial (create/import, vault, send,
 > swap, history, prices, NFTs, approvals, watch-only), no backend, no
 > embedded keys. It replaced the watch-only starter; starter-era
@@ -22,7 +24,7 @@ This file is the builder's routing document: it tells an agent (or a reader) how
 
 After reading this file you will be able to take any wallet request, state it in one plain sentence, route it to one of the twelve validated profiles (or state that it has none), find the sources that govern that profile, run the build, and report what the build proved and what it did not. Every section below opens with what it enables; the file ends where the work ends, at honest reporting and the stop rules.
 
-The single entry point for Bawa documentation is [docs/index.md](docs/index.md). To build, start at [docs/BUILD-WITH-PROMPTS.md](docs/BUILD-WITH-PROMPTS.md) — the ordered prompt sequence — and use this file to route the request to a profile.
+The single entry point for Chameleonkit documentation is [docs/index.md](docs/index.md). To build, start at [docs/BUILD-WITH-PROMPTS.md](docs/BUILD-WITH-PROMPTS.md) — the ordered prompt sequence — and use this file to route the request to a profile.
 
 ## Contents
 
@@ -60,7 +62,7 @@ A status is a statement about evidence, not a grade. `DOCUMENTED_NOT_TESTED` mea
 - `multichain-wallet` — Combined BTC, ETH, TRX and TON requests; TON remains generation-only and single-address.
 - `multichain-extended-wallet` — Combined 9-chain requests (sol, bsc, matic, arb, op, base, avax, ltc, doge) with create/derive/restore/receive for all 9; balance is implemented-and-verified for all 9 and history for 9 of 9 (BNB Smart Chain via NodeReal and Base via Ankr, both wired 2026-12-04) via the per-chain adapters (`registry/capabilities.json` chainSupport, v4 `2a0fa75`); the four adapter chains (btc, eth, trx, ton) are covered by the web-wallet profile, not this one, together the two profiles cover 13 chains; the remaining network operations (fee-quote, plan-transfer, local-sign, verify-signature, send, sign, broadcast, confirm) are implemented-and-verified for the four adapter chains (btc, eth, trx, ton) only, see chainSupport for the per-chain split (fee-quote is btc/eth/trx only). The web wallet now wires 95 chains (22 curated + 73 expansion, including the 3 OKX-reference chains — see `docs/CREATE-THIS-SPEC.md` §2); this profile's registry entry was re-validated for the then 87-chain set in the registry v4 update (commit `2a0fa75`, 2026-11-26; validator exits 0, 0 errors), and the 2026-12-09 expansion took the wired set to 95, so the wider set is no longer OPEN on this count. (Corrected 2026-12-11: was "now wires 87 chains (22 curated + 65 expansion)", the pre-2026-12-09 state.)
 - `web-wallet` — Browser-wallet requests; token-ui foundation inspected in Phase 5 and adopted in Phase 6 (vendored in `apps/web/src/ui/`).
-- `android-wallet` — Android-wallet requests; the full Bawa Android wallet merged 2026-12-24 (`apps/android`, `com.bawa.wallet`, 0.10.88/versionCode 110, custom Compose UI `and-04-custom-compose`, canonical skill `.agents/skills/perfect-android-wallet/SKILL.md`). On-device create/import/restore, vault, send, swap, history, prices, NFTs, approvals, watch-only; 29 EVM built-ins plus custom networks and the non-EVM set in `apps/android/README.md`; 4,217 unit `@Test`, 1,376 androidTest `@Test`, 50 screens, SDK 36. Limits: ZEC receive-only, BTC broadcast unproven, androidTest NOT-RUN for the merge, no funded mainnet proof claimed. The watch-only starter it replaced is history.
+- `android-wallet` — Android-wallet requests; the full Chameleonkit Android wallet merged 2026-12-24 (`apps/android`, `com.chameleonsi.wallet`, 0.10.88/versionCode 110, custom Compose UI `and-04-custom-compose`, canonical skill `.agents/skills/perfect-android-wallet/SKILL.md`). On-device create/import/restore, vault, send, swap, history, prices, NFTs, approvals, watch-only; 29 EVM built-ins plus custom networks and the non-EVM set in `apps/android/README.md`; 4,217 unit `@Test`, 1,376 androidTest `@Test`, 50 screens, SDK 36. Limits: ZEC receive-only, BTC broadcast unproven, androidTest NOT-RUN for the merge, no funded mainnet proof claimed. The watch-only starter it replaced is history.
 - `watch-only-wallet` — Public-data-only observation requests, without secret intake or signing; monitoring support still requires evidence.
 
 Profile selection is routing, not a capability claim. There are twelve validated profiles (the eight base profiles plus the four Phase 8 wallet templates). Do not invent a thirteenth profile or assume profiles can be combined without plan support.
@@ -101,7 +103,7 @@ Examples inherit the mainnet-first direction; a request that explicitly names te
 | Build an Ethereum testnet wallet | `evm-wallet` | Plan; Docs 01–16; Mainnet guide policy/gates |
 | Build a BTC/ETH/TRX/TON wallet | `multichain-wallet` | Plan; Docs 01–16; fixed TON restriction |
 | Build a browser wallet | `web-wallet` | Plan; Web wallet; Doc 14 §5.1 |
-| Build an Android wallet (full Bawa Android wallet) | `android-wallet` | Canonical skill `.agents/skills/perfect-android-wallet/SKILL.md`; `apps/android/README.md`; one-prompt builder or explicit generation (`node scripts/generate-project.mjs android-wallet`); the planner accepts Android `create` since the 2026-12-24 merge |
+| Build an Android wallet (full Chameleonkit Android wallet) | `android-wallet` | Canonical skill `.agents/skills/perfect-android-wallet/SKILL.md`; `apps/android/README.md`; one-prompt builder or explicit generation (`node scripts/generate-project.mjs android-wallet`); the planner accepts Android `create` since the 2026-12-24 merge |
 | Show public-address balances without holding keys | `watch-only-wallet` | Plan; Docs 01–16; registries |
 
 Read a row as a worked routing: the request in the first column, the profile it lands on in the second, and the sources that govern that routing in the third. The Android row routes to the merged full wallet in `apps/android`; starter-era rejection text anywhere else is history and must not be followed.
@@ -131,7 +133,7 @@ Step 7 is the hinge of the sequence: everything before it is reading and routing
 
 Any optional vault-lock restoration must follow this locking and key-storage policy.
 
-The vault key lives in memory only while the vault is open. No key is ever stored: `autoUnlock()` and the stored-key helpers were DELETED (password-only, owner order 2026-11-28, DECISIONS §54), and any `bawa-vault-key` left by an older build is deleted on every boot by `removeLegacyStoredKey()`. A locked boot does not rehydrate persisted addresses. Auto-lock is an optional setting on the /security page, off by default — toggle plus duration (Immediately / 1 minute / 5 minutes / 15 minutes / 1 hour / 1 day); when enabled, the vault locks after the chosen period and unlocking needs the password. It binds a password vault only: with no password set, the control is disabled with its explanation ("No password is set, so there is nothing to lock") — settled live 2026-12-11, not disputed. Password is optional at create/import (≥8 chars only when entered); no-password vaults derive the envelope key from the empty password. The only prompt-free open is `openVaultIfPasswordless()`, for a vault with no password.
+The vault key lives in memory only while the vault is open. No key is ever stored: `autoUnlock()` and the stored-key helpers were DELETED (password-only, owner order 2026-11-28, DECISIONS §54), and any `chameleonkit-vault-key` left by an older build is deleted on every boot by `removeLegacyStoredKey()`. A locked boot does not rehydrate persisted addresses. Auto-lock is an optional setting on the /security page, off by default — toggle plus duration (Immediately / 1 minute / 5 minutes / 15 minutes / 1 hour / 1 day); when enabled, the vault locks after the chosen period and unlocking needs the password. It binds a password vault only: with no password set, the control is disabled with its explanation ("No password is set, so there is nothing to lock") — settled live 2026-12-11, not disputed. Password is optional at create/import (≥8 chars only when entered); no-password vaults derive the envelope key from the empty password. The only prompt-free open is `openVaultIfPasswordless()`, for a vault with no password.
 
 
 Baseline engine: `tools/hdwallet-gen` and `apps/web` pin `@trustwallet/wallet-core` **4.11.2** (adopted 2026-12-27, superseding 4.11.1 of 2026-12-16, DECISIONS §182; Android AAR 4.8.4); Node range **>=22 <23**.
@@ -155,7 +157,7 @@ npm run build       # copy-wasm + tsc + vite build, 0 errors
 npm run test        # vitest run (apps/web)
 ```
 
-**Upstream sources.** The engine is Apache-2.0, upstream [trustwallet/wallet-core](https://github.com/trustwallet/wallet-core) (default branch `master`): the WASM entry in [`wasm/`](https://github.com/trustwallet/wallet-core/tree/master/wasm), the C headers in [`include/TrustWalletCore/`](https://github.com/trustwallet/wallet-core/tree/master/include/TrustWalletCore) (including `TWHDWallet.h`), the WASM tests in [`wasm/tests/`](https://github.com/trustwallet/wallet-core/tree/master/wasm/tests), and the native tests in [`tests/`](https://github.com/trustwallet/wallet-core/tree/master/tests). Bawa's own engine checks are `apps/web/src/wallet/core.test.ts` (derivation), `apps/web/src/wallet/send.test.ts` (offline signing plus AnySigner probe runs, disposable keys, no broadcast), and `apps/web/src/engine/boundary-retry.test.ts` (WASM-init behaviour).
+**Upstream sources.** The engine is Apache-2.0, upstream [trustwallet/wallet-core](https://github.com/trustwallet/wallet-core) (default branch `master`): the WASM entry in [`wasm/`](https://github.com/trustwallet/wallet-core/tree/master/wasm), the C headers in [`include/TrustWalletCore/`](https://github.com/trustwallet/wallet-core/tree/master/include/TrustWalletCore) (including `TWHDWallet.h`), the WASM tests in [`wasm/tests/`](https://github.com/trustwallet/wallet-core/tree/master/wasm/tests), and the native tests in [`tests/`](https://github.com/trustwallet/wallet-core/tree/master/tests). Chameleonkit's own engine checks are `apps/web/src/wallet/core.test.ts` (derivation), `apps/web/src/wallet/send.test.ts` (offline signing plus AnySigner probe runs, disposable keys, no broadcast), and `apps/web/src/engine/boundary-retry.test.ts` (WASM-init behaviour).
 
 **What this workflow does not prove.** A successful build and test run prove only their build scope. They do not demonstrate transaction handling, mainnet readiness, or a send on any network — except for the one live mainnet send that has run: 0.000048964274351392 ETH on OP Mainnet, 2026-11-29 ~21:52 IST, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250 (see `docs/DECISIONS.md` §73 "Live validation"). Broadcast is implemented for EVM chains via a single Send tap (§73); the non-EVM Send adapters do not broadcast (STON.fi swap orders broadcast to TON mainnet when the unverified paths are enabled). (Devnet test sends have run: TON testnet, app sends 1–3 with transaction hashes; the devnet issues record.)
 
@@ -260,7 +262,7 @@ How to read the table: each row is one chain, each column is one operation, and 
 
 ## Payment pages and per-phrase API key
 
-Payment pages (`/pay`) and the per-phrase API key are specified in `docs/CREATE-THIS-SPEC.md` §32. One key per seed phrase, derived, never stored, with HKDF-SHA256 (`bwk_` + 43 base64url characters); a new phrase gets a new key, and regenerating a key revokes the old one. The key is what a payment page is generated with.
+Payment pages (`/pay`) and the per-phrase API key are specified in `docs/CREATE-THIS-SPEC.md` §32. One key per seed phrase, derived, never stored, with HKDF-SHA256 (`chk_` + 43 base64url characters); a new phrase gets a new key, and regenerating a key revokes the old one. The key is what a payment page is generated with.
 
 Payment trust rules to build in (the example wallet implements each one):
 
@@ -274,7 +276,7 @@ Payment trust rules to build in (the example wallet implements each one):
 
 Merchant how-to (in the example web wallet, on the Security page, vault unlocked):
 
-- **View:** the key is shown masked (`bwk_` + dots + last 4 characters) beside the phrase's xpub; tap the eye to reveal the full value.
+- **View:** the key is shown masked (`chk_` + dots + last 4 characters) beside the phrase's xpub; tap the eye to reveal the full value.
 - **Copy:** tap Copy beside the key; the clipboard clears after 60 seconds.
 - **Rotate (revoke):** open Regenerate and confirm in the dialog — the old key stops verifying immediately and a new key is derived for the same phrase. Regenerate only when the key has leaked or you want to revoke it.
 
@@ -299,7 +301,7 @@ Owner-approved foundations, inspected in Phase 5 and adopted in Phases 6–7:
 
 - Web: **token-ui** (`consenlabs/token-ui`), **MIT**, vendored in `apps/web/src/ui/`.
 - Android: **Tether WDK Starter Kotlin**, **UI layer only**, **Apache-2.0**, in `apps/android`.
-- Default visual direction: **style B** (owner pick, 2026-11-27 — polished financial style everywhere, illustration only for brand moments, plus a tiny bounded paper/comic fraction; see `docs/CREATE-THIS-SPEC.md` §0.3). The "Bawa Balanced" default is superseded.
+- Default visual direction: **style B** (owner pick, 2026-11-27 — polished financial style everywhere, illustration only for brand moments, plus a tiny bounded paper/comic fraction; see `docs/CREATE-THIS-SPEC.md` §0.3). The "Chameleonkit Balanced" default is superseded.
 
 Inspected in Phase 5 (see registry/ui.json); owner approval is not proof of integration — the adoption evidence is the starter builds, tests and preview checks in Phases 6–7. Foundation pins are recorded in registry/ui.json and templates/web/UPSTREAM.md + templates/android/UPSTREAM.md. The UI/UX catalogue is installed: docs/UI-UX-CATALOGUE.md, docs/UI-TEMPLATE-REGISTRY.yaml and docs/ui-ux-assets/ (9 files).
 

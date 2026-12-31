@@ -1,6 +1,6 @@
 # Build with prompts — the ordered sequence
 
-> **Android:** `apps/android` is the full Bawa Android wallet. State: [apps/android/README.md](../apps/android/README.md); map: [apps/android/CODEBASE-GUIDE.md](../apps/android/CODEBASE-GUIDE.md).
+> **Android:** `apps/android` is the full Chameleonkit Android wallet. State: [apps/android/README.md](../apps/android/README.md); map: [apps/android/CODEBASE-GUIDE.md](../apps/android/CODEBASE-GUIDE.md).
 
 The copy-paste prompt sequence for the web and Android wallets, in order, with per-step inputs, expected outputs and gates; the Android first decisions; and the complete republish procedure. Before choosing any provider or key, check [FREE-PAID-GUIDE.md](FREE-PAID-GUIDE.md) — the free and paid paths side by side for every chain and service.
 
@@ -58,7 +58,7 @@ Run the prompts in order. Each prompt is copy-paste; replace the bracketed input
 - **Input:** the generated project; spec §2, §2.1, §3; the export files `registry/chains.json` and `registry/tokens.json`.
 - **Prompt:** "Wire the pinned engine exactly as spec §3 states (@trustwallet/wallet-core web 4.11.2, exact pin, WASM hash verified, copy-wasm as an explicit build step; the tools tree also pins 4.11.2 and the Android AAR is 4.8.4 — a recorded split, DECISIONS §182, never silently unified). Load chain data from the registry export at `registry/chains.json` + `registry/tokens.json` (95 chains, 191 RPCs, 56 testnets, 23 tokens) — never hand-write chain data. Derivation paths are fixed by spec §2.1; do not invent alternates. A chain supports an operation only if availableFor returns it."
 - **Expected output:** derivation fixtures passing, chain registry loaded, capability answers coming from `availableFor`.
-- **Gate:** derivation tests green; the Cardano passphrase caveat test (spec §2.5) passes; no chain data typed by hand. Upstream status, checked 2026-12-29: the Trust Wallet Core repository was archived (read-only) on 2026-12-21, after the 4.11.2 release on 2026-12-14, so no further upstream releases or fixes are expected from that repository. The pinned 4.11.2 web/tools packages and the 4.8.4 Android AAR keep working as pinned, with their hashes verified as above. Whether to keep the pinned engine, fork it, or replace it is an OPEN owner decision — record it as OPEN, do not choose silently, and treat the derivation/signing parity vectors as the acceptance gate for any replacement. Passphrase derivation is NFKD-normalised at every site (addresses, payment API key, payment-link signing): a composed-form and a decomposed-form passphrase derive identical addresses and identical seed-derived keys, pinned by test. Keep the migration warning for wallets created before normalisation, and prove the same composed passphrase derives the same addresses on web and Android. Import detects non-BIP-39 schemes (TON native, Electrum, Cardano Icarus/Ledger, Monero) and shows the candidates for the user to choose; it never silently picks one. Solana import offers both derivation paths (the Bawa path and the Phantom-style path), scans both, and shows which one matched.
+- **Gate:** derivation tests green; the Cardano passphrase caveat test (spec §2.5) passes; no chain data typed by hand. Upstream status, checked 2026-12-29: the Trust Wallet Core repository was archived (read-only) on 2026-12-21, after the 4.11.2 release on 2026-12-14, so no further upstream releases or fixes are expected from that repository. The pinned 4.11.2 web/tools packages and the 4.8.4 Android AAR keep working as pinned, with their hashes verified as above. Whether to keep the pinned engine, fork it, or replace it is an OPEN owner decision — record it as OPEN, do not choose silently, and treat the derivation/signing parity vectors as the acceptance gate for any replacement. Passphrase derivation is NFKD-normalised at every site (addresses, payment API key, payment-link signing): a composed-form and a decomposed-form passphrase derive identical addresses and identical seed-derived keys, pinned by test. Keep the migration warning for wallets created before normalisation, and prove the same composed passphrase derives the same addresses on web and Android. Import detects non-BIP-39 schemes (TON native, Electrum, Cardano Icarus/Ledger, Monero) and shows the candidates for the user to choose; it never silently picks one. Solana import offers both derivation paths (the Chameleonkit path and the Phantom-style path), scans both, and shows which one matched.
 
 ### Prompt W3 — Vault and unlock
 
@@ -152,7 +152,7 @@ Run the prompts in order. Each prompt is copy-paste; replace the bracketed input
 ## Android wallet sequence
 
 The Android wallet already exists in this repo: `apps/android` is the
-full Bawa Android wallet merged 2026-12-24 (`com.bawa.wallet`, Bawa
+full Chameleonkit Android wallet merged 2026-12-24 (`com.chameleonsi.wallet`, Chameleonkit
 wallet, 0.10.88/versionCode 110, native Kotlin/Compose, self-custodial
 create/import/restore, vault, send, swap, history, prices, NFTs,
 approvals, watch-only; no backend, no embedded API keys; public endpoints only, with two named exceptions: OpenSea reads use a per-device minted instant key (minted on the device, not embedded), and one Alchemy public endpoint (World Chain) is used keylessly). A fresh agent
@@ -181,7 +181,7 @@ never the web registry's 95 chains.
 
 ### Prompt A3 — Chain data honesty
 
-- **Input:** `apps/android/README.md`; `apps/android/app/src/main/java/com/bawa/wallet/chains/Chain.kt` (`BUILT_INS`).
+- **Input:** `apps/android/README.md`; `apps/android/app/src/main/java/com/chameleonsi/wallet/chains/Chain.kt` (`BUILT_INS`).
 - **Prompt:** "State Android chain counts from the code (29 EVM built-ins plus custom networks; non-EVM set as documented). Never hand-write chain data, never quote the web 95-chain registry for Android, and keep imported upstream chain data under its MIT attribution (in-app Licences, THIRD-PARTY-NOTICES)."
 - **Expected output:** counts that match `Chain.BUILT_INS` and the unit tests pinning them.
 - **Gate:** a count that disagrees with the code or its pinning test is fixed in the docs, not defended.
@@ -210,7 +210,7 @@ Republish after every merged wallet fix; docs-only merges need no republish. Thi
 
    ```sh
    set -a
-   . "$HOME/.bawa-payment-keys"   # outside the repo; defines the VITE_ keys
+   . "$HOME/.chameleonkit-payment-keys"   # outside the repo; defines the VITE_ keys
    set +a
    # Confirm each required key is set, by name only — never echo a value:
    # The 23 VITE_ keys listed in apps/web/.env.example (gated flags/keys included in that 23; leave gated ones unset unless ordered). No WalletConnect env var exists.
@@ -224,17 +224,17 @@ Republish after every merged wallet fix; docs-only merges need no republish. Thi
             VITE_COINBASE_ONRAMP_APP_ID VITE_RELAY_PROXY_URL \
             VITE_PRICE_FEED_STREAM VITE_PRICE_FEED_PUBLIC_RPC \
             VITE_SOLANA_RPC_WS_URL VITE_EVM_RPC_WS_URL \
-            VITE_BAWA_D2_HISTORY VITE_ETHERSCAN_API_KEY \
+            VITE_CHAMELEONKIT_D2_HISTORY VITE_ETHERSCAN_API_KEY \
             VITE_SUI_GRAPHQL_ENDPOINT VITE_D2_HISTORY_PROXY \
-            VITE_BAWA_SOLANA_NFT VITE_HELIUS_API_KEY \
-            VITE_SOLANA_DAS_ENDPOINT VITE_BAWA_PRIVATE_KEY_IMPORT \
+            VITE_CHAMELEONKIT_SOLANA_NFT VITE_HELIUS_API_KEY \
+            VITE_SOLANA_DAS_ENDPOINT VITE_CHAMELEONKIT_PRIVATE_KEY_IMPORT \
             VITE_ENABLE_UNVERIFIED_PATHS; do
      eval "test -n \"\$$k\"" && echo "$k set" || echo "$k MISSING"
    done
    ```
 
    If the file is missing, or any of `VITE_ANKR_API_KEY` (Base history), `VITE_NODEREAL_API_KEY` (BNB Smart Chain history) or `VITE_COINGECKO_DEMO_KEY` (prices) is missing, stop. A build without them silently drops the keyed history and price paths — that exact failure has happened in this repo (the BSC key once dropped from every republish because the key file stored the name without the `VITE_` prefix the app reads), and a check that names only two keys can drop the Ankr key the same way. The remaining twenty are Buy-provider, Relay-proxy, price-feed and gated-shell/flag settings: missing is their current state (Buy shows its not-set-up panel; price-feed streaming defaults to cex when `VITE_PRICE_FEED_STREAM` is unset, and the public-RPC and WebSocket pool-leg variables stay off), so record which are set and which are missing in the republish report — never print a value. Dropping a price-feed variable in a republish silently changes streaming behaviour, which is why all 23 are checked.
-4. Build in `apps/web` with the payer-key guard in strict mode (`BAWA_REQUIRE_PAYER_KEYS=1 npm run build`). The build runs `apps/web/scripts/check-payer-keys.mjs` first: strict mode fails the build when `VITE_ANKR_API_KEY` or `VITE_NODEREAL_API_KEY` is missing, and always reports Buy/Relay and price-feed configuration presence by name only. Keyless development and CI builds leave `BAWA_REQUIRE_PAYER_KEYS` unset and only warn. The explicit copy-wasm step runs inside the same build script.
+4. Build in `apps/web` with the payer-key guard in strict mode (`CHAMELEONKIT_REQUIRE_PAYER_KEYS=1 npm run build`). The build runs `apps/web/scripts/check-payer-keys.mjs` first: strict mode fails the build when `VITE_ANKR_API_KEY` or `VITE_NODEREAL_API_KEY` is missing, and always reports Buy/Relay and price-feed configuration presence by name only. Keyless development and CI builds leave `CHAMELEONKIT_REQUIRE_PAYER_KEYS` unset and only warn. The explicit copy-wasm step runs inside the same build script.
 5. Verify the keys are baked into the bundle by count only: grep the built assets for each key's presence and record the count of files containing it. Never print a key value, in a log, a report or a commit. Keep the value out of command arguments, for example: `grep -rlF -f <(printf '%s\n' "$VITE_ANKR_API_KEY") apps/web/dist | wc -l`.
 6. Create the `gh-pages` worktree if it does not exist (`git worktree add <gh-pages-worktree> gh-pages`, fetching first; then run `git -C <gh-pages-worktree> pull --ff-only` so an existing local branch is current), then rsync the built `dist/` into it, in this form:
 

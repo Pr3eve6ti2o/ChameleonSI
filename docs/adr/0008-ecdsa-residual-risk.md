@@ -18,18 +18,18 @@ a single observation. It needs precise timing measurements of many signing
 operations, which means it needs an attacker who can observe signing
 happening repeatedly in a measurable way.
 
-Three facts decide how seriously this advisory bears on Bawa. First,
+Three facts decide how seriously this advisory bears on Chameleonkit. First,
 there is no fixed version: upstream has marked the issue as a permanent
 won't-fix, so waiting for a patch is not an option. Second, `ecdsa` is a
-transitive dependency only — Bawa does not depend on it directly, and it
+transitive dependency only — Chameleonkit does not depend on it directly, and it
 arrives only through `bip-utils`, a library the Python tooling uses. Third,
-and decisively, Bawa never signs in Python. All signing happens in the
+and decisively, Chameleonkit never signs in Python. All signing happens in the
 wallet itself, through Wallet Core (ADR-0001), using its coincurve backend.
 The Python code that pulls in `ecdsa` never performs a signing operation
 with it, so the timing attack has no signing operation to measure. The
 reachability trace — the check that follows the code path from the
 dependency to any actual use — confirms this: the vulnerable function is
-unreachable from anything Bawa runs.
+unreachable from anything Chameleonkit runs.
 
 The decision was taken on 2026-11-20 under the owner's delegation, which
 is to say the owner had delegated this class of dependency decision to the
@@ -43,7 +43,7 @@ CVE-2024-23342) and keep the dependency, on these conditions:
 
 - A guard test, `test/test_ecdsa_guard.py`, exists and passes. The test
  pins the version and asserts the conditions of this acceptance — that
- `ecdsa` stays transitive-only and that no Bawa Python code signs with
+ `ecdsa` stays transitive-only and that no Chameleonkit Python code signs with
  it.
 - The acceptance is reviewed again by 2027-05-20. The review re-checks
  whether a fix version exists, whether the reachability trace still
@@ -56,18 +56,18 @@ CVE-2024-23342) and keep the dependency, on these conditions:
 Any one of these ends the acceptance and forces a fresh decision:
 
 1. A fixed version of `ecdsa` is released.
-2. Bawa's Python code starts signing with `ecdsa`, or any code path
+2. Chameleonkit's Python code starts signing with `ecdsa`, or any code path
  makes the vulnerable function reachable.
-3. `ecdsa` becomes a direct dependency of Bawa rather than a transitive
+3. `ecdsa` becomes a direct dependency of Chameleonkit rather than a transitive
  one.
-4. New evidence shows the Minerva attack is practical against Bawa's
+4. New evidence shows the Minerva attack is practical against Chameleonkit's
  actual use, rather than theoretical.
 
 ## Options considered
 
 - **Accept the risk with a guard test and a review date (chosen).**
  Matches the facts: the vulnerability is unfixable upstream, the code is
- unreachable, and Bawa never signs in Python. The guard test and the
+ unreachable, and Chameleonkit never signs in Python. The guard test and the
  review date keep the acceptance honest instead of open-ended.
 - **Drop `bip-utils` to remove the transitive dependency.** Rejected.
  `bip-utils` is used by the Python tooling for purposes that have
@@ -75,16 +75,16 @@ Any one of these ends the acceptance and forces a fresh decision:
  tooling to avoid a vulnerability that cannot reach it.
 - **Fork `ecdsa` and patch it.** Rejected. Forking a cryptographic
  library to patch a timing side-channel is high-risk work — a wrong
- patch can introduce a worse flaw — and it would leave Bawa maintaining
+ patch can introduce a worse flaw — and it would leave Chameleonkit maintaining
  a private fork of a library it does not even use for signing.
 - **Constrain the install to block `ecdsa` entirely.** Rejected. The
  dependency arrives transitively through `bip-utils`; blocking it would
- break the install of a tool Bawa needs, to guard against an
+ break the install of a tool Chameleonkit needs, to guard against an
  unreachable function.
 - **Follow the dYdX or KIVOX precedents.** Two other projects had faced
  the same advisory and taken their own decisions. Their precedents were
  examined and did not transfer: their Python code used `ecdsa`
- differently from Bawa's, so their reasoning did not apply here.
+ differently from Chameleonkit's, so their reasoning did not apply here.
 
 ## Consequences
 
@@ -99,7 +99,7 @@ Any one of these ends the acceptance and forces a fresh decision:
 - The acceptance expires in practice on 2027-05-20: the review must
  happen by then, and it must re-verify the fix status, the reachability
  trace, and the signing posture.
-- No Bawa Python code may sign with `ecdsa`. Any future Python code that
+- No Chameleonkit Python code may sign with `ecdsa`. Any future Python code that
  needs to sign must use a different path, and must record that decision
  separately.
 

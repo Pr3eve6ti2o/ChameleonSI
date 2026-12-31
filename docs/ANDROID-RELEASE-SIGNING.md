@@ -2,14 +2,14 @@
 
 Status: plan only. No release key has been generated, no key is in this
 repository, and no release APK has shipped. Until the steps below are
-done, the saved `Bawa-Wallet-0.10.88.apk` is a **test-only debug build**
+done, the saved `Chameleonkit-Wallet-0.10.88.apk` is a **test-only debug build**
 and must be labelled that way wherever it is offered.
 
 ## Why
 
 Android only installs an update over an existing app when the new APK is
 signed with the same key as the installed one. The current APK is signed
-with the pinned debug identity in `apps/android/keystore/bawa-debug.keystore`
+with the pinned debug identity in `apps/android/keystore/chameleonkit-debug.keystore`
 (public AOSP debug convention: alias `androiddebugkey`, passwords
 `android`; certificate SHA-256 is recorded in
 `apps/android/app/build.gradle.kts`). Anyone can sign an APK with that
@@ -26,8 +26,8 @@ Run on the owner's own machine, never in CI and never in this repo:
 
 ```sh
 keytool -genkeypair -v \
-  -keystore bawa-release.jks \
-  -alias bawa-release \
+  -keystore chameleonkit-release.jks \
+  -alias chameleonkit-release \
   -keyalg RSA -keysize 4096 -validity 10000 \
   -storetype PKCS12
 ```
@@ -38,7 +38,7 @@ personal details the owner does not want published.
 
 ## Step 2 — storage and backup
 
-- Keep `bawa-release.jks` outside any git repository. `*.jks` and
+- Keep `chameleonkit-release.jks` outside any git repository. `*.jks` and
   `*.keystore` are already gitignored in `apps/android/.gitignore`
   (only the pinned debug keystore is excepted), but the file should
   never be copied into the tree at all.
@@ -56,7 +56,7 @@ The certificate fingerprint is public and is how users verify a
 download is genuine:
 
 ```sh
-keytool -list -v -keystore bawa-release.jks -alias bawa-release
+keytool -list -v -keystore chameleonkit-release.jks -alias chameleonkit-release
 ```
 
 Publish the SHA-256 fingerprint in this file and in
@@ -64,7 +64,7 @@ Publish the SHA-256 fingerprint in this file and in
 check an APK with:
 
 ```sh
-apksigner verify --print-certs Bawa-Wallet-<version>.apk
+apksigner verify --print-certs Chameleonkit-Wallet-<version>.apk
 ```
 
 ## Step 4 — build and sign a release
@@ -80,7 +80,7 @@ apksigner verify --print-certs Bawa-Wallet-<version>.apk
    way the keystore path and passwords stay on the owner's machine.
 5. Verify before publishing: `apksigner verify --print-certs` shows
    the Step 3 fingerprint, `aapt2 dump badging` shows
-   `com.bawa.wallet` with the new version, and the APK is not
+   `com.chameleonsi.wallet` with the new version, and the APK is not
    debuggable (`android:debuggable` absent/false).
 6. Install on a real device, create/import a throwaway wallet, and
    confirm send/receive screens work before announcing.
@@ -109,7 +109,7 @@ signed with the same owner key updates in place.
 
 ## Interim labelling (until Step 4 ships)
 
-- `apps/android/README.md` labels `Bawa-Wallet-0.10.88.apk` test-only,
+- `apps/android/README.md` labels `Chameleonkit-Wallet-0.10.88.apk` test-only,
   debug-signed, not a release.
 - Do not rebuild or redistribute a debug APK as a newer version.
   Android source fixes land in main; they reach users only in the

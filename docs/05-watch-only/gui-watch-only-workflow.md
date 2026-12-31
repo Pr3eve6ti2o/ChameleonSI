@@ -1,4 +1,4 @@
-# GUI watch-only workflow — Bawa TON
+# GUI watch-only workflow — Chameleonkit TON
 
 > **Scope:** this document provides a workflow and evidence-capture procedure for testing watch-only TON import in GUI wallets — not a verified withdrawal. It builds on [ton-watch-only-testing.md](ton-watch-only-testing.md), lane T24, base tip `981d0ba`.
 >
@@ -8,12 +8,12 @@
 >
 > **Terms used here.** *Watch-only* means address-only import: the wallet can monitor balances and activity for an address, but it holds no key and can never send, sign, or withdraw. A *fixture* is a published, unfunded test address used so no real funds are ever involved.
 >
-> **NEVER paste a seed phrase or private key into any GUI wallet or into Bawa's watch-only import.** Watch-only means address-only import: it can monitor balances/activity but never send, sign or withdraw. Bawa generates one TON deposit address per wallet and cannot send TON.
+> **NEVER paste a seed phrase or private key into any GUI wallet or into Chameleonkit's watch-only import.** Watch-only means address-only import: it can monitor balances/activity but never send, sign or withdraw. Chameleonkit generates one TON deposit address per wallet and cannot send TON.
 
 ## Contents
 
 - [Fixture address](#fixture-address)
-- [Bawa's TON profile](#bawas-ton-profile)
+- [Chameleonkit's TON profile](#chameleonkits-ton-profile)
 - [Part A — in-app watch-only import (Web starter TON tab)](#part-a--in-app-watch-only-import-web-starter-ton-tab)
 - [Part B — external GUI watch-only import](#part-b--external-gui-watch-only-import)
 - [Part C — withdrawal](#part-c--withdrawal)
@@ -30,11 +30,11 @@ UQC7gZvGVdCxZhPAazZj43bagBcSYfNvwQZomejemM5wD3zn
 
 This is the only address any step in this document uses. It is a test vector: published, unfunded, and with no real funds attached. Never substitute a real address, and never fund the fixture — funding a public test vector puts real funds at an address whose derivation is public knowledge.
 
-## Bawa's TON profile
+## Chameleonkit's TON profile
 
-Bawa's TON profile is BIP-39 seed, `m/44'/607'/0'`, Ed25519, Wallet V4 R2, wallet ID/subwallet `698983191` (`0x29A9A317`), workchain 0. This profile describes derivation, not permission to import secrets.
+Chameleonkit's TON profile is BIP-39 seed, `m/44'/607'/0'`, Ed25519, Wallet V4 R2, wallet ID/subwallet `698983191` (`0x29A9A317`), workchain 0. This profile describes derivation, not permission to import secrets.
 
-Why the profile matters for this workflow: a TON address depends on the wallet contract version and the wallet ID, so reproducing Bawa's address in another wallet requires that wallet to use the same contract (Wallet V4 R2) and the same wallet ID (`698983191`). A GUI wallet that uses a different contract version or wallet ID will derive a different address from the same key — which is why Part C treats address reproduction as a check in its own right, not as something to assume.
+Why the profile matters for this workflow: a TON address depends on the wallet contract version and the wallet ID, so reproducing Chameleonkit's address in another wallet requires that wallet to use the same contract (Wallet V4 R2) and the same wallet ID (`698983191`). A GUI wallet that uses a different contract version or wallet ID will derive a different address from the same key — which is why Part C treats address reproduction as a check in its own right, not as something to assume.
 
 ## Part A — in-app watch-only import (Web starter TON tab)
 
@@ -79,14 +79,14 @@ record: installed version; exact menu path found, or "not found"; what was visib
 
 ## Part C — withdrawal
 
-**No GUI wallet is confirmed able to withdraw TON from a Bawa deposit address.** The two routes are:
+**No GUI wallet is confirmed able to withdraw TON from a Chameleonkit deposit address.** The two routes are:
 
-1. **GUI seed-import — UNVERIFIED for every candidate.** Reproducing Bawa's address depends on the contract version and wallet ID. This is outside the watch-only workflow, not an instruction to paste secrets. Separate owner approval is required before any attempt, especially with real material.
+1. **GUI seed-import — UNVERIFIED for every candidate.** Reproducing Chameleonkit's address depends on the contract version and wallet ID. This is outside the watch-only workflow, not an instruction to paste secrets. Separate owner approval is required before any attempt, especially with real material.
 2. **@ton/ton expert-assisted route.** This documented route is not a GUI. It reproduced the fixture exactly from the published public key: **9/9 local checks, 2026-11-12**. Address reproduction is not withdrawal evidence.
 
-The distinction between the two routes is the point of this part: reproducing an address proves the derivation is right; withdrawing proves the wallet can sign and broadcast from it. The @ton/ton route proves the first and says nothing about the second, and no GUI route has proven either yet for a Bawa-profile address.
+The distinction between the two routes is the point of this part: reproducing an address proves the derivation is right; withdrawing proves the wallet can sign and broadcast from it. The @ton/ton route proves the first and says nothing about the second, and no GUI route has proven either yet for a Chameleonkit-profile address.
 
-To resolve M-39's GUI gap, capture an exact Bawa-profile/address match, GUI version/settings/steps and an authorised successful GUI withdrawal, including transaction hash, destination and before/after balances. Obtain owner sign-off for closure. Use a separate authorised test wallet; never fund the public fixture. Watch-only screenshots and public-key reproduction alone cannot establish GUI withdrawal.
+To resolve M-39's GUI gap, capture an exact Chameleonkit-profile/address match, GUI version/settings/steps and an authorised successful GUI withdrawal, including transaction hash, destination and before/after balances. Obtain owner sign-off for closure. Use a separate authorised test wallet; never fund the public fixture. Watch-only screenshots and public-key reproduction alone cannot establish GUI withdrawal.
 
 ## Evidence checklist
 

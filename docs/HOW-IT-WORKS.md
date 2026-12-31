@@ -1,4 +1,4 @@
-# How Bawa works
+# How Chameleonkit works
 
 This page explains, in plain terms, how this repository works, how it
 starts, and what it can do. The diagrams are Mermaid text: editable and
@@ -43,7 +43,7 @@ on mainnet on EVM chains only, via the single Send tap (signing offline, broadca
 
 ```mermaid
 flowchart TB
-    accTitle: Bawa system map
+    accTitle: Chameleonkit system map
     accDescr: The guide and registry build the example web wallet, which runs on Trust Wallet Core and opens on a dashboard with 22 chains enabled by default.
 
     guide["Guide — docs/ 01–16"] --> builder["Builder — scripts/build-wallet.mjs"]
@@ -72,7 +72,7 @@ flowchart TB
 
     phrase["24-word phrase — createWallet()"] --> hd["HDWallet.createWithMnemonic"]
     hd --> addrs["95 addresses — getAddressForCoin"]
-    phrase --> vault["Vault — bawa-vault"]
+    phrase --> vault["Vault — chameleonkit-vault"]
     vault --> kdf["PBKDF2 600,000 → AES-GCM-256"]
     addrs --> evm["63 chains — one shared key"]
     addrs --> other["BTC · TRX · TON · SOL · LTC · DOGE"]
@@ -117,7 +117,7 @@ flowchart TB
     class receive,track,addtoken,send,sent plain
 ```
 
-The Yes edge is EVM mainnet: the Send tap signs offline and broadcasts in one tap, then follows submitted → confirmed with an explorer link. The No edge is non-EVM chains, whose adapters throw `BROADCAST_DISABLED_MESSAGE`. Devnet mode (`bawa-devnet-enabled`) is a separate temporary test-only switch
+The Yes edge is EVM mainnet: the Send tap signs offline and broadcasts in one tap, then follows submitted → confirmed with an explorer link. The No edge is non-EVM chains, whose adapters throw `BROADCAST_DISABLED_MESSAGE`. Devnet mode (`chameleonkit-devnet-enabled`) is a separate temporary test-only switch
 that re-points the wallet at test networks with valueless tokens. It is
 removable without touching mainnet behaviour.
 
@@ -127,7 +127,7 @@ What each part means, in the wallet's own terms:
  through `docs/16-security-decision-guide/`) plus four machine-readable
  registries (`capabilities.json`, `engines.json`, `profiles.json`,
  `ui.json`). The builder (`scripts/build-wallet.mjs`, or the menu
- launcher `tools/bawa_cli.py`) turns one plain request — "Create a Web
+ launcher `tools/chameleonkit_cli.py`) turns one plain request — "Create a Web
  wallet" — into a real project from those resources. The guide covers
  the full Trust Wallet Core registry of 168 chains; the example wallet
  ships with 95 in the registry, 22 enabled by default.
@@ -152,14 +152,14 @@ What each part means, in the wallet's own terms:
  fresh address per account, TON to a second address — while the phrase
  stays the same (`deriveAddressesAt`, `core.ts:535`; `pathFor`,
  `chains.ts:76`).
-- **Vault** — the phrase is stored in `bawa-vault` as an envelope
+- **Vault** — the phrase is stored in `chameleonkit-vault` as an envelope
  (`version`, `kdf`, `ivB64`, `ciphertextB64` — the salt lives inside `kdf`
  as `saltB64`, not as a top-level field) encrypted with
  AES-GCM-256 under a key derived by PBKDF2 with 600,000 iterations
- (SHA-256). No plaintext secret is stored anywhere. There is no auto-unlock and no stored key (owner order 2026-11-28, `a606beb`): the vault unlocks by password only, the password is optional, and the derived key lives in memory only while the vault is open; any legacy `bawa-vault-key` entry is deleted on boot, never read. Backups live in `bawa-vault-backup`, accounts in
- `bawa-vault-accounts:v1`.
+ (SHA-256). No plaintext secret is stored anywhere. There is no auto-unlock and no stored key (owner order 2026-11-28, `a606beb`): the vault unlocks by password only, the password is optional, and the derived key lives in memory only while the vault is open; any legacy `chameleonkit-vault-key` entry is deleted on boot, never read. Backups live in `chameleonkit-vault-backup`, accounts in
+ `chameleonkit-vault-accounts:v1`.
 - **Watch-only** — instead of a phrase, the wallet stores only public
- extended keys (`bawa-watch-only-xpubs`) and derives addresses from
+ extended keys (`chameleonkit-watch-only-xpubs`) and derives addresses from
  them, so it can show balances without ever holding a secret.
  Watch-only is mainnet-only.
 - **14 adapter modules** — one per family (Bitcoin, Ethereum, TRON,
@@ -202,7 +202,7 @@ What each part means, in the wallet's own terms:
 - **Add Token by contract address** — add any token, listed or not: the
  wallet reads its real name, symbol, and balance from the chain, and
  its price where a source has one. Custom tokens are stored in
- `bawa:custom-tokens:v1`.
+ `chameleonkit:custom-tokens:v1`.
 - **Networks and connections:** the Networks screen (`/networks`) is the
  one place to see and change how the wallet connects: every chain's
  RPC endpoints, the price sources, and the history source per chain.
@@ -271,7 +271,7 @@ Everything here is plain language, one screen, no jargon.
  right now; each asset row names the source that priced it.
 - **Reset all to defaults** — puts every chain back to the addresses the
  wallet ships with. Changes are stored on this device only
- (`bawa-rpc-overrides:v1`).
+ (`chameleonkit-rpc-overrides:v1`).
 
 
 ## Running it
@@ -280,7 +280,7 @@ Everything here is plain language, one screen, no jargon.
 The full step-by-step version, verified from a clean checkout, is
 [Create the example web wallet](CREATE-EXAMPLE-WALLET.md). In short:
 
-1. **Clone** — `git clone https://github.com/Pr3eve6ti2o/bawa.git`.
+1. **Clone** — `git clone https://github.com/Pr3eve6ti2o/ChameleonSI.git`.
 2. **Install** — `cd apps/web && npm ci`. Node 22 is required
  (`apps/web/.npmrc` sets `engine-strict=true`, so any other Node
  fails here).
@@ -288,8 +288,8 @@ The full step-by-step version, verified from a clean checkout, is
  copies the wallet-core WASM file, and checks its SHA-256 against the
  pinned `@trustwallet/wallet-core` 4.11.1 release.
 4. **Run:** `npm run preview` serves the built app at
- `http://localhost:4173/bawa/`. For hot reload, use `npm run dev`
- (`http://localhost:5173/bawa/`).
+ `http://localhost:4173/ChameleonSI/`. For hot reload, use `npm run dev`
+ (`http://localhost:5173/ChameleonSI/`).
 5. **Welcome screen** — create a wallet, import one, or add a
  watch-only wallet.
 6. **Dashboard** — a fresh wallet opens on 22 native assets plus 22
@@ -310,18 +310,18 @@ locally; balances come from public read-only endpoints.
 | --- | --- | --- |
 | Guide | `docs/01-fundamentals/` … `docs/16-security-decision-guide/`, `WALLET_BUILDER.md` | The sixteen-section guide the wallet is built from |
 | Registry | `registry/capabilities.json`, `registry/engines.json`, `registry/profiles.json`, `registry/ui.json` | Machine-readable registries the builder reads |
-| Builder | `scripts/build-wallet.mjs`, `tools/bawa_cli.py` | One prompt in, a real project out |
+| Builder | `scripts/build-wallet.mjs`, `tools/chameleonkit_cli.py` | One prompt in, a real project out |
 | Example web wallet | `apps/web/`, `apps/web/package.json` | The working proof of the guide |
 | Wallet Core 4.11.1 | `apps/web/package.json` (`@trustwallet/wallet-core: 4.11.1`, exact pin), `apps/web/src/engine/boundary.ts` (`loadCore`) | WASM core: mnemonic, derivation, address checks |
 | Dashboard — 22 chains enabled by default, 22 grouped rows (default token set) | `apps/web/src/screens/dashboard.tsx`, `apps/web/src/wallet/chains.ts:2093` (`SUPPORTED_CHAINS`, 95 entries), `apps/web/src/wallet/tokens.ts:188` (`DEFAULT_TOKENS`, 23 entries — the 23rd is Starknet ETH, payment-picker only, not a dashboard row) | 22 native assets + 22 default tokens, grouped by token across chains — a funded wallet shows more rows for tokens it holds |
 | 24-word phrase | `apps/web/src/wallet/core.ts:228` (`createWallet`), `core.ts:244` (`HDWallet.createWithEntropy`, 32 bytes) | 24-word BIP-39 phrase from secure entropy |
 | HDWallet.createWithMnemonic | `apps/web/src/wallet/core.ts:315` (`deriveAddresses`), `apps/web/src/engine/boundary.ts:976` (`deriveAddresses`) | Opens the one HD wallet from the phrase |
 | 95 addresses | `apps/web/src/wallet/core.ts:315` (`deriveAddresses`), `core.ts:330` (the `getAddressForCoin`-path comment, pinned by the wiring test), `core.ts:51-139` (`DEFAULT_PATHS`, 95 entries), `core.ts:535` (`deriveAddressesAt`, per-account SOL/TON), `apps/web/src/wallet/chains.ts:798` (`CHAINS`), `chains.ts:76` (`pathFor` field) | One address per chain from one phrase; SOL/TON rotate per account |
-| Vault — bawa-vault | `apps/web/src/wallet/vault.ts:117` (`VAULT_STORAGE_KEY`), `vault.ts:118` (`VAULT_BACKUP_STORAGE_KEY`), `vault.ts:125` (`LEGACY_VAULT_KEY_STORAGE_KEY`, delete-only), `vault.ts:880` (`VAULT_ACCOUNTS_KEY`) | Encrypted on-device vault; localStorage keys |
+| Vault — chameleonkit-vault | `apps/web/src/wallet/vault.ts:117` (`VAULT_STORAGE_KEY`), `vault.ts:118` (`VAULT_BACKUP_STORAGE_KEY`), `vault.ts:125` (`LEGACY_VAULT_KEY_STORAGE_KEY`, delete-only), `vault.ts:880` (`VAULT_ACCOUNTS_KEY`) | Encrypted on-device vault; localStorage keys |
 | PBKDF2 600,000 → AES-GCM-256 | `apps/web/src/wallet/vault.ts:127` (`PBKDF2_ITERATIONS = 600_000`), `vault.ts:144` (`PBKDF2_HASH = 'SHA-256'`), `vault.ts:2` (AES-GCM-256, file-header note), `vault.ts:155` (`VaultEnvelope`) | Key derivation and envelope fields |
 | 63 chains — one shared key | `apps/web/src/wallet/core.ts` (`DEFAULT_PATHS`: 63 chains at `m/44'/60'/0'/0/0` — 61 EVM chains plus Injective and Hyperliquid L1) | One key across the 63 chains; the EVM chains render it as the same 0x address (Ronin with a `ronin:` prefix); Injective renders it bech32 |
 | BTC · TRX · TON · SOL · LTC · DOGE | `apps/web/src/wallet/core.ts:51-139` (`DEFAULT_PATHS`), `apps/web/src/wallet/chains.ts:76` (`pathFor` field; TON V4 R2, workchain 0 — `chains.ts:841`) | Per-chain derivation paths |
-| Watch-only — xpubs only, no secret | `apps/web/src/engine/boundary.ts:808` (`validateWatchOnlyImport`), `apps/web/src/state/wallet-context.tsx:108` (`bawa-watch-only-xpubs`) | Public extended keys only; mainnet-only |
+| Watch-only — xpubs only, no secret | `apps/web/src/engine/boundary.ts:808` (`validateWatchOnlyImport`), `apps/web/src/state/wallet-context.tsx:108` (`chameleonkit-watch-only-xpubs`) | Public extended keys only; mainnet-only |
 | Addresses on 95 chains | As "95 addresses" above | The addresses every flow starts from |
 | Balances — public RPCs, up to 3 per chain | `apps/web/src/wallet/chains.ts:2325` (`MAX_RPC_ENDPOINTS_PER_CHAIN = 3`), `chains.ts:2406` (`resolveRpcEndpoints`), `apps/web/src/wallet/adapters/index.ts:93` (`registerAllAdapters`), `apps/web/src/state/wallet-context.tsx:2182` (`refreshBalances`) | Balance refresh across enabled chains; failures show as unavailable |
 | Networks — connections, prices, history | `apps/web/src/screens/network-selection.tsx` (`RpcEndpointManager`, `PriceSourcesCard`), `apps/web/src/wallet/chains.ts` (`makePrimaryEndpoint`, `isCustomRpcOriginUsable`, `SUGGESTED_CUSTOM_RPCS`), `apps/web/src/wallet/rpc-probe.ts` (`probeRpcEndpoint`), `apps/web/src/wallet/price-fallbacks.ts` (`priceFallbackSourcesFor`), `apps/web/src/state/wallet-context.tsx` (`BalanceState.source`) | One screen to see and switch RPCs, check them live, and see price and history sources; every switch refreshes balances at once |

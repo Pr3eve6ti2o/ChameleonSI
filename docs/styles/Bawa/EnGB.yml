@@ -1,4 +1,4 @@
-# En-GB spellings (Bawa style guide, docs/STYLE-GUIDE.md).
+# En-GB spellings (Chameleonkit style guide, docs/STYLE-GUIDE.md).
 # American spellings that appear in docs prose. Code spans and code
 # blocks are out of scope (Vale `text` scope excludes them), so
 # identifiers such as `customize()` are not flagged.

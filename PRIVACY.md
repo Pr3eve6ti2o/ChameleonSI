@@ -1,7 +1,7 @@
 # Privacy
 
-Bawa is a self-custodial wallet reference. There is no Bawa server
-account and no Bawa analytics or telemetry in the web or Android
+Chameleonkit is a self-custodial wallet reference. There is no Chameleonkit server
+account and no Chameleonkit analytics or telemetry in the web or Android
 wallet: keys, the recovery phrase and wallet data stay on the
 user's device, encrypted at rest where the app stores them.
 

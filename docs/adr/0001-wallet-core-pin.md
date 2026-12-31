@@ -13,7 +13,7 @@
 
 ## Context
 
-Bawa is a self-custodial multi-chain wallet. Its signing, key derivation,
+Chameleonkit is a self-custodial multi-chain wallet. Its signing, key derivation,
 and address generation all run through Trust Wallet's Wallet Core library
 (`@trustwallet/wallet-core`), a WebAssembly (WASM) module that wraps the
 native Wallet Core C++ code. That makes the exact Wallet Core version a

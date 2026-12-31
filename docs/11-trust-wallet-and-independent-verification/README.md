@@ -31,7 +31,7 @@ Mark the checks listed as not run above `blocked-unverified`.
 ## Contents
 
 - [Trust Wallet Core](#trust-wallet-core)
-- [Why Bawa uses an independent verifier](#why-bawa-uses-an-independent-verifier)
+- [Why Chameleonkit uses an independent verifier](#why-chameleonkit-uses-an-independent-verifier)
 - [What should be compared](#what-should-be-compared)
 - [Trust Wallet registry](#trust-wallet-registry)
 - [`@hdwallet/core`](#hdwalletcore)
@@ -48,7 +48,7 @@ Mark the checks listed as not run above `blocked-unverified`.
 
 ## Who this chapter is for
 
-This chapter is for a reader who verifies Bawa — using Trust Wallet Core 4.11.2 as the reference engine and bip_utils as the independent verifier, publishing fixtures, comparing public outputs, and keeping every release gate blocked until it has its own evidence. After reading it you will be able to explain why Bawa uses an independent verifier, state what should be compared, read the Trust Wallet registry without collapsing identifiers, run the differential fixtures, and work the verification, negative-testing and CI checklists.
+This chapter is for a reader who verifies Chameleonkit — using Trust Wallet Core 4.11.2 as the reference engine and bip_utils as the independent verifier, publishing fixtures, comparing public outputs, and keeping every release gate blocked until it has its own evidence. After reading it you will be able to explain why Chameleonkit uses an independent verifier, state what should be compared, read the Trust Wallet registry without collapsing identifiers, run the differential fixtures, and work the verification, negative-testing and CI checklists.
 
 **Prerequisites.** Read docs/01 (derivation) and docs/02 (per-chain paths) first. The verification record above is dated 2026-11-08 against `754721cd`, partially verified, with the currency notes stating what has changed since — the body is a dated record except where a 2026-11-28, 2026-12-01, 2026-12-02, 2026-12-04 or 2026-12-05 update is marked inline. Checks listed as not run are `blocked-unverified`, not passed.
 
@@ -56,7 +56,7 @@ This chapter is for a reader who verifies Bawa — using Trust Wallet Core 4.11.
 
 ## Terminology
 
-- **Reference engine:** Trust Wallet Core 4.11.2 — the implementation Bawa trusts for keys, derivation, addresses and signing. It is the engine under test, not the verifier.
+- **Reference engine:** Trust Wallet Core 4.11.2 — the implementation Chameleonkit trusts for keys, derivation, addresses and signing. It is the engine under test, not the verifier.
 - **Independent verifier:** bip_utils 2.14.1 — a separate implementation used to check the reference engine's outputs against the same published vectors. Agreement between two independent implementations is evidence; agreement with itself is not.
 - **Differential fixture:** a published test vector (mnemonic, seed, path, expected address or key) run through both implementations and compared. A fixture that only one side ran is not a differential check.
 - **Anchor:** a published, independently known value (an address, a key, a test-vector output) that a derivation must reproduce exactly.
@@ -66,7 +66,7 @@ This chapter is for a reader who verifies Bawa — using Trust Wallet Core 4.11.
 
 ## Trust Wallet Core
 
-Bawa uses `@trustwallet/wallet-core` as its reference wallet-crypto engine.
+Chameleonkit uses `@trustwallet/wallet-core` as its reference wallet-crypto engine.
 
 The official Wallet Core usage guide covers:
 
@@ -90,7 +90,7 @@ References:
 
 - Free: MIT licence, no fee, no paid tier, no key. Re-pin and re-verify whenever the pin moves.
 
-**bip_utils 2.14.1 — the independent verifier.** What it is: a Python library for BIP-32/39/44/49/84/86, SLIP-0010 and chain-specific schemes. How Bawa uses it: as the independent reference in the differential test harness only — it checks Wallet Core's derivation against published vectors and never runs as a second production engine. Pinned in `requirements.txt` (with `cryptography==50.0.2`, `mnemonic==0.21`, `pynacl==1.6.2`, `requests==2.34.2`). Direct link: <https://github.com/ebellocchia/bip_utils>.
+**bip_utils 2.14.1 — the independent verifier.** What it is: a Python library for BIP-32/39/44/49/84/86, SLIP-0010 and chain-specific schemes. How Chameleonkit uses it: as the independent reference in the differential test harness only — it checks Wallet Core's derivation against published vectors and never runs as a second production engine. Pinned in `requirements.txt` (with `cryptography==50.0.2`, `mnemonic==0.21`, `pynacl==1.6.2`, `requests==2.34.2`). Direct link: <https://github.com/ebellocchia/bip_utils>.
 
 - Free: MIT licence, no fee, no paid tier.
 
@@ -98,11 +98,11 @@ References:
 
 - Free: MIT licence, no fee, no paid tier.
 
-**bip39 3.1.2 — devDependency test oracle only.** What it is: the bitcoinjs BIP-39 implementation. How Bawa uses it: a test oracle (`apps/web/src/wallet/bip39-oracle.test.ts`), never imported by runtime code. Direct link: <https://github.com/bitcoinjs/bip39>.
+**bip39 3.1.2 — devDependency test oracle only.** What it is: the bitcoinjs BIP-39 implementation. How Chameleonkit uses it: a test oracle (`apps/web/src/wallet/bip39-oracle.test.ts`), never imported by runtime code. Direct link: <https://github.com/bitcoinjs/bip39>.
 
 - Free: ISC licence, no fee, no paid tier.
 
-**mnemonic-words 2.0.0 — wordlist data only.** What it is: the BIP-39 English wordlist as JSON data. How Bawa uses it: as data only (`apps/web/src/wallet/bip39-wordlist.test.ts`), never as code.
+**mnemonic-words 2.0.0 — wordlist data only.** What it is: the BIP-39 English wordlist as JSON data. How Chameleonkit uses it: as data only (`apps/web/src/wallet/bip39-wordlist.test.ts`), never as code.
 
 - Free: MIT licence, no fee, no paid tier.
 
@@ -117,7 +117,7 @@ References:
 **Derivation test vectors — adopted vectors, not adopted code.** The cross-checks against the published go-ethereum-hdwallet and hd-wallet-derive vectors live in `tests/mainnet-derivation-vectors.test.mjs`; only the vectors were adopted, not the tools' code (hd-wallet-derive is GPL-3.0, so its code must not be copied into this MIT-licensed repo).
 
 
-## Why Bawa uses an independent verifier
+## Why Chameleonkit uses an independent verifier
 
 `bip_utils` independently implements BIP-32, BIP-39, BIP-44, BIP-49, BIP-84, BIP-86, SLIP-0010, CIP-1852 and many chain-specific key/address systems.
 
@@ -170,7 +170,7 @@ Use the registry to understand implementation compatibility. Do not treat it as 
 ## `@hdwallet/core`
 
 
-The npm package is a broad TypeScript HD-wallet project, but its current published page states that it is still under development and not ready for production use. Bawa therefore does not use it in the security-critical runtime.
+The npm package is a broad TypeScript HD-wallet project, but its current published page states that it is still under development and not ready for production use. Chameleonkit therefore does not use it in the security-critical runtime.
 
 
 ## Release rule
@@ -193,11 +193,11 @@ Where no independent implementation or published vector exists, document the lim
 
 ## Verification, differential fixtures
 
-Use Trust Wallet Core **4.11.1** as Bawa's reference engine (current repository pin, landed 2026-12-16, DECISIONS §182; R08 qualified 4.9.3 on 2026-11-12 and E02 applied it on 2026-11-13). The former reference engine, **4.9.2** (tag commit `17e3cd4df5d53f061ade3bbdc07d196f5ed5a8e3`, published 2026-11-06, npm registry returned 200), is a GitHub prerelease. At commit `754721cd`, the tools still pinned **4.8.4**; the current revision installs **4.11.1**. Keep bip-utils in the test layer and identify the Core version for each verification run.
+Use Trust Wallet Core **4.11.1** as Chameleonkit's reference engine (current repository pin, landed 2026-12-16, DECISIONS §182; R08 qualified 4.9.3 on 2026-11-12 and E02 applied it on 2026-11-13). The former reference engine, **4.9.2** (tag commit `17e3cd4df5d53f061ade3bbdc07d196f5ed5a8e3`, published 2026-11-06, npm registry returned 200), is a GitHub prerelease. At commit `754721cd`, the tools still pinned **4.8.4**; the current revision installs **4.11.1**. Keep bip-utils in the test layer and identify the Core version for each verification run.
 
 The live EIP-1559 signing proof was demonstrated on Core 4.9.2 for the construction/signing demonstration scope (D21, 2026-11-08) and re-run on 4.9.3 (D31); in-browser offline signing is implemented (`apps/web/src/wallet/send.ts` signers; devnet TON sends ran on `panel-rebuild/devnet-temp`); mainnet broadcast is implemented for EVM chains via the single Send tap (DECISIONS.md §73), the first live mainnet send succeeded 2026-11-29, and the non-EVM Send adapters do not broadcast (STON.fi swap orders broadcast to TON mainnet when the unverified paths are enabled).
 
-Apply Bawa’s differential-verification rule: document both implementations’ support for the same standard, exact derivation path, chain, network and output format. Keep a fixture blocked if any setting is unresolved or differs. Capture both implementations’ public outputs and diff them before marking the fixture eligible. Treat a match as evidence for that fixture only, not blanket equivalence across chains or paths.
+Apply Chameleonkit’s differential-verification rule: document both implementations’ support for the same standard, exact derivation path, chain, network and output format. Keep a fixture blocked if any setting is unresolved or differs. Capture both implementations’ public outputs and diff them before marking the fixture eligible. Treat a match as evidence for that fixture only, not blanket equivalence across chains or paths.
 
 ### Ripple fixture and shared settings
 
@@ -207,7 +207,7 @@ Use this 15-word fixture mnemonic from Trust Wallet Core’s own published HDWal
 
 Use an **empty BIP-39 passphrase** and record the entropy as `ba5821e8c356c05ba5f025d9532fe0f21f65d594`.
 
-Do not copy the passphrase `TREZOR` from Core’s own test table. It gives a different seed and, by BIP-39's construction, different addresses; Bawa uses the empty passphrase.
+Do not copy the passphrase `TREZOR` from Core’s own test table. It gives a different seed and, by BIP-39's construction, different addresses; Chameleonkit uses the empty passphrase.
 
 Keep this word-count rule explicit: the fixture phrase is 15 words because it is a published test vector; real wallets created by this guide are 24 words. The word count changes the seed; never mix a 15-word test phrase into a 24-word wallet flow.
 
@@ -358,7 +358,7 @@ Verified two independent ways (V3, 8 November 2026): Trust Wallet Core 4.8.4 (`g
 
 The upstream WASM parity corpus exists (`wasm/tests/` at tag 4.9.2, 22 files). Node parity was 6/6 MATCH on Core 4.9.2 and 4.8.4 (D30, 2026-11-08); the in-browser run on 4.9.2 remains open.
 
-Do not require a separate Sepolia address fixture, because ETH addresses are network-agnostic. The BTC testnet fixture is the re-encoded Bawa address `tb1qpsp72plnsqe6e2dvtsetxtww2cz36ztmrqny67` (witness program `0c03e507f38033aca9ac5c32b32dce56051d097b`, from `m/84'/0'` index 0); the standards `m/84'/1'` witness program `01c252d7b62c638895aa976479d608a14eb9daf3` encodes to `tb1qq8p994ak933c39d2jaj8n4sg598tnkhnyk5sg5` (D31, 2026-11-08) (encoding arithmetic verified exact; fixture-seed derivation not independently re-derived here). With the same BIP-39 passphrase, a testnet wallet restricted to discovery under `m/84'/1'/…` derives a different account subtree and will not find Bawa's existing addresses or their spending keys there; those remain recoverable from the same seed using Bawa's `m/84'/0'/0'/…` path and testnet address encoding.
+Do not require a separate Sepolia address fixture, because ETH addresses are network-agnostic. The BTC testnet fixture is the re-encoded Chameleonkit address `tb1qpsp72plnsqe6e2dvtsetxtww2cz36ztmrqny67` (witness program `0c03e507f38033aca9ac5c32b32dce56051d097b`, from `m/84'/0'` index 0); the standards `m/84'/1'` witness program `01c252d7b62c638895aa976479d608a14eb9daf3` encodes to `tb1qq8p994ak933c39d2jaj8n4sg598tnkhnyk5sg5` (D31, 2026-11-08) (encoding arithmetic verified exact; fixture-seed derivation not independently re-derived here). With the same BIP-39 passphrase, a testnet wallet restricted to discovery under `m/84'/1'/…` derives a different account subtree and will not find Chameleonkit's existing addresses or their spending keys there; those remain recoverable from the same seed using Chameleonkit's `m/84'/0'/0'/…` path and testnet address encoding.
 
 
 ## Verification and testing
@@ -373,15 +373,15 @@ Use this file as verification guidance for public outputs, not as a signing capa
 
 Do not trust a derivation merely because the wallet can reproduce its own answer. Generation and a self-check can choose the same wrong derivation path, producing matching addresses that are not the address requested. The test then repeats the mistake rather than detecting it.
 
-For the standards and paths covered by Bawa’s differential tests, require Wallet Core and bip-utils to independently produce matching public outputs before accepting the tested result. Treat this as a test-suite requirement, not a second derivation service for live wallets.
+For the standards and paths covered by Chameleonkit’s differential tests, require Wallet Core and bip-utils to independently produce matching public outputs before accepting the tested result. Treat this as a test-suite requirement, not a second derivation service for live wallets.
 
 ### Use the reference engine and independent verifier
 
-Use Trust Wallet Core 4.11.2, packaged as `@trustwallet/wallet-core`, as Bawa’s reference engine for wallet cryptography, including wallet creation and import, receiving-address derivation and custom derivation paths. R08 qualified 4.9.3 on 2026-11-12 and E02 applied it on 2026-11-13, establishing 4.9.3 as the repository pin. The 4.9.2 GitHub prerelease is the former reference engine, not the current pin; the former pin 4.9.1 is superseded (Doc 4 section 21 M-21). Consult the [Wallet Core repository](https://github.com/trustwallet/wallet-core) and the [HDWallet API](https://trustwallet.github.io/docc/documentation/walletcore/hdwallet/) (link checked live on 8 November 2026). The developer.trustwallet.com deep links redirect to the marketing homepage; the docs home returns HTTP 302 when redirects are not followed and redirects to the Trust Wallet marketing homepage, not documentation (re-verified live 2026-12-01: still HTTP 302 to https://trustwallet.com/). Link it only as the vendor's home page, not as documentation.
+Use Trust Wallet Core 4.11.2, packaged as `@trustwallet/wallet-core`, as Chameleonkit’s reference engine for wallet cryptography, including wallet creation and import, receiving-address derivation and custom derivation paths. R08 qualified 4.9.3 on 2026-11-12 and E02 applied it on 2026-11-13, establishing 4.9.3 as the repository pin. The 4.9.2 GitHub prerelease is the former reference engine, not the current pin; the former pin 4.9.1 is superseded (Doc 4 section 21 M-21). Consult the [Wallet Core repository](https://github.com/trustwallet/wallet-core) and the [HDWallet API](https://trustwallet.github.io/docc/documentation/walletcore/hdwallet/) (link checked live on 8 November 2026). The developer.trustwallet.com deep links redirect to the marketing homepage; the docs home returns HTTP 302 when redirects are not followed and redirects to the Trust Wallet marketing homepage, not documentation (re-verified live 2026-12-01: still HTTP 302 to https://trustwallet.com/). Link it only as the vendor's home page, not as documentation.
 
 Report source checks as “source-verified against the Trust Wallet Core 4.9.2 tag” only when the check was made against that tag. Reserve “device-proven” for results supported by a device run.
 
-Do not expect Wallet Core to communicate with blockchain nodes, fetch balances or broadcast transactions. Keep those tasks in Bawa’s application and infrastructure code.
+Do not expect Wallet Core to communicate with blockchain nodes, fetch balances or broadcast transactions. Keep those tasks in Chameleonkit’s application and infrastructure code.
 
 Keep the independent verifier pinned to [bip-utils](https://pypi.org/project/bip-utils/) 2.14.1. Consult its documentation for coverage of its separate implementations of HD-wallet standards and chain-specific key and address schemes. Use it only for standards and paths supported by both implementations.
 
@@ -581,7 +581,7 @@ Restore the baseline between independent cases. Redelivery is normal; duplicate 
 
 ### CI discipline, reproducible checks and build verification
 
-In this subsection you will learn the CI discipline — reproducible checks, build verification, one record per release gate, and how to record Bawa's differential check accurately.
+In this subsection you will learn the CI discipline — reproducible checks, build verification, one record per release gate, and how to record Chameleonkit's differential check accurately.
 
 Use the repository pin, Trust Wallet Core **4.11.2**, in CI (first pinned 4.9.3 on 2026-11-13, E02; current pin landed 2026-12-16, DECISIONS §182). Trust Wallet Core **4.9.2** (tag commit `17e3cd4df5d53f061ade3bbdc07d196f5ed5a8e3`, published 2026-11-06, npm registry response 200) is the version the D21 EIP-1559 demonstration ran on; it is a GitHub prerelease, not the pin, and it does not supersede the current pin. The 4.9.3 qualification run is complete (Doc 4 section 21 M-21, R08; applied by E02).
 
@@ -613,9 +613,9 @@ Retain an install job’s installation log as evidence of installation. Do not l
 
 Do not describe a release as fully verified while a required gate remains failed or `blocked-unverified`.
 
-### Record Bawa’s differential check accurately
+### Record Chameleonkit’s differential check accurately
 
-Run Bawa’s independent check, `test/differential_test.py`, in the recorded test environment:
+Run Chameleonkit’s independent check, `test/differential_test.py`, in the recorded test environment:
 
 ```sh
 python3 test/differential_test.py
@@ -652,7 +652,7 @@ When comparing projects, explicitly record **“no documented reproducible-build
 In this subsection you will find the reader checklist for this chapter.
 
 - [ ] **Confirm the exact revision before installing.** Compare `git rev-parse HEAD` with the intended full commit ID and record the match. A branch name or release label alone is not an exact revision.
-- [ ] **Authenticate any signed tag or commit.** Obtain the maintainer’s key through a separate trusted channel before checking the signature. Bawa publishes no signing key in the repository. Do not claim that a signed tag or commit is verified unless you have authenticated that key and successfully checked the exact object.
+- [ ] **Authenticate any signed tag or commit.** Obtain the maintainer’s key through a separate trusted channel before checking the signature. Chameleonkit publishes no signing key in the repository. Do not claim that a signed tag or commit is verified unless you have authenticated that key and successfully checked the exact object.
 - [ ] **Rebuild and compare.** Use the same source revision and published build instructions in a clean environment containing no private wallet material. Compare the rebuilt artefacts byte for byte with the published release, and retain the logs and comparison results. Verify any signed checksum manifest before relying on it.
 - [ ] **Read the individual gate records.** Check their revisions and scope rather than relying on a green installation badge.
 - [ ] **Name the remaining trust honestly.** If a binary cannot be reproduced from its published source, using it means trusting its publisher. Treat it as publisher-trusted code, not verified code.

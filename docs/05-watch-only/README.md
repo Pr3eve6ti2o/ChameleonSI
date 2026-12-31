@@ -11,7 +11,7 @@
 - [3. Running the tools](#3-running-the-tools)
 - [3.5 TON watch-only via derive-ton.js](#35-ton-watch-only-via-derive-tonjs)
 - [4. Account scope and discovery](#4-account-scope-and-discovery)
-- [5. Address allocation: the part Bawa cannot solve for you](#5-address-allocation-the-part-bawa-cannot-solve-for-you)
+- [5. Address allocation: the part Chameleonkit cannot solve for you](#5-address-allocation-the-part-chameleonkit-cannot-solve-for-you)
 - [6. Privacy: xpubs are sensitive public material](#6-privacy-xpubs-are-sensitive-public-material)
 - [7. The watch-only model](#7-the-watch-only-model)
 - [8. Extended-key formats and privacy](#8-extended-key-formats-and-privacy)
@@ -24,7 +24,7 @@
 
 ## Who this chapter is for
 
-This chapter is for the reader who runs Bawa's watch-only derivation tools — the server that creates receiving addresses without ever becoming a spending wallet. After reading it you will be able to derive addresses with the one-shot tool and the persistent daemon, explain why the export sits after the last hardened step, allocate indexes safely under concurrency, diagnose gap-limit and branch mismatches, and operate the daemon as a supervised service without leaking extended keys into logs, unit files or command lines.
+This chapter is for the reader who runs Chameleonkit's watch-only derivation tools — the server that creates receiving addresses without ever becoming a spending wallet. After reading it you will be able to derive addresses with the one-shot tool and the persistent daemon, explain why the export sits after the last hardened step, allocate indexes safely under concurrency, diagnose gap-limit and branch mismatches, and operate the daemon as a supervised service without leaking extended keys into logs, unit files or command lines.
 
 **Prerequisites.** Read docs/01 (§2–§3, §6) for the BIP-32 hardened boundary and the leak rule, and docs/04 for how the account public roots are exported in the first place. The tools live in `tools/hdwallet-gen`; run the commands from the repository root. You need Node 22.
 
@@ -176,7 +176,7 @@ echo "<64 hex chars>" | node tools/hdwallet-gen/derive-ton.js
 
 Export after the hardened boundary. The account node is `m/purpose'/coin'/account'`; for the ETH example, export at `m/44'/60'/0'`. Your public runtime derives the remaining non-hardened levels. It does not traverse the hardened levels itself.
 
-Do not assume every wallet or chain uses this ETH policy. Check the exporting wallet’s documentation and export details to verify the xpub’s account, chain and derivation path before trusting it. For a different policy, confirm that Bawa’s derivation code supports it.
+Do not assume every wallet or chain uses this ETH policy. Check the exporting wallet’s documentation and export details to verify the xpub’s account, chain and derivation path before trusting it. For a different policy, confirm that Chameleonkit’s derivation code supports it.
 
 **Receiving and change**
 
@@ -184,9 +184,9 @@ Receiving addresses follow `/0/i` after the account node: `/0/0`, `/0/1`, `/0/2`
 
 For recovery scans of external wallets, scan both receiving and change branches where they are used. Under BIP-44, `/1/i` is change where a change branch exists. See the [Trust Wallet developer documentation](https://developer.trustwallet.com/) for platform details.
 
-The daemon (`derive-daemon.js`) derives receiving branch `0` only; it does not derive change addresses. The one-shot tool (`derive.js`) also derives the BTC change branch: `btc-change` derives `m/84'/0'/0'/1/<i>` (`tools/hdwallet-gen/derive.js:87`). A tracker restricted to `/0/i` misses change outputs sent to `/1/i` by a wallet using that branch. (Corrected 2026-12-02, fix-audit-3 C-M18: this paragraph previously claimed no Bawa tool derives change addresses.)
+The daemon (`derive-daemon.js`) derives receiving branch `0` only; it does not derive change addresses. The one-shot tool (`derive.js`) also derives the BTC change branch: `btc-change` derives `m/84'/0'/0'/1/<i>` (`tools/hdwallet-gen/derive.js:87`). A tracker restricted to `/0/i` misses change outputs sent to `/1/i` by a wallet using that branch. (Corrected 2026-12-02, fix-audit-3 C-M18: this paragraph previously claimed no Chameleonkit tool derives change addresses.)
 
-Do not infer from this general change-scanning guidance that `/1/i` is a change path for the ETH policy. The watch-both-branches rule in `docs/09` is for **external hardware signers**. Bawa’s own policy is account `0`, receiving branch `0` only. Keep those policies separate.
+Do not infer from this general change-scanning guidance that `/1/i` is a change path for the ETH policy. The watch-both-branches rule in `docs/09` is for **external hardware signers**. Chameleonkit’s own policy is account `0`, receiving branch `0` only. Keep those policies separate.
 
 **Gap limit**
 
@@ -194,9 +194,9 @@ Wallets stop scanning after a configured number of consecutive unused addresses.
 
 Deriving an address and finding it during a recovery scan are different jobs. A run of unused addresses can stop a scan before later allocated addresses. Successful address generation does not guarantee that a wallet’s recovery scan finds every generated address.
 
-## 5. Address allocation: the part Bawa cannot solve for you
+## 5. Address allocation: the part Chameleonkit cannot solve for you
 
-Bawa calculates an address from your account public root, branch and index. It cannot know that order #12345 maps to index 582 unless your application stores that mapping.
+Chameleonkit calculates an address from your account public root, branch and index. It cannot know that order #12345 maps to index 582 unless your application stores that mapping.
 
 Store at least these fields for each allocation:
 
@@ -304,7 +304,7 @@ For Bitcoin mainnet, single-signature accounts:
 
 An `xpub` is BIP-32’s general public-key serialisation, not proof of legacy addresses. BIP-86 Taproot accounts also use `xpub`, but produce P2TR addresses beginning `bc1p`. Wallets with explicit script policies may use `xpub` for SegWit too.
 
-**Bawa policy (M-02):** the tools accept only a BIP-84 `zpub` for BTC. A `ypub` or legacy `xpub` is rejected before derivation, because the tools would otherwise return `bc1q` addresses that a BIP-49/legacy wallet does not track. Export the `zpub` from your wallet for watch-only use.
+**Chameleonkit policy (M-02):** the tools accept only a BIP-84 `zpub` for BTC. A `ypub` or legacy `xpub` is rejected before derivation, because the tools would otherwise return `bc1q` addresses that a BIP-49/legacy wallet does not track. Export the `zpub` from your wallet for watch-only use.
 
 Match **both the exported format and your wallet’s address policy**. A wrong script wrapper or derivation path can still generate valid, checksummed addresses — not the addresses your signing wallet expects. Changing version bytes only re-encodes the same node; it does not move that node onto another derivation path.
 
@@ -484,9 +484,9 @@ Run `compare.js` from the repository root:
 node tools/hdwallet-gen/compare.js
 ```
 
-It reads `~/.local/share/bawa/public.env` by default (outside the checkout, A-TL9), or the file named by `BAWA_ENV_FILE`. `NOVA_ENV` is a deprecated alias for the same selection. Ensure the selected env file exists before running `compare.js`. If the selected file does not exist, the script exits 1 with a `FATAL` message and no stack trace. This is separate from the documented missing-chain-xpub error.
+It reads `~/.local/share/ChameleonSI/public.env` by default (outside the checkout, A-TL9), or the file named by `CHAMELEONKIT_ENV_FILE`. `NOVA_ENV` is a deprecated alias for the same selection. Ensure the selected env file exists before running `compare.js`. If the selected file does not exist, the script exits 1 with a `FATAL` message and no stack trace. This is separate from the documented missing-chain-xpub error.
 
-`tools/make_wallet.py` writes public configuration to `BAWA_ENV_FILE`, defaulting to `~/.local/share/bawa/public.env`. `compare.js` selects its input through the same `BAWA_ENV_FILE`, with the same outside-checkout default. If generation used a custom `BAWA_ENV_FILE`, `compare.js` reads that same file. `NOVA_ENV` remains as a deprecated alias for the selection. The launcher's other path overrides are `BAWA_SECRETS_DIR` (default `<repo>/secrets`) and `BAWA_BACKUP_DIR` (default `~/.local/share/bawa/seed-backup`, outside the repo tree). The launcher refuses a symlinked secrets directory, `.env` file or backup directory.
+`tools/make_wallet.py` writes public configuration to `CHAMELEONKIT_ENV_FILE`, defaulting to `~/.local/share/ChameleonSI/public.env`. `compare.js` selects its input through the same `CHAMELEONKIT_ENV_FILE`, with the same outside-checkout default. If generation used a custom `CHAMELEONKIT_ENV_FILE`, `compare.js` reads that same file. `NOVA_ENV` remains as a deprecated alias for the selection. The launcher's other path overrides are `CHAMELEONKIT_SECRETS_DIR` (default `<repo>/secrets`) and `CHAMELEONKIT_BACKUP_DIR` (default `~/.local/share/ChameleonSI/seed-backup`, outside the repo tree). The launcher refuses a symlinked secrets directory, `.env` file or backup directory.
 
 The script takes `XPUB_BTC`, `XPUB_ETH` and `XPUB_TRX` and prints the first three receiving addresses per chain, at indexes `0`, `1` and `2`. Output is public-only: a chain label plus three addresses, not xpubs or private material.
 
@@ -494,7 +494,7 @@ A missing chain xpub throws, and the top-level handler exits with status `1`. Ch
 
 `compare.js` performs the private-extended-key rejection, like `derive.js` and `derive-daemon.js`: it calls `validateAccountKey` per chain xpub (`tools/hdwallet-gen/compare.js:126`), which rejects private extended keys (`tools/hdwallet-gen/extended-key.js:257-262`). Supply public extended keys only in the chain xpub settings — an `xprv` is refused with a non-zero exit. Covered by a regression test: `test/smoke.test.js` feeds a private key (ZPRV case) to `compare.js` and asserts the rejection. (Corrected 2026-12-02, fix-audit-3 C-H03: this paragraph previously claimed the opposite, citing a superseded 2026-11-09 probe.)
 
-**Reader pattern — not a Bawa file**
+**Reader pattern — not a Chameleonkit file**
 
 Supervise the calling application that owns the pipes. Do not send the daemon's stdout directly to the journal.
 

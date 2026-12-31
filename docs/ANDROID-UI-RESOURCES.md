@@ -5,7 +5,7 @@ Design kits, code templates, design systems, real open-source wallets to study, 
 ## Read this first: safety and licences
 
 - Many obscure Play Store wallets are copies or scams. A WalletScrutiny list of 362 Android Bitcoin apps includes fakes. Use unknown apps for screenshots only. Never type a real seed phrase into an app that has not been vetted, and never put real funds into a template or an unreviewed repository.
-- Check each repository licence before copying UI code. Examples: Unstoppable Wallet is MIT, Zeus is AGPL-3.0, Tonkeeper and Gem are GPL-3.0. Copyleft (GPL/AGPL) material is study-only for Bawa and is never bundled. A repository with no licence grants no permission to reuse its code: "no licence shown" in the tables means do not reuse, not free to use.
+- Check each repository licence before copying UI code. Examples: Unstoppable Wallet is MIT, Zeus is AGPL-3.0, Tonkeeper and Gem are GPL-3.0. Copyleft (GPL/AGPL) material is study-only for Chameleonkit and is never bundled. A repository with no licence grants no permission to reuse its code: "no licence shown" in the tables means do not reuse, not free to use.
 - Paid kits are buy-only. They are listed so a builder can purchase a licence from the marketplace; their files are not copied into this repository, and paid licences usually forbid reselling the files as-is.
 - Use these resources for original apps. Do not copy another wallet name, logo or branding. Token and network logos carry trademark terms on top of any code licence.
 - Repositories with few stars are unvetted. Read the code first. Links were collected on 2026-12-14 and some pages may move; licence entries marked "check source" must be read at the source before any reuse.
@@ -310,7 +310,7 @@ Check trademark and licence terms for each logo before shipping it.
 
 ## Screens and features checklist
 
-What a full wallet interface covers, from the source list. Use it as a completeness check when creating a template; Bawa scope decisions still decide which of these a given build includes.
+What a full wallet interface covers, from the source list. Use it as a completeness check when creating a template; Chameleonkit scope decisions still decide which of these a given build includes.
 
 - **Onboarding and account:** splash, welcome, terms/risk acknowledgement; create and import (seed phrase, private key, watch-only); seed reveal with blur or hold-to-reveal, confirmation quiz, backup options; PIN/passcode, biometrics, auto-lock; seedless/MPC/passkey options; identity verification only where fiat, cards or earn are included; multi-wallet switcher, names, avatars.
 - **Home and portfolio:** total balance with hide-balance toggle, fiat currency, 24-hour change; token list with search, sort, hide-small-balances and add-custom-token; price chart and sparklines; NFT gallery and detail; network/account selector and testnet toggle.
@@ -336,4 +336,4 @@ The source list appendix auto-collected 363 GitHub repositories (native Android,
 
 ## Credits
 
-Resource list compiled 2026-12-14 and supplied by the owner. Each resource is credited to its author or marketplace in the tables above and in the manifest; licences are as recorded there and must be re-read at the source before reuse. Nothing in this page bundles third-party code or design files into Bawa.
+Resource list compiled 2026-12-14 and supplied by the owner. Each resource is credited to its author or marketplace in the tables above and in the manifest; licences are as recorded there and must be re-read at the source before reuse. Nothing in this page bundles third-party code or design files into Chameleonkit.

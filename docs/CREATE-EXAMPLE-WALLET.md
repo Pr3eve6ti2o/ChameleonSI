@@ -20,7 +20,7 @@
 
 ## What you will have
 
-A running copy of the Bawa example web wallet on your machine. It is a fully functional example wallet built using this guide, and it runs entirely in the browser. You can create a wallet, import one, or add a watch-only wallet, and see real balances for its 22 curated chains (71 chains have balance adapters). Broadcast is live for EVM chains via the single Send tap, so the wallet can send funds on EVM chains; the non-EVM Send adapters do not broadcast (STON.fi swap orders broadcast to TON mainnet when the unverified paths are enabled). Never fund it with real money.
+A running copy of the Chameleonkit example web wallet on your machine. It is a fully functional example wallet built using this guide, and it runs entirely in the browser. You can create a wallet, import one, or add a watch-only wallet, and see real balances for its 22 curated chains (71 chains have balance adapters). Broadcast is live for EVM chains via the single Send tap, so the wallet can send funds on EVM chains; the non-EVM Send adapters do not broadcast (STON.fi swap orders broadcast to TON mainnet when the unverified paths are enabled). Never fund it with real money.
 
 "Fully functional example wallet" means the wallet works end to end on real mainnet data, real balances from public providers, real signing offline, but it is an example built from the guide, not a production product with support. The 22 curated chains are the ones shown by default; the 71 with balance adapters are the ones the wallet can read balances for, whether or not they are on the default dashboard. (Balance count corrected 66 → 71, 2026-12-11 — five more EVM balance chains added 2026-12-09, `wallet/chains.test.ts:366`.)
 
@@ -42,11 +42,11 @@ No account, no API key, and no funds are needed. Everything runs locally; balanc
 Listing 1: Cloning the repository and entering it.
 
 ```sh
-git clone --branch main https://github.com/Pr3eve6ti2o/bawa.git
-cd bawa
+git clone --branch main https://github.com/Pr3eve6ti2o/ChameleonSI.git
+cd ChameleonSI
 ```
 
-Expected: a `bawa` directory with `apps/web` inside it. If the clone fails, the network or the URL is the problem — no later step can proceed without the tree.
+Expected: a `chameleonkit` directory with `apps/web` inside it. If the clone fails, the network or the URL is the problem — no later step can proceed without the tree.
 
 ### Step 2: Install the dependencies
 
@@ -77,7 +77,7 @@ Listing 4: Serving the built wallet.
 npm run preview
 ```
 
-Expected: Vite preview serves the built app at `http://localhost:4173`. For development with hot reload, run `npm run dev` instead and open `http://localhost:5173`. Note (2026-11-28): wallet creation under `npm run dev` was broken — the wallet-core WASM 404d in dev (dev serves `public/` under `/bawa/` while `<base href="/">` made the loader request `/wallet-core.wasm`) — and is fixed at token-gaps `ae07a45` (2026-11-28); `npm run dev` now serves the WASM under `/bawa/` and wallet creation works.
+Expected: Vite preview serves the built app at `http://localhost:4173`. For development with hot reload, run `npm run dev` instead and open `http://localhost:5173`. Note (2026-11-28): wallet creation under `npm run dev` was broken — the wallet-core WASM 404d in dev (dev serves `public/` under `/ChameleonSI/` while `<base href="/">` made the loader request `/wallet-core.wasm`) — and is fixed at token-gaps `ae07a45` (2026-11-28); `npm run dev` now serves the WASM under `/ChameleonSI/` and wallet creation works.
 
 ### Step 5: Open it in the browser
 
@@ -88,9 +88,9 @@ Open `http://localhost:4173`. You should see the Welcome screen, with options to
 | Check | Command | Expected result |
 | --- | --- | --- |
 | Build passes | `npm run build` | Exit `0`, `dist/index.html` exists |
-| Preview serves the app | `curl -s -L -o /dev/null -w "%{http_code}" http://localhost:4173/` | `200` (the preview root redirects to `/bawa/`, so follow it with `-L`) |
+| Preview serves the app | `curl -s -L -o /dev/null -w "%{http_code}" http://localhost:4173/` | `200` (the preview root redirects to `/ChameleonSI/`, so follow it with `-L`) |
 | App mounts | Open `http://localhost:4173` in a browser | Welcome screen with Create, Import, and watch-only options |
-| Wallet engine loads | `curl -s -o /dev/null -w "%{http_code}" http://localhost:4173/bawa/wallet-core.wasm` | `200` |
+| Wallet engine loads | `curl -s -o /dev/null -w "%{http_code}" http://localhost:4173/ChameleonSI/wallet-core.wasm` | `200` |
 
 Run the checks in order: the build must pass before the preview can serve anything, and the WASM must load before the wallet can create or import anything. A 200 on the preview root with a 404 on the WASM means the app mounts but the engine is missing — wallet creation will fail, and the fix is the WASM path, not the app.
 
@@ -120,7 +120,7 @@ Check your network connection and run `npm ci` again. No other step can proceed 
 
 ## What to read next
 
-- README — what Bawa is, and the note on the 95 chains this wallet supports versus the 168 chains the guide covers.
+- README — what Chameleonkit is, and the note on the 95 chains this wallet supports versus the 168 chains the guide covers.
 - [Guide index](index.md) — the full guide.
 - Web starter README — what works, what is mock, and the security notes.
 - [Wallet lifecycle](wallet-lifecycle.md) — cold-test the wallet safely, then delete the vault.

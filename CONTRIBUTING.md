@@ -1,6 +1,6 @@
 # Contributing
 
-Thank you for considering contributing to Bawa. Participation is covered by the [Code of Conduct](CODE_OF_CONDUCT.md). It is people like you that make Bawa such a useful reference. This guide covers the practical steps; the repository instructions in `AGENTS.md` cover how the work itself is done.
+Thank you for considering contributing to Chameleonkit. Participation is covered by the [Code of Conduct](CODE_OF_CONDUCT.md). It is people like you that make Chameleonkit such a useful reference. This guide covers the practical steps; the repository instructions in `AGENTS.md` cover how the work itself is done.
 
 After reading this file you will be able to open a useful issue, create a branch from the right line, run the checks CI will run, publish the live demo correctly, adopt a dependency the right way, and get a change reviewed and merged. If you only need one of those, use the contents list below and skip the rest.
 
@@ -22,7 +22,7 @@ Keep wallet generation/recovery separate from the online watch-only and payment 
 
 ## Issues
 
-Report bugs and propose changes at [github.com/Pr3eve6ti2o/bawa/issues](https://github.com/Pr3eve6ti2o/bawa/issues). Open an issue before starting substantial work, so the approach can be agreed first.
+Report bugs and propose changes at [github.com/Pr3eve6ti2o/ChameleonSI/issues](https://github.com/Pr3eve6ti2o/ChameleonSI/issues). Open an issue before starting substantial work, so the approach can be agreed first.
 
 For bug reports, include reproduction steps, expected behaviour and actual behaviour. A report without reproduction steps cannot be verified, and an unverified report cannot be fixed — the steps are what let someone else see the same failure on their own machine. Link the relevant issue in the pull request where applicable. Do not include secrets or real recovery material: a bug report that contains a mnemonic or a private key has to be handled as a live secret first and a bug second, and anything published on GitHub is public forever.
 
@@ -72,11 +72,11 @@ For the web wallet (`apps/web`), also run `npm ci`, `npm run typecheck`, `npm ru
 
 ## Publishing the live demo
 
-The live demo at <https://pr3eve6ti2o.github.io/bawa/> serves the latest published `main` build from the `gh-pages` branch. To publish a new build:
+The live demo at <https://pr3eve6ti2o.github.io/ChameleonSI/> serves the latest published `main` build from the `gh-pages` branch. To publish a new build:
 
 1. Build the web wallet from the `main` tip (`apps/web`: `npm ci`, then the web gates — typecheck, lint, test, build). If any gate fails, the publish stops here: a red build is never published.
-2. Publish the built output to the `gh-pages` branch with a message naming the source commit and the served bundle, for example: `Publish Bawa from main <commit> (..., index-<hash>.js)`. The message is the record of what is live; a publish without it cannot be traced back to its source.
-3. Verify first-hand with curl that the live root returns 200 and serves the published bundle (`curl -s https://pr3eve6ti2o.github.io/bawa/` — the page references `assets/index-<hash>.js`). A publish that is not verified live is not done — the check is what proves the new bundle is served, not the old one.
+2. Publish the built output to the `gh-pages` branch with a message naming the source commit and the served bundle, for example: `Publish Chameleonkit from main <commit> (..., index-<hash>.js)`. The message is the record of what is live; a publish without it cannot be traced back to its source.
+3. Verify first-hand with curl that the live root returns 200 and serves the published bundle (`curl -s https://pr3eve6ti2o.github.io/ChameleonSI/` — the page references `assets/index-<hash>.js`). A publish that is not verified live is not done — the check is what proves the new bundle is served, not the old one.
 4. Run `node scripts/check-live-claim.mjs` — it fails if any README pins a live build hash. The publish is recorded by the build-time timeline regeneration (`apps/web/src/wallet/activity-timeline-data.ts`, regenerated from git history at build time) and in the programme record (removed 2026-12-14) (source commit, `gh-pages` commit, served bundle, gates) — never in `README.md` (Project history was removed from the README by owner order 2026-12-05).
 5. Re-verify pins, citations, and index counts at the merge tip — not the branch tip. Every refresh's verification stamp lags the merge tip by one commit unless this step runs after the merge lands:
 

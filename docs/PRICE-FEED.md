@@ -16,7 +16,7 @@ chunk, and `usePrices` returns the REST state by reference.
 `cex+pools` additionally allows DEX pool legs, which stay
 unconfigured until a pool is approved. Each user's browser
 connects directly to the venue and the row names the venue;
-Bawa does not redistribute venue data.
+Chameleonkit does not redistribute venue data.
 
 Live evidence (the build VM, 2026-12-11, keyless): Binance
 `wss://data-stream.binance.vision` miniTicker ~1/s/symbol, latency

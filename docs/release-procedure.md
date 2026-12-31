@@ -1,6 +1,6 @@
 # Release procedure — tagged baseline and rollback
 
-> **Scope:** this is the release procedure for Bawa. Only the baseline + rollback core is in force now. The full ceremony (release branches, signed/DCO commits, draft-release CI chain, post-release metadata PR, bilingual notes) is deferred until the B-1 production launch — see [Deferred until B-1](#5-deferred-until-b-1) below.
+> **Scope:** this is the release procedure for Chameleonkit. Only the baseline + rollback core is in force now. The full ceremony (release branches, signed/DCO commits, draft-release CI chain, post-release metadata PR, bilingual notes) is deferred until the B-1 production launch — see [Deferred until B-1](#5-deferred-until-b-1) below.
 >
 > **What you will be able to do after reading this page:** cut a release from a tagged baseline, run the pre-release gates, write a rollback plan before deploying, and record the release afterwards — and know which parts of the ceremony are deliberately not done yet.
 >

@@ -1,6 +1,6 @@
 # Architecture
 
-This is the code map for Bawa on the `main` line (body last re-verified 2026-12-07 at `5937f5d4`). Read it alongside `README.md` and `CONTRIBUTING.md`.
+This is the code map for Chameleonkit on the `main` line (body last re-verified 2026-12-07 at `5937f5d4`). Read it alongside `README.md` and `CONTRIBUTING.md`.
 
 After reading this file you will know where every part of the repository lives, which side of the trust boundary it sits on, what you may change there and what you must not, and where to look next for the detail behind each box. It is a map, not a manual: it names the component and its job, and points at the document that explains the component. If you need to change something, start from [Where to change what](#where-to-change-what) and follow the pointer; if you need to understand why something is shaped the way it is, start from the diagram and the invariants.
 
@@ -30,7 +30,7 @@ The builder routes requests through `ai/` and selects from `registry/`. Build an
 
 ```mermaid
 flowchart TB
-    accTitle: Bawa wallet-builder repository architecture
+    accTitle: Chameleonkit wallet-builder repository architecture
     accDescr: ai/ classifies requests into twelve profiles. scripts/build-wallet.mjs selects only registry-defined stacks, then generates, verifies and reports. scripts/generate-project.mjs scaffolds generated/<profile-id>. apps/web alone consumes packages/contracts. Secrets stay inside each wallet vault and offline generation; they never enter public network layers. Web broadcast is EVM-only behind the user's Send tap; Android is a full self-custodial wallet.
 
     ai["ai/<br/>Request routing and prompts<br/>Classifies requests into 1 of 12 profiles"]
@@ -39,7 +39,7 @@ flowchart TB
     generate["scripts/generate-project.mjs<br/>Project scaffolding"]
     output["generated/&lt;profile-id&gt;<br/>Scaffolded project"]
     contracts["packages/contracts<br/>TypeScript contracts<br/>Consumed by apps/web only"]
-    android["apps/android<br/>Kotlin + Compose; full Bawa Android wallet<br/>Create/import, vault, send, swap, history, prices, NFTs"]
+    android["apps/android<br/>Kotlin + Compose; full Chameleonkit Android wallet<br/>Create/import, vault, send, swap, history, prices, NFTs"]
     docs["docs/<br/>Guides 01–16 + mainnet docs + CREATE-THIS-SPEC"]
 
     subgraph secretBoundary["tools/ + apps/web vault — TRUST BOUNDARY<br/>Mnemonic, seed and private keys never enter public network layers"]
@@ -81,11 +81,11 @@ At `5937f5d4` (2026-12-07) the Receive screen was rebuilt to reduce scrolling: g
 
 ### `apps/android`
 
-The full Bawa Android wallet, merged 2026-12-24 and replacing the
+The full Chameleonkit Android wallet, merged 2026-12-24 and replacing the
 watch-only starter: native Kotlin 2.0.21 + Jetpack Compose
 (Material3, BOM 2024.12.01), AGP 8.9.3, Gradle 8.11.1,
-compile/target SDK 36, minSdk 26, package `com.bawa.wallet`, app name
-Bawa wallet, 0.10.88/versionCode 110. Self-custodial create/import/
+compile/target SDK 36, minSdk 26, package `com.chameleonsi.wallet`, app name
+Chameleonkit wallet, 0.10.88/versionCode 110. Self-custodial create/import/
 restore with vault (Argon2id, Keystore AES-GCM envelope, StrongBox
 when available, biometric unlock, auto-lock), send, swap, history,
 prices, NFTs, approvals and watch-only; no backend, no analytics, no
@@ -110,7 +110,7 @@ are history.
 
 - `tools/hdwallet-gen` contains Node tools using `@trustwallet/wallet-core` 4.11.1: `derive.js`, `generate.js`, `compare.js`, `extended-key.js`, `derive-ton.js`, `derive-daemon.js` and `env-file.js`.
 - `tools/make_wallet.py` and `tools/decrypt_seed.py` provide Python wallet generation and recovery using `cryptography` 51.0.1 and `bip-utils` 2.14.1.
-- `tools/bawa_cli.py` is the launcher, with 5 options and `--route`.
+- `tools/chameleonkit_cli.py` is the launcher, with 5 options and `--route`.
 
 Wallet generation and recovery here belong to the offline, TTY-gated side of the repository.
 
@@ -130,7 +130,7 @@ The Node 22 guard is inline in `build-wallet.mjs`, `build-platforms.mjs` and `qu
 
 ### `packages/contracts`
 
-`@bawa/contracts` is a TypeScript package consumed by `apps/web`.
+`@chameleonkit/contracts` is a TypeScript package consumed by `apps/web`.
 
 It has one consumer today, not two. It is not a contract layer shared by the web and Android example wallets.
 
@@ -199,7 +199,7 @@ Each exclusion is deliberate, not an oversight. The contracts package has one co
 | Android example wallet | `apps/android` |
 | TypeScript contracts used by web | `packages/contracts` and its consumer, `apps/web` |
 | Derivation or offline generation/recovery | `tools/hdwallet-gen`, `tools/make_wallet.py`, `tools/decrypt_seed.py` |
-| Launcher options or `--route` | `tools/bawa_cli.py` |
+| Launcher options or `--route` | `tools/chameleonkit_cli.py` |
 | Builder request routing or prompts | `ai/` and `WALLET_BUILDER.md` |
 | Wallet profiles, capabilities, engines or UI choices | `registry/` |
 | Build, tests or validation gates | `scripts/` |

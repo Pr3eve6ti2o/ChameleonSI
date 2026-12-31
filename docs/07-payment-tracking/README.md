@@ -27,7 +27,7 @@ This chapter is for a reader who builds the payment side of a wallet application
 
 **Prerequisites.** Read docs/06 first: payment tracking includes wallet tracking and adds an application state machine around it, so the RPC-versus-indexer distinction, the reorg and finality rules, and the gap limit all apply here unchanged. You should also know the derivation policy (docs/01, docs/02) and the allocation rules (docs/05 §5), because a payment request that does not record its allocation cannot be matched reliably.
 
-**Scope.** This chapter covers payment tracking: matching, confirmation, reconciliation, payment requests, allocation, the watcher and the reconciler. It is application design, not Bawa behaviour — the terms "payment matcher", "reconciler" and "price-feed subsystem" are labels coined by this guide, not Bawa components, and the live wallet's payment flows live in docs/13 and docs/14. It does not cover signing or broadcasting (docs/09) or the send flow ([SEND-FLOW.md](../SEND-FLOW.md)).
+**Scope.** This chapter covers payment tracking: matching, confirmation, reconciliation, payment requests, allocation, the watcher and the reconciler. It is application design, not Chameleonkit behaviour — the terms "payment matcher", "reconciler" and "price-feed subsystem" are labels coined by this guide, not Chameleonkit components, and the live wallet's payment flows live in docs/13 and docs/14. It does not cover signing or broadcasting (docs/09) or the send flow ([SEND-FLOW.md](../SEND-FLOW.md)).
 
 ## Terminology
 
@@ -57,7 +57,7 @@ Treat payment tracking as the broader problem: it includes wallet tracking, then
 Arrange the layers from top to bottom:
 
 ```text
-Bawa wallet/derivation layer
+Chameleonkit wallet/derivation layer
     ↓
 application backend
     ↓
@@ -243,7 +243,7 @@ BIP-174 specifies the partially signed Bitcoin transaction (PSBT) format; BIP-37
 
 The online tracker and watcher never touch a spending key. A watcher compromise alone cannot spend funds, but it can suppress or fabricate reports, stop reporting, or disclose information available to it. The record comparison in section 10 cannot independently establish that reported events occurred; a fabricated event consistent across the records can pass reconciliation.
 
-Descriptors and PSBT are Bitcoin ecosystem standards, not Bawa features; Bawa's tools do not build or sign PSBTs.
+Descriptors and PSBT are Bitcoin ecosystem standards, not Chameleonkit features; Chameleonkit's tools do not build or sign PSBTs.
 
 ## 5. Payment requests are not payments
 
@@ -256,9 +256,9 @@ Build an explicit payment request with the asset, network, recipient, amount, op
 
 ## 6. Source-of-truth drift
 
-Keep Bawa as the canonical reference and single source of truth for wallet-generation and derivation code. Package and deploy that code into the application.
+Keep Chameleonkit as the canonical reference and single source of truth for wallet-generation and derivation code. Package and deploy that code into the application.
 
-If you copy wallet tooling into the application’s own tools directory, treat the copied deployment artefacts as generated outputs where practical. Do not edit the Bawa copy and the application copy independently: they can eventually derive or validate addresses differently.
+If you copy wallet tooling into the application’s own tools directory, treat the copied deployment artefacts as generated outputs where practical. Do not edit the Chameleonkit copy and the application copy independently: they can eventually derive or validate addresses differently.
 
 Keep application-specific payment tracking in the application: orders, payment records, quoting, allocation, matching, confirmations, reconciliation and fulfilment.
 
@@ -323,7 +323,7 @@ Follow this flow: **request → allocation → observation → confirmation → 
 
 ### Define the request
 
-Represent the following information in each request. These are conceptual fields, **not documented Bawa API keys**; Bawa does not define a payment API.
+Represent the following information in each request. These are conceptual fields, **not documented Chameleonkit API keys**; Chameleonkit does not define a payment API.
 
 | Conceptual field | Required information |
 | --- | --- |
@@ -335,25 +335,25 @@ Represent the following information in each request. These are conceptual fields
 | expiry | The request's expiry. |
 | expected decimal precision | For token payments, record the expected decimal precision, verified under the shared identity policy. |
 
-Before accepting payments, define your application's request schema: field types, network/asset identifier formats, amount validation and conversion, memo/tag optionality and how to represent its absence, and expiry format and exact boundary rules. Bawa does not document these schema details. Represent the memo/tag field explicitly even when it does not apply.
+Before accepting payments, define your application's request schema: field types, network/asset identifier formats, amount validation and conversion, memo/tag optionality and how to represent its absence, and expiry format and exact boundary rules. Chameleonkit does not document these schema details. Represent the memo/tag field explicitly even when it does not apply.
 
-Decide whether the caller provides the recipient or your application assigns it, and define how selection relates to address allocation. Bawa does not document who selects the recipient. Represent the recipient,the intended payee or allocation target, not the receiving address assigned during allocation,unambiguously in the request before allocation.
+Decide whether the caller provides the recipient or your application assigns it, and define how selection relates to address allocation. Chameleonkit does not document who selects the recipient. Represent the recipient,the intended payee or allocation target, not the receiving address assigned during allocation,unambiguously in the request before allocation.
 
 ### Set the allocation policy
 
-Put these application policies in place before accepting payments. They are not Bawa features.
+Put these application policies in place before accepting payments. They are not Chameleonkit features.
 
 | Condition | Application policy |
 | --- | --- |
 | Request information represented | Validate against your application's schema, then allocate. Treat allocation as the next application stage, not a payment conclusion. |
-| A field missing or ambiguous | Reject rather than choosing a default. Define how callers can correct and resubmit; Bawa does not document correction behaviour. |
+| A field missing or ambiguous | Reject rather than choosing a default. Define how callers can correct and resubmit; Chameleonkit does not document correction behaviour. |
 | Recipient already has holdings | Do not treat holdings alone as evidence that an event satisfies this request. |
 | Recipient shared or previously allocated | Use one address per request where possible. If you share an address, distinguish requests with a memo/tag or use a unique address instead. Never use holdings alone. Define further address-reuse and exclusivity rules. |
 | Allocation retried or attempted concurrently | Make allocation idempotent with a request/allocation identifier and atomic reservation (an indivisible, race-safe operation that reserves one allocation and binds it to the request identifier), so a retry reuses the same allocation. |
-| Expiry reached | Treat events after expiry as late payments for manual review, not automatic finalisation. Define an allocation cut-off; Bawa does not document one. |
+| Expiry reached | Treat events after expiry as late payments for manual review, not automatic finalisation. Define an allocation cut-off; Chameleonkit does not document one. |
 | A blockchain event observed | Match the event to the request and apply the chain's confirmation policy before idempotent finalisation. Configure that policy per chain before accepting payments. Do not use allocation as a replacement for matching or confirmation. |
-| An event duplicated or a temporary outage occurs | Count each distinct matched event once, not each watcher delivery. Ensure reconciliation does not double-count or lose a payment. Define persistence, replay and recovery mechanics; Bawa does not document these. |
-| Persistence and replay | Persist request-to-allocation bindings, matched-event payloads with stable keys (chain ID, transaction ID and event/output index), payment totals/status and per-chain checkpoints identifying the last fully scanned block by height and hash. Atomically record each event and its payment update under a unique event key; duplicates must not reapply the update. Advance a checkpoint only after every match through that block is durably processed. After a restart, replay through this same deduplicating path. These are application responsibilities, not documented Bawa guarantees. |
+| An event duplicated or a temporary outage occurs | Count each distinct matched event once, not each watcher delivery. Ensure reconciliation does not double-count or lose a payment. Define persistence, replay and recovery mechanics; Chameleonkit does not document these. |
+| Persistence and replay | Persist request-to-allocation bindings, matched-event payloads with stable keys (chain ID, transaction ID and event/output index), payment totals/status and per-chain checkpoints identifying the last fully scanned block by height and hash. Atomically record each event and its payment update under a unique event key; duplicates must not reapply the update. Advance a checkpoint only after every match through that block is durably processed. After a restart, replay through this same deduplicating path. These are application responsibilities, not documented Chameleonkit guarantees. |
 | The confirmed amount differs from the request | Treat the difference as a discrepancy. Accumulate top-ups only if your application's own policy allows it. |
 | A payment is ready for finalisation | Compare the request terms, distinct accepted events (identified by the event-identity key: `(chain_id, tx_hash, transaction_event_index)` for EVM token events, `(chain, txid, output)` for UTXO payments) and stored outcome under the chain's confirmation policy. Do not silently overwrite a stored outcome that disagrees with the evidence. |
 
@@ -365,11 +365,11 @@ Follow this conceptual flow:
 
 Observation → match request and allocation → confirmation policy → confirmed evidence → reconciliation → idempotent finalisation.
 
-Reconcile against your application/database. Bawa does not define a payment API; define your application's policy before accepting payments.
+Reconcile against your application/database. Chameleonkit does not define a payment API; define your application's policy before accepting payments.
 
 ### Decision gate
 
-Use these proposed application checks as payment-tracking policy, not as Bawa features, software output or claims about any example's implementation.
+Use these proposed application checks as payment-tracking policy, not as Chameleonkit features, software output or claims about any example's implementation.
 
 | Condition | Application check |
 | --- | --- |
@@ -425,7 +425,7 @@ Define these application payment-tracking design rules before implementation and
 - Make allocation idempotent with a request/allocation identifier and an atomic reservation, so a retry reuses the same allocation.
 - Configure a confirmation policy for each chain before finalising. ([MAINNET-GUIDE, section 12 and its state table](../mainnet/MAINNET-GUIDE.md); docs/12, line 523)
 
-Bawa documents stable event identity, confirmation thresholds, reversal handling, durable storage and atomic finalisation elsewhere (docs/06, line 697; [MAINNET-GUIDE, line 1487](../mainnet/MAINNET-GUIDE.md)). This recovery outline does not specify application-level atomic finalisation or replay interfaces. Define and document these choices in your application, including how to recover missed observations, before turning these checks into an executable recovery runbook.
+Chameleonkit documents stable event identity, confirmation thresholds, reversal handling, durable storage and atomic finalisation elsewhere (docs/06, line 697; [MAINNET-GUIDE, line 1487](../mainnet/MAINNET-GUIDE.md)). This recovery outline does not specify application-level atomic finalisation or replay interfaces. Define and document these choices in your application, including how to recover missed observations, before turning these checks into an executable recovery runbook.
 
 No commands or implementation guarantees are implied here.
 
@@ -435,7 +435,7 @@ A request records what your application expects to receive. Creating, displaying
 
 ### Make all six fields explicit
 
-Bawa does not prescribe a payment API. Before accepting payments, define field types, identifier formats, amount validation, memo/tag optionality and exact expiry boundaries in your application. Treat this list as an information checklist, not a serialisation schema.
+Chameleonkit does not prescribe a payment API. Before accepting payments, define field types, identifier formats, amount validation, memo/tag optionality and exact expiry boundaries in your application. Treat this list as an information checklist, not a serialisation schema.
 
 ### Receive QR payloads
 
@@ -444,7 +444,7 @@ Use the approved payload forms below for receive QRs. The examples in this secti
 | Chain | Approved payload | Constraints |
 |---|---|---|
 | BTC testnet4 | `bitcoin:?tb=<ADDRESS>`, optionally followed by `&amount=<BTC>` (decimal BTC) | [BIP-321](https://github.com/bitcoin/bips/blob/master/bip-0321.mediawiki) supersedes BIP-21. Leave the URI body empty; put the testnet address in `tb`. A BTC URI alone does not establish testnet4: retain the selected network and compare it with the associated request. |
-| ETH Sepolia | `ethereum:pay-<ADDRESS>@11155111`, optionally followed by `?value=<WEI>` (scientific-notation wei) | URI syntax based on [ERC-681](https://eips.ethereum.org/EIPS/eip-681). The mandatory `pay-` prefix and explicit chain ID `@11155111`, scientific-notation wei requirement for `value`, rejection of duplicate `value` parameters, and exclusions of gas parameters, ENS, ERC-20 and function paths are Bawa profile restrictions, not ERC-681 or BIP-321 requirements. The amount is a suggestion. |
+| ETH Sepolia | `ethereum:pay-<ADDRESS>@11155111`, optionally followed by `?value=<WEI>` (scientific-notation wei) | URI syntax based on [ERC-681](https://eips.ethereum.org/EIPS/eip-681). The mandatory `pay-` prefix and explicit chain ID `@11155111`, scientific-notation wei requirement for `value`, rejection of duplicate `value` parameters, and exclusions of gas parameters, ENS, ERC-20 and function paths are Chameleonkit profile restrictions, not ERC-681 or BIP-321 requirements. The amount is a suggestion. |
 | TON testnet | `ton://transfer/<TESTNET_ADDRESS>`, with optional `?amount=<NANOCOINS>` (nanocoins) and `?text=<TEXT>` (URL-encoded UTF-8) | [TON Deep links](https://docs.ton.org/onboarding/wallet-apps/deep-links). The TON documentation describes `ton://transfer` as "part of the broader standard". Use `&` between query parameters when both are present. Require the full testnet address presentation; never use `bin`, `jetton` or `exp`. |
 | TRX Nile | Bare 34-character Base58 address beginning with `T` ([TRON address encoding](https://developers.tron.network/docs/account)) | No `tron:` payment URI was found in the checked TRON documentation and searches. The amount stays outside the QR. Nile identity comes from wallet configuration, never from the address. |
 
@@ -454,7 +454,7 @@ Keep the six-field application request separate from the QR payload. Serialise o
 
 A supported amount-less payload, including TRX's address-only form, is not by itself a complete six-field request. If a scan has no associated request metadata, leave missing fields unavailable rather than assigning defaults or claiming they were verified.
 
-Field mapping: network — BTC `tb` carries a testnet address but does not establish testnet4 (retain the selected network and compare); ETH explicit `@11155111`; TON required testnet address presentation; TRX not carried (wallet configuration). Asset — fixed by each profile (BTC/ETH/TON native only; TRX supplied from context). Recipient — carried by all four. Amount — BTC decimal BTC, ETH scientific-notation wei, TON nanocoins, TRX not carried. Memo/tag — TON `text` only; otherwise not carried. Expiry — not carried by any approved form; it lives in the request record and the request details outside the QR. "Not carried" means not carried by these approved Bawa output forms, not that an underlying protocol lacks the capability.
+Field mapping: network — BTC `tb` carries a testnet address but does not establish testnet4 (retain the selected network and compare); ETH explicit `@11155111`; TON required testnet address presentation; TRX not carried (wallet configuration). Asset — fixed by each profile (BTC/ETH/TON native only; TRX supplied from context). Recipient — carried by all four. Amount — BTC decimal BTC, ETH scientific-notation wei, TON nanocoins, TRX not carried. Memo/tag — TON `text` only; otherwise not carried. Expiry — not carried by any approved form; it lives in the request record and the request details outside the QR. "Not carried" means not carried by these approved Chameleonkit output forms, not that an underlying protocol lacks the capability.
 
 **Verification contract (specification, not implemented behaviour).** The contract below names `P.renderAndVerifyQr`, `P.scanPaymentRequest`, `E.parsePaymentRequest` and `E.verifyPaymentRequest` — none of those functions exists in the repo (zero hits in `apps/`, `tools/` and `test/` outside this doc), and no `tb=` or `bitcoin:?` payload code exists in `apps/web/src/`. A generated or scanned payload has no in-repo verification step; do not cite these names as code. (Correction 2026-12-01, Phase 4 Lane 4E.) The specified contract: a renderer constructs the approved payload, encodes it with the explicit error-correction setting below, decodes the actual QR output used by the UI, requires the decoded text to equal the intended payload, then parses and verifies it; a scanner supplies the decoded scanned text to the same parse-then-verify step. Do not require an external scan to equal a locally generated string. `E.verifyPaymentRequest` checks parsed fields against the approved profile, selected wallet context and any associated request record. Its result must distinguish encoded information from information supplied by configuration or the request record.
 
@@ -506,7 +506,7 @@ Keep explicit links between these objects. The application must define the relat
 
 ### Allocate addresses in your application
 
-Bawa exposes public roots for watch-only address derivation; it does not assign addresses to payment requests. Define application policy for choosing an address, recording its reservation and making retries safe.
+Chameleonkit exposes public roots for watch-only address derivation; it does not assign addresses to payment requests. Define application policy for choosing an address, recording its reservation and making retries safe.
 
 #### Prefer a separate address
 
@@ -547,7 +547,7 @@ Make every allocation retry for `<REQUEST_ID>` return the same `<RECIPIENT>` and
 
 ### Payment lifecycle state machine
 
-Own this lifecycle in your application; Bawa does not enforce these transitions. Append each change with its time, reason and evidence reference. Do not treat a transaction report alone as permission to fulfil.
+Own this lifecycle in your application; Chameleonkit does not enforce these transitions. Append each change with its time, reason and evidence reference. Do not treat a transaction report alone as permission to fulfil.
 
 Start at `requested`. Enter `allocated` once the request has its receiving address or memo. Capture a report at `observed`, record basic validation (the report parses, required fields are present, and transaction references and payment fields have valid formats; this does not establish on-chain inclusion or finality) at `seen`, then bind validated network, asset, destination and memo evidence to `<REQUEST_ID>` at `matched`.
 
@@ -635,7 +635,7 @@ Treat `reconciled` as terminal audit closure, not another word for successful pa
 
 ## 12. Observation and chain-specific matching
 
-Treat the matching rules in this section as application policy built on Bawa's tracking definitions (docs/06): the application decides how to apply the chain-specific event keys and confirmation policies.
+Treat the matching rules in this section as application policy built on Chameleonkit's tracking definitions (docs/06): the application decides how to apply the chain-specific event keys and confirmation policies.
 
 Deduplicate observations using a chain-specific event key (see docs/06, line 697), then require an unambiguous link to a payment request. Look up stored requests in the relevant chain/network using an explicit request ID, a persisted event-to-request mapping, or the destination together with any request-specific memo, tag or reference. Apply the available identifiers together and require exactly one consistent candidate. If no request matches, leave the observation unmatched; if multiple requests match or identifiers conflict, keep it unresolved until additional request-specific evidence resolves the ambiguity. Do not break ties by amount or timing alone. Compare the destination, asset and atomic amount with the request, validate the fields below, and apply your confirmation/finality policy before accepting a match (see docs/12, line 523).
 
@@ -696,7 +696,7 @@ If you cannot reach a chain feed, leave the outcome unknown. Missing observation
 
 ### Confirmation thresholds
 
-**ILLUSTRATIVE application policy — not Bawa behaviour.** Choose your own value bands, risk limits and waiting times; never transplant these thresholds blindly. Treat “confirmed” as meaning that your policy passed, not that reversal is impossible. Settlement states are defined in the [MAINNET-GUIDE §12 state table](../mainnet/MAINNET-GUIDE.md); event identity is defined in docs/06, line 697.
+**ILLUSTRATIVE application policy — not Chameleonkit behaviour.** Choose your own value bands, risk limits and waiting times; never transplant these thresholds blindly. Treat “confirmed” as meaning that your policy passed, not that reversal is impossible. Settlement states are defined in the [MAINNET-GUIDE §12 state table](../mainnet/MAINNET-GUIDE.md); event identity is defined in docs/06, line 697.
 
 For BTC, count blocks, including the inclusion block. Elsewhere, **1** means one successful event inclusion satisfying the stated chain condition.
 
@@ -756,7 +756,7 @@ The amount check passes when `<CONFIRMED_ATOMIC> >= <THRESHOLD_ATOMIC>`. Apply t
 
 Calculate `<SHORTFALL>` as `<EXPECTED_ATOMIC> - <CONFIRMED_ATOMIC>` and `<EXCESS>` as `<CONFIRMED_ATOMIC> - <EXPECTED_ATOMIC>`, clamping each at zero. Keep any tolerated shortfall visible; acceptance does not rewrite the received amount.
 
-For these worked amounts, assume the events match `<REQUEST_ID>` and are accepted before expiry. The examples use Bawa totals with application-policy outcomes; the two-part example assumes top-ups are enabled.
+For these worked amounts, assume the events match `<REQUEST_ID>` and are accepted before expiry. The examples use Chameleonkit totals with application-policy outcomes; the two-part example assumes top-ups are enabled.
 
 - **Exact:** One accepted transfer of `<EXPECTED_ATOMIC>` gives `<CONFIRMED_ATOMIC> = <EXPECTED_ATOMIC>`. Shortfall and excess are zero; the amount qualifies.
 - **Underpaid:** One transfer of `<EXPECTED_ATOMIC> - <SHORTFALL>`, where `<SHORTFALL> > <TOLERANCE_ATOMIC>`, leaves the total below `<THRESHOLD_ATOMIC>`. Keep the request underpaid while its window remains open.
@@ -809,7 +809,7 @@ Move `<REQUEST_ID>` to manual review (`manual_review`) when a late top-up is fou
 
 This section is canonical for price quote policy rules. For the overview, see section 3, [Price quote policy overview](#price-quote-policy-overview).
 
-Define quote policy in your application; it is not a Bawa feature. Bawa does not define a price API.
+Define quote policy in your application; it is not a Chameleonkit feature. Chameleonkit does not define a price API.
 
 Freeze a quote snapshot into the payment request before presenting the amount. Keep live price collection separate from payment calculation and blockchain watching. Use the frozen amount in the watcher; do not let a market move change what the payer was asked to send.
 
@@ -835,7 +835,7 @@ During watching, switch to a fallback feed only for new market data. Do not alte
 
 ## 13. Duplicate payments, disputes and refunds
 
-Treat everything in this section as application policy, not Bawa behaviour.
+Treat everything in this section as application policy, not Chameleonkit behaviour.
 
 ### Make finalisation replay-safe
 
@@ -894,7 +894,7 @@ Apply atomic claiming and idempotent execution to refunds too, so a retry cannot
 
 ## 14. Watcher and reconciler
 
-Treat everything in this section as application policy, not Bawa behaviour.
+Treat everything in this section as application policy, not Chameleonkit behaviour.
 
 Use the watcher to report current observations (polling guidance). Use the reconciler to replay a bounded chain range, check persisted state, and restore omitted entries or correct obsolete ones. Keep the watcher catching new activity beyond the replay's endpoint; use the reconciler to catch missed payments and reorganisation-related changes within its range (see the [payment lifecycle state machine](#payment-lifecycle-state-machine)). Do not treat fresh observations as proof that earlier database history is correct. Watch frequently and reconcile periodically.
 
@@ -961,11 +961,11 @@ In your own watcher, keep the states separate, isolate failures within individua
 
 ## 15. Derivation ownership and token identity
 
-Bawa owns the derivation explanation and reference implementation; the application owns orders, payment records, quoting, address allocation, matching, confirmations, reconciliation and fulfilment.
+Chameleonkit owns the derivation explanation and reference implementation; the application owns orders, payment records, quoting, address allocation, matching, confirmations, reconciliation and fulfilment.
 
-Keep Bawa as the canonical home for the derivation explanation and reference implementation. For applications that need a local copy, the recommended design is to copy and package that reference during the build and treat the result as generated deployment output. Never hand-edit the copied tooling in place.
+Keep Chameleonkit as the canonical home for the derivation explanation and reference implementation. For applications that need a local copy, the recommended design is to copy and package that reference during the build and treat the result as generated deployment output. Never hand-edit the copied tooling in place.
 
-Keep orders, payment records, quoting, address allocation, matching, confirmations, reconciliation and fulfilment in the application. Use Bawa for the reusable derivation reference, not the payment workflow. End the wallet/key layer at the account-level public root. Start the application layer with that root; no step in it needs a spending key.
+Keep orders, payment records, quoting, address allocation, matching, confirmations, reconciliation and fulfilment in the application. Use Chameleonkit for the reusable derivation reference, not the payment workflow. End the wallet/key layer at the account-level public root. Start the application layer with that root; no step in it needs a spending key.
 
 Treat a token’s ticker as a label, not an asset identifier. Unrelated contracts can share a symbol, including on the same network, and a familiar symbol can appear on several chains. A ticker cannot identify the asset being paid.
 

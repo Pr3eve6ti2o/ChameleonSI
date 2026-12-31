@@ -1,4 +1,4 @@
-# Wallet Inventory — counted snapshot of the Bawa web wallet
+# Wallet Inventory — counted snapshot of the Chameleonkit web wallet
 
 **Snapshot:** read from the code on 2026-12-07. Counts and screens have moved since; the current counts are in the root README and [CAPABILITY-MAP.md](CAPABILITY-MAP.md), and this file is kept as the dated, file-traced inventory it was verified as — not as today's state.
 **Method:** every claim below was read from the code at that commit. No feature, screen, or flow is listed from memory or from an older doc.
@@ -61,7 +61,7 @@ Scope limits, stated up front:
 
 ## 1. What the wallet is — the counted state
 
-Bawa is a self-custodial multi-chain HD wallet that runs entirely in the browser as a single-page web app. It derives addresses from one recovery phrase, keeps the secret material in an encrypted local vault, signs locally, and reads balances, prices, and history from public network sources. There is no account, no server-side wallet, and no custodial step anywhere in the flow.
+Chameleonkit is a self-custodial multi-chain HD wallet that runs entirely in the browser as a single-page web app. It derives addresses from one recovery phrase, keeps the secret material in an encrypted local vault, signs locally, and reads balances, prices, and history from public network sources. There is no account, no server-side wallet, and no custodial step anywhere in the flow.
 
 | Fact | Count | Source |
 |---|---|---|
@@ -94,7 +94,7 @@ The next section maps those routes onto the shell the user actually sees.
 
 ### 2.1 Routes
 
-Every route is declared in `apps/web/src/app/app.tsx`. The app uses a `BrowserRouter` whose base path matches the deployment subpath (`/bawa` on GitHub Pages), so deep links such as `/bawa/send` boot the right screen instead of the not-found page.
+Every route is declared in `apps/web/src/app/app.tsx`. The app uses a `BrowserRouter` whose base path matches the deployment subpath (`/ChameleonSI` on GitHub Pages), so deep links such as `/ChameleonSI/send` boot the right screen instead of the not-found page.
 
 | Route | Screen | What it is |
 |---|---|---|
@@ -209,7 +209,7 @@ The next section covers receiving: addresses, payment requests, and QR cards.
 `apps/web/src/screens/receive.tsx` works in three layers:
 
 1. **Pick a chain, then a token.** The chain picker offers only the chains the build's template allows (§15); the token step lists that chain's assets. All 95 chains can receive; the picker is about what this build shows, not what the network supports.
-2. **Pick what the QR code contains.** Three content templates: the plain **address**, a **payment request** (address plus amount), and a **link** (a Bawa send link). The selected template is shown large; the other two sit below it, small, and tapping one swaps it in.
+2. **Pick what the QR code contains.** Three content templates: the plain **address**, a **payment request** (address plus amount), and a **link** (a Chameleonkit send link). The selected template is shown large; the other two sit below it, small, and tapping one swaps it in.
 3. **Pick how the card looks.** Seven card templates from `wallet/payment-links.ts` (`QR_CARD_TEMPLATES`), default **B — Paper**:
 
 | Template | Label | Hint |
@@ -432,4 +432,4 @@ The next step is the docs index, which is where this inventory plugs into the re
 
 ## Next step
 
-This inventory is the raw material for the docs rewrite: it states what the wallet is today so the rewrite lanes can check every existing doc against it. The gaps between this inventory and the current docs, features, screens, and behaviours that exist in the wallet but are missing or only bare-mentioned in the docs, are listed in the Lane D1 report (`bawa-docs-rewrite/lane-d1/REPORT.md`), with the doc each gap belongs in. The reader's next step is `docs/index.md`, the single entry point for the documentation set.
+This inventory is the raw material for the docs rewrite: it states what the wallet is today so the rewrite lanes can check every existing doc against it. The gaps between this inventory and the current docs, features, screens, and behaviours that exist in the wallet but are missing or only bare-mentioned in the docs, are listed in the Lane D1 report (`chameleonkit-docs-rewrite/lane-d1/REPORT.md`), with the doc each gap belongs in. The reader's next step is `docs/index.md`, the single entry point for the documentation set.

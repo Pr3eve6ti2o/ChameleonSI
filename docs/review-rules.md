@@ -1,6 +1,6 @@
 # Review rules
 
-> **Scope:** these rules govern every review of Bawa — human, delegated, or lane-based. A review that does not follow them is not a review; it is a read-through. The rules cover what is checked per path, how findings are graded, how delegated review runs, and what a review report must contain.
+> **Scope:** these rules govern every review of Chameleonkit — human, delegated, or lane-based. A review that does not follow them is not a review; it is a read-through. The rules cover what is checked per path, how findings are graded, how delegated review runs, and what a review report must contain.
 >
 > **What you will be able to do after reading this page:** review a change against the per-path rules for its files, grade a finding with a severity and a category, run the delegated coverage-accounted workflow, and write a lane report that states its coverage as a counted rate.
 >
@@ -51,7 +51,7 @@ Every finding carries one severity and one category. A finding without both is i
 
 ## 3. Delegated, coverage-accounted review workflow
 
-Bawa's own review lanes (including the repo-study lanes) run this workflow:
+Chameleonkit's own review lanes (including the repo-study lanes) run this workflow:
 
 1. **Preview step.** Read the diff and the lane brief before reading any code. Restate the scope in the report; anything outside it is out of scope unless it is Critical. Reading the brief first is what stops a reviewer from re-litigating the whole tree: the scope is the brief, and only a Critical finding outside it may break that boundary.
 2. **Per-file checklist.** Every in-scope file is checked against the per-path rules above and the lane's acceptance criteria. A file with no applicable rule is recorded as checked, not skipped. "No rule applied" is a result, not an absence of review.

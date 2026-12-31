@@ -1,4 +1,4 @@
-# Bawa — Offline unsigned native-asset transactions (T33)
+# Chameleonkit — Offline unsigned native-asset transactions (T33)
 
 ## What this document is, and what you will be able to do after reading it
 

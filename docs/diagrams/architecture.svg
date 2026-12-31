@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="900" height="770" viewBox="0 0 900 770" role="img" aria-labelledby="archTitle archDesc">
-  <title id="archTitle">Bawa architecture — HD core, vault, providers, outputs, send</title>
-  <desc id="archDesc">Bawa is an HD-wallet reference and AI Wallet Builder: one 24-word phrase, one account, 95 chains. The guide and registry build the example web wallet through scripts/build-wallet.mjs. The wallet runs on Trust Wallet Core 4.9.3 (WASM). One 24-word phrase derives addresses on 95 chains; the phrase is kept in an encrypted vault (PBKDF2 600,000, AES-GCM-256). Balances come from 9 public adapter modules and prices from CoinGecko with fallback legs across the 95 chains; a chain with no source shows unavailable, never an invented price. Send builds an intent and signs offline; EVM mainnet broadcast is live since 2026-11-29 (first live send, OP Mainnet), and only the devnet path can submit non-EVM sends. Android wallet is built (incomplete); further wallets are planned, not built. Every box traces to a real file in docs/HOW-IT-WORKS.md.</desc>
+  <title id="archTitle">Chameleonkit architecture — HD core, vault, providers, outputs, send</title>
+  <desc id="archDesc">Chameleonkit is an HD-wallet reference and AI Wallet Builder: one 24-word phrase, one account, 95 chains. The guide and registry build the example web wallet through scripts/build-wallet.mjs. The wallet runs on Trust Wallet Core 4.9.3 (WASM). One 24-word phrase derives addresses on 95 chains; the phrase is kept in an encrypted vault (PBKDF2 600,000, AES-GCM-256). Balances come from 9 public adapter modules and prices from CoinGecko with fallback legs across the 95 chains; a chain with no source shows unavailable, never an invented price. Send builds an intent and signs offline; EVM mainnet broadcast is live since 2026-11-29 (first live send, OP Mainnet), and only the devnet path can submit non-EVM sends. Android wallet is built (incomplete); further wallets are planned, not built. Every box traces to a real file in docs/HOW-IT-WORKS.md.</desc>
   <style>
     .t { font-family: "Baloo 2", "Trebuchet MS", Verdana, sans-serif; fill: #2B2B2B; }
     .b { font-family: Inter, "Trebuchet MS", Verdana, sans-serif; fill: #2B2B2B; }
@@ -25,7 +25,7 @@
 
   <!-- Purpose banner -->
   <rect class="tintS" x="16" y="10" width="868" height="48" rx="10"/>
-  <text class="t" x="30" y="30" font-size="15.5" font-weight="700">Bawa — an HD-wallet reference + AI Wallet Builder</text>
+  <text class="t" x="30" y="30" font-size="15.5" font-weight="700">Chameleonkit — an HD-wallet reference + AI Wallet Builder</text>
   <text class="b" x="884" y="30" font-size="11.5" text-anchor="end">Trust Wallet Core 4.9.3 · 95 chains · mainnet</text>
   <text class="b" x="30" y="48" font-size="11.5">One 24-word phrase, one account, 95 chains. The guide and builder turn this core into real wallets.</text>
 
@@ -42,7 +42,7 @@
   <rect class="panel" x="484" y="66" width="400" height="64" rx="12"/>
   <rect class="sun" x="498" y="80" width="11" height="11" rx="2" stroke="#2B2B2B" stroke-width="1.5"/>
   <text class="t" x="516" y="91" font-size="14" font-weight="700">Builder</text>
-  <text class="m" x="498" y="107" font-size="10.5">scripts/build-wallet.mjs · tools/bawa_cli.py</text>
+  <text class="m" x="498" y="107" font-size="10.5">scripts/build-wallet.mjs · tools/chameleonkit_cli.py</text>
   <text class="b" x="498" y="122" font-size="11">one prompt → a real project</text>
 
   <!-- Arrow Build -> Core : builder outputs the wallet -->
@@ -67,11 +67,11 @@
   <text class="t" x="504" y="171" font-size="15.5" font-weight="700">Vault — keys never leave the device</text>
   <text class="b" x="486" y="186" font-size="11">password → deriveKey(password, salt, 600_000)</text>
   <text class="b" x="486" y="200" font-size="11">→ AES-GCM-256 key (salt 16 B · IV 12 B · key 256 bit)</text>
-  <text class="m" x="486" y="214" font-size="10.5">bawa-vault = { version,</text>
+  <text class="m" x="486" y="214" font-size="10.5">chameleonkit-vault = { version,</text>
   <text class="m" x="486" y="228" font-size="10.5">  kdf: { PBKDF2, SHA-256, 600_000, saltB64 },</text>
   <text class="m" x="486" y="242" font-size="10.5">  ivB64, ciphertextB64, profileIds }</text>
-  <text class="b" x="486" y="256" font-size="11">bawa-vault-backup · bawa-vault-accounts:v1</text>
-  <text class="b" x="486" y="270" font-size="11">Watch-only: bawa-watch-only-xpubs — public keys only</text>
+  <text class="b" x="486" y="256" font-size="11">chameleonkit-vault-backup · chameleonkit-vault-accounts:v1</text>
+  <text class="b" x="486" y="270" font-size="11">Watch-only: chameleonkit-watch-only-xpubs — public keys only</text>
 
   <!-- Arrow Row 2 -> Row 3 : addresses feed balances -->
   <path class="arrow" d="M236,292 L236,312" marker-end="url(#ah)"/>
@@ -154,8 +154,8 @@
   <!-- Row 5 : Storage strip -->
   <rect class="panel" x="16" y="660" width="868" height="56" rx="12"/>
   <text class="t" x="30" y="680" font-size="13" font-weight="700">Stored on your device — localStorage</text>
-  <text class="m" x="30" y="696" font-size="10.5">Vault + watch-only: bawa-vault · bawa-vault-backup · bawa-vault-accounts:v1 · bawa-watch-only-xpubs</text>
-  <text class="m" x="30" y="710" font-size="10.5">Caches + devnet: bawa:prices-cache:v1 · bawa:token-prices-cache:v2 · bawa:custom-tokens:v1 · bawa:enabled-chains:v1 · bawa-devnet-enabled</text>
+  <text class="m" x="30" y="696" font-size="10.5">Vault + watch-only: chameleonkit-vault · chameleonkit-vault-backup · chameleonkit-vault-accounts:v1 · chameleonkit-watch-only-xpubs</text>
+  <text class="m" x="30" y="710" font-size="10.5">Caches + devnet: chameleonkit:prices-cache:v1 · chameleonkit:token-prices-cache:v2 · chameleonkit:custom-tokens:v1 · chameleonkit:enabled-chains:v1 · chameleonkit-devnet-enabled</text>
 
   <!-- Honest limits -->
   <rect class="tintS" x="16" y="722" width="868" height="46" rx="10"/>

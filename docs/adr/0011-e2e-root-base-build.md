@@ -18,7 +18,7 @@ different performance — so the harness must test the production build.
 
 The production build used for E2E is the root-base build. "Root-base"
 means the build is produced with the base path set to the site root, as
-opposed to the `/bawa/` subpath the live site uses on GitHub Pages. The
+opposed to the `/ChameleonSI/` subpath the live site uses on GitHub Pages. The
 harness builds it with `build:e2e` and serves it with `preview:e2e`, on
 port 4193 by default (controlled by the `E2E_PORT` environment variable).
 
@@ -59,7 +59,7 @@ root-base build, and its failures are diagnosable.
  source with hot reloading; a test that passes there may fail against
  the production bundle, and a test that fails there may be a dev-server
  artefact rather than a real bug.
-- **The `/bawa/` subpath build (the GitHub Pages layout).** Rejected for
+- **The `/ChameleonSI/` subpath build (the GitHub Pages layout).** Rejected for
  the harness. The subpath build is what the live site serves, but the
  harness needs a root-base build so its routes resolve without the
  subpath prefix; the live site's own serving is verified separately by

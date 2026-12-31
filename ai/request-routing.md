@@ -34,7 +34,7 @@ A Markdown rule is not platform enforcement: it cannot authenticate approval or 
 | Portfolio web wallet, 22 curated chains, dashboard, watch-only | “Build a portfolio web wallet.” | `web-multichain-portfolio` | `ai/prompts/create-web-multichain-portfolio.md` |
 | Merchant web wallet, receive-only, QR cards, payment links, no send path | “Build a merchant web wallet for receiving payments.” | `web-merchant-receive` | `ai/prompts/create-web-merchant-receive.md` |
 | Power-user web wallet, all 95 chains, swaps, price alerts, address book | “Build a power user web wallet.” | `web-power-user` | `ai/prompts/create-web-power-user.md` |
-| Android, Kotlin/Compose wallet (full Bawa Android wallet in `apps/android`, merged 2026-12-24; on-device create/import/restore, vault, send, swap; planner accepts `create`) | “Build an Android wallet.” | `android-wallet` | `ai/prompts/create-android-wallet.md` |
+| Android, Kotlin/Compose wallet (full Chameleonkit Android wallet in `apps/android`, merged 2026-12-24; on-device create/import/restore, vault, send, swap; planner accepts `create`) | “Build an Android wallet.” | `android-wallet` | `ai/prompts/create-android-wallet.md` |
 | Watch-only, extended public keys, xpub input, no secrets/signing | “Derive addresses only from extended public keys, without secrets or signing.” | `watch-only-wallet` | `ai/prompts/create-watch-only-wallet.md` |
 | Extended multichain web: Solana + BSC/Polygon/Base/Arbitrum/Optimism/Avax/LTC/DOGE beyond the 4-chain web profile (the CLI classifier routes an extended-multichain request, a named multichain request the core profile cannot build, and a bare named-chain request to it when it covers every named chain) | “Create a multichain wallet for Solana and Polygon.” | `multichain-extended-wallet` | `ai/prompts/create-multichain-extended-wallet.md` |
 
@@ -44,7 +44,7 @@ The one-prompt workflow is `scripts/build-wallet.mjs "<request>"`. It classifies
 
 ```mermaid
 flowchart TD
-    accTitle: Bawa one-prompt wallet build workflow
+    accTitle: Chameleonkit one-prompt wallet build workflow
     accDescr: The non-interactive CLI treats the request as untrusted data, selects only from registry, and either writes an exit-2 outcome report or generates, verifies, audits claims, and writes a successful JSON report.
 
     subgraph Routing["Request routing — CLI never waits for input"]

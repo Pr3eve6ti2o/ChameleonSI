@@ -496,7 +496,7 @@ recorded by the coordinator/owner against the evidence.
 
 ## Appendix — procedure metadata
 
-- Base: Bawa at `decad63` (82 commits on H9 `0b2aa295`), wallet-core
+- Base: Chameleonkit at `decad63` (82 commits on H9 `0b2aa295`), wallet-core
  4.9.3, WASM sha256
  `13a18a380202879c6877bccd38621e1af58f65b923dbe4d438dbffdd32c77217`.
 - Sources: M-35 row (Doc 4 §21); M-20 / OI-097; M-27 (change policy);

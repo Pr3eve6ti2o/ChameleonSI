@@ -147,11 +147,11 @@ not.
 ## Privacy, sanctions and Cyber Resilience Act (W-12)
 
 There is no privacy policy, no sanctions screening and no Cyber
-Resilience Act (CRA) conformity process for Bawa, and none is
+Resilience Act (CRA) conformity process for Chameleonkit, and none is
 claimed. These are owner/legal decisions; this section records the
 current facts honestly instead of inventing a policy:
 
-- **Privacy.** Bawa is self-custodial and ships no analytics or
+- **Privacy.** Chameleonkit is self-custodial and ships no analytics or
   account system in the example wallets; keys and vault data stay
   on the user's device. That is not a privacy policy: the wallet
   still talks to third-party RPC, price, indexer and swap-quote

@@ -1,8 +1,8 @@
-# Bawa — IndexedDB / service-worker caching pattern
+# Chameleonkit — IndexedDB / service-worker caching pattern
 
 ## What this document is, and what you will be able to do after reading it
 
-This document records the caching pattern for the Bawa web wallet:
+This document records the caching pattern for the Chameleonkit web wallet:
 the app-level caches (balances, prices, history), the service worker
 that caches the shell and hashed assets, and the decision rule for
 when (if ever) to move a payload to IndexedDB. After reading it you
@@ -17,10 +17,10 @@ document; it records what the performance programme built and the
 rule for what comes next.
 
 **Sources read first-hand:** the performance programme's research
-report (`bawa-perf-research/REPORT.md`, Ranks 3/4/6), its measurement
-report (`bawa-perf-measure/REPORT.md`), Lane 3C's report (history
+report (`chameleonkit-perf-research/REPORT.md`, Ranks 3/4/6), its measurement
+report (`chameleonkit-perf-measure/REPORT.md`), Lane 3C's report (history
 cache, branch `perf-lane3c-history` tip `6b5d0f17`), and Lane 3D's
-service worker (`apps/web/scripts/sw-template.mjs`, the `bawa-sw`
+service worker (`apps/web/scripts/sw-template.mjs`, the `chameleonkit-sw`
 Vite plugin in `vite.config.ts`, `src/main.tsx` registration,
 branch `perf-lane3d-shell` tip `b21b9b9c`).
 
@@ -33,14 +33,14 @@ describes the pattern they implement so the merge lands on one
 shape, not two. The token-balances cache and any IndexedDB use are
 still unbuilt (see §5).
 
-> **Update 2026-12-01 (Phase 4 Lane 4E):** all four items have since landed in the app — the history cache (`HISTORY_CACHE_KEY = 'bawa:history-cache:v1'`, `HISTORY_CACHE_MAX_AGE_MS` 10 min, `wallet-context.tsx:152-153`), the service worker (`apps/web/scripts/sw-template.mjs`, the `bawa-sw` plugin in `vite.config.ts:127`, `src/app/service-worker.ts`, registration in `main.tsx:41-42`), the token-balances cache (`TOKEN_BALANCE_CACHE_KEY = 'bawa:token-balances-cache:v1'`, `wallet-context.tsx:170`, with its own test file) and the hero-total cache (`apps/web/src/screens/hero-total-cache.ts`, `HERO_TOTAL_CACHE_KEY = 'bawa:hero-total-cache:v1'`). The pattern content above remains accurate; only the merge status was stale. (Line refs corrected at the fix-audit-3 merge: the history key is at `:152` and the token-balances key at `:170` in `apps/web/src/state/wallet-context.tsx` — the `:151` / `:169` citations had drifted by the merge.)
+> **Update 2026-12-01 (Phase 4 Lane 4E):** all four items have since landed in the app — the history cache (`HISTORY_CACHE_KEY = 'chameleonkit:history-cache:v1'`, `HISTORY_CACHE_MAX_AGE_MS` 10 min, `wallet-context.tsx:152-153`), the service worker (`apps/web/scripts/sw-template.mjs`, the `chameleonkit-sw` plugin in `vite.config.ts:127`, `src/app/service-worker.ts`, registration in `main.tsx:41-42`), the token-balances cache (`TOKEN_BALANCE_CACHE_KEY = 'chameleonkit:token-balances-cache:v1'`, `wallet-context.tsx:170`, with its own test file) and the hero-total cache (`apps/web/src/screens/hero-total-cache.ts`, `HERO_TOTAL_CACHE_KEY = 'chameleonkit:hero-total-cache:v1'`). The pattern content above remains accurate; only the merge status was stale. (Line refs corrected at the fix-audit-3 merge: the history key is at `:152` and the token-balances key at `:170` in `apps/web/src/state/wallet-context.tsx` — the `:151` / `:169` citations had drifted by the merge.)
 
 ---
 
 ## 1. The pattern in one paragraph
 
 **Stale-while-revalidate, app-level, localStorage-first.** Every
-cache is a versioned JSON value under one `bawa:<thing>:v<n>` key,
+cache is a versioned JSON value under one `chameleonkit:<thing>:v<n>` key,
 shaped as per-chain (or per-token) rows carrying `fetchedAtMs`. The
 app reads it synchronously at boot and renders the last-good values
 immediately, marked stale; live data refreshes behind and replaces
@@ -69,10 +69,10 @@ it, the app could not tell a fresh row from a stale one.
 
 | Cache | Key | TTL | Shape | Written | Read |
 |---|---|---|---|---|---|
-| Balances (native) | `bawa:balances-cache:v1` | 10 min (`BALANCE_CACHE_MAX_AGE_MS`) | Per chain: address + status + balance + `fetchedAtMs` | Per chain as it lands in `refreshBalances` (read-modify-write) | At boot in `initialWalletState`; rendered at once, `stale: true` |
-| Prices (native) | `bawa:prices-cache:v1` | 10 min (`MAX_QUOTE_AGE_MS`) | Per chain: last-good `PriceQuote` | When any quote is fresh (`saveCachedPrices`) | At boot; stale marker survives a 429 |
-| Prices (token) | `bawa:token-prices-cache:v2` | 10 min | Per token key: last-good quote | Same, via `saveCachedTokenPrices` | At boot; same stale language |
-| History | `bawa:history-cache:v1` (Lane 3C — merged) | 10 min (`HISTORY_CACHE_MAX_AGE_MS`) | Per chain: address + `loaded`/`empty` + txs (max = current window; starts 25, +25 per "Load more" tap on the Activity screen, up to 100 — audit W-15, 2026-11-30) + `fetchedAtMs` | Per chain as it lands in `refreshHistory` | At boot; stale rows render as "Showing saved activity" |
+| Balances (native) | `chameleonkit:balances-cache:v1` | 10 min (`BALANCE_CACHE_MAX_AGE_MS`) | Per chain: address + status + balance + `fetchedAtMs` | Per chain as it lands in `refreshBalances` (read-modify-write) | At boot in `initialWalletState`; rendered at once, `stale: true` |
+| Prices (native) | `chameleonkit:prices-cache:v1` | 10 min (`MAX_QUOTE_AGE_MS`) | Per chain: last-good `PriceQuote` | When any quote is fresh (`saveCachedPrices`) | At boot; stale marker survives a 429 |
+| Prices (token) | `chameleonkit:token-prices-cache:v2` | 10 min | Per token key: last-good quote | Same, via `saveCachedTokenPrices` | At boot; same stale language |
+| History | `chameleonkit:history-cache:v1` (Lane 3C — merged) | 10 min (`HISTORY_CACHE_MAX_AGE_MS`) | Per chain: address + `loaded`/`empty` + txs (max = current window; starts 25, +25 per "Load more" tap on the Activity screen, up to 100 — audit W-15, 2026-11-30) + `fetchedAtMs` | Per chain as it lands in `refreshHistory` | At boot; stale rows render as "Showing saved activity" |
 
 Two details in the table deserve a note. The token-prices cache is
 `v2`, not `v1`: the version bumped when its shape changed, and the
@@ -191,7 +191,7 @@ mismatch as a wrong total.
 ## 3. The service worker (Lane 3D — merged, `perf-lane3d-shell`)
 
 Hand-rolled, no Workbox (`apps/web/scripts/sw-template.mjs`; the
-`bawa-sw` Vite plugin injects the precache manifest at build time
+`chameleonkit-sw` Vite plugin injects the precache manifest at build time
 and fails the build if the replacement does not happen; the file is
 emitted as `dist/sw.js`, a separate static file, never bundled into
 `dist/assets/*.js`). Registration is deferred to the `load` event
@@ -237,8 +237,8 @@ not create a second, uncontrolled cache underneath them.
 
 **Mechanics that must survive any rewrite:**
 
-- **Versioned caches** (`bawa-shell-<version>`, `bawa-wasm-<version>`);
- `activate` deletes any older `bawa-*` cache, then `clients.claim()`.
+- **Versioned caches** (`chameleonkit-shell-<version>`, `chameleonkit-wasm-<version>`);
+ `activate` deletes any older `chameleonkit-*` cache, then `clients.claim()`.
  The versioned names mean a new build gets new cache names, and the
  activation step deletes the old ones — so a user never runs a new
  shell against an old WASM, or vice versa.
@@ -258,8 +258,8 @@ not create a second, uncontrolled cache underneath them.
  and `ignoreVary` is the fix, and it must survive any rewrite of
  the worker.
 - **The base path is derived from the manifest's `index.html` URL,**
- so the same worker works under `/bawa/` and under `/` (e2e build).
- The app is served under `/bawa/` on GitHub Pages and under `/` in
+ so the same worker works under `/ChameleonSI/` and under `/` (e2e build).
+ The app is served under `/ChameleonSI/` on GitHub Pages and under `/` in
  the e2e build; a worker that hardcoded either path would break
  under the other.
 - **CSP:** `script-src 'self'` allows this same-origin worker
@@ -290,7 +290,7 @@ it never downloaded.
 
 ## 4. IndexedDB — the decision rule (no IndexedDB exists yet)
 
-There is no IndexedDB use in Bawa at `6d60fb53`, and the survey
+There is no IndexedDB use in Chameleonkit at `6d60fb53`, and the survey
 found no licensed IndexedDB/service-worker caching pattern for
 wallets to adopt (three candidates, all unlicensed — survey §9).
 That is a deliberate non-use, not a gap to fill by default. The
@@ -329,8 +329,8 @@ of IndexedDB is a decision with a reason, not an oversight.
 ## 5. What remains
 
 - **History cache + service worker: MERGED.** Both have landed in the app (see the update note above) — the history cache and the service worker are live, not branch-only. The merge-time note below is the pre-merge record: both existed on their branches (3C `6b5d0f17`, 3D `b21b9b9c`) and were not in `token-gaps` at `6d60fb53`; at merge time the coordinator reconciled the one shared touchpoint 3C noted (its boot effect chains history after `refreshBalances` via `.finally()` — if Lane 3A changed the same effect, the two orderings need reconciling) and verified the SW on the real Pages deployment, not just `vite preview` (CSP + frame-buster behaviour there is still an open check from the research report).
-- **Token balances now have a cache.** `TOKEN_BALANCE_CACHE_KEY = 'bawa:token-balances-cache:v1'` (`wallet-context.tsx:170`, with its own test file) — the §2 pattern applied to token rows: same versioned key, same 10-minute TTL, same stale marker, same skip-if-fresh. The 'no cache' state below is the pre-merge record: `tokenBalances` in `wallet-context.tsx` used to re-fetch every boot (one RPC call per token per chain), the only refresher with no last-good store. (Token-balance batching via Multicall3 is a separate, RPC-side optimisation; it does not replace the cache.) Batching reduces the number of RPC calls per refresh; the cache reduces the number of refreshes. They solve different problems, and one does not replace the other.
-- **Hero total from cache (research Rank 6) is now built.** `hero-total-cache.ts` (`HERO_TOTAL_CACHE_KEY = 'bawa:hero-total-cache:v1'`) persists the computed fiat total beside the balance cache, so repeat opens render the exact cached figure, marked stale. The pre-merge record: the hero rendered a skeleton on repeat opens until live balances landed. Small work, large perceived-speed win — same pattern, one more key. The hero total is the big number at the top of the dashboard; on a repeat open it used to show a skeleton until the live balances arrived, which made the app feel slow even when the data was already cached. Caching the computed total closes that gap with one more key following the same pattern.
+- **Token balances now have a cache.** `TOKEN_BALANCE_CACHE_KEY = 'chameleonkit:token-balances-cache:v1'` (`wallet-context.tsx:170`, with its own test file) — the §2 pattern applied to token rows: same versioned key, same 10-minute TTL, same stale marker, same skip-if-fresh. The 'no cache' state below is the pre-merge record: `tokenBalances` in `wallet-context.tsx` used to re-fetch every boot (one RPC call per token per chain), the only refresher with no last-good store. (Token-balance batching via Multicall3 is a separate, RPC-side optimisation; it does not replace the cache.) Batching reduces the number of RPC calls per refresh; the cache reduces the number of refreshes. They solve different problems, and one does not replace the other.
+- **Hero total from cache (research Rank 6) is now built.** `hero-total-cache.ts` (`HERO_TOTAL_CACHE_KEY = 'chameleonkit:hero-total-cache:v1'`) persists the computed fiat total beside the balance cache, so repeat opens render the exact cached figure, marked stale. The pre-merge record: the hero rendered a skeleton on repeat opens until live balances landed. Small work, large perceived-speed win — same pattern, one more key. The hero total is the big number at the top of the dashboard; on a repeat open it used to show a skeleton until the live balances arrived, which made the app feel slow even when the data was already cached. Caching the computed total closes that gap with one more key following the same pattern.
 - **No IndexedDB work is justified yet** (§4). Revisit only on a
  measured payload, not on principle. The rule is the decision: no
  IndexedDB until a payload is measured at ~1 MB, and the measurement
@@ -341,7 +341,7 @@ of IndexedDB is a decision with a reason, not an oversight.
 ## Where to go next
 
 - For the performance programme's measurements behind the pattern,
- read `bawa-perf-measure/REPORT.md` (lane record, outside the repo
+ read `chameleonkit-perf-measure/REPORT.md` (lane record, outside the repo
  docs tree).
 - For the vault rule the caches follow (no secrets in any cache),
  read `docs/vault-design.md`.

@@ -1,8 +1,8 @@
-# Bawa — How to run it, and how an AI builds with it
+# Chameleonkit — How to run it, and how an AI builds with it
 
 Long-form companion to the root [README](../README.md). The root README and [docs/index.md](index.md) are the entry points; if this file and they disagree, they win.
 
-Bawa is a practical open-source reference for HD-wallet workflows and an AI Wallet Builder: give an AI coding agent one plain request and it uses this repo to produce a real, buildable project. From the repo root, the one-prompt workflow starts with `node scripts/build-wallet.mjs "Create a Web wallet"` or `node scripts/build-wallet.mjs "Create a multi-chain wallet"`. (There is no one-prompt Android create: the Android starter is watch-only and cannot create a wallet on-device — scaffold it explicitly with `node scripts/generate-project.mjs android-wallet`; see [Sample requests](sample-requests.md).)
+Chameleonkit is a practical open-source reference for HD-wallet workflows and an AI Wallet Builder: give an AI coding agent one plain request and it uses this repo to produce a real, buildable project. From the repo root, the one-prompt workflow starts with `node scripts/build-wallet.mjs "Create a Web wallet"` or `node scripts/build-wallet.mjs "Create a multi-chain wallet"`. (There is no one-prompt Android create: the Android starter is watch-only and cannot create a wallet on-device — scaffold it explicitly with `node scripts/generate-project.mjs android-wallet`; see [Sample requests](sample-requests.md).)
 
 
 ## Verified on
@@ -36,17 +36,17 @@ In this section you will find when and how this guide was verified — the scope
 
 > **Currency note (2026-11-29, token-gaps `bcf180e`, docs-currency Lane B):** current state at `bcf180e`: web gates pass on Node v22.23.4 — build PASS, tsc 0, eslint 0, vitest 3,479 passed + 5 skipped (130 files), JS bundle 4,536,948 / 6,000,000 budget (headroom 1,463,052), entry `index-G8M1DjxZ.js`; engine smoke 440 re-run at `bcf180e` (412 + 28, 0 fail). The 2026-11-28 note below is the dated record.
 >
-> **Currency note (2026-11-28, token-gaps `ceade79`, Lane A docs audit):** the table above is the 2026-11-10 verification snapshot, retained as written. Current state at `ceade79`: token-gaps HEAD `ceade79`; main `af828a9`; the live site `https://pr3eve6ti2o.github.io/bawa/` serves `index-Brm7r34g.js` (gh-pages `c0cf697`, published from `ceade79`); web gates pass on Node v22.23.4 — build PASS, tsc 0, eslint 0, vitest 3,429 passed + 5 skipped (129 files, gates at `1253bf6`), JS bundle 4,509,662 / 6,000,000 budget; Android Step 3 is done (87 chains, 169 RPCs, 77 unit tests, debug APK 53,712,159 bytes) and Step 4 is DONE (`f9f312b` — Trust Wallet Core 4.8.4 AAR in-tree, `ENGINE_BINDING_AVAILABLE` true, on-device derivation bound, execution still unverified). Registry: 87 chains, 169 RPCs, 4 testnets, 21 tokens.
+> **Currency note (2026-11-28, token-gaps `ceade79`, Lane A docs audit):** the table above is the 2026-11-10 verification snapshot, retained as written. Current state at `ceade79`: token-gaps HEAD `ceade79`; main `af828a9`; the live site `https://pr3eve6ti2o.github.io/ChameleonSI/` serves `index-Brm7r34g.js` (gh-pages `c0cf697`, published from `ceade79`); web gates pass on Node v22.23.4 — build PASS, tsc 0, eslint 0, vitest 3,429 passed + 5 skipped (129 files, gates at `1253bf6`), JS bundle 4,509,662 / 6,000,000 budget; Android Step 3 is done (87 chains, 169 RPCs, 77 unit tests, debug APK 53,712,159 bytes) and Step 4 is DONE (`f9f312b` — Trust Wallet Core 4.8.4 AAR in-tree, `ENGINE_BINDING_AVAILABLE` true, on-device derivation bound, execution still unverified). Registry: 87 chains, 169 RPCs, 4 testnets, 21 tokens.
 
 ## Who this guide is for
 
-This guide is for a reader who runs Bawa or builds with it — from the first clone to wallet generation, watch-only derivation, differential testing, recovery and troubleshooting. After reading it you will be able to choose your task, meet the prerequisites, clone and verify the commit, install Node and Python, generate a wallet, derive watch-only addresses, compare public derivations, run the differential test, recover from a backup, and troubleshoot the common failures — and you will know the security posture, the gates, and where to go next.
+This guide is for a reader who runs Chameleonkit or builds with it — from the first clone to wallet generation, watch-only derivation, differential testing, recovery and troubleshooting. After reading it you will be able to choose your task, meet the prerequisites, clone and verify the commit, install Node and Python, generate a wallet, derive watch-only addresses, compare public derivations, run the differential test, recover from a backup, and troubleshoot the common failures — and you will know the security posture, the gates, and where to go next.
 
 **Verification status.** Partially verified — see §18. Verified on 2026-11-10 at repository commit `b438d3a7` (H7) plus the builder commits listed in the table above. The currency notes above state the current position at each later tip, newest first (2026-12-06 at main `e3b89f10`; the live site now serves `index-BXoaQnSf.js` at main `5937f5d4`). The body is the 2026-11-10 record except where a dated update is marked inline. Not run or unresolved at verification: live testnet spend, recovery rehearsal, on-device Android Add-button acceptance, KVM-backed emulator run, mainnet use.
 
 **Prerequisites.** The one-prompt workflow starts from the repo root: `node scripts/build-wallet.mjs "Create a Web wallet"` or `node scripts/build-wallet.mjs "Create a multi-chain wallet"`. There is no one-prompt Android create — the Android starter is watch-only and cannot create a wallet on-device; scaffold it explicitly with `node scripts/generate-project.mjs android-wallet` (see [Sample requests](sample-requests.md)).
 
-**Scope.** Bawa is a practical open-source reference for HD-wallet workflows and an AI Wallet Builder: give an AI coding agent one plain request and it uses this repo to produce a real, buildable project. Sections 2–18 are the reference; §19 is about this guide and the builder programme; §20 points onward. The guide set itself is testnet-framed, but the example web wallet has since shipped a vault and live EVM mainnet send (first send 2026-11-29, OP Mainnet) — see SEND-FLOW.md §§11–12.
+**Scope.** Chameleonkit is a practical open-source reference for HD-wallet workflows and an AI Wallet Builder: give an AI coding agent one plain request and it uses this repo to produce a real, buildable project. Sections 2–18 are the reference; §19 is about this guide and the builder programme; §20 points onward. The guide set itself is testnet-framed, but the example web wallet has since shipped a vault and live EVM mainnet send (first send 2026-11-29, OP Mainnet) — see SEND-FLOW.md §§11–12.
 
 ## Terminology
 
@@ -59,7 +59,7 @@ This guide is for a reader who runs Bawa or builds with it — from the first cl
 
 ## 1. Scope and non-goals
 
-Bawa keeps the wallet reference and the project builder together. Sections 2–18 are the reference: generate a wallet, derive watch-only addresses, compare derivations, recover from a backup and track balances. The guide set itself is testnet-framed, but the example web wallet has since shipped a vault and live EVM mainnet send (first send 2026-11-29, OP Mainnet) — see SEND-FLOW.md §§11–12. The builder uses the checked-in starters and registries to turn a plain request into a buildable Web, Android or multi-chain project.
+Chameleonkit keeps the wallet reference and the project builder together. Sections 2–18 are the reference: generate a wallet, derive watch-only addresses, compare derivations, recover from a backup and track balances. The guide set itself is testnet-framed, but the example web wallet has since shipped a vault and live EVM mainnet send (first send 2026-11-29, OP Mainnet) — see SEND-FLOW.md §§11–12. The builder uses the checked-in starters and registries to turn a plain request into a buildable Web, Android or multi-chain project.
 
 ### Builder entry points and workflow
 
@@ -103,11 +103,11 @@ A BIP-39 passphrase changes the derived seed; it is not the same thing as a pass
 
 ### Non-goals and limits
 
-- **No hosted service or custody.** Bawa is not a hosted wallet, custodian or exchange. It does not hold your keys. You are responsible for recovery material generated or restored through the reference workflows.
+- **No hosted service or custody.** Chameleonkit is not a hosted wallet, custodian or exchange. It does not hold your keys. You are responsible for recovery material generated or restored through the reference workflows.
 - **Starters.** The Android starter is watch-only: it validates extended public keys and derives and displays addresses, holds no secrets and cannot spend. The web starter has a vault and sends on EVM mainnet (first live send 2026-11-29, OP Mainnet); it is watch-only for non-EVM chains. The reference's wallet-generation examples do not make the Android starter a secret-holding wallet.
 - **No transactions (reference tools).** The reference generation tools contain no signing, transaction-construction or broadcast code. Signing exists in the built apps only, offline: EVM signing via `signEvmOffline` (`apps/web/src/wallet/send.ts`), SOL signing via the minimal Solana module (`apps/web/src/wallet/solana-tx.ts`), STON.fi order signing (signed BoC only). Broadcast is implemented for EVM only in the example web wallet (first live mainnet send 2026-11-29, OP Mainnet, tx 0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05, block 160,185,250); on other chains broadcast stays disabled and send/sign/broadcast has never been exercised there.
 - **No mainnet send (reference tools).** Testnet is the default for the reference workflows; mainnet send is out of scope for the reference tools. The example web wallet reads mainnet balances and prices, and sends on EVM mainnet (first live send 2026-11-29, see above).
-- **No production or security assurance.** Bawa is not production-ready, secure or audited. Use throwaway test material, not real funds or production recovery phrases.
+- **No production or security assurance.** Chameleonkit is not production-ready, secure or audited. Use throwaway test material, not real funds or production recovery phrases.
 
 A documented workflow is not automatically a verified one. The table above and §18 record what has actually been run and what remains unresolved.
 
@@ -116,14 +116,14 @@ A documented workflow is not automatically a verified one. The table above and �
 
 | Task | Go to | Before you start |
 |---|---|---|
-| First run | §3 Prerequisites | No prior Bawa setup is required. Check the prerequisites before installing. |
+| First run | §3 Prerequisites | No prior Chameleonkit setup is required. Check the prerequisites before installing. |
 | Generate a wallet | §8 | Use a trusted, interactive machine and complete §3, §4, §6 and §7 first. |
 | Derive an address without the seed | §9 | Use only sensitive public material (xpubs) — never the seed. |
 | Check public outputs | §10 | Have public outputs from generation or watch-only derivation to compare and verify. |
 | Run the independent differential test | §11 | Complete §3, §4, §6 and §7, including the Python venv and requirements. |
 | Recover a wallet | §12 | Have the seed bundle (`seed.enc.json`) and the decryption inputs specified in §12. |
 | Fix a failed step | §13 | Identify the failed step and its error message or symptom. |
-| Check whether Bawa is ready for real money | §18 | Review the security posture in §17 and the evidence needed to assess the readiness gates. |
+| Check whether Chameleonkit is ready for real money | §18 | Review the security posture in §17 and the evidence needed to assess the readiness gates. |
 | Build a Web wallet | Web guide, sections A–K | Complete §3, §4, §6 and §7 first; Node 22, Core 4.9.3 WASM. |
 | Build an Android wallet | Android guide, sections A–K | Complete §3 and §4 first; JDK 17, Android SDK 35, Core 4.9.3. |
 
@@ -261,16 +261,16 @@ Treat these registry queries as availability checks, not verification of install
 Clone the repository and enter its root directory.
 
 ```sh
-git clone https://github.com/Pr3eve6ti2o/bawa.git
+git clone https://github.com/Pr3eve6ti2o/ChameleonSI.git
 ```
 
 **Expected result — check**
 ```sh
-test -d bawa/.git
+test -d chameleonkit/.git
 ```
 
 ```sh
-cd bawa
+cd ChameleonSI
 ```
 
 **Expected result — check**
@@ -305,13 +305,13 @@ repair commit out in this working directory: doing so would replace the
 corrected README you are reading with the older README from that commit.
 
 ```sh
-git worktree add --detach ../bawa-pinned 4f9b33d9b130817d64da35f897a4533235b285bd
+git worktree add --detach ../chameleonkit-pinned 4f9b33d9b130817d64da35f897a4533235b285bd
 ```
 
 Enter the pinned worktree and run the same checks there.
 
 ```sh
-cd ../bawa-pinned
+cd ../chameleonkit-pinned
 ```
 
 **Expected result — check**
@@ -336,7 +336,7 @@ commit is still the one you cloned, the README is still 272 lines, and the
 tree is still clean.
 
 ```sh
-cd ../bawa
+cd ../ChameleonSI
 ```
 
 **Expected result — check**
@@ -346,7 +346,7 @@ test "$(wc -l < README.md | tr -d ' ')" = 272
 test -z "$(git status --short)"
 ```
 
-All commands from §6 onward run inside `../bawa-pinned`. The original
+All commands from §6 onward run inside `../chameleonkit-pinned`. The original
 directory stays at the commit you cloned so you can keep reading the corrected
 guide.
 
@@ -354,8 +354,8 @@ Once testing is complete, remove the pinned worktree from the original
 directory (do not run this from inside the worktree itself).
 
 ```sh
-cd ../bawa
-git worktree remove ../bawa-pinned
+cd ../ChameleonSI
+git worktree remove ../chameleonkit-pinned
 ```
 
 No signed-release verification procedure exists. Treat recording the commit as the minimum check, not proof of authenticity.
@@ -367,11 +367,11 @@ The contracts below are defined once, in their home sections, and used everywher
 
 ### 5.1 Shared security baseline
 
-No signing in the reference generation tools; signing exists in the built apps, offline only (see §1). Filesystem rules: `secrets/` 0700, `seed.enc.json` 0600, `.env` 0600. Never-claim rules apply throughout. The derivation policy (`bawa-derivation-policy-v1`) is part of this baseline: account 0, receiving branch 0 only; paths BTC `m/84'/0'/0'/0/i`, ETH `m/44'/60'/0'/0/i`, TRX `m/44'/195'/0'/0/i`, TON `m/44'/607'/0'` (account node, one deposit address, no xpub); BIP-39 passphrase empty by policy. The testnet4 mainnet-derivation deviation is documented in §9: Bawa pins Core's mainnet segwit derivation (`m/84'/0'/0'/0/i`, zpub) on testnet4 — the standards-conformant testnet pair is `m/84'/1'/0'/0/i` with vpub `0x045f1cf6`. A standard testnet wallet will not find Bawa funds; the implementation is not changed. Home: §9 (derivation policy) and §17 (security posture).
+No signing in the reference generation tools; signing exists in the built apps, offline only (see §1). Filesystem rules: `secrets/` 0700, `seed.enc.json` 0600, `.env` 0600. Never-claim rules apply throughout. The derivation policy (`chameleonkit-derivation-policy-v1`) is part of this baseline: account 0, receiving branch 0 only; paths BTC `m/84'/0'/0'/0/i`, ETH `m/44'/60'/0'/0/i`, TRX `m/44'/195'/0'/0/i`, TON `m/44'/607'/0'` (account node, one deposit address, no xpub); BIP-39 passphrase empty by policy. The testnet4 mainnet-derivation deviation is documented in §9: Chameleonkit pins Core's mainnet segwit derivation (`m/84'/0'/0'/0/i`, zpub) on testnet4 — the standards-conformant testnet pair is `m/84'/1'/0'/0/i` with vpub `0x045f1cf6`. A standard testnet wallet will not find Chameleonkit funds; the implementation is not changed. Home: §9 (derivation policy) and §17 (security posture).
 
 ### 5.2 Supported capabilities
 
-What Bawa owns and does not own; mainnet send is implemented for EVM in the example web wallet (first live send 2026-11-29, OP Mainnet) and absent for non-EVM chains; no production-ready claims. Home: §1.
+What Chameleonkit owns and does not own; mainnet send is implemented for EVM in the example web wallet (first live send 2026-11-29, OP Mainnet) and absent for non-EVM chains; no production-ready claims. Home: §1.
 
 **OI-062 — Supported-capabilities contract not established.** Supported-capabilities contract not established. Record support per surface and operation with cited verification; the V3 TON fixture alone does not establish application support. Owner: W1; evidence contributors: W3, W4 and W5.
 
@@ -600,13 +600,13 @@ After generation, check these paths relative to the repository root:
 |---|---:|
 | `secrets/` | `0700` |
 | `secrets/seed.enc.json` | `0600` |
-| `~/.local/share/bawa/seed-backup/` | `0700` |
-| `~/.local/share/bawa/seed-backup/seed.enc.json` | `0600` |
-| `~/.local/share/bawa/public.env` | `0600` |
+| `~/.local/share/ChameleonSI/seed-backup/` | `0700` |
+| `~/.local/share/ChameleonSI/seed-backup/seed.enc.json` | `0600` |
+| `~/.local/share/ChameleonSI/public.env` | `0600` |
 
 Check the **full mode, including special bits**: no group or other access, and no special bits. Stop if anything differs.
 
-If you used overrides, check those paths instead: `BAWA_SECRETS_DIR` selects the secrets directory, `BAWA_BACKUP_DIR` the backup directory, and `BAWA_ENV_FILE` the environment file.
+If you used overrides, check those paths instead: `CHAMELEONKIT_SECRETS_DIR` selects the secrets directory, `CHAMELEONKIT_BACKUP_DIR` the backup directory, and `CHAMELEONKIT_ENV_FILE` the environment file.
 
 Run this check from the repository root:
 
@@ -616,9 +616,9 @@ import os
 import stat
 from pathlib import Path
 
-secrets = Path(os.environ.get("BAWA_SECRETS_DIR", "secrets"))
-backup = Path(os.environ.get("BAWA_BACKUP_DIR", Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share")) / "bawa/seed-backup"))
-env_file = Path(os.environ.get("BAWA_ENV_FILE", Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share")) / "bawa/public.env"))
+secrets = Path(os.environ.get("CHAMELEONKIT_SECRETS_DIR", "secrets"))
+backup = Path(os.environ.get("CHAMELEONKIT_BACKUP_DIR", Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share")) / "chameleonkit/seed-backup"))
+env_file = Path(os.environ.get("CHAMELEONKIT_ENV_FILE", Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share")) / "chameleonkit/public.env"))
 
 paths = (
     (secrets, 0o700, True),
@@ -661,9 +661,9 @@ PY
 > ```text
 > secrets/ 0700
 > secrets/seed.enc.json 0600
-> ~/.local/share/bawa/seed-backup/ 0700
-> ~/.local/share/bawa/seed-backup/seed.enc.json 0600
-> ~/.local/share/bawa/public.env 0600
+> ~/.local/share/ChameleonSI/seed-backup/ 0700
+> ~/.local/share/ChameleonSI/seed-backup/seed.enc.json 0600
+> ~/.local/share/ChameleonSI/public.env 0600
 > ```
 >
 > With overrides, the paths change but the required modes do not. A failed check prints `STOP:` and exits with status 1. Do not continue.
@@ -759,15 +759,15 @@ BIP-44 defines the coin-type level; the values live in the [SLIP-0044 registry](
 | TRX | `195` | xpub, `XPUB_TRX` | `m/44'/195'/0'/0/<index>` |
 | TON | `607` | TON address; no xpub | Preserve the returned `ton_path` and TON configuration. These tools have no TON mode. |
 
-Account 0 and receiving branch 0 only are Bawa’s pinned policy, not a BIP-44 requirement.
+Account 0 and receiving branch 0 only are Chameleonkit’s pinned policy, not a BIP-44 requirement.
 
 > **Derivation deviation**
 >
-> Bawa pins Core’s mainnet SegWit derivation `m/84'/0'/0'/0/i` with `HDVersion.zpub` and applies it to testnet4. This is Core’s default, selected explicitly in `generate.js`, not the BIP-44/SLIP-44 testnet convention.
+> Chameleonkit pins Core’s mainnet SegWit derivation `m/84'/0'/0'/0/i` with `HDVersion.zpub` and applies it to testnet4. This is Core’s default, selected explicitly in `generate.js`, not the BIP-44/SLIP-44 testnet convention.
 >
 > The standards-conformant testnet pair is `m/84'/1'/0'/0/i` with `vpub` version `0x045f1cf6` ([SLIP-0132](https://github.com/satoshilabs/slips/blob/master/slip-0132.md), [BIP-84](https://github.com/bitcoin/bips/blob/master/bip-0084.mediawiki)). Core ships that derivation too.
 >
-> If you import a Bawa mnemonic into a standard testnet wallet, you derive a different account and do not see Bawa funds. Preserve Bawa’s recorded derivation policy for recovery; do not silently substitute the standard testnet path.
+> If you import a Chameleonkit mnemonic into a standard testnet wallet, you derive a different account and do not see Chameleonkit funds. Preserve Chameleonkit’s recorded derivation policy for recovery; do not silently substitute the standard testnet path.
 >
 > Core’s derivation layer produces a `bc1q` address in mainnet form. The wallet-facing layer re-encodes it with HRP `tb`, producing `tb1q`. The witness program is identical: witness version 0, a 20-byte program. Only the Bech32 HRP changes.
 
@@ -840,7 +840,7 @@ Use `compare.js` for a quick public-only cross-check, not as a tracker. It gives
 
 **At `e3b65fb832db287fdc8d54794980dd0b3456cc12`, `compare.js` passes `node --check`, and its comparison output is available at this pin (verified 2026-11-08).**
 
-Your `.env` needs `XPUB_BTC`, `XPUB_ETH` and `XPUB_TRX`. The default file is the repository-root `.env`, at `tools/hdwallet-gen/../../.env`. Set `BAWA_ENV_FILE` to select another file (`NOVA_ENV` is a deprecated alias).
+Your `.env` needs `XPUB_BTC`, `XPUB_ETH` and `XPUB_TRX`. The default file is the repository-root `.env`, at `tools/hdwallet-gen/../../.env`. Set `CHAMELEONKIT_ENV_FILE` to select another file (`NOVA_ENV` is a deprecated alias).
 
 The parser matches `^([A-Z_]+)=(.*)$`. Use plain `KEY=VALUE` entries, without `export` or quoted values.
 
@@ -905,7 +905,7 @@ Account-0 zpub ([SLIP-0132, line 86](https://github.com/satoshilabs/slips/blob/m
 - Second receiving address, `m/84'/0'/0'/0/1`: `bc1qnjg0jd8228aq7egyzacy8cys3knf9xvrerkf9g` (verified live with `derive.js` from the account-0 zpub above, 2026-11-09)
 - First change address, `m/84'/0'/0'/1/0`: `bc1q8c6fshw2dlwun7ekn9qwf37cu2rn755upcp6el` (verified live with `tools/hdwallet-gen/derive.js btc-change` from the account-0 zpub above, 2026-12-02 — stdout is this address, stderr confirms "change branch m/84'/0'/0'/1/0")
 
-The change address is a published reference, not a change to Bawa’s receiving-branch-only policy.
+The change address is a published reference, not a change to Chameleonkit’s receiving-branch-only policy.
 
 **Published ripple fixture**
 
@@ -915,7 +915,7 @@ The fixture mnemonic is the published Trust Wallet Core HDWallet test example (C
 
 - Passphrase: empty (`""`).
 - Entropy: `ba5821e8c356c05ba5f025d9532fe0f21f65d594`.
-- Core's own test table uses the passphrase `TREZOR`, which gives a different seed and, by BIP-39's construction, different addresses — Bawa uses the empty passphrase. Do not mix the two.
+- Core's own test table uses the passphrase `TREZOR`, which gives a different seed and, by BIP-39's construction, different addresses — Chameleonkit uses the empty passphrase. Do not mix the two.
 - The fixture phrase is 15 words because it is a published test vector; real wallets created by this guide are 24 words. The word count changes the seed; never mix a 15-word test phrase into a 24-word wallet flow.
 
 Account-0 public nodes, derived with bip-utils 2.12.2 and Core-confirmed on both 4.8.4 and 4.9.2 (D31, 2026-11-08):
@@ -992,7 +992,7 @@ This block creates a separate `.env`; it does not overwrite your wallet’s file
         >"$capture_dir/.env"
 
     cd tools/hdwallet-gen
-    BAWA_ENV_FILE="$capture_dir/.env" node compare.js \
+    CHAMELEONKIT_ENV_FILE="$capture_dir/.env" node compare.js \
         >"$capture_dir/compare.stdout" \
         2>"$capture_dir/compare.stderr"
 )
@@ -1033,7 +1033,7 @@ An xpub or zpub cannot recover the wallet. It gives you public descendants only.
 
 Run the script through Python: `tools/decrypt_seed.py` is mode `0644`, not executable.
 
-The default seed bundle is `secrets/seed.enc.json`. Symlinked artefacts are refused. Enter the data key at the prompt (the `BAWA_DATA_KEY` environment form needs `BAWA_ALLOW_ENV_DATA_KEY=1` opt-in, A-TL4; hex decoding to exactly 32 bytes), or enter it at the prompt `Bawa data key (hex): `. Do not put the key in `.env`.
+The default seed bundle is `secrets/seed.enc.json`. Symlinked artefacts are refused. Enter the data key at the prompt (the `CHAMELEONKIT_DATA_KEY` environment form needs `CHAMELEONKIT_ALLOW_ENV_DATA_KEY=1` opt-in, A-TL4; hex decoding to exactly 32 bytes), or enter it at the prompt `Chameleonkit data key (hex): `. Do not put the key in `.env`.
 
 Run from the repository root:
 
@@ -1043,7 +1043,7 @@ python3 tools/decrypt_seed.py
 
 > **Expected result**
 >
-> If `BAWA_DATA_KEY` is not set, you get the prompt `Bawa data key (hex): `.
+> If `CHAMELEONKIT_DATA_KEY` is not set, you get the prompt `Chameleonkit data key (hex): `.
 >
 > On successful recovery, `/dev/tty` receives:
 >
@@ -1070,7 +1070,7 @@ Remove any temporary decrypted copy after verification.
 
 **Step 4 — Verify before funding**
 
-A Bawa-generated wallet recovers as exactly 24 words. On import, `decrypt_seed.py` also accepts the other valid BIP-39 word counts: 12, 15, 18 and 21.
+A Chameleonkit-generated wallet recovers as exactly 24 words. On import, `decrypt_seed.py` also accepts the other valid BIP-39 word counts: 12, 15, 18 and 21.
 
 Derive known public addresses using the recorded paths, address policy and configuration, including TON. Compare them with your recorded originals. Follow §§9–10 for the BTC/ETH/TRX derivation and comparison policy, including the `bc1q`/`tb1q` distinction.
 
@@ -1139,7 +1139,7 @@ Known gaps:
 - Dependency scanning has run: `npm audit` went 9 → 0 in the token-verify programme (commit `cc52085`, validated 0 vulnerabilities). Secret scanning now runs in CI: the `secret-scan` job runs `node scripts/secret-scan.mjs` on every push/PR since 2026-11-30 (see `docs/SECURITY.md`).
 - No reproducible-build procedure exists.
 - An external security review has run: the owner-requested 2026-11-30 external audit exists (see DECISIONS §79). It does not close the docs/15 threat-model review gate, which stays open.
-- A vulnerability-disclosure channel exists: GitHub private vulnerability reporting for the `Pr3eve6ti2o/bawa` repository, documented in `docs/SECURITY.md` (Vulnerability disclosure procedure). What stays open: no private email contact is published.
+- A vulnerability-disclosure channel exists: GitHub private vulnerability reporting for the `Pr3eve6ti2o/ChameleonSI` repository, documented in `docs/SECURITY.md` (Vulnerability disclosure procedure). What stays open: no private email contact is published.
 
 
 ## 14. Short FAQ
@@ -1150,9 +1150,9 @@ Read [`docs/FAQ.md`](FAQ.md) for the FAQ.
 
 - **Scoped numerical note.** A 24-word mnemonic encodes 256 random bits plus 8 checksum bits. The checksum adds no independent randomness. The empty passphrase contributes no additional secret. Seed-guessing resistance is separate from randomness quality, implementation security and device compromise.
 
-- **Per-asset recovery checklist.** For each asset, record: BIP-39 support; empty passphrase; exact derivation path; account 0; receiving branch 0; address format; network. Label each item **tested** or **theoretical**. TON is single-address (one deposit address, no xpub); the web app has TON balance/history adapters and offline signing. The documented policy version is `bawa-derivation-policy-v1`. Record this identifier so you can detect a future policy change; it labels the policy without changing any seed or path.
+- **Per-asset recovery checklist.** For each asset, record: BIP-39 support; empty passphrase; exact derivation path; account 0; receiving branch 0; address format; network. Label each item **tested** or **theoretical**. TON is single-address (one deposit address, no xpub); the web app has TON balance/history adapters and offline signing. The documented policy version is `chameleonkit-derivation-policy-v1`. Record this identifier so you can detect a future policy change; it labels the policy without changing any seed or path.
 
-For the other FAQ topics, see [`docs/FAQ.md`](FAQ.md): why Bawa is not a wallet to hold money; why you should generate only on a trusted offline interactive machine; first-word plus `SAVED` confirmations; why an xpub cannot recover a wallet; why a differential pass is not production readiness; and why a quiet terminal or a refused run is normal.
+For the other FAQ topics, see [`docs/FAQ.md`](FAQ.md): why Chameleonkit is not a wallet to hold money; why you should generate only on a trusted offline interactive machine; first-word plus `SAVED` confirmations; why an xpub cannot recover a wallet; why a differential pass is not production readiness; and why a quiet terminal or a refused run is normal.
 
 
 ## 15. Updating and rebuilding
@@ -1180,8 +1180,8 @@ git rev-parse HEAD
 Then replace the pinned worktree with one at the new commit. Run this from the original directory (do not run it from inside the worktree itself):
 
 ```sh
-git worktree remove ../bawa-pinned
-git worktree add --detach ../bawa-pinned <commit>
+git worktree remove ../chameleonkit-pinned
+git worktree add --detach ../chameleonkit-pinned <commit>
 ```
 
 > **Expected result**
@@ -1191,7 +1191,7 @@ git worktree add --detach ../bawa-pinned <commit>
 After the worktree is created, confirm the pinned commit and record the result:
 
 ```sh
-cd ../bawa-pinned
+cd ../chameleonkit-pinned
 git rev-parse HEAD
 ```
 
@@ -1201,7 +1201,7 @@ git rev-parse HEAD
 
 **Step 2 — Reinstall dependencies (§6).**
 
-Repeat both Node installs from §6, inside the pinned worktree (`../bawa-pinned`). If the Python requirements changed, run this from the pinned worktree root with your venv active:
+Repeat both Node installs from §6, inside the pinned worktree (`../chameleonkit-pinned`). If the Python requirements changed, run this from the pinned worktree root with your venv active:
 
 ```sh
 pip install -r requirements.txt
@@ -1213,7 +1213,7 @@ pip install -r requirements.txt
 
 **Step 3 — Re-run the checks.**
 
-From inside the pinned worktree (`../bawa-pinned`), at the new commit, run:
+From inside the pinned worktree (`../chameleonkit-pinned`), at the new commit, run:
 
 ```sh
 npm --prefix tools/hdwallet-gen run check
@@ -1282,13 +1282,13 @@ Keep `@hdwallet/core` as a research-only reference. An automated check on npm re
 
 ## 17. Security posture
 
-Bawa is a wallet reference project. It is not a hosted wallet, a custodian, an exchange, or a production-ready wallet. The reference generation tools contain no transaction construction or signing implementation. Signing exists in the built apps: EVM signing via `signEvmOffline` (`apps/web/src/wallet/send.ts`), SOL signing via the minimal Solana module (`apps/web/src/wallet/solana-tx.ts`), STON.fi order signing (signed BoC only) — all offline, via Trust Wallet Core 4.9.3. The dedicated EIP-1559 construction/signing demonstration was verified on Core 4.9.2 (D21, 2026-11-08); browser send and broadcast have not been exercised and nothing was broadcast.
+Chameleonkit is a wallet reference project. It is not a hosted wallet, a custodian, an exchange, or a production-ready wallet. The reference generation tools contain no transaction construction or signing implementation. Signing exists in the built apps: EVM signing via `signEvmOffline` (`apps/web/src/wallet/send.ts`), SOL signing via the minimal Solana module (`apps/web/src/wallet/solana-tx.ts`), STON.fi order signing (signed BoC only) — all offline, via Trust Wallet Core 4.9.3. The dedicated EIP-1559 construction/signing demonstration was verified on Core 4.9.2 (D21, 2026-11-08); browser send and broadcast have not been exercised and nothing was broadcast.
 
-What Bawa protects, and what it does not: Bawa's trusted, offline side creates the mnemonic, seed, private material and account-level public roots. The online RPC and indexer receive only the public information needed to watch accounts. Treat that online environment as something an attacker might inspect, collect logs from, repeatedly restart or take over; it must not receive seed material. The generator sends the mnemonic and data-encryption key to its controlling terminal rather than ordinary subprocess stdout/stderr — this reduces incidental logging; it does not defeat a hostile OS or terminal, a debugger, crash dumps, swap or memory snapshots. JavaScript and WebAssembly cannot promise that every secret copy has been securely erased; encrypting saved material also leaves plaintext exposed while a mnemonic is created or recovered.
+What Chameleonkit protects, and what it does not: Chameleonkit's trusted, offline side creates the mnemonic, seed, private material and account-level public roots. The online RPC and indexer receive only the public information needed to watch accounts. Treat that online environment as something an attacker might inspect, collect logs from, repeatedly restart or take over; it must not receive seed material. The generator sends the mnemonic and data-encryption key to its controlling terminal rather than ordinary subprocess stdout/stderr — this reduces incidental logging; it does not defeat a hostile OS or terminal, a debugger, crash dumps, swap or memory snapshots. JavaScript and WebAssembly cannot promise that every secret copy has been securely erased; encrypting saved material also leaves plaintext exposed while a mnemonic is created or recovered.
 
 Assets: the mnemonic (24 words, BIP-39), the seed (64 bytes), the data key (256-bit random), private keys and account-level public roots, the encrypted seed bundle (seed.enc.json), the.env file with public roots, and the vault unlock passphrase. Highest sensitivity: the mnemonic, the seed, the data key, private keys. Privacy-sensitive public material: account-level public roots (xpubs/zpubs) — they reveal addresses and balances, so keep them out of public commits, issues, screenshots and support logs; use placeholders in examples and redact diagnostic material.
 
-Filesystem rules: secrets/ 0700; seed.enc.json 0600; ~/.local/share/bawa/seed-backup/ 0700 (outside the repo tree, A-TL3; an in-tree BAWA_BACKUP_DIR is refused); backup copy 0600; ~/.local/share/bawa/public.env 0600 (A-TL9). The seed bundle is verified with tools/decrypt_seed.py plus the separate offline data key — never with a vault unlock passphrase. Keep seed words, private signing keys and their extended forms out of public commits, issues, screenshots and support logs; the same applies to keys used to decrypt recovery data,.env files used in production, wallet-backup artefacts, account/service credentials.
+Filesystem rules: secrets/ 0700; seed.enc.json 0600; ~/.local/share/ChameleonSI/seed-backup/ 0700 (outside the repo tree, A-TL3; an in-tree CHAMELEONKIT_BACKUP_DIR is refused); backup copy 0600; ~/.local/share/ChameleonSI/public.env 0600 (A-TL9). The seed bundle is verified with tools/decrypt_seed.py plus the separate offline data key — never with a vault unlock passphrase. Keep seed words, private signing keys and their extended forms out of public commits, issues, screenshots and support logs; the same applies to keys used to decrypt recovery data,.env files used in production, wallet-backup artefacts, account/service credentials.
 
 Dependency rules: every dependency is pinned exactly — @trustwallet/wallet-core 4.11.1, cryptography==50.0.2, bip-utils==2.12.3, Node >=22 <23, Python >=3.11. Wallet Core 4.9.2 was demonstrated (D21, 2026-11-08) but the repository has since been re-pinned to 4.9.3 (E02, 2026-11-13). Live verification in this guide used Node v24.22.2, outside the declared `>=22 <23` range — the suite was re-run on Node v22.23.4 on 2026-11-08 with identical results (D22). Version pins are not a lockfile; a root `package-lock.json` now exists (added 2026-11-23, commit `7328f93`), and `apps/web/package-lock.json` and `tools/hdwallet-gen/package-lock.json` are committed project lockfiles whose existence alone proves neither clean-install provenance nor reproduction of the exact tested dependency graph. Review every dependency change; do not add a dependency without a stated reason and a pinned version.
 
@@ -1349,11 +1349,11 @@ Platform gates (mapped from the Web and Android guides): Web fixture gate, enfor
 
 In this section you will find what this guide is and what the builder programme is.
 
-Sections 2–18 remain Bawa’s wallet reference: generate, derive, compare, recover and track.
+Sections 2–18 remain Chameleonkit’s wallet reference: generate, derive, compare, recover and track.
 They are for testnets only; that scope has not changed for this guide set. (The example web wallet outside this set has since shipped live EVM mainnet send — see SEND-FLOW.md §§11–12.)
 
 The AI Wallet Builder programme, owner-approved on 2026-11-10, adds one-prompt wallet building.
-Bawa is now an AI-readable guide and resource repository, with committed, watch-only starters
+Chameleonkit is now an AI-readable guide and resource repository, with committed, watch-only starters
 in [`apps/web`](../apps/web/) and [`apps/android`](../apps/android/). Their UI comes from the inspected
 token-ui (Web) and WDK Starter (Android, UI layer only) foundations. The workflow takes a request
 through building, verification and handoff, supported by the instructions, registry, AI resources,
@@ -1388,5 +1388,5 @@ In this section you will find the prose credit for this guide.
 
 Prose author: GPT-6-Astra.
 
-Implementation checks, security decisions and release sign-off remain the responsibility of the Bawa maintainers.
+Implementation checks, security decisions and release sign-off remain the responsibility of the Chameleonkit maintainers.
 

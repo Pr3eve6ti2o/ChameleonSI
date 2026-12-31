@@ -13,7 +13,7 @@
 - Captures pixel-checked non-black; hierarchy bounds asserted for
   layout claims (one-row, bottom-anchor, no-chips).
 - Monkey 600 seed 42, FATAL/ANR/CRASH 0.
-- APK: clean name `Bawa-Wallet-<version>.apk`, size + SHA-256,
+- APK: clean name `Chameleonkit-Wallet-<version>.apk`, size + SHA-256,
   local = VM hash. Report + ledger in a dated batch folder.
 - Phone verdict (OnePlus CE3) is acceptance; emulator is not.
 

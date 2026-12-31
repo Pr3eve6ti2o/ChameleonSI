@@ -1,8 +1,8 @@
-# Wallet reference map — Bawa panel rebuild
+# Wallet reference map — Chameleonkit panel rebuild
 
 ## What this document is, and what you will be able to do after reading it
 
-This document is the reference map for the Bawa panel rebuild (lane
+This document is the reference map for the Chameleonkit panel rebuild (lane
 `fix-vault`, worktree `panel-rebuild/fix-vault`, off
 `feature/ai-wallet-builder` at `0759a81`). It transcribes the verified
 facts from the research report (`panel-rebuild/research`, commit
@@ -278,7 +278,7 @@ branch contains today, and only the pinned commits above are stable.
 
 ## Second governing roadmap — adopted 2026-11-18 (guide PR2/PR3)
 
-Source: `BAWA-REPO-GUIDE.md` + `README.draft.md` + `AGENTS.draft.md` +
+Source: `CHAMELEONKIT-REPO-GUIDE.md` + `README.draft.md` + `AGENTS.draft.md` +
 `wallet-build.example.json` + `wallet-build.schema.json`, owner-uploaded
 2026-11-18, read in full by this lane. Orion verified the guide's core gap
 first-hand (classifyRequest routes "Build a web wallet for Solana" to a
@@ -328,10 +328,10 @@ change that strands funds at the old addresses.
 
 | Profile ID | Chain | Derivation path | Notes |
 |---|---|---|---|
-| `bawa-btc-bip84-v1` | BTC | `m/84'/0'/0'/0/i` (+ change `m/84'/0'/0'/1/i`) | BIP-84 segwit-bech32 |
-| `bawa-evm-bip44-v1` | ETH | `m/44'/60'/0'/0/i` | Same ID as the guide's example build request |
-| `bawa-trx-bip44-v1` | TRX | `m/44'/195'/0'/0/i` | BIP-44 |
-| `bawa-ton-v4r2-v1` | TON | `m/44'/607'/0'` fully hardened | Wallet V4 R2, workchain 0, wallet ID 698983191 |
+| `chameleonkit-btc-bip84-v1` | BTC | `m/84'/0'/0'/0/i` (+ change `m/84'/0'/0'/1/i`) | BIP-84 segwit-bech32 |
+| `chameleonkit-evm-bip44-v1` | ETH | `m/44'/60'/0'/0/i` | Same ID as the guide's example build request |
+| `chameleonkit-trx-bip44-v1` | TRX | `m/44'/195'/0'/0/i` | BIP-44 |
+| `chameleonkit-ton-v4r2-v1` | TON | `m/44'/607'/0'` fully hardened | Wallet V4 R2, workchain 0, wallet ID 698983191 |
 | `walletcore-solana-default-v1` | Solana | `m/44'/501'/0'` | UNSUPPORTED in this lane; named only, no code path |
 | `solana-phantom-bip44change-v1` | Solana | `m/44'/501'/{i}'/0'` | UNSUPPORTED in this lane; OKX/Phantom bip44Change profile — distinct from the Wallet Core default even at index 0 |
 

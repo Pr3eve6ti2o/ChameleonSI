@@ -6,7 +6,7 @@ point there so `main` stays lean. See the templates README on
 that branch for the contents and verdict.
 
 A reference an AI builder can build wallet UI from. It extends the eight
-screen templates in `~/workspace/bawa-wallet-ui-templates/web-templates.md`
+screen templates in `~/workspace/chameleonkit-wallet-ui-templates/web-templates.md`
 (1,238 lines, referred to below as the **web templates file**) with nineteen new
 templates, a catalogue of twenty verified GitHub repositories, the shared
 design tokens the Dec 4 deep research observed, and the ranked patterns
@@ -15,13 +15,13 @@ design tokens the Dec 4 deep research observed, and the ranked patterns
 **What you will learn from this page.** Which screen or pattern to build,
 which verified repository it comes from, which components it uses, how it
 is laid out, how it behaves, what to copy unchanged, and what to adapt to
-Bawa. **Prerequisites.** You can read TypeScript and React, and you have
-the Bawa repository checked out. You do not need a design background: every
+Chameleonkit. **Prerequisites.** You can read TypeScript and React, and you have
+the ChameleonSI repository checked out. You do not need a design background: every
 template names its sources, so you can open the source repository and copy
 its structure. **Scope.** Web wallet UI first; mobile and desktop
 references are included only where they teach a web pattern. This page
 documents repositories only — it does not install anything, and it does not
-change Bawa code. The integration lane links this page into the existing
+change Chameleonkit code. The integration lane links this page into the existing
 docs; this page itself edits nothing else.
 
 ## Contents
@@ -78,7 +78,7 @@ docs; this page itself edits nothing else.
 - **Multisig.** A wallet that needs signatures from several owners
  (M-of-N) before an action executes.
 - **Copy vs adapt.** "Copy" means reuse the pattern as observed.
- "Adapt" means change it for Bawa's stack, chains, or house style.
+ "Adapt" means change it for Chameleonkit's stack, chains, or house style.
 - **Verified.** The repository page was opened and read on 2026-12-06;
  its link worked, its README was read, and its licence, stars, and
  stack were recorded. Only verified repositories appear in §4.
@@ -94,7 +94,7 @@ the eight screens that already exist.
  just their READMEs: the component folders named in each template are
  the working evidence.
 3. Follow "What to copy" for structure and interaction, and "What to
- adapt" for Bawa's chains, tokens, and styling. Do not copy a
+ adapt" for Chameleonkit's chains, tokens, and styling. Do not copy a
  repository's branding, copy, or licence-incompatible code.
 4. Check §7 before reusing any code: five of the twenty repositories
  carry licences that restrict reuse, and one is archived and
@@ -142,7 +142,7 @@ already covers, so this page extends them instead of repeating them.
 ## 2. The eight existing screens
 
 The web templates file covers eight screens (T1–T8) in full, each
-verified against Bawa main. This page does not repeat them. It lists
+verified against Chameleonkit main. This page does not repeat them. It lists
 them here so a builder knows what already exists and where each new
 template in §3 connects.
 
@@ -172,401 +172,401 @@ Send T3. The gallery note at the end of section 3 records the full translation.
 
 #### T1. Home / Portfolio
 
-![DeBank portfolio desktop](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/debank-portfolio-desktop.png)
+![DeBank portfolio desktop](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/debank-portfolio-desktop.png)
 
 *DeBank profile with live total, per-chain breakdown and token table. Source: DeBank profile page, desktop capture.*
 
-![MetaMask Portfolio desktop](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/metamask-portfolio-desktop.png)
+![MetaMask Portfolio desktop](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/metamask-portfolio-desktop.png)
 
 *MetaMask Portfolio dashboard with all-accounts total and human-readable account names. Source: MetaMask Portfolio, desktop capture.*
 
-![Trezor dashboard concept desktop](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/trezor-dashboard-concept-desktop.png)
+![Trezor dashboard concept desktop](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/trezor-dashboard-concept-desktop.png)
 
 *Dribbble concept of a Trezor dashboard with Send and Receive buttons, donut portfolio and transactions chart. Source: Dribbble concept, not a live product shot.*
 
-![Exodus portfolio dark desktop](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/exodus-portfolio-dark-desktop.png)
+![Exodus portfolio dark desktop](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/exodus-portfolio-dark-desktop.png)
 
 *Exodus dark portfolio donut with top action icons in a marketing hero. Source: Exodus desktop site, desktop capture.*
 
-![DeBank whale tracking desktop](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/debank-whale-tracking-desktop.png)
+![DeBank whale tracking desktop](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/debank-whale-tracking-desktop.png)
 
 *DeBank home with address search and whale portfolio cards. Source: DeBank home, desktop capture.*
 
-![Rabby store strip](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/rabby-store-strip-1920.png)
+![Rabby store strip](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/rabby-store-strip-1920.png)
 
 *Rabby Play listing strip with combined balances, Send Swap Bridge Receive grid, Aave lending and a Gas Account frame. Source: Rabby Google Play listing.*
 
-![Trust Wallet store strip](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/trust-store-strip-1920.png)
+![Trust Wallet store strip](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/trust-store-strip-1920.png)
 
 *Trust Wallet Play listing strip with home total, cross-chain swap, Buy, staking and an address-poisoning warning frame. Source: Trust Wallet Google Play listing.*
 
-![Trust Wallet home](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/trust-home-1920.png)
+![Trust Wallet home](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/trust-home-1920.png)
 
 *Trust Wallet home phone frame with total, one-tap Send Receive Swap Buy row and token list. Source: Trust Wallet homepage.*
 
-![MetaMask store strip](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/metamask-store-strip-1920.png)
+![MetaMask store strip](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/metamask-store-strip-1920.png)
 
 *MetaMask Play listing strip with home total, perps, Earn and trade-with-friends frames. Source: MetaMask Google Play listing.*
 
-![Coinbase Wallet store strip](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/coinbase-store-strip-1920.png)
+![Coinbase Wallet store strip](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/coinbase-store-strip-1920.png)
 
 *Coinbase Wallet Play listing strip with multi-chain home, limit orders, earning and swap keypad frames. Source: Coinbase Wallet Google Play listing.*
 
-![Rainbow store strip](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/rainbow-store-strip-1920.png)
+![Rainbow store strip](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/rainbow-store-strip-1920.png)
 
 *Rainbow Play listing strip with home total, action grid, NFT display and a dApp connect frame. Source: Rainbow Google Play listing.*
 
-![Uniswap Wallet store strip](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/uniswap-store-strip-1920.png)
+![Uniswap Wallet store strip](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/uniswap-store-strip-1920.png)
 
 *Uniswap Wallet Play listing strip with swap-first hero, home total and Buy frame. Source: Uniswap Wallet Google Play listing.*
 
-![1inch store strip](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/1inch-store-strip-1920.png)
+![1inch store strip](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/1inch-store-strip-1920.png)
 
 *1inch Play listing strip with home total, cross-chain swap, DeFi positions and a scam-protection frame. Source: 1inch Google Play listing.*
 
-![Exodus store strip](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/exodus-store-strip-1920.png)
+![Exodus store strip](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/exodus-store-strip-1920.png)
 
 *Exodus Play listing strip with portfolio donut, BTC chart, tokenised stocks and a Send keypad. Source: Exodus Google Play listing.*
 
-![OKX store strip](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/okx-store-strip-1920.png)
+![OKX store strip](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/okx-store-strip-1920.png)
 
 *OKX Play listing strip with allocation-donut portfolio, Buy and Sell and Get Rewarded frames. Source: OKX Google Play listing.*
 
-![Bitget store strip](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/bitget-store-strip-1920.png)
+![Bitget store strip](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/bitget-store-strip-1920.png)
 
 *Bitget Play listing strip with light-theme home, everyday finance, Earn and send-by-stablecoin frames. Source: Bitget Google Play listing.*
 
-![Ledger Live store strip](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/ledger-store-strip-1920.png)
+![Ledger Live store strip](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/ledger-store-strip-1920.png)
 
 *Ledger Live Play listing strip with Buy, Swap, Earn and a price-alerts mention. Source: Ledger Live Google Play listing.*
 
-![Keplr store strip](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/keplr-store-strip-1920.png)
+![Keplr store strip](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/keplr-store-strip-1920.png)
 
 *Keplr Play listing strip with biometric-access card, stake-and-claim rewards and a governance-vote frame. Source: Keplr Google Play listing.*
 
-![Phantom dark home](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/phantom-home-dark.png)
+![Phantom dark home](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/phantom-home-dark.png)
 
 *Phantom dark home with large fiat total, delta pill, Cash row, token rows and Perps cards. Source: Mobbin wallet-balance gallery.*
 
-![Wallet balance grid](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/mobbin-wallet-balance-grid.png)
+![Wallet balance grid](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/mobbin-wallet-balance-grid.png)
 
 *Six real balance screens in one grid, showing balance hierarchy and action grids. Source: Mobbin wallet-balance gallery.*
 
-![Buy USDC by bank transfer](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/pixlpin-buy-usdc-bank-transfer.png)
+![Buy USDC by bank transfer](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/pixlpin-buy-usdc-bank-transfer.png)
 
 *Buy USDC by bank transfer with estimated amount, best rate and account details. Source: Pixlpin buy-USDC flow.*
 
-![NFT wallet grid](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/dribbble-nft-wallet-grid.png)
+![NFT wallet grid](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/dribbble-nft-wallet-grid.png)
 
 *Eight NFT wallet shots with an NFT tab, collectible detail cards and wallet home tabs. Source: Dribbble search grid.*
 
-![Crypto wallet app grid](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/dribbble-crypto-wallet-app-grid.png)
+![Crypto wallet app grid](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/dribbble-crypto-wallet-app-grid.png)
 
 *Eight wallet shots in one grid: send confirm, address book, onboarding, QR receive and token list. Source: Dribbble search grid.*
 
-![Rainbow empty home](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/rainbow-home-empty.png)
+![Rainbow empty home](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/rainbow-home-empty.png)
 
 *Rainbow 0.00 home with Buy, Swap, Send and Copy actions. Source: Uiland restoring-a-wallet flow; a video thumbnail of the home screen, not a restore step.*
 
-![Phantom home portfolio](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/phantom-home-portfolio.png)
+![Phantom home portfolio](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/phantom-home-portfolio.png)
 
 *Dark Phantom home with fiat total, delta pill, Receive Send Swap Buy row and token rows. Source: Mobbin Phantom iOS screen.*
 
-![Trust Wallet home portfolio](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/trust-home-portfolio.png)
+![Trust Wallet home portfolio](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/trust-home-portfolio.png)
 
 *Light Trust Wallet home with fiat total, Send Swap Fund Sell actions and Crypto and NFTs tabs. Source: Mobbin Trust Wallet iOS screen.*
 
-![Coinbase home portfolio](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/coinbase-home-portfolio.png)
+![Coinbase home portfolio](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/coinbase-home-portfolio.png)
 
 *Coinbase home with balance sparkline, Buy Sell Send Receive Convert row and Earn banner. Source: Mobbin Coinbase iOS screen.*
 
-![Swap portfolio NFTs concept](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/robertlicau-swap-portfolio-nfts.png)
+![Swap portfolio NFTs concept](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/robertlicau-swap-portfolio-nfts.png)
 
 *Three-phone concept with Swap Tokens, portfolio chart and NFTs grid. Source: concept design, not a live product shot.*
 
-![Send and receive hero](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/floow-send-receive-hero.png)
+![Send and receive hero](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/floow-send-receive-hero.png)
 
 *Blog hero with three phones: token-list home, send form and a large centred QR receive screen. Source: Floow wallet design blog hero.*
 
-![Send home](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/mahadi-send-home.png)
+![Send home](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/mahadi-send-home.png)
 
 *Three screens: home with Buy Receive Send Swap and Quick transfer contacts, plus two Send screens. Source: Dribbble wallet design.*
 
-![MetaMask home send swap password concept](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/metamask-home-send-swap-password.png)
+![MetaMask home send swap password concept](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/metamask-home-send-swap-password.png)
 
 *Five phone screens in one hero: home, Send-to, create-password, Swap and Amount-to-Buy. Source: Behance MetaMask redesign concept, not a live wallet screenshot.*
 
-![MetaMask home onboarding concept](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/metamask-home-onboarding.png)
+![MetaMask home onboarding concept](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/metamask-home-onboarding.png)
 
 *Home screen with balance, truncated address, action row and Tokens and NFTs tabs, plus a welcome illustration phone. Source: Behance MetaMask redesign concept, not a live wallet screenshot.*
 
-![Portfolio PoS tokens concept](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/cryptowallet-portfolio-pos-tokens.png)
+![Portfolio PoS tokens concept](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/cryptowallet-portfolio-pos-tokens.png)
 
 *Wallets view with total balance, per-chain cards and a Top PoS Tokens list. Source: crypto wallet case study concept, not a live wallet screenshot.*
 
-![Uniswap home swap token search concept](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/uniswap-home-swap-token-search.png)
+![Uniswap home swap token search concept](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/uniswap-home-swap-token-search.png)
 
 *Three phones: home with token rows, Swap with keypad and Review, and token search list. Source: Uniswap mobile wallet dev concept, not a live wallet screenshot.*
 
 #### T2. Token detail
 
-![DeBank portfolio desktop](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/debank-portfolio-desktop.png)
+![DeBank portfolio desktop](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/debank-portfolio-desktop.png)
 
 *DeBank profile with live total, per-chain breakdown and token table. Source: DeBank profile page, desktop capture.*
 
-![Zerion markets desktop](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/zerion-markets-desktop.png)
+![Zerion markets desktop](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/zerion-markets-desktop.png)
 
 *Zerion Trending view with network pills and a full asset table. Source: Zerion web app, desktop capture.*
 
-![Coinbase Wallet store strip](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/coinbase-store-strip-1920.png)
+![Coinbase Wallet store strip](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/coinbase-store-strip-1920.png)
 
 *Coinbase Wallet Play listing strip with multi-chain home, limit orders, earning and swap keypad frames. Source: Coinbase Wallet Google Play listing.*
 
-![Phantom store strip](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/phantom-store-strip-1920.png)
+![Phantom store strip](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/phantom-store-strip-1920.png)
 
 *Phantom Play listing strip with Discover and trending tokens, Buy keypad, positions chart and token-chat frames. Source: Phantom Google Play listing.*
 
-![Exodus store strip](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/exodus-store-strip-1920.png)
+![Exodus store strip](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/exodus-store-strip-1920.png)
 
 *Exodus Play listing strip with portfolio donut, BTC chart, tokenised stocks and a Send keypad. Source: Exodus Google Play listing.*
 
-![OKX store strip](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/okx-store-strip-1920.png)
+![OKX store strip](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/okx-store-strip-1920.png)
 
 *OKX Play listing strip with allocation-donut portfolio, Buy and Sell and Get Rewarded frames. Source: OKX Google Play listing.*
 
-![Rainbow token detail ETH](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/rainbow-token-detail-eth.png)
+![Rainbow token detail ETH](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/rainbow-token-detail-eth.png)
 
 *Rainbow Ethereum detail with price, change, chart, market stats and Buy call to action. Source: Uiland viewing-token-details flow; small phone frame.*
 
-![Trust token detail annotated](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/trust-token-detail-annotated.png)
+![Trust token detail annotated](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/trust-token-detail-annotated.png)
 
 *Annotated Trust coin-detail teardown with warning banner, chart, pinned tabs and fixed action bar. Source: UXSnaps teardown. Pattern 6. (Pattern 6).*
 
-![Trust token price convert](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/trust-token-price-convert.png)
+![Trust token price convert](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/trust-token-price-convert.png)
 
 *Trust Wallet web token page with price, change, chart ranges, Convert panel and Buy call to action. Source: Trust Wallet web token page.*
 
-![Uniswap home swap token search concept](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/uniswap-home-swap-token-search.png)
+![Uniswap home swap token search concept](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/uniswap-home-swap-token-search.png)
 
 *Three phones: home with token rows, Swap with keypad and Review, and token search list. Source: Uniswap mobile wallet dev concept, not a live wallet screenshot.*
 
 #### T3. Send
 
-![Trezor dashboard concept desktop](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/trezor-dashboard-concept-desktop.png)
+![Trezor dashboard concept desktop](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/trezor-dashboard-concept-desktop.png)
 
 *Dribbble concept of a Trezor dashboard with Send and Receive buttons, donut portfolio and transactions chart. Source: Dribbble concept, not a live product shot.*
 
-![Rabby store strip](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/rabby-store-strip-1920.png)
+![Rabby store strip](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/rabby-store-strip-1920.png)
 
 *Rabby Play listing strip with combined balances, Send Swap Bridge Receive grid, Aave lending and a Gas Account frame. Source: Rabby Google Play listing.*
 
-![Trust Wallet home](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/trust-home-1920.png)
+![Trust Wallet home](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/trust-home-1920.png)
 
 *Trust Wallet home phone frame with total, one-tap Send Receive Swap Buy row and token list. Source: Trust Wallet homepage.*
 
-![1inch store strip](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/1inch-store-strip-1920.png)
+![1inch store strip](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/1inch-store-strip-1920.png)
 
 *1inch Play listing strip with home total, cross-chain swap, DeFi positions and a scam-protection frame. Source: 1inch Google Play listing.*
 
-![Exodus store strip](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/exodus-store-strip-1920.png)
+![Exodus store strip](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/exodus-store-strip-1920.png)
 
 *Exodus Play listing strip with portfolio donut, BTC chart, tokenised stocks and a Send keypad. Source: Exodus Google Play listing.*
 
-![Bitget store strip](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/bitget-store-strip-1920.png)
+![Bitget store strip](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/bitget-store-strip-1920.png)
 
 *Bitget Play listing strip with light-theme home, everyday finance, Earn and send-by-stablecoin frames. Source: Bitget Google Play listing.*
 
-![Send asset with allowance](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/pixlpin-send-asset-allowance.png)
+![Send asset with allowance](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/pixlpin-send-asset-allowance.png)
 
 *Send-asset flow with ETH amount, current allowance with Increase limit, fee and named recipient. Source: Pixlpin send-asset flow.*
 
-![Crypto wallet app grid](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/dribbble-crypto-wallet-app-grid.png)
+![Crypto wallet app grid](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/dribbble-crypto-wallet-app-grid.png)
 
 *Eight wallet shots in one grid: send confirm, address book, onboarding, QR receive and token list. Source: Dribbble search grid.*
 
-![Rabby send simulation](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/rabby-send-simulation.png)
+![Rabby send simulation](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/rabby-send-simulation.png)
 
 *Tenderly docs page for the Rabby transaction-preview integration. Source: Tenderly docs; the simulation UI sits below the fold, only a video thumbnail shows in this capture. Pattern 17. (Pattern 17).*
 
-![MetaMask send error state](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/metamask-send-error-state.png)
+![MetaMask send error state](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/metamask-send-error-state.png)
 
 *MetaMask Send Tokens screen with an insufficient-funds error. Source: GitHub issue embedding the old MetaMask send screen. Pattern 26. (Pattern 26).*
 
-![Send and receive hero](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/floow-send-receive-hero.png)
+![Send and receive hero](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/floow-send-receive-hero.png)
 
 *Blog hero with three phones: token-list home, send form and a large centred QR receive screen. Source: Floow wallet design blog hero.*
 
-![Send home](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/mahadi-send-home.png)
+![Send home](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/mahadi-send-home.png)
 
 *Three screens: home with Buy Receive Send Swap and Quick transfer contacts, plus two Send screens. Source: Dribbble wallet design.*
 
-![MetaMask home send swap password concept](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/metamask-home-send-swap-password.png)
+![MetaMask home send swap password concept](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/metamask-home-send-swap-password.png)
 
 *Five phone screens in one hero: home, Send-to, create-password, Swap and Amount-to-Buy. Source: Behance MetaMask redesign concept, not a live wallet screenshot.*
 
 #### T4. Receive / QR
 
-![Trezor dashboard concept desktop](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/trezor-dashboard-concept-desktop.png)
+![Trezor dashboard concept desktop](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/trezor-dashboard-concept-desktop.png)
 
 *Dribbble concept of a Trezor dashboard with Send and Receive buttons, donut portfolio and transactions chart. Source: Dribbble concept, not a live product shot.*
 
-![Coinbase Bitcoin receive QR](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/coinbase-receive-bitcoin-qr.png)
+![Coinbase Bitcoin receive QR](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/coinbase-receive-bitcoin-qr.png)
 
 *Coinbase Bitcoin receive with large QR, Segwit and Legacy tabs and copy and share controls. Source: Mobbin receive gallery.*
 
-![Crypto wallet app grid](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/dribbble-crypto-wallet-app-grid.png)
+![Crypto wallet app grid](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/dribbble-crypto-wallet-app-grid.png)
 
 *Eight wallet shots in one grid: send confirm, address book, onboarding, QR receive and token list. Source: Dribbble search grid.*
 
-![Send and receive hero](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/floow-send-receive-hero.png)
+![Send and receive hero](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/floow-send-receive-hero.png)
 
 *Blog hero with three phones: token-list home, send form and a large centred QR receive screen. Source: Floow wallet design blog hero.*
 
 #### T5. Swap
 
-![Uniswap swap desktop](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/uniswap-swap-desktop.png)
+![Uniswap swap desktop](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/uniswap-swap-desktop.png)
 
 *Uniswap swap card with stacked Sell and Buy cards and flip arrow. Source: Uniswap web app, desktop capture.*
 
-![Rabby store strip](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/rabby-store-strip-1920.png)
+![Rabby store strip](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/rabby-store-strip-1920.png)
 
 *Rabby Play listing strip with combined balances, Send Swap Bridge Receive grid, Aave lending and a Gas Account frame. Source: Rabby Google Play listing.*
 
-![Trust Wallet store strip](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/trust-store-strip-1920.png)
+![Trust Wallet store strip](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/trust-store-strip-1920.png)
 
 *Trust Wallet Play listing strip with home total, cross-chain swap, Buy, staking and an address-poisoning warning frame. Source: Trust Wallet Google Play listing.*
 
-![Trust Wallet home](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/trust-home-1920.png)
+![Trust Wallet home](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/trust-home-1920.png)
 
 *Trust Wallet home phone frame with total, one-tap Send Receive Swap Buy row and token list. Source: Trust Wallet homepage.*
 
-![MetaMask store strip](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/metamask-store-strip-1920.png)
+![MetaMask store strip](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/metamask-store-strip-1920.png)
 
 *MetaMask Play listing strip with home total, perps, Earn and trade-with-friends frames. Source: MetaMask Google Play listing.*
 
-![Coinbase Wallet store strip](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/coinbase-store-strip-1920.png)
+![Coinbase Wallet store strip](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/coinbase-store-strip-1920.png)
 
 *Coinbase Wallet Play listing strip with multi-chain home, limit orders, earning and swap keypad frames. Source: Coinbase Wallet Google Play listing.*
 
-![Rainbow store strip](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/rainbow-store-strip-1920.png)
+![Rainbow store strip](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/rainbow-store-strip-1920.png)
 
 *Rainbow Play listing strip with home total, action grid, NFT display and a dApp connect frame. Source: Rainbow Google Play listing.*
 
-![Uniswap Wallet store strip](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/uniswap-store-strip-1920.png)
+![Uniswap Wallet store strip](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/uniswap-store-strip-1920.png)
 
 *Uniswap Wallet Play listing strip with swap-first hero, home total and Buy frame. Source: Uniswap Wallet Google Play listing.*
 
-![1inch store strip](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/1inch-store-strip-1920.png)
+![1inch store strip](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/1inch-store-strip-1920.png)
 
 *1inch Play listing strip with home total, cross-chain swap, DeFi positions and a scam-protection frame. Source: 1inch Google Play listing.*
 
-![Ledger Live store strip](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/ledger-store-strip-1920.png)
+![Ledger Live store strip](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/ledger-store-strip-1920.png)
 
 *Ledger Live Play listing strip with Buy, Swap, Earn and a price-alerts mention. Source: Ledger Live Google Play listing.*
 
-![Swap coin grid](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/dribbble-swap-coin-grid.png)
+![Swap coin grid](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/dribbble-swap-coin-grid.png)
 
 *Eight swap shots with two-card amount layouts, token selectors and slippage lines. Source: Dribbble search grid; one tile partly covered by a cookie banner.*
 
-![Swap portfolio NFTs concept](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/robertlicau-swap-portfolio-nfts.png)
+![Swap portfolio NFTs concept](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/robertlicau-swap-portfolio-nfts.png)
 
 *Three-phone concept with Swap Tokens, portfolio chart and NFTs grid. Source: concept design, not a live product shot.*
 
-![Swap component dark](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/dribbble-swap-component-dark.png)
+![Swap component dark](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/dribbble-swap-component-dark.png)
 
 *Dark swap card with Swap and Cross-chain swap tabs, You Sell and You Buy cards and rate line. Source: Dribbble swap component design.*
 
-![Swap interface light mode](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/swap-interface-light-mode.png)
+![Swap interface light mode](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/swap-interface-light-mode.png)
 
 *Clean light-mode swap card with From and To amounts, balances, MAX and gas fee row. Source: Dribbble swap interface design.*
 
-![Uniswap swap screen annotated](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/uniswap-swap-screen-annotated.png)
+![Uniswap swap screen annotated](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/uniswap-swap-screen-annotated.png)
 
 *Uniswap help page with the real swap screen annotated field by field. Source: Uniswap help page.*
 
-![MetaMask home send swap password concept](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/metamask-home-send-swap-password.png)
+![MetaMask home send swap password concept](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/metamask-home-send-swap-password.png)
 
 *Five phone screens in one hero: home, Send-to, create-password, Swap and Amount-to-Buy. Source: Behance MetaMask redesign concept, not a live wallet screenshot.*
 
-![Uniswap home swap token search concept](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/uniswap-home-swap-token-search.png)
+![Uniswap home swap token search concept](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/uniswap-home-swap-token-search.png)
 
 *Three phones: home with token rows, Swap with keypad and Review, and token search list. Source: Uniswap mobile wallet dev concept, not a live wallet screenshot.*
 
 #### T6. Activity
 
-![DeBank portfolio desktop](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/debank-portfolio-desktop.png)
+![DeBank portfolio desktop](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/debank-portfolio-desktop.png)
 
 *DeBank profile with live total, per-chain breakdown and token table. Source: DeBank profile page, desktop capture.*
 
-![Solflare entry desktop](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/solflare-onboarding-desktop.png)
+![Solflare entry desktop](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/solflare-onboarding-desktop.png)
 
 *Solflare entry screen with Get started and Import existing wallet beside a transactions list. Source: Solflare landing view, desktop capture.*
 
-![Trezor dashboard concept desktop](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/trezor-dashboard-concept-desktop.png)
+![Trezor dashboard concept desktop](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/trezor-dashboard-concept-desktop.png)
 
 *Dribbble concept of a Trezor dashboard with Send and Receive buttons, donut portfolio and transactions chart. Source: Dribbble concept, not a live product shot.*
 
-![Wallet balance grid](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/mobbin-wallet-balance-grid.png)
+![Wallet balance grid](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/mobbin-wallet-balance-grid.png)
 
 *Six real balance screens in one grid, showing balance hierarchy and action grids. Source: Mobbin wallet-balance gallery.*
 
-![Coinbase transactions empty](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/coinbase-transactions-empty.png)
+![Coinbase transactions empty](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/coinbase-transactions-empty.png)
 
 *Coinbase Transactions empty state with bottom nav. Source: Uiland transaction-history flow; small phone frame.*
 
-![Transaction history](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/transaction-history.png)
+![Transaction history](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/transaction-history.png)
 
 *Clean Transaction History with search, filter and export icons and date-grouped rows. Source: Dribbble transaction history design. Pattern 19. (Pattern 19).*
 
 #### T7. Settings
 
-![Rainbow settings and theme](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/rainbow-settings-theme.png)
+![Rainbow settings and theme](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/rainbow-settings-theme.png)
 
 *Uiland Rainbow flows index; the fourth phone is a real Rainbow Settings screen. Source: Uiland Rainbow swap flow page.*
 
 #### T8. Onboarding
 
-![Solflare entry desktop](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/solflare-onboarding-desktop.png)
+![Solflare entry desktop](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/solflare-onboarding-desktop.png)
 
 *Solflare entry screen with Get started and Import existing wallet beside a transactions list. Source: Solflare landing view, desktop capture.*
 
-![Solflare welcome and recovery desktop](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/solflare-welcome-recovery-desktop.png)
+![Solflare welcome and recovery desktop](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/solflare-welcome-recovery-desktop.png)
 
 *Solflare docs page with the real welcome screen and wallet connection choices. Source: Solflare docs, desktop capture.*
 
-![Trust Wallet create or import](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/trust-create-or-import.png)
+![Trust Wallet create or import](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/trust-create-or-import.png)
 
 *Trust Wallet entry choice between creating a new wallet and importing one. Source: Mobbin wallet-options gallery.*
 
-![Coinbase Wallet welcome](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/coinbase-welcome-get-started.png)
+![Coinbase Wallet welcome](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/coinbase-welcome-get-started.png)
 
 *Coinbase Wallet welcome screen with Create new wallet call to action. Source: Mobbin wallet-balance gallery; filed as a balance screen, the content is the welcome screen.*
 
-![Family wallet creation](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/family-wallet-creation.png)
+![Family wallet creation](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/family-wallet-creation.png)
 
 *Family wallet creation with Create a New Wallet and Add an Existing Wallet. Source: Mobbin wallet-creation gallery.*
 
-![Seed phrase onboarding](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/seed-phrase-onboarding-kairos.png)
+![Seed phrase onboarding](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/seed-phrase-onboarding-kairos.png)
 
 *Kairos seed-phrase onboarding with splash and Secure Seed Phrase screen. Source: Dribbble onboarding flow design.*
 
-![OKX create wallet backup](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/okx-create-wallet-backup.png)
+![OKX create wallet backup](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/okx-create-wallet-backup.png)
 
 *OKX create-wallet screen with empty wallet, backup prompt and Google Drive versus manual backup. Source: Pageflows OKX capture.*
 
-![MetaMask home send swap password concept](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/metamask-home-send-swap-password.png)
+![MetaMask home send swap password concept](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/metamask-home-send-swap-password.png)
 
 *Five phone screens in one hero: home, Send-to, create-password, Swap and Amount-to-Buy. Source: Behance MetaMask redesign concept, not a live wallet screenshot.*
 
-![MetaMask home onboarding concept](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/metamask-home-onboarding.png)
+![MetaMask home onboarding concept](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/metamask-home-onboarding.png)
 
 *Home screen with balance, truncated address, action row and Tokens and NFTs tabs, plus a welcome illustration phone. Source: Behance MetaMask redesign concept, not a live wallet screenshot.*
 
-![Register login verify concept](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/wallet-register-login-verify.png)
+![Register login verify concept](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/wallet-register-login-verify.png)
 
 *Full register flow: Welcome Back login, Create Account with password rules and 6-digit verification. Source: Behance crypto wallet case study concept, not a live wallet screenshot.*
 
-![MetaMask onboarding create or import concept](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/metamask-onboarding-create-import.png)
+![MetaMask onboarding create or import concept](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/metamask-onboarding-create-import.png)
 
 *First-use choice between creating a new wallet and importing one. Source: MetaMask redesign concept, not a live wallet screenshot.*
 
@@ -633,8 +633,8 @@ Earn as a first-class tab; provider named on every screen that shows
 rewards.
 
 **What to adapt.** Reward rates and lock-up periods are per chain and
-per provider — Bawa must fetch them live, never hard-code them. The
-Ledger "trusted provider" badge is Ledger's branding; Bawa needs its
+per provider — Chameleonkit must fetch them live, never hard-code them. The
+Ledger "trusted provider" badge is Ledger's branding; Chameleonkit needs its
 own provider vetting note.
 
 **Failure modes.**
@@ -648,63 +648,63 @@ own provider vetting note.
 
 #### Screenshots
 
-![DeFi markets dark desktop](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/defi-markets-dark-desktop.png)
+![DeFi markets dark desktop](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/defi-markets-dark-desktop.png)
 
 *Dribbble DeFi dashboard concept with dark Markets view and an asset table with supply and borrow APY. Source: Dribbble concept, not a live product shot.*
 
-![Rabby store strip](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/rabby-store-strip-1920.png)
+![Rabby store strip](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/rabby-store-strip-1920.png)
 
 *Rabby Play listing strip with combined balances, Send Swap Bridge Receive grid, Aave lending and a Gas Account frame. Source: Rabby Google Play listing.*
 
-![Trust Wallet store strip](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/trust-store-strip-1920.png)
+![Trust Wallet store strip](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/trust-store-strip-1920.png)
 
 *Trust Wallet Play listing strip with home total, cross-chain swap, Buy, staking and an address-poisoning warning frame. Source: Trust Wallet Google Play listing.*
 
-![MetaMask store strip](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/metamask-store-strip-1920.png)
+![MetaMask store strip](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/metamask-store-strip-1920.png)
 
 *MetaMask Play listing strip with home total, perps, Earn and trade-with-friends frames. Source: MetaMask Google Play listing.*
 
-![Coinbase Wallet store strip](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/coinbase-store-strip-1920.png)
+![Coinbase Wallet store strip](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/coinbase-store-strip-1920.png)
 
 *Coinbase Wallet Play listing strip with multi-chain home, limit orders, earning and swap keypad frames. Source: Coinbase Wallet Google Play listing.*
 
-![1inch store strip](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/1inch-store-strip-1920.png)
+![1inch store strip](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/1inch-store-strip-1920.png)
 
 *1inch Play listing strip with home total, cross-chain swap, DeFi positions and a scam-protection frame. Source: 1inch Google Play listing.*
 
-![OKX store strip](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/okx-store-strip-1920.png)
+![OKX store strip](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/okx-store-strip-1920.png)
 
 *OKX Play listing strip with allocation-donut portfolio, Buy and Sell and Get Rewarded frames. Source: OKX Google Play listing.*
 
-![Bitget store strip](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/bitget-store-strip-1920.png)
+![Bitget store strip](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/bitget-store-strip-1920.png)
 
 *Bitget Play listing strip with light-theme home, everyday finance, Earn and send-by-stablecoin frames. Source: Bitget Google Play listing.*
 
-![Ledger Live store strip](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/ledger-store-strip-1920.png)
+![Ledger Live store strip](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/ledger-store-strip-1920.png)
 
 *Ledger Live Play listing strip with Buy, Swap, Earn and a price-alerts mention. Source: Ledger Live Google Play listing.*
 
-![Keplr store strip](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/keplr-store-strip-1920.png)
+![Keplr store strip](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/keplr-store-strip-1920.png)
 
 *Keplr Play listing strip with biometric-access card, stake-and-claim rewards and a governance-vote frame. Source: Keplr Google Play listing.*
 
-![Staking grid](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/dribbble-staking-grid.png)
+![Staking grid](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/dribbble-staking-grid.png)
 
 *Seven staking dashboards with APY, Stake Now and a Jito stake screen. Source: Dribbble search grid; one tile partly covered by a cookie banner.*
 
-![Rainbow stake](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/rainbow-stake.png)
+![Rainbow stake](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/rainbow-stake.png)
 
 *Rainbow Stake with staked total, Buy, lifetime earnings and fee cashback. Source: Uiland stake flow; small phone frame.*
 
-![Coinbase home portfolio](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/coinbase-home-portfolio.png)
+![Coinbase home portfolio](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/coinbase-home-portfolio.png)
 
 *Coinbase home with balance sparkline, Buy Sell Send Receive Convert row and Earn banner. Source: Mobbin Coinbase iOS screen.*
 
-![Trust staking and earn](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/trust-staking-earn.png)
+![Trust staking and earn](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/trust-staking-earn.png)
 
 *Four Trust Wallet phones: home, Earn hub with APRs, providers list and Stake ETH with estimates. Source: Trust Wallet staking page. Pattern 20. (Pattern 20).*
 
-![Portfolio PoS tokens concept](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/cryptowallet-portfolio-pos-tokens.png)
+![Portfolio PoS tokens concept](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/cryptowallet-portfolio-pos-tokens.png)
 
 *Wallets view with total balance, per-chain cards and a Top PoS Tokens list. Source: crypto wallet case study concept, not a live wallet screenshot.*
 
@@ -760,7 +760,7 @@ mistakes which chain an NFT lives on.
 reviewable hidden section; manual import by contract address and
 token ID; chain badge on every card.
 
-**What to adapt.** Bawa's NFT sources are per chain; the grid must
+**What to adapt.** Chameleonkit's NFT sources are per chain; the grid must
 handle slow image loads with a skeleton per card, and broken images
 with a placeholder, never a blank hole. Marketplace links must open
 the marketplace for the NFT's own chain.
@@ -776,27 +776,27 @@ the marketplace for the NFT's own chain.
 
 #### Screenshots
 
-![Rainbow store strip](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/rainbow-store-strip-1920.png)
+![Rainbow store strip](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/rainbow-store-strip-1920.png)
 
 *Rainbow Play listing strip with home total, action grid, NFT display and a dApp connect frame. Source: Rainbow Google Play listing.*
 
-![NFT wallet grid](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/dribbble-nft-wallet-grid.png)
+![NFT wallet grid](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/dribbble-nft-wallet-grid.png)
 
 *Eight NFT wallet shots with an NFT tab, collectible detail cards and wallet home tabs. Source: Dribbble search grid.*
 
-![Phantom Browse and Discover](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/phantom-browse-discover.png)
+![Phantom Browse and Discover](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/phantom-browse-discover.png)
 
 *Phantom Explore with Apps, Tokens, Collections and Quests tabs and a trending DeFi list. Source: Uiland browse-discover flow.*
 
-![Trust Wallet home portfolio](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/trust-home-portfolio.png)
+![Trust Wallet home portfolio](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/trust-home-portfolio.png)
 
 *Light Trust Wallet home with fiat total, Send Swap Fund Sell actions and Crypto and NFTs tabs. Source: Mobbin Trust Wallet iOS screen.*
 
-![Swap portfolio NFTs concept](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/robertlicau-swap-portfolio-nfts.png)
+![Swap portfolio NFTs concept](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/robertlicau-swap-portfolio-nfts.png)
 
 *Three-phone concept with Swap Tokens, portfolio chart and NFTs grid. Source: concept design, not a live product shot.*
 
-![MetaMask home onboarding concept](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/metamask-home-onboarding.png)
+![MetaMask home onboarding concept](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/metamask-home-onboarding.png)
 
 *Home screen with balance, truncated address, action row and Tokens and NFTs tabs, plus a welcome illustration phone. Source: Behance MetaMask redesign concept, not a live wallet screenshot.*
 
@@ -859,9 +859,9 @@ Buy as the highlighted home action near thumb reach; provider named
 before confirm.
 
 **What to adapt.** On-ramp providers are regional and change often;
-Bawa must list only providers available in the user's country, and
+Chameleonkit must list only providers available in the user's country, and
 must not hard-code a single provider. KYC steps belong to the
-provider's flow, not Bawa's screens.
+provider's flow, not Chameleonkit's screens.
 
 **Failure modes.**
 
@@ -873,63 +873,63 @@ provider's flow, not Bawa's screens.
 
 #### Screenshots
 
-![Uniswap swap desktop](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/uniswap-swap-desktop.png)
+![Uniswap swap desktop](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/uniswap-swap-desktop.png)
 
 *Uniswap swap card with stacked Sell and Buy cards and flip arrow. Source: Uniswap web app, desktop capture.*
 
-![Solflare entry desktop](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/solflare-onboarding-desktop.png)
+![Solflare entry desktop](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/solflare-onboarding-desktop.png)
 
 *Solflare entry screen with Get started and Import existing wallet beside a transactions list. Source: Solflare landing view, desktop capture.*
 
-![Trust Wallet store strip](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/trust-store-strip-1920.png)
+![Trust Wallet store strip](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/trust-store-strip-1920.png)
 
 *Trust Wallet Play listing strip with home total, cross-chain swap, Buy, staking and an address-poisoning warning frame. Source: Trust Wallet Google Play listing.*
 
-![Trust Wallet home](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/trust-home-1920.png)
+![Trust Wallet home](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/trust-home-1920.png)
 
 *Trust Wallet home phone frame with total, one-tap Send Receive Swap Buy row and token list. Source: Trust Wallet homepage.*
 
-![MetaMask store strip](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/metamask-store-strip-1920.png)
+![MetaMask store strip](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/metamask-store-strip-1920.png)
 
 *MetaMask Play listing strip with home total, perps, Earn and trade-with-friends frames. Source: MetaMask Google Play listing.*
 
-![Coinbase Wallet store strip](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/coinbase-store-strip-1920.png)
+![Coinbase Wallet store strip](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/coinbase-store-strip-1920.png)
 
 *Coinbase Wallet Play listing strip with multi-chain home, limit orders, earning and swap keypad frames. Source: Coinbase Wallet Google Play listing.*
 
-![Uniswap Wallet store strip](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/uniswap-store-strip-1920.png)
+![Uniswap Wallet store strip](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/uniswap-store-strip-1920.png)
 
 *Uniswap Wallet Play listing strip with swap-first hero, home total and Buy frame. Source: Uniswap Wallet Google Play listing.*
 
-![Phantom store strip](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/phantom-store-strip-1920.png)
+![Phantom store strip](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/phantom-store-strip-1920.png)
 
 *Phantom Play listing strip with Discover and trending tokens, Buy keypad, positions chart and token-chat frames. Source: Phantom Google Play listing.*
 
-![OKX store strip](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/okx-store-strip-1920.png)
+![OKX store strip](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/okx-store-strip-1920.png)
 
 *OKX Play listing strip with allocation-donut portfolio, Buy and Sell and Get Rewarded frames. Source: OKX Google Play listing.*
 
-![Bitget store strip](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/bitget-store-strip-1920.png)
+![Bitget store strip](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/bitget-store-strip-1920.png)
 
 *Bitget Play listing strip with light-theme home, everyday finance, Earn and send-by-stablecoin frames. Source: Bitget Google Play listing.*
 
-![Ledger Live store strip](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/ledger-store-strip-1920.png)
+![Ledger Live store strip](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/ledger-store-strip-1920.png)
 
 *Ledger Live Play listing strip with Buy, Swap, Earn and a price-alerts mention. Source: Ledger Live Google Play listing.*
 
-![Buy USDC by bank transfer](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/pixlpin-buy-usdc-bank-transfer.png)
+![Buy USDC by bank transfer](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/pixlpin-buy-usdc-bank-transfer.png)
 
 *Buy USDC by bank transfer with estimated amount, best rate and account details. Source: Pixlpin buy-USDC flow.*
 
-![Coinbase home portfolio](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/coinbase-home-portfolio.png)
+![Coinbase home portfolio](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/coinbase-home-portfolio.png)
 
 *Coinbase home with balance sparkline, Buy Sell Send Receive Convert row and Earn banner. Source: Mobbin Coinbase iOS screen.*
 
-![Trust token price convert](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/trust-token-price-convert.png)
+![Trust token price convert](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/trust-token-price-convert.png)
 
 *Trust Wallet web token page with price, change, chart ranges, Convert panel and Buy call to action. Source: Trust Wallet web token page.*
 
-![MetaMask home send swap password concept](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/metamask-home-send-swap-password.png)
+![MetaMask home send swap password concept](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/metamask-home-send-swap-password.png)
 
 *Five phone screens in one hero: home, Send-to, create-password, Swap and Amount-to-Buy. Source: Behance MetaMask redesign concept, not a live wallet screenshot.*
 
@@ -992,9 +992,9 @@ never inline in it.
 banner with inline switch; per-chain module split; custom-network
 form fields (chain ID, RPC URL, explorer URL, native currency).
 
-**What to adapt.** Bawa supports 30 chains; the grid needs search or
+**What to adapt.** Chameleonkit supports 30 chains; the grid needs search or
 grouping (by the chains the user holds, then the rest) so it does not
-become a 30-row scroll. Gas prices must come from Bawa's own
+become a 30-row scroll. Gas prices must come from Chameleonkit's own
 providers, not Wyllet's or RainbowKit's defaults.
 
 **Failure modes.**
@@ -1008,31 +1008,31 @@ providers, not Wyllet's or RainbowKit's defaults.
 
 #### Screenshots
 
-![MetaMask Portfolio desktop](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/metamask-portfolio-desktop.png)
+![MetaMask Portfolio desktop](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/metamask-portfolio-desktop.png)
 
 *MetaMask Portfolio dashboard with all-accounts total and human-readable account names. Source: MetaMask Portfolio, desktop capture.*
 
-![Zerion markets desktop](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/zerion-markets-desktop.png)
+![Zerion markets desktop](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/zerion-markets-desktop.png)
 
 *Zerion Trending view with network pills and a full asset table. Source: Zerion web app, desktop capture.*
 
-![Rabby store strip](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/rabby-store-strip-1920.png)
+![Rabby store strip](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/rabby-store-strip-1920.png)
 
 *Rabby Play listing strip with combined balances, Send Swap Bridge Receive grid, Aave lending and a Gas Account frame. Source: Rabby Google Play listing.*
 
-![Keplr store strip](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/keplr-store-strip-1920.png)
+![Keplr store strip](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/keplr-store-strip-1920.png)
 
 *Keplr Play listing strip with biometric-access card, stake-and-claim rewards and a governance-vote frame. Source: Keplr Google Play listing.*
 
-![Phantom import accounts](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/phantom-import-accounts.png)
+![Phantom import accounts](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/phantom-import-accounts.png)
 
 *Phantom Import Accounts listing Solana, Ethereum, Polygon and Bitcoin addresses found. Source: Uiland transfer-send-money flow; the Uiland label was wrong, the content is account import.*
 
-![Phantom import accounts dark](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/phantom-import-accounts-dark.png)
+![Phantom import accounts dark](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/phantom-import-accounts-dark.png)
 
 *Dark-theme Import Accounts with two accounts and per-chain activity ages. Source: Uiland dark-mode flow; shows no theme switch, use as dark-theme evidence only.*
 
-![OKX create wallet backup](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/okx-create-wallet-backup.png)
+![OKX create wallet backup](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/okx-create-wallet-backup.png)
 
 *OKX create-wallet screen with empty wallet, backup prompt and Google Drive versus manual backup. Source: Pageflows OKX capture.*
 
@@ -1090,7 +1090,7 @@ phones and a dialog on desktop.
 display; paste-detected network chip; send templates for recurring
 payments.
 
-**What to adapt.** Bawa is multi-chain: every contact needs a chain
+**What to adapt.** Chameleonkit is multi-chain: every contact needs a chain
 badge, and the same address string on two chains is two different
 contacts unless the user explicitly links them. Handle resolution is
 per chain — only offer the resolvers that chain supports.
@@ -1106,11 +1106,11 @@ per chain — only offer the resolvers that chain supports.
 
 #### Screenshots
 
-![Crypto wallet app grid](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/dribbble-crypto-wallet-app-grid.png)
+![Crypto wallet app grid](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/dribbble-crypto-wallet-app-grid.png)
 
 *Eight wallet shots in one grid: send confirm, address book, onboarding, QR receive and token list. Source: Dribbble search grid.*
 
-![Send home](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/mahadi-send-home.png)
+![Send home](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/mahadi-send-home.png)
 
 *Three screens: home with Buy Receive Send Swap and Quick transfer contacts, plus two Send screens. Source: Dribbble wallet design.*
 
@@ -1118,7 +1118,7 @@ per chain — only offer the resolvers that chain supports.
 
 **What it is.** A screen for setting alerts when a token's price
 crosses a level the user chooses, and for managing those alerts. It
-is the 24th point of Bawa's wallet standard (price alerts as the named
+is the 24th point of Chameleonkit's wallet standard (price alerts as the named
 addition to the 23-point standard), and it connects to T2 (token
 detail), where an alert is most naturally created.
 
@@ -1166,7 +1166,7 @@ line lives on T2, not here: this screen manages alerts, T2 shows them.
 shown beside the target; triggered alerts marked, not deleted;
 notification permission asked at first alert, not at install.
 
-**What to adapt.** Alert delivery depends on Bawa's notification
+**What to adapt.** Alert delivery depends on Chameleonkit's notification
 channel; the screen must state plainly whether alerts work when the
 app is closed, and must not promise delivery it cannot guarantee.
 Price sources must match T1/T2 exactly, or the alert fires at a price
@@ -1183,7 +1183,7 @@ the user never saw.
 
 #### Screenshots
 
-![Ledger Live store strip](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/ledger-store-strip-1920.png)
+![Ledger Live store strip](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/ledger-store-strip-1920.png)
 
 *Ledger Live Play listing strip with Buy, Swap, Earn and a price-alerts mention. Source: Ledger Live Google Play listing.*
 
@@ -1241,7 +1241,7 @@ but findable.
 route named in plain words; auto-lock as a Settings checklist item
 that this screen honours.
 
-**What to adapt.** Bawa's unlock must match Bawa's key storage: if
+**What to adapt.** Chameleonkit's unlock must match Chameleonkit's key storage: if
 the wallet is seed-phrase based, the recovery link must say so and
 must not pretend a password reset exists. Biometrics are platform
 specific — desktop web cannot offer what a phone can.
@@ -1256,19 +1256,19 @@ specific — desktop web cannot offer what a phone can.
 
 #### Screenshots
 
-![Keplr store strip](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/keplr-store-strip-1920.png)
+![Keplr store strip](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/keplr-store-strip-1920.png)
 
 *Keplr Play listing strip with biometric-access card, stake-and-claim rewards and a governance-vote frame. Source: Keplr Google Play listing.*
 
-![Trust Wallet create passcode](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/trust-passcode-create.png)
+![Trust Wallet create passcode](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/trust-passcode-create.png)
 
 *Trust Wallet create-passcode screen with six dots and a number pad. Source: Mobbin passcode gallery.*
 
-![MetaMask home send swap password concept](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/metamask-home-send-swap-password.png)
+![MetaMask home send swap password concept](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/metamask-home-send-swap-password.png)
 
 *Five phone screens in one hero: home, Send-to, create-password, Swap and Amount-to-Buy. Source: Behance MetaMask redesign concept, not a live wallet screenshot.*
 
-![Register login verify concept](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/wallet-register-login-verify.png)
+![Register login verify concept](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/wallet-register-login-verify.png)
 
 *Full register flow: Welcome Back login, Create Account with password rules and 6-digit verification. Source: Behance crypto wallet case study concept, not a live wallet screenshot.*
 
@@ -1277,7 +1277,7 @@ specific — desktop web cannot offer what a phone can.
 **What it is.** The flow where a website (dApp) asks the wallet to
 connect, and then asks it to sign actions. This is pattern 25 from
 the deep research: connect is a task, not a brand moment, and signing
-must be readable without hex. It is the template Bawa needs for any
+must be readable without hex. It is the template Chameleonkit needs for any
 dApp interaction, and the one where the worst user losses happen
 (unlimited approvals, wrong-network signatures).
 
@@ -1342,10 +1342,10 @@ Approve / Reject at the bottom, both always visible without scrolling.
 signature with the CTA disabled until it matches; three-category
 signing summary; spend cap defaulted to this action's amount.
 
-**What to adapt.** Bawa is itself a wallet, not a dApp: this template
-applies when Bawa connects to dApps as a wallet, and when Bawa's own
-pages ask for signatures. The wallet chooser lists wallets Bawa
-supports connecting to; the signing card must use Bawa's own chains
+**What to adapt.** Chameleonkit is itself a wallet, not a dApp: this template
+applies when Chameleonkit connects to dApps as a wallet, and when Chameleonkit's own
+pages ask for signatures. The wallet chooser lists wallets Chameleonkit
+supports connecting to; the signing card must use Chameleonkit's own chains
 and token names.
 
 **Failure modes.**
@@ -1360,23 +1360,23 @@ and token names.
 
 #### Screenshots
 
-![Zerion markets desktop](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/zerion-markets-desktop.png)
+![Zerion markets desktop](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/zerion-markets-desktop.png)
 
 *Zerion Trending view with network pills and a full asset table. Source: Zerion web app, desktop capture.*
 
-![Solflare welcome and recovery desktop](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/solflare-welcome-recovery-desktop.png)
+![Solflare welcome and recovery desktop](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/solflare-welcome-recovery-desktop.png)
 
 *Solflare docs page with the real welcome screen and wallet connection choices. Source: Solflare docs, desktop capture.*
 
-![Safe sign-in desktop](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/safe-signin-workspace-desktop.png)
+![Safe sign-in desktop](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/safe-signin-workspace-desktop.png)
 
 *Safe Pro sign-in to a workspace with Connect wallet and Google and email options. Source: Safe web app, desktop capture.*
 
-![Rainbow store strip](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/rainbow-store-strip-1920.png)
+![Rainbow store strip](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/rainbow-store-strip-1920.png)
 
 *Rainbow Play listing strip with home total, action grid, NFT display and a dApp connect frame. Source: Rainbow Google Play listing.*
 
-![MetaMask Know Your Transaction](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/metamask-know-your-transaction.png)
+![MetaMask Know Your Transaction](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/metamask-know-your-transaction.png)
 
 *MetaMask Snap store page for a signing-time security Snap — not a signing screen itself. Its preview cards show the plain-language token and wallet summaries and phishing warning that a T16 signing screen should surface. Source: MetaMask Snap store page. Pattern 25. (Pattern 25).*
 
@@ -1432,7 +1432,7 @@ the default.
 activity, networks); live activity timeline; drawer on desktop,
 bottom sheet on phones; QR receive inside the panel.
 
-**What to adapt.** Bawa's panel must show Bawa's chains and tokens,
+**What to adapt.** Chameleonkit's panel must show Chameleonkit's chains and tokens,
 not the library's defaults. The draggable island position is a
 nice-to-have; a fixed header position is fine for a first version.
 
@@ -1447,7 +1447,7 @@ nice-to-have; a fixed header position is fine for a first version.
 
 #### Screenshots
 
-![Phantom home portfolio](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/phantom-home-portfolio.png)
+![Phantom home portfolio](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/phantom-home-portfolio.png)
 
 *Dark Phantom home with fiat total, delta pill, Receive Send Swap Buy row and token rows. Source: Mobbin Phantom iOS screen.*
 
@@ -1506,10 +1506,10 @@ below the queue, with the signer list on each entry.
 states; threshold stated in words on every action screen; pending
 queue at the top; signer list on every history entry.
 
-**What to adapt.** Bawa's multisig support is per chain and per
+**What to adapt.** Chameleonkit's multisig support is per chain and per
 protocol; the template must not assume Safe's contracts. Thresholds,
-owners, and the queue are data Bawa fetches per wallet, never
-hard-coded. If Bawa does not yet support multisig, build the queue
+owners, and the queue are data Chameleonkit fetches per wallet, never
+hard-coded. If Chameleonkit does not yet support multisig, build the queue
 UI against the Safe reference and wire it when the protocol work
 lands.
 
@@ -1524,11 +1524,11 @@ lands.
 
 #### Screenshots
 
-![Safe sign-in desktop](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/safe-signin-workspace-desktop.png)
+![Safe sign-in desktop](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/safe-signin-workspace-desktop.png)
 
 *Safe Pro sign-in to a workspace with Connect wallet and Google and email options. Source: Safe web app, desktop capture.*
 
-![Family wallet creation](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/family-wallet-creation.png)
+![Family wallet creation](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/family-wallet-creation.png)
 
 *Family wallet creation with Create a New Wallet and Add an Existing Wallet. Source: Mobbin wallet-creation gallery.*
 
@@ -1605,7 +1605,7 @@ screen as a dismissible card, not in Settings.
 flows; leveled tutorials; progress bar on onboarding; celebration on
 the first completed action.
 
-**What to adapt.** Phantom's confetti is a brand moment; Bawa needs
+**What to adapt.** Phantom's confetti is a brand moment; Chameleonkit needs
 its own restrained celebration that fits a financial product.
 Testnet practice needs a clear funding source and a way back to real
 funds that cannot be confused with the practice balance.
@@ -1708,9 +1708,9 @@ combined approve-and-act button; error modals with a next step;
 gas-reserve check on Max.
 
 **What to adapt.** FlowPay's zero-TRX send depends on a relayer or
-paymaster Bawa must run or pay for; the pattern is sound, the
+paymaster Chameleonkit must run or pay for; the pattern is sound, the
 funding model is a product decision. Unlimited approvals are a
-per-chain, per-token setting; Bawa must read the real allowance
+per-chain, per-token setting; Chameleonkit must read the real allowance
 on-chain, never assume it.
 
 **Failure modes.**
@@ -1725,15 +1725,15 @@ on-chain, never assume it.
 
 #### Screenshots
 
-![Rabby store strip](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/rabby-store-strip-1920.png)
+![Rabby store strip](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/rabby-store-strip-1920.png)
 
 *Rabby Play listing strip with combined balances, Send Swap Bridge Receive grid, Aave lending and a Gas Account frame. Source: Rabby Google Play listing.*
 
-![Send asset with allowance](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/pixlpin-send-asset-allowance.png)
+![Send asset with allowance](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/pixlpin-send-asset-allowance.png)
 
 *Send-asset flow with ETH amount, current allowance with Increase limit, fee and named recipient. Source: Pixlpin send-asset flow.*
 
-![MetaMask Know Your Transaction](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/metamask-know-your-transaction.png)
+![MetaMask Know Your Transaction](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/metamask-know-your-transaction.png)
 
 *MetaMask Snap store page for a transaction-security Snap — not an approval screen itself. Its preview cards show the plain-language token and wallet summaries that a T20 approval screen should surface before the user approves a spend. Source: MetaMask Snap store page. Pattern 25. (Pattern 25).*
 
@@ -1817,7 +1817,7 @@ payment time.
 provider they trust; a managed address adds an intermediary that
 can track requests or serve different payment information, so the
 setup must say who hosts the address. ENS and Unstoppable Domains
-are per-chain naming systems; Bawa must resolve them live and show
+are per-chain naming systems; Chameleonkit must resolve them live and show
 a clear state when resolution fails.
 
 **Failure modes.**
@@ -1832,31 +1832,31 @@ a clear state when resolution fails.
 
 #### Screenshots
 
-![DeBank portfolio desktop](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/debank-portfolio-desktop.png)
+![DeBank portfolio desktop](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/debank-portfolio-desktop.png)
 
 *DeBank profile with live total, per-chain breakdown and token table. Source: DeBank profile page, desktop capture.*
 
-![MetaMask Portfolio desktop](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/metamask-portfolio-desktop.png)
+![MetaMask Portfolio desktop](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/metamask-portfolio-desktop.png)
 
 *MetaMask Portfolio dashboard with all-accounts total and human-readable account names. Source: MetaMask Portfolio, desktop capture.*
 
-![DeBank whale tracking desktop](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/debank-whale-tracking-desktop.png)
+![DeBank whale tracking desktop](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/debank-whale-tracking-desktop.png)
 
 *DeBank home with address search and whale portfolio cards. Source: DeBank home, desktop capture.*
 
-![Uniswap Wallet store strip](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/uniswap-store-strip-1920.png)
+![Uniswap Wallet store strip](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/uniswap-store-strip-1920.png)
 
 *Uniswap Wallet Play listing strip with swap-first hero, home total and Buy frame. Source: Uniswap Wallet Google Play listing.*
 
-![1inch store strip](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/1inch-store-strip-1920.png)
+![1inch store strip](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/1inch-store-strip-1920.png)
 
 *1inch Play listing strip with home total, cross-chain swap, DeFi positions and a scam-protection frame. Source: 1inch Google Play listing.*
 
-![Crypto wallet app grid](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/dribbble-crypto-wallet-app-grid.png)
+![Crypto wallet app grid](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/dribbble-crypto-wallet-app-grid.png)
 
 *Eight wallet shots in one grid: send confirm, address book, onboarding, QR receive and token list. Source: Dribbble search grid.*
 
-![Send home](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/mahadi-send-home.png)
+![Send home](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/mahadi-send-home.png)
 
 *Three screens: home with Buy Receive Send Swap and Quick transfer contacts, plus two Send screens. Source: Dribbble wallet design.*
 
@@ -1957,9 +1957,9 @@ password checklist; responsibility stated plainly; backup choice
 with trade-off; first-deposit paths for both kinds of user; balance
 and four actions on the home screen.
 
-**What to adapt.** The intent question must map to real Bawa flows;
+**What to adapt.** The intent question must map to real Chameleonkit flows;
 a choice that leads nowhere is worse than no choice. Cloud backup
-is a per-chain decision with real security trade-offs; Bawa must
+is a per-chain decision with real security trade-offs; Chameleonkit must
 state them honestly for each chain it supports.
 
 **Failure modes.**
@@ -1974,31 +1974,31 @@ state them honestly for each chain it supports.
 
 #### Screenshots
 
-![Solflare entry desktop](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/solflare-onboarding-desktop.png)
+![Solflare entry desktop](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/solflare-onboarding-desktop.png)
 
 *Solflare entry screen with Get started and Import existing wallet beside a transactions list. Source: Solflare landing view, desktop capture.*
 
-![Solflare welcome and recovery desktop](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/solflare-welcome-recovery-desktop.png)
+![Solflare welcome and recovery desktop](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/solflare-welcome-recovery-desktop.png)
 
 *Solflare docs page with the real welcome screen and wallet connection choices. Source: Solflare docs, desktop capture.*
 
-![Trust Wallet create or import](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/trust-create-or-import.png)
+![Trust Wallet create or import](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/trust-create-or-import.png)
 
 *Trust Wallet entry choice between creating a new wallet and importing one. Source: Mobbin wallet-options gallery.*
 
-![Phantom import accounts](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/phantom-import-accounts.png)
+![Phantom import accounts](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/phantom-import-accounts.png)
 
 *Phantom Import Accounts listing Solana, Ethereum, Polygon and Bitcoin addresses found. Source: Uiland transfer-send-money flow; the Uiland label was wrong, the content is account import.*
 
-![Rainbow empty home](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/rainbow-home-empty.png)
+![Rainbow empty home](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/rainbow-home-empty.png)
 
 *Rainbow 0.00 home with Buy, Swap, Send and Copy actions. Source: Uiland restoring-a-wallet flow; a video thumbnail of the home screen, not a restore step.*
 
-![Coinbase Wallet welcome](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/coinbase-welcome-get-started.png)
+![Coinbase Wallet welcome](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/coinbase-welcome-get-started.png)
 
 *Coinbase Wallet welcome screen with Create new wallet call to action. Source: Mobbin wallet-balance gallery; filed as a balance screen, the content is the welcome screen.*
 
-![OKX create wallet backup](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/okx-create-wallet-backup.png)
+![OKX create wallet backup](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/okx-create-wallet-backup.png)
 
 *OKX create-wallet screen with empty wallet, backup prompt and Google Drive versus manual backup. Source: Pageflows OKX capture.*
 
@@ -2085,7 +2085,7 @@ navigation between token detail pages; buy and sell tabs on one
 screen; chart time period remembered.
 
 **What to adapt.** The Browse and Discover feed content is per
-market and per chain; Bawa must source it live and label sponsored
+market and per chain; Chameleonkit must source it live and label sponsored
 content as sponsored. The daily change figure needs a clear
 definition (24 hours, in fiat) or users will read it as profit.
 
@@ -2100,43 +2100,43 @@ definition (24 hours, in fiat) or users will read it as profit.
 
 #### Screenshots
 
-![MetaMask Portfolio desktop](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/metamask-portfolio-desktop.png)
+![MetaMask Portfolio desktop](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/metamask-portfolio-desktop.png)
 
 *MetaMask Portfolio dashboard with all-accounts total and human-readable account names. Source: MetaMask Portfolio, desktop capture.*
 
-![Zerion markets desktop](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/zerion-markets-desktop.png)
+![Zerion markets desktop](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/zerion-markets-desktop.png)
 
 *Zerion Trending view with network pills and a full asset table. Source: Zerion web app, desktop capture.*
 
-![DeBank whale tracking desktop](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/debank-whale-tracking-desktop.png)
+![DeBank whale tracking desktop](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/debank-whale-tracking-desktop.png)
 
 *DeBank home with address search and whale portfolio cards. Source: DeBank home, desktop capture.*
 
-![DeFi markets dark desktop](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/defi-markets-dark-desktop.png)
+![DeFi markets dark desktop](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/defi-markets-dark-desktop.png)
 
 *Dribbble DeFi dashboard concept with dark Markets view and an asset table with supply and borrow APY. Source: Dribbble concept, not a live product shot.*
 
-![MetaMask store strip](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/metamask-store-strip-1920.png)
+![MetaMask store strip](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/metamask-store-strip-1920.png)
 
 *MetaMask Play listing strip with home total, perps, Earn and trade-with-friends frames. Source: MetaMask Google Play listing.*
 
-![Rainbow store strip](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/rainbow-store-strip-1920.png)
+![Rainbow store strip](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/rainbow-store-strip-1920.png)
 
 *Rainbow Play listing strip with home total, action grid, NFT display and a dApp connect frame. Source: Rainbow Google Play listing.*
 
-![Phantom store strip](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/phantom-store-strip-1920.png)
+![Phantom store strip](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/phantom-store-strip-1920.png)
 
 *Phantom Play listing strip with Discover and trending tokens, Buy keypad, positions chart and token-chat frames. Source: Phantom Google Play listing.*
 
-![Exodus store strip](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/exodus-store-strip-1920.png)
+![Exodus store strip](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/exodus-store-strip-1920.png)
 
 *Exodus Play listing strip with portfolio donut, BTC chart, tokenised stocks and a Send keypad. Source: Exodus Google Play listing.*
 
-![Phantom Browse and Discover](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/phantom-browse-discover.png)
+![Phantom Browse and Discover](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/phantom-browse-discover.png)
 
 *Phantom Explore with Apps, Tokens, Collections and Quests tabs and a trending DeFi list. Source: Uiland browse-discover flow.*
 
-![Phantom home portfolio](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/phantom-home-portfolio.png)
+![Phantom home portfolio](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/phantom-home-portfolio.png)
 
 *Dark Phantom home with fiat total, delta pill, Receive Send Swap Buy row and token rows. Source: Mobbin Phantom iOS screen.*
 
@@ -2204,7 +2204,7 @@ old theme.
 designed, not inverted; switch reachable from the account panel;
 system option that follows the OS.
 
-**What to adapt.** Bawa's accent colours must be checked for
+**What to adapt.** Chameleonkit's accent colours must be checked for
 contrast on both themes; an accent that reads well on light can
 fail on dark. Brand moments (for example the Confetti celebration
 in T19) need a dark variant too.
@@ -2220,23 +2220,23 @@ in T19) need a dark variant too.
 
 #### Screenshots
 
-![Exodus portfolio dark desktop](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/exodus-portfolio-dark-desktop.png)
+![Exodus portfolio dark desktop](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/exodus-portfolio-dark-desktop.png)
 
 *Exodus dark portfolio donut with top action icons in a marketing hero. Source: Exodus desktop site, desktop capture.*
 
-![DeFi markets dark desktop](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/defi-markets-dark-desktop.png)
+![DeFi markets dark desktop](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/defi-markets-dark-desktop.png)
 
 *Dribbble DeFi dashboard concept with dark Markets view and an asset table with supply and borrow APY. Source: Dribbble concept, not a live product shot.*
 
-![Phantom dark home](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/phantom-home-dark.png)
+![Phantom dark home](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/phantom-home-dark.png)
 
 *Phantom dark home with large fiat total, delta pill, Cash row, token rows and Perps cards. Source: Mobbin wallet-balance gallery.*
 
-![Phantom import accounts dark](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/phantom-import-accounts-dark.png)
+![Phantom import accounts dark](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/phantom-import-accounts-dark.png)
 
 *Dark-theme Import Accounts with two accounts and per-chain activity ages. Source: Uiland dark-mode flow; shows no theme switch, use as dark-theme evidence only.*
 
-![Swap interface light mode](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/swap-interface-light-mode.png)
+![Swap interface light mode](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/swap-interface-light-mode.png)
 
 *Clean light-mode swap card with From and To amounts, balances, MAX and gas fee row. Source: Dribbble swap interface design.*
 
@@ -2325,7 +2325,7 @@ error states with funds status and a next step; informative loading
 messages.
 
 **What to adapt.** Real-human chat is a staffing decision, not a UI
-decision; if Bawa cannot staff it, the help button must say what
+decision; if Chameleonkit cannot staff it, the help button must say what
 hours it is answered and what happens outside them, rather than
 pretending to be live. Video tutorials need captions and a text
 alternative.
@@ -2341,11 +2341,11 @@ alternative.
 
 #### Screenshots
 
-![Trust Wallet store strip](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/trust-store-strip-1920.png)
+![Trust Wallet store strip](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/trust-store-strip-1920.png)
 
 *Trust Wallet Play listing strip with home total, cross-chain swap, Buy, staking and an address-poisoning warning frame. Source: Trust Wallet Google Play listing.*
 
-![1inch store strip](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/1inch-store-strip-1920.png)
+![1inch store strip](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/1inch-store-strip-1920.png)
 
 *1inch Play listing strip with home total, cross-chain swap, DeFi positions and a scam-protection frame. Source: 1inch Google Play listing.*
 
@@ -2438,9 +2438,9 @@ failed rows explained in plain words with the gas fee note; honest
 filter and export; labelling at the moment of the action.
 
 **What to adapt.** Intent classification is per chain and per
-protocol; Bawa must classify only what it can decode with
+protocol; Chameleonkit must classify only what it can decode with
 confidence and fall back honestly elsewhere. The 17-type list from
-the case study is a starting point, not a fixed set: Bawa's chains
+the case study is a starting point, not a fixed set: Chameleonkit's chains
 decide its own types.
 
 **Failure modes.**
@@ -2456,19 +2456,19 @@ decide its own types.
 
 #### Screenshots
 
-![Trust Wallet store strip](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/trust-store-strip-1920.png)
+![Trust Wallet store strip](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/trust-store-strip-1920.png)
 
 *Trust Wallet Play listing strip with home total, cross-chain swap, Buy, staking and an address-poisoning warning frame. Source: Trust Wallet Google Play listing.*
 
-![Phantom store strip](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/phantom-store-strip-1920.png)
+![Phantom store strip](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/phantom-store-strip-1920.png)
 
 *Phantom Play listing strip with Discover and trending tokens, Buy keypad, positions chart and token-chat frames. Source: Phantom Google Play listing.*
 
-![Coinbase transactions empty](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/coinbase-transactions-empty.png)
+![Coinbase transactions empty](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/coinbase-transactions-empty.png)
 
 *Coinbase Transactions empty state with bottom nav. Source: Uiland transaction-history flow; small phone frame.*
 
-![Transaction history](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/transaction-history.png)
+![Transaction history](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/transaction-history.png)
 
 *Clean Transaction History with search, filter and export icons and date-grouped rows. Source: Dribbble transaction history design. Pattern 19. (Pattern 19).*
 
@@ -2560,7 +2560,7 @@ explanation; recovery explained early in calm language; reminders
 that scale with the amount at risk.
 
 **What to adapt.** Passkeys and account abstraction are
-per-chain capabilities; Bawa must show the passkey path only on
+per-chain capabilities; Chameleonkit must show the passkey path only on
 chains that support it and keep the phrase path where they do not.
 Cloud backup is a custody decision as much as a UX one; the screen
 must say who holds the encrypted backup and how it is protected.
@@ -2578,15 +2578,15 @@ must say who holds the encrypted backup and how it is protected.
 
 #### Screenshots
 
-![Solflare welcome and recovery desktop](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/solflare-welcome-recovery-desktop.png)
+![Solflare welcome and recovery desktop](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/solflare-welcome-recovery-desktop.png)
 
 *Solflare docs page with the real welcome screen and wallet connection choices. Source: Solflare docs, desktop capture.*
 
-![Seed phrase onboarding](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/seed-phrase-onboarding-kairos.png)
+![Seed phrase onboarding](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/seed-phrase-onboarding-kairos.png)
 
 *Kairos seed-phrase onboarding with splash and Secure Seed Phrase screen. Source: Dribbble onboarding flow design.*
 
-![OKX create wallet backup](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/okx-create-wallet-backup.png)
+![OKX create wallet backup](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/okx-create-wallet-backup.png)
 
 *OKX create-wallet screen with empty wallet, backup prompt and Google Drive versus manual backup. Source: Pageflows OKX capture.*
 
@@ -2706,7 +2706,7 @@ Two gaps stay open. T19 Guided tour and practice mode has no screenshot: no
 usable tour shot was found in any lane. The Zerion loading skeleton below
 illustrates Pattern 18 only and is linked under no template:
 
-![Zerion loading skeleton desktop](https://github.com/Pr3eve6ti2o/bawa/blob/templates/docs/wallet-ui-templates/screenshots/zerion-loading-skeleton-desktop.png)
+![Zerion loading skeleton desktop](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/templates/docs/wallet-ui-templates/screenshots/zerion-loading-skeleton-desktop.png)
 
 *Zerion portfolio captured mid-load, with skeleton bars matching the final layout. Source: Zerion web app, desktop capture. (Pattern 18.)*
 
@@ -2748,7 +2748,7 @@ left out; do not add them without re-verifying.
 | --- | --- |
 | [chainapsis/keplr-wallet](https://github.com/chainapsis/keplr-wallet) | Repo page returns HTTP 404; the wallet repository is gone (confirmed 2026-12-06, and reported gone since 2026-09-16). Other Keplr code (chain registry, blocklist) is public but is not the wallet. |
 | 1claw wallet-react | Drop-in React wallet UI, but requires a 1Claw account on a Pro plan or higher — commercial, not open. |
-| BitOpenCode V3 Telegram Mini App template | React + TON Connect, but TON-only and Telegram Mini App only — marginal for the Bawa web wallet. |
+| BitOpenCode V3 Telegram Mini App template | React + TON Connect, but TON-only and Telegram Mini App only — marginal for the Chameleonkit web wallet. |
 | vite-react-dapp-template | Vite + React + ethers v6 + Mantine, but a generic dApp template, not wallet-specific. |
 | gelato-wallet-ui | React 19 smart-wallet UI library (WalletCard, ActivityLog, GasEstimationModal), but no repository URL was established — unverifiable. |
 
@@ -2786,7 +2786,7 @@ repository it came from.
 - Every list row needs its failure states drawn: token rows have six
  states (default, loading, stale price, hidden balance, zero balance,
  unsupported network); activity rows have four (pending, confirmed,
- failed, replaced). Most kits draw only the happy path; Bawa draws all
+ failed, replaced). Most kits draw only the happy path; Chameleonkit draws all
  of them (pattern 18, §6).
 - Loading is part of the design: a skeleton matching the final text
  width (no layout shift) plus a stale-price marker when prices are
@@ -2806,7 +2806,7 @@ templates file (T1–T8); they are not repeated here.
 
 | Pattern | What it says | Template |
 | --- | --- | --- |
-| 17 | Transaction preview / simulation before signing (Rabby). Show what the action will do before the user signs. The strongest send-screen differentiator found. Bawa's pre-send simulation (G-02) is the matching proposal. | T3, T16 |
+| 17 | Transaction preview / simulation before signing (Rabby). Show what the action will do before the user signs. The strongest send-screen differentiator found. Chameleonkit's pre-send simulation (G-02) is the matching proposal. | T3, T16 |
 | 18 | Every list row needs its failure states drawn. Token rows: 6 states. Activity rows: 4 states. Empty states with a clear next action. | All (§5) |
 | 19 | Activity screen: 4 activity states + gas history view + CSV export on the screen. Internal transfers must appear (MetaMask's real user confusion is that they do not). | T6, T17 |
 | 20 | Staking: earning estimator as the hero element; risks beside rewards; Earn as a first-class tab. | T9 |
@@ -2842,7 +2842,7 @@ Read this section before copying code from any repository in §4.
  open-source licence. The Guide's content is CC BY 4.0, but the
  repository itself reports NOASSERTION — check its `LICENSE*` files.
 - **Safe{Wallet} and Uniswap interface are GPL-3.0.** Code copied
- from them into Bawa carries copyleft obligations. Copy their
+ from them into Chameleonkit carries copyleft obligations. Copy their
  patterns and structure; do not copy their code without a licence
  check.
 - **web3uikit's web3 package depends on Moralis.** Moralis servers

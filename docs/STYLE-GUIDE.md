@@ -1,6 +1,6 @@
-# Bawa style guide
+# Chameleonkit style guide
 
-> **Scope:** the Bawa subset of the Google developer documentation style guide, adapted to en-GB. Added 2026-11-29 by the bughunt fix-phase Lane D (docs). The Google guide is the source; where it conflicts with the en-GB owner rule or with this repo's house style, this file wins.
+> **Scope:** the Chameleonkit subset of the Google developer documentation style guide, adapted to en-GB. Added 2026-11-29 by the bughunt fix-phase Lane D (docs). The Google guide is the source; where it conflicts with the en-GB owner rule or with this repo's house style, this file wins.
 >
 > **Enforcement.** Enforced by Vale (`docs/styles/Bawa/`) and markdownlint (`.markdownlint.jsonc`) — see [`docs/DOCUMENTATION.md`](DOCUMENTATION.md) for the checks. A rule in this file that no check enforces is still a rule; a check that flags something this file does not cover is a check to read, not a rule to invent.
 >

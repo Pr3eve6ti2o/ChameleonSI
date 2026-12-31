@@ -213,13 +213,13 @@ spacing, hierarchy); no copied art, brand, copy or code until rights
 are recorded in `THIRD-PARTY-LICENSES.md`.
 
 **2. Map, do not transplant.** Fill one mapping table before code:
-supplied element -> Bawa token (`Theme.kt` semantic role) or HouseKit
+supplied element -> Chameleonkit token (`Theme.kt` semantic role) or HouseKit
 component -> screen/flow -> data field (name, type, required/optional,
 default, limits, example). Values live in data/state; layout lives in
 tokens/components; no hardcoded names, amounts or addresses. A
-supplied element with no Bawa equivalent is either a new HouseKit
+supplied element with no Chameleonkit equivalent is either a new HouseKit
 option whose default keeps old output identical, or it is dropped
-and recorded — never silently faked. A Bawa flow the template lacks
+and recorded — never silently faked. A Chameleonkit flow the template lacks
 keeps the shipped anatomy in the new tokens.
 
 **3. Invariants win.** Custody, chains, signing, prices, error policy,

@@ -96,7 +96,7 @@ The abandon phrase is the BIP-84 specification's own test vector — the most wi
 - Expected ETH: `0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266`
 - Source: Hardhat account 0 (`https://hardhat.org/hardhat-runner/docs/getting-started#overview`)
 
-The Hardhat anchor is the Ethereum development world's standard first account. Any Ethereum tooling that derives from the `test…junk` phrase must produce `0xf39F…2266` at account 0 — if Bawa's derivation produces anything else, the derivation is wrong, and this anchor is the fastest way to catch it.
+The Hardhat anchor is the Ethereum development world's standard first account. Any Ethereum tooling that derives from the `test…junk` phrase must produce `0xf39F…2266` at account 0 — if Chameleonkit's derivation produces anything else, the derivation is wrong, and this anchor is the fastest way to catch it.
 
 ## BIP-32 test vector 1 (extended public keys only)
 
@@ -123,7 +123,7 @@ The private extended keys are deliberately omitted: they are published in the BI
 | Python bip_utils | 2.12.3 | Same ripple set, plus TRX index 1, TON address + SLIP-0010 pubkey, abandon set, Hardhat, BIP-32 TV1 xpubs at all 6 paths |
 | @ton/ton (evidence only, not a repo dependency) | 15.4.0 (@ton/crypto 3.3.0) | TON V4 R2 address from the published pubkey: raw `0:bb819bc6…`, non-bounceable `UQC7…`, bounceable `EQC7…` |
 
-Every shared value agrees byte for byte across the implementations that cover it. Evidence: T30 lane (`bawa-fanout/T30/`), including the probe scripts and the `@ton/ton` check output. "Byte for byte" is the standard: an address that differs by one character is a different address, and a derivation that is almost right is wrong.
+Every shared value agrees byte for byte across the implementations that cover it. Evidence: T30 lane (`chameleonkit-fanout/T30/`), including the probe scripts and the `@ton/ton` check output. "Byte for byte" is the standard: an address that differs by one character is a different address, and a derivation that is almost right is wrong.
 
 ## Known limitation — TRON via a raw public key (Core 4.9.3)
 

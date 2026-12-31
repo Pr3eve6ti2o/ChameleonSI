@@ -1,9 +1,9 @@
 # Incident log
 
-This is Bawa's public incident log. It records security incidents that
+This is Chameleonkit's public incident log. It records security incidents that
 affect people who use the live wallet or build from this repository, and
 the failure classes the wallet is designed against. It is written in
-Bawa's own words and kept current by the maintainers.
+Chameleonkit's own words and kept current by the maintainers.
 
 ## Disclosure practice
 
@@ -32,14 +32,14 @@ Bawa's own words and kept current by the maintainers.
 
 No known incidents affecting user funds or keys as of 2026-12-11.
 
-That is an honest empty state, not a claim of perfection. Bawa is a
+That is an honest empty state, not a claim of perfection. Chameleonkit is a
 reference wallet and builder with a small user base; the absence of
 entries says only that no incident meeting the criteria above is known.
 When one is confirmed, it will appear here under the practice above.
 
 ## Designed against
 
-Real wallet incidents in the field fall into recurring classes. Bawa is
+Real wallet incidents in the field fall into recurring classes. Chameleonkit is
 designed against each of these, and the countermeasure is named so a
 builder can check it rather than trust it.
 
@@ -66,7 +66,7 @@ builder can check it rather than trust it.
    names, addresses, order details — becomes a target list for
    phishing or physical theft, and fake support channels harvest
    phrases. Countermeasures: collect as little personal data as the
-   product allows (Bawa collects none by default), never ask for a
+   product allows (Chameleonkit collects none by default), never ask for a
    recovery phrase in any support flow, and say so plainly wherever a
    user might be tricked into offering one.
 5. **Bridge and aggregator drains.** A swap or bridge path approves an

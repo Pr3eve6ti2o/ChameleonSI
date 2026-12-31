@@ -1,8 +1,8 @@
-# Bawa design system
+# Chameleonkit design system
 
 **Status:** Lane 0 foundation document, rewritten for style B by Lane
 P3-B (2026-11-28). **Date:** 2026-11-28 (original 2026-11-25).
-**Source tree studied first-hand:** `bawa-token-gaps-worktree` at `token-gaps 7fea3e4`
+**Source tree studied first-hand:** `chameleonkit-token-gaps-worktree` at `token-gaps 7fea3e4`
 (`apps/web/src/app/app.tsx`, `apps/web/src/app/sidebar-nav.tsx`,
 `apps/web/src/ui/styles/globals.css`, `apps/web/src/screens/*`,
 `apps/web/src/ui/components/*`, `docs/DECISIONS.md` §24).
@@ -31,7 +31,7 @@ gone (see §2.4 and §6).
 needs something that contradicts it, do not improvise — record it as an
 owner decision and keep building to this file until the owner rules.
 
-**Hands-on, 0 Sol calls.** No Bawa code was changed in Lane 0, nothing
+**Hands-on, 0 Sol calls.** No Chameleonkit code was changed in Lane 0, nothing
 committed, nothing pushed. P3-B (2026-11-28) was also hands-on, 0 Sol
 calls; its code changes merged into `panel-rebuild/token-gaps` at `9585647` (P3-B merge) and live at `2205f15`.
 
@@ -39,7 +39,7 @@ calls; its code changes merged into `panel-rebuild/token-gaps` at `9585647` (P3-
 
 ## Who this document is for
 
-This document is for a reader who redesigns or builds a Bawa screen and needs the shared foundation: the principles, the colour and type and spacing tokens as actually built, the component inventory, the layout shells, the wallet-provider patterns, and the per-section placement guidance. After reading it you will be able to apply the one test, is it where a user reaches for it, the way real wallet providers put it, to every element, restyle from the existing inventory instead of rebuilding, and verify a screen against the checklist before calling it done.
+This document is for a reader who redesigns or builds a Chameleonkit screen and needs the shared foundation: the principles, the colour and type and spacing tokens as actually built, the component inventory, the layout shells, the wallet-provider patterns, and the per-section placement guidance. After reading it you will be able to apply the one test, is it where a user reaches for it, the way real wallet providers put it, to every element, restyle from the existing inventory instead of rebuilding, and verify a screen against the checklist before calling it done.
 
 **Authority and status.** Lane 0 foundation document, rewritten for style B by Lane P3-B (2026-11-28). Style authority (owner, 2026-11-27): style B — polished financial style everywhere, illustration only for brand moments. The 2026-11-22 mobile UI/UX lock is LIFTED for this programme only. Rule for every lane: this file is the shared foundation. If a section needs something that contradicts it, do not improvise — record it as an owner decision and keep building to this file until the owner rules.
 
@@ -63,7 +63,7 @@ follows from that.
 
 1. **Balance first, actions second, detail third.** Every wallet home
  (Bitget, OKX, Coinbase Wallet, MetaMask, Rabby) opens with the total,
- then the four money actions, then the list. Bawa already does this
+ then the four money actions, then the list. Chameleonkit already does this
  (dashboard: Portfolio balance → Send / Receive / Scan / Activity →
  Assets). Keep that order on every screen that shows money; never put
  settings, marketing, or secondary lists above the balance or the
@@ -113,10 +113,10 @@ not re-invent it.
 
 | Token | Value | Job — and only that job |
 |---|---|---|
-| `--bawa-paper` | `#FFFDF7` | Page and every surface/card. |
-| `--bawa-ink` | `#2B2B2B` | Primary text colour, and every border/line. |
-| `--bawa-coral` | `#FF6B4A` | Primary action ONLY (CTA fill, focus ring). Never body text. |
-| `--bawa-sun` | `#FFD93B` | Selected / highlight / hover. The current choice, the action-tile disc. |
+| `--chameleonkit-paper` | `#FFFDF7` | Page and every surface/card. |
+| `--chameleonkit-ink` | `#2B2B2B` | Primary text colour, and every border/line. |
+| `--chameleonkit-coral` | `#FF6B4A` | Primary action ONLY (CTA fill, focus ring). Never body text. |
+| `--chameleonkit-sun` | `#FFD93B` | Selected / highlight / hover. The current choice, the action-tile disc. |
 
 The four-colour cap as written above is the BASE palette. Style B
 (owner, 2026-11-27) adds real semantic colour on top of it, recorded
@@ -125,11 +125,11 @@ semantic colour only:
 
 | Token | Value | Job — and only that job |
 |---|---|---|
-| `--bawa-success` | `#177245` | Success text, up-moves (24h change), confirmed status. 5.85:1 on paper. |
-| `--bawa-error` | `#B42318` | Error text, down-moves, failed status. 6.46:1 on paper. |
-| `--bawa-muted` | `#5B5850` | Secondary / muted text (replaces sun-grey secondary text). 6.98:1 on paper. |
-| `--bawa-success-surface` | `#E7F3EA` | Light-green success surface (success badge / toast). Green on it 5.22:1. |
-| `--bawa-coral-deep` | `#C23A1D` | Link text and destructive text only (`DECISIONS.md` §41). 5.27:1 on paper. |
+| `--chameleonkit-success` | `#177245` | Success text, up-moves (24h change), confirmed status. 5.85:1 on paper. |
+| `--chameleonkit-error` | `#B42318` | Error text, down-moves, failed status. 6.46:1 on paper. |
+| `--chameleonkit-muted` | `#5B5850` | Secondary / muted text (replaces sun-grey secondary text). 6.98:1 on paper. |
+| `--chameleonkit-success-surface` | `#E7F3EA` | Light-green success surface (success badge / toast). Green on it 5.22:1. |
+| `--chameleonkit-coral-deep` | `#C23A1D` | Link text and destructive text only (`DECISIONS.md` §41). 5.27:1 on paper. |
 
 Semantic tokens in `globals.css` alias onto these (`--success`,
 `--error-text`, `--tx-confirmed`, `--tx-failed`, `--positive`,
@@ -233,8 +233,8 @@ do NOT silently add it.
  variant for disabled/empty states are gone from money screens —
  disabled is 40% opacity + `not-allowed` cursor, never a dashed
  border. Borderless controls are still a defect in this style.
- (Two tokens still define the old stroke — `--bawa-border: 2px
- solid` and `--bawa-border-dashed: 2px dashed` in `globals.css` —
+ (Two tokens still define the old stroke — `--chameleonkit-border: 2px
+ solid` and `--chameleonkit-border-dashed: 2px dashed` in `globals.css` —
  but they have zero call sites anywhere in `src/`; they are dead
  tokens, recorded here so a later lane removes them rather than
  reusing them. The Button variants still emit `border-2`, but the
@@ -243,18 +243,18 @@ do NOT silently add it.
 - **Radii (flat, geometric — style B):** `--radius-flat-sm 8px`,
  `--radius-flat 10px`, `--radius-flat-lg 12px` (P3-A tokens, now the
  app-wide default). `rounded-flat*` everywhere on money screens.
- The old hand-drawn wobble radii (`--bawa-radius`,
- `--bawa-radius-sm`) survive ONLY in the Welcome illustration,
- which owns them (it applies `rounded-bawa` directly) — the QR card
+ The old hand-drawn wobble radii (`--chameleonkit-radius`,
+ `--chameleonkit-radius-sm`) survive ONLY in the Welcome illustration,
+ which owns them (it applies `rounded-chameleonkit` directly) — the QR card
  no longer uses them (Lane B, `fec71be`, 2026-11-28: clean 24/20/16
- px radii). The Card's `radius="bawa"` opt-in has 0 call sites
+ px radii). The Card's `radius="chameleonkit"` opt-in has 0 call sites
  (verified 2026-11-29, Lane 3) — it is a dead branch kept for the
  illustration's sake, not a live option. (The `radius="xl"` branch
  was removed as dead code at `734cfef`, 2026-11-28 — it had 0 call
  sites.) `Button size="pill"` (22 px) is gone with the old size
  set — see §2.5.
 - **Shadow:** none on money screens — flat + hairline only.
- `--bawa-shadow: 4px 4px 0 ink` is still defined in `globals.css`
+ `--chameleonkit-shadow: 4px 4px 0 ink` is still defined in `globals.css`
  but is gone from the QR card (Lane B, `fec71be`, 2026-11-28 — the
  card root and the tiles over coloured fields use the soft
  `shadow-lg`); do not re-apply the hard offset shadow to money
@@ -271,7 +271,7 @@ do NOT silently add it.
 - **Focus (visible, always):** `:focus-visible` = solid 2 px ink
  outline, 2 px offset — everywhere (P3-B decision, `DECISIONS.md`
  §42). The old wavy coral underline on focus is GONE (the
- `.bawa-squiggle-underline` utility is deleted); amount-input groups
+ `.chameleonkit-squiggle-underline` utility is deleted); amount-input groups
  on Send/Swap signal focus with a coral ring on `focus-within`
  instead, and an invalid amount turns the group border red. Never
  remove focus rings. Focus order = visual order.
@@ -304,11 +304,11 @@ do NOT silently add it.
 
 | Component | File | Current contract — keep it |
 |---|---|---|
-| Button | `ui/components/button.tsx` | `cva` variants: `primary` (coral), `secondary` (paper, hover sun), `ghost` (borderless, plain underline). (Corrected 2026-11-29, Lane 3: the `default` / `outline` / `destructive` / `foreground` / `link` / `sun` variants this row used to list were deleted — `secondary`≡`outline` merged, `default`≡`destructive` became Primary + an alert icon at the call site, `foreground` and `sun` are gone. Danger is Primary + the icon, not a variant.) **Flat by default (P3-B):** `flat` defaults true — 1 px hairline border, `rounded-flat`. Ghost is borderless by contract so it never gets `.btn-flat` (which would add a border) — it gets `.btn-flat-ghost` (radius only) instead, so the size variant's `rounded-bawa` does not show on the `:focus-visible` outline. Press = `active:scale-[0.98]`, no wavy underline. Disabled = 40% opacity + `not-allowed` cursor. Sizes per §2.5. |
-| Card | `ui/components/card.tsx` | Props `radius` (`flat` \| `bawa`), `tone` (`paper` \| `card`), `borderWidth` (`hairline` \| `thick`), `borderTone` (`ink` \| `border` \| `destructive`). (Corrected 2026-11-29, Lane 3: the `padding` prop this row used to list (`md` py-6 px-6 \| `sm` p-3) was deleted — one padding now, `p-4 desktop:p-6`, for every Card. `borderTone` is new since this row was written: `border` is the muted border, `destructive` renders in the link token `#C23A1D`. `CardHeader` takes `padding` (`md` \| `none`) + `gap` (`sm` \| `md`); `CardTitle` renders as an `h2`.) **Defaults are flat + hairline (P3-B)** — `radius="bawa"` / `borderWidth="thick"` are explicit opt-ins for the QR card and Welcome only (`radius="xl"` removed as dead code at `734cfef`, 2026-11-28; `radius="bawa"` itself has 0 call sites — the Welcome illustration applies `rounded-bawa` directly). One class per property. |
+| Button | `ui/components/button.tsx` | `cva` variants: `primary` (coral), `secondary` (paper, hover sun), `ghost` (borderless, plain underline). (Corrected 2026-11-29, Lane 3: the `default` / `outline` / `destructive` / `foreground` / `link` / `sun` variants this row used to list were deleted — `secondary`≡`outline` merged, `default`≡`destructive` became Primary + an alert icon at the call site, `foreground` and `sun` are gone. Danger is Primary + the icon, not a variant.) **Flat by default (P3-B):** `flat` defaults true — 1 px hairline border, `rounded-flat`. Ghost is borderless by contract so it never gets `.btn-flat` (which would add a border) — it gets `.btn-flat-ghost` (radius only) instead, so the size variant's `rounded-chameleonkit` does not show on the `:focus-visible` outline. Press = `active:scale-[0.98]`, no wavy underline. Disabled = 40% opacity + `not-allowed` cursor. Sizes per §2.5. |
+| Card | `ui/components/card.tsx` | Props `radius` (`flat` \| `chameleonkit`), `tone` (`paper` \| `card`), `borderWidth` (`hairline` \| `thick`), `borderTone` (`ink` \| `border` \| `destructive`). (Corrected 2026-11-29, Lane 3: the `padding` prop this row used to list (`md` py-6 px-6 \| `sm` p-3) was deleted — one padding now, `p-4 desktop:p-6`, for every Card. `borderTone` is new since this row was written: `border` is the muted border, `destructive` renders in the link token `#C23A1D`. `CardHeader` takes `padding` (`md` \| `none`) + `gap` (`sm` \| `md`); `CardTitle` renders as an `h2`.) **Defaults are flat + hairline (P3-B)** — `radius="chameleonkit"` / `borderWidth="thick"` are explicit opt-ins for the QR card and Welcome only (`radius="xl"` removed as dead code at `734cfef`, 2026-11-28; `radius="chameleonkit"` itself has 0 call sites — the Welcome illustration applies `rounded-chameleonkit` directly). One class per property. |
 | Input / Label / Switch / Checkbox / Tabs / Dialog / Alert / Badge / Skeleton / Loading / Toast / CopyButton / StepCard / AddressIdenticon / AssetRow / NumberTicker / RecoveryPhraseGrid | `ui/components/*` | All paper/ink + semantic colour (§2.1). Inputs: paper bg, 1 px hairline border, `rounded-flat`, 16 px everywhere; invalid = red border + red error text, never a squiggle. Alert: flat by default. Badge: `success`/`positive` = light-green surface, ink text. Skeleton: flat 12 px radius + 1 px ink border (the dashed wobbly outline is gone). CopyButton is the address-copy pattern — reuse it, don't build a second one. Toast is the app's own ~1 KB store (`ui/components/toast.tsx`, same `toast()` / `success` / `error` / `info` / `warning` API), not the sonner library — the 32 KB dependency was replaced; the `Toaster` in `sonner.tsx` only renders the store. (Corrected 2026-11-29, Lane 3: `SquiggleDivider` this row used to list does not exist — no file, no export; the squiggle utility itself was deleted under P3-B. `AddressIdenticon`, `AssetRow`, `NumberTicker` and `RecoveryPhraseGrid` were in the directory but missing from this inventory — added.) |
-| Icons | `ui/components/icons.tsx` (`BawaIcon`) | SVG only, one stroke width per layer (1.5–2 px), one style per hierarchy level. **No emoji as icons, ever** (ui-ux-pro-max pro-rules). Token/chain logos are real image assets via `screens/token-logo.tsx`, never emoji. Icons were redrawn geometric under the wobbly-cards lane (`67c7610`, 2026-11-28 — 26 of 27 `BawaIcon` glyphs redrawn, link kept); Lane F REFINE is closed by that work. (28 glyphs as of 2026-11-29, Lane 3: `bell` added for the Price alerts nav entry, same geometric strokes.) |
-| Marker | `.bawa-marker` | Sun marker highlight — Welcome title ONLY (a brand moment). Gone from the balance figure and every money/security surface. The wavy coral underline (`.bawa-squiggle-underline`) is DELETED (P3-B): errors are red text, links underline plainly, nav selection is a tinted fill, focus is the solid 2 px outline. |
+| Icons | `ui/components/icons.tsx` (`ChameleonkitIcon`) | SVG only, one stroke width per layer (1.5–2 px), one style per hierarchy level. **No emoji as icons, ever** (ui-ux-pro-max pro-rules). Token/chain logos are real image assets via `screens/token-logo.tsx`, never emoji. Icons were redrawn geometric under the wobbly-cards lane (`67c7610`, 2026-11-28 — 26 of 27 `ChameleonkitIcon` glyphs redrawn, link kept); Lane F REFINE is closed by that work. (28 glyphs as of 2026-11-29, Lane 3: `bell` added for the Price alerts nav entry, same geometric strokes.) |
+| Marker | `.chameleonkit-marker` | Sun marker highlight — Welcome title ONLY (a brand moment). Gone from the balance figure and every money/security surface. The wavy coral underline (`.chameleonkit-squiggle-underline`) is DELETED (P3-B): errors are red text, links underline plainly, nav selection is a tinted fill, focus is the solid 2 px outline. |
 
 **New-component rule:** if a section needs a component that does not
 exist, build it from these primitives (Card + Button + 1 px hairline
@@ -334,7 +334,7 @@ decision.
 
 - **Frame:** centred 430 px column on paper; `sm:` (640 px) it becomes a
  bordered phone card (`rounded-flat-lg`, 1 px hairline border, min-height 720).
-- **Header (mobile):** "Bawa" (16 px bold, `text-base`, no brand icon)
+- **Header (mobile):** "Chameleonkit" (16 px bold, `text-base`, no brand icon)
  + account name link (plain underline on hover) on the left;
  Mainnet/Devnet pill on the right.
  Height ~72 px total. (Corrected 2026-11-29, Lane 3: the title is
@@ -397,7 +397,7 @@ first-hand). Its placement, in order, top to bottom:
 ("Receive ETH", not "Receive"), warn about the network in plain words
 directly under the title, QR first and address second with copy beside
 it, one exchange/deposit shortcut row, brand quiet at the bottom.
-**Do NOT take:** Bitget's dark-teal palette — Bawa's QR Template A is
+**Do NOT take:** Bitget's dark-teal palette — Chameleonkit's QR Template A is
 the only place dark teal exists, and only inside the QR card. The
 in-app Receive screen stays paper/ink/coral/sun.
 
@@ -412,17 +412,17 @@ re-confirmed) — these are patterns from docs, SDKs and screenshots.
 Licence gate: patterns only where a licence forbids reuse; no verbatim
 copying without a licence check.
 
-| Pattern | Source | Bawa placement rule |
+| Pattern | Source | Chameleonkit placement rule |
 |---|---|---|
-| Header: logo \| nav \| network \| wallet status | Bitget developer skill `dapp-common-skill/references/layout.md` (modelled on Uniswap/Aave/OpenSea) | Bawa already matches: logo + account left, network pill right, nav below/side. Keep. Multi-chain: chain selector sits directly under the header, never inside settings. |
+| Header: logo \| nav \| network \| wallet status | Bitget developer skill `dapp-common-skill/references/layout.md` (modelled on Uniswap/Aave/OpenSea) | Chameleonkit already matches: logo + account left, network pill right, nav below/side. Keep. Multi-chain: chain selector sits directly under the header, never inside settings. |
 | Feature card first, secondary content second | Same layout reference | Send/Receive forms are the feature card; history/activity is the secondary card below, never above. |
 | Skeleton, never blank | Bitget `ux-patterns.md` (BalanceSkeleton) | Every balance/price/list has a skeleton state. Blank = bug. |
-| Toast follows the transaction lifecycle | Bitget `ux-patterns.md` (`sendWithToast`: waiting → submitted → confirmed / failed, hash linked) | Bawa's toasts already do this (the app's own ~1 KB store, not the sonner library — see §3); each toast carries the tx hash + explorer link and survives navigation. Pending toasts never auto-close. |
+| Toast follows the transaction lifecycle | Bitget `ux-patterns.md` (`sendWithToast`: waiting → submitted → confirmed / failed, hash linked) | Chameleonkit's toasts already do this (the app's own ~1 KB store, not the sonner library — see §3); each toast carries the tx hash + explorer link and survives navigation. Pending toasts never auto-close. |
 | Empty state = icon + title + description + ONE action | Bitget `ux-patterns.md` | No wallet → "Create wallet" action. No history → no action, just the honest line. No balance → "Receive" action. Never an empty card. |
 | Human-readable names in address fields | Bitget `ux-patterns.md` (ENS resolution) | Send's recipient field accepts a pasted address first; name resolution is a future lane, not this programme. |
 | Onramp = one button, preset amount, destination address fixed | Coinbase `cbpay-js` README (`PayWithCoinbaseButton`, `presetFiatAmount`) | If a Buy flow ever lands: one "Buy" button beside Send/Receive, amount preset, address pre-filled from the wallet — never a form that re-asks for the address. Owner decision required (needs Coinbase onboarding + keys); not in this programme. |
 | WalletConnect = approve / reject, session first | WalletConnect monorepo (sign-client API) | If dApp-connect ever lands: connect is a session request the user approves/rejects explicitly, with the dApp name + requested chains shown before approval. Licence is Reown Community Licence (2.22.0+) — owner decision required. Not in this programme. |
-| Recovery phrase backup: one screen, gated reveal | Bawa Recovery phrase screen | The words are the backup: password-gated reveal, hide on leave, restore by importing the same words. Never split mnemonic words into sections. |
+| Recovery phrase backup: one screen, gated reveal | Chameleonkit Recovery phrase screen | The words are the backup: password-gated reveal, hide on leave, restore by importing the same words. Never split mnemonic words into sections. |
 | Clear signing: show the human-readable call before signing | OKX `clear-signing-erc7730-registry` (CC0 1.0) | Send review already shows recipient + amount + network before signing. Any future contract-call screen shows the decoded call in plain words first, hash second. |
 
 ---
@@ -575,7 +575,7 @@ the current placement is already right — restyle it, don't move it.
 
 ### Price alerts (`screens/price-alerts.tsx`, `/alerts` — repo-survey follow-through, Lane 3, 2026-11-29)
 - Narrow task screen (480 px cap, §4.1). Order: the foreground-only
- notice first (an alert fires only while Bawa is open — no server,
+ notice first (an alert fires only while Chameleonkit is open — no server,
  no background push), then the Notifications card (browser
  permission state + enable button), then the Watch-a-price form
  (chain picker → asset buttons → above/below → price), then the
@@ -614,7 +614,7 @@ the current placement is already right — restyle it, don't move it.
 
 - No new colours (except via an owner decision recorded in
  DECISIONS.md — the semantic colours in §2.1 were added that way,
- §42). No gradients, no glass, no wallet-shell dark mode (Bawa's shell
+ §42). No gradients, no glass, no wallet-shell dark mode (Chameleonkit's shell
  is a light-paper app; the QR Template A dark teal is inside the
  card only, the payment page's scoped `.pay-page` dark rules are an
  existing scoped surface, not a shell dark-mode precedent — whether
@@ -633,7 +633,7 @@ the current placement is already right — restyle it, don't move it.
 - No second "Create wallet" button; no "Popular chains" on the
  homepage; no Retry where there is nothing to retry.
 - No new npm dependency without an owner decision (bundle budget).
-- No maker-claims copy anywhere (Bawa is a wallet, not a maker —
+- No maker-claims copy anywhere (Chameleonkit is a wallet, not a maker —
  the reseller rule is Wulu's, but the same honesty applies: describe
  what the app does, not a studio story).
 - **ui-ux-pro-max's `--design-system` output for "crypto wallet"
@@ -718,9 +718,9 @@ In this section you will find the decisions this document records for the owner.
 5. **Focus = solid 2 px ink outline, no wavy underline (P3-B,
  `DECISIONS.md` §42).** The `:focus-visible` wavy coral underline
  is replaced by the solid outline everywhere; amount-input groups
- use a coral `focus-within` ring. The `.bawa-squiggle-underline`
+ use a coral `focus-within` ring. The `.chameleonkit-squiggle-underline`
  utility is deleted.
-6. **Remaining wobble — CLOSED (wobbly-cards lane, `67c7610`, + web follow-ups `734cfef`, 2026-11-28):** the 19 explicit `radius="xl"` Cards and the Lock screen's `radius="bawa"` are flipped flat; transaction-history and track-transaction are flat too; the dead `radius="xl"` branch was removed from `card.tsx` (0 call sites). Wobble radii now survive only where they belong: the Welcome illustration, which owns them. (The QR card templates were flattened to style B by Lane B, `fec71be`, 2026-11-28 — clean 24/20/16 px radii, 1 px hairlines, soft `shadow-lg`.)
+6. **Remaining wobble — CLOSED (wobbly-cards lane, `67c7610`, + web follow-ups `734cfef`, 2026-11-28):** the 19 explicit `radius="xl"` Cards and the Lock screen's `radius="chameleonkit"` are flipped flat; transaction-history and track-transaction are flat too; the dead `radius="xl"` branch was removed from `card.tsx` (0 call sites). Wobble radii now survive only where they belong: the Welcome illustration, which owns them. (The QR card templates were flattened to style B by Lane B, `fec71be`, 2026-11-28 — clean 24/20/16 px radii, 1 px hairlines, soft `shadow-lg`.)
 
 ---
 
@@ -742,8 +742,8 @@ What was checked, and what changed:
 | Bottom-nav labels 11 px (§2.3) | **Wrong — 12 px (`text-xs`).** |
 | Inputs 16 px on coarse pointers only (§2.3) | **Outdated — 16 px everywhere now.** |
 | Density presets in `globals.css` (§2.4) | **Do not exist — removed from the doc.** |
-| `--bawa-border` / `--bawa-border-dashed` (§2.4) | Defined, zero call sites — recorded as dead tokens. |
-| `radius="bawa"` opt-in (§2.4, §3) | 0 call sites — the Welcome illustration uses `rounded-bawa` directly. |
+| `--chameleonkit-border` / `--chameleonkit-border-dashed` (§2.4) | Defined, zero call sites — recorded as dead tokens. |
+| `radius="chameleonkit"` opt-in (§2.4, §3) | 0 call sites — the Welcome illustration uses `rounded-chameleonkit` directly. |
 | Button sizes `sm h-8` / `xs` / `icon-sm` / `hero` / `pill` (§2.5, §3) | **Gone — smallest size is now `sm h-11` (44 px); the gap is closed.** |
 | Button variants `default`/`outline`/`destructive`/`foreground`/`link`/`sun` (§3) | **Deleted — only `primary` / `secondary` / `ghost` remain.** |
 | Card `padding` prop (§3) | **Deleted — one padding `p-4 desktop:p-6`. `borderTone` added.** |
@@ -785,7 +785,7 @@ on the VM and used them for the style-B restyle of the money screens
 |---|---|
 | `design-system` | Token layering (primitive → semantic → component) for the four new semantic literals and the flat-token defaults. |
 | `design-system-patterns` | Flat/hairline component patterns; the shared-default flip instead of per-screen prop threading. |
-| `cdp-visual-verification` | Live-preview loop (serve dist statically under `/bawa/`, hash-verify served JS vs dist, screenshot 390/820/1280/1440, view by eye). |
+| `cdp-visual-verification` | Live-preview loop (serve dist statically under `/ChameleonSI/`, hash-verify served JS vs dist, screenshot 390/820/1280/1440, view by eye). |
 | `web-typography` | Tabular Inter for money figures; Baloo 2 off the balance hero and the Send review amount. |
 | `a11y-audit` | Colour-never-the-only-signal (24h sign kept, errors keep `role="alert"` text); focus-visible decision; contrast ratios for the four new literals. |
 | `accessibility` | WCAG 2.4.11 focus-visible, 1.4.1 use-of-colour, 1.4.3 contrast — the §2.1 table and the focus decision. |
@@ -875,7 +875,7 @@ artwork loads from https hosts (`img-src 'self' data: https:`).
   loading banners deleted (Partial chip disclosure on Home hero and
   beside the Assets heading; background retry; per-row Unavailable
   and No price honesty kept); shell diet (value-only network pill,
-  Bawa title, one-line footer with no duplicate links, More sheet
+  Chameleonkit title, one-line footer with no duplicate links, More sheet
   heading/item icons removed with the More button itself unchanged,
   sidebar group headings aria-only, collapse label sr-only); Home
   caption/timestamps/scan/watch duplication and Assets filter/search
@@ -888,7 +888,7 @@ artwork loads from https hosts (`img-src 'self' data: https:`).
   Partial chip or disclosure, detail on demand); the network pill is
   value-only with no label beside Mainnet/Testnet; labels beside
   values, duplicated title/subtitle/helper stacks and decorative
-  icons removed; the footer is one short line ("Bawa ·
+  icons removed; the footer is one short line ("Chameleonkit ·
   Self-custodial"); Send progress is a slim bar plus its text line,
   not numbered boxes; the price chart button reads "Refresh chart"
   to stay distinct from the page Refresh. Accessibility, price

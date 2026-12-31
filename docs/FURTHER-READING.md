@@ -1,14 +1,14 @@
 ---
 title: Further reading
-description: Primary specifications, Wallet Core sources, vendor documentation and community research to consult alongside this guide set; Link availability was checked on 9 November 2026 and re-checked on 28 November 2026 (all 24 links HTTP 200, verified first-hand on loud-stone). Known exceptions and verified alternatives are noted alongside the affected links. Availability is not evidence of what Bawa implements.
+description: Primary specifications, Wallet Core sources, vendor documentation and community research to consult alongside this guide set; Link availability was checked on 9 November 2026 and re-checked on 28 November 2026 (all 24 links HTTP 200, verified first-hand on loud-stone). Known exceptions and verified alternatives are noted alongside the affected links. Availability is not evidence of what Chameleonkit implements.
 last-updated: 2026-11-28
 ---
 
 # Further reading
 
-> **Scope:** reference. Primary specifications, Wallet Core sources, vendor documentation and community research to consult alongside this guide set. Use the specifications as the authority on requirements, not as evidence of what Bawa implements: a specification being listed here means Bawa's design was checked against it, not that Bawa implements all of it.
+> **Scope:** reference. Primary specifications, Wallet Core sources, vendor documentation and community research to consult alongside this guide set. Use the specifications as the authority on requirements, not as evidence of what Chameleonkit implements: a specification being listed here means Chameleonkit's design was checked against it, not that Chameleonkit implements all of it.
 >
-> **Link availability** was checked on 9 November 2026 and re-checked on 28 November 2026 (all 24 links HTTP 200, verified first-hand on loud-stone). Known exceptions and verified alternatives are noted alongside the affected links. Availability is not evidence of what Bawa implements — a link resolving says the page exists, nothing about the code.
+> **Link availability** was checked on 9 November 2026 and re-checked on 28 November 2026 (all 24 links HTTP 200, verified first-hand on loud-stone). Known exceptions and verified alternatives are noted alongside the affected links. Availability is not evidence of what Chameleonkit implements — a link resolving says the page exists, nothing about the code.
 >
 > **What you will be able to do after reading this page:** find the primary source for any standard a guide cites, find the upstream Wallet Core release the repo pins, and find vendor and community material on hardware signing, multisig, and custody models.
 >
@@ -17,13 +17,13 @@ last-updated: 2026-11-28
 ## Contents
 
 - [Primary specifications](#primary-specifications)
-- [Bawa and upstream Wallet Core](#bawa-and-upstream-wallet-core)
+- [Chameleonkit and upstream Wallet Core](#chameleonkit-and-upstream-wallet-core)
 - [Vendor documentation](#vendor-documentation)
 - [Community research](#community-research)
 
 ## Primary specifications
 
-Use these specifications as the authority on requirements, not as evidence of what Bawa implements. Consult the chain-family primary sources alongside docs/02.
+Use these specifications as the authority on requirements, not as evidence of what Chameleonkit implements. Consult the chain-family primary sources alongside docs/02.
 
 | Source | How to use it |
 | --- | --- |
@@ -41,13 +41,13 @@ Use these specifications as the authority on requirements, not as evidence of wh
 | [Polkadot keyring documentation](https://polkadot.js.org/docs/keyring/start) | Consult this primary source alongside the Polkadot coverage in docs/02. |
 | [XRP documentation](https://xrpl.org/docs/) | Consult this primary source alongside the XRP coverage in docs/02. |
 
-## Bawa and upstream Wallet Core
+## Chameleonkit and upstream Wallet Core
 
-Use these for integration guidance on multi-coin wallet creation and import, address derivation and signing, not as a guarantee of Bawa's behaviour. Do not expect Wallet Core itself to handle network communication — it derives keys and signs; the network is the application's job.
+Use these for integration guidance on multi-coin wallet creation and import, address derivation and signing, not as a guarantee of Chameleonkit's behaviour. Do not expect Wallet Core itself to handle network communication — it derives keys and signs; the network is the application's job.
 
 | Source | How to use it |
 | --- | --- |
-| [Wallet Core repository README](https://github.com/trustwallet/wallet-core) | Read the README for the upstream, cross-platform wallet library on which Bawa's tools depend. |
+| [Wallet Core repository README](https://github.com/trustwallet/wallet-core) | Read the README for the upstream, cross-platform wallet library on which Chameleonkit's tools depend. |
 | [Wallet Core releases](https://github.com/trustwallet/wallet-core/releases) | Check release notes and tags for the upstream library, including the pinned 4.9.3 release. |
 | [Wallet Core 4.9.3 release](https://github.com/trustwallet/wallet-core/releases/tag/4.9.3) | The pinned upstream reference (tag 4.9.3, commit 7a21615fad32edd8dc0b040d845de3973cde2c5a, published 2026-11-11); re-pin and re-verify whenever the Core pin moves. |
 | [Wallet Core registry (4.9.3)](https://raw.githubusercontent.com/trustwallet/wallet-core/4.9.3/registry.json) | The upstream registry data interpreted by docs/12; pinned at tag 4.9.3. |
@@ -55,7 +55,7 @@ Use these for integration guidance on multi-coin wallet creation and import, add
 
 ## Vendor documentation
 
-Treat these as the vendors' descriptions of their own products and claims, not as independent verification. A vendor page says what the vendor's product does; it does not prove Bawa does it, and it does not prove the vendor's claim is the best way to do it.
+Treat these as the vendors' descriptions of their own products and claims, not as independent verification. A vendor page says what the vendor's product does; it does not prove Chameleonkit does it, and it does not prove the vendor's claim is the best way to do it.
 
 | Source | How to use it |
 | --- | --- |
@@ -75,4 +75,4 @@ Use this for experience and explanation, not as a specification. Community writi
 
 ## Next step
 
-For the specifications Bawa relies on as canonical references, the same BIPs plus the SLIPs, EIPs, and the Trust Wallet registry pins, see [References](REFERENCES.md). For how the BIPs above are applied to derivation paths, see guide 04, Wallet Generation.
+For the specifications Chameleonkit relies on as canonical references, the same BIPs plus the SLIPs, EIPs, and the Trust Wallet registry pins, see [References](REFERENCES.md). For how the BIPs above are applied to derivation paths, see guide 04, Wallet Generation.

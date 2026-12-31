@@ -49,7 +49,7 @@ This chapter is for a holder of a self-custody wallet who needs the threats name
 
 ## Establish the threat model and trust boundary
 
-Treat mnemonic phishing, fake wallet apps and browser extensions, social engineering, SIM swap, address poisoning and clipboard hijacking as threats when you install, update, restore or use a wallet. Handle Bawa’s wallet recovery material with an explicit trust boundary. Read [docs/SECURITY.md](../SECURITY.md) for the wider threat model, trust boundaries, secret-handling rules and known limitations.
+Treat mnemonic phishing, fake wallet apps and browser extensions, social engineering, SIM swap, address poisoning and clipboard hijacking as threats when you install, update, restore or use a wallet. Handle Chameleonkit’s wallet recovery material with an explicit trust boundary. Read [docs/SECURITY.md](../SECURITY.md) for the wider threat model, trust boundaries, secret-handling rules and known limitations.
 
 ### Maintain the trust boundary
 
@@ -67,7 +67,7 @@ Treat account xpubs and zpubs as **sensitive public material**: an xpub cannot s
 
 Do not describe recovery as tested until you have executed a rehearsal on a clean install and recorded it.
 
-Report Bawa vulnerabilities privately to the repository maintainers rather than publishing exploit details.
+Report Chameleonkit vulnerabilities privately to the repository maintainers rather than publishing exploit details.
 
 ### Recognise mnemonic phishing
 
@@ -158,7 +158,7 @@ Account for tampered dependencies, malicious updates and fake releases as threat
 
 > **Warning:** A hidden implant can capture the mnemonic displayed during setup, as described in public reports of physically tampered hardware wallets bought through a reseller rather than directly from the maker. [2](https://www.bitgo.com/research/fool-me-twice-ledger-tokenized-repo-and-finks-worldview/) Buy hardware directly from the maker and verify the device using the maker’s guidance. Check seals and casing for alterations, but do not assume hidden tampering will leave an obvious sign. Do not treat a successful genuine-check alone as proof that a device was never opened.
 
-Do not treat a version range as evidence of a tested dependency graph. Keep Trust Wallet Core pinned to Bawa’s exact, tested package version. Keep bip_utils pinned and use it only for independent verification. Before a production release, commit the lockfile produced by a clean install. Run dependency and secret scanning in CI and release workflows. Prefer signed or tagged upstream releases, and record release checksums and provenance where practical.
+Do not treat a version range as evidence of a tested dependency graph. Keep Trust Wallet Core pinned to Chameleonkit’s exact, tested package version. Keep bip_utils pinned and use it only for independent verification. Before a production release, commit the lockfile produced by a clean install. Run dependency and secret scanning in CI and release workflows. Prefer signed or tagged upstream releases, and record release checksums and provenance where practical.
 
 Check for unexplained dependency changes and signature or checksum failures. Stop affected releases, quarantine suspect devices or packages, and notify affected holders. Rebuild from independently verified inputs. Treat mnemonics handled by compromised software or hardware as exposed, and use a separate, trusted environment to generate fresh wallets and move remaining funds.
 
@@ -178,11 +178,11 @@ Check for pre-supplied mnemonics, unexplained randomness sources, published gene
 
 ## Review and recovery status
 
-Require an external security review of Bawa before treating it as production custody infrastructure.
+Require an external security review of Chameleonkit before treating it as production custody infrastructure.
 
 Treat recovery as untested until you have executed a recovery rehearsal on a clean install and recorded it.
 
-Use Bawa’s dedicated directory for wallet secrets. Note that Bawa applies restrictive permissions. The primary encrypted seed bundle in `generate.js` is written to a mode-0600 temporary file and installed atomically with `fs.renameSync`. Backups made by `generate.js --force` (`backupExistingBundle`, `generate.js:448-510`) and `make_wallet.py`'s `_copy_0600` (`:67-129`) are atomic: each writes to an exclusively created 0600 file, fsyncs, and publishes atomically — there is no non-atomic copy followed by chmod, and no chmod-after-copy window. Symlink checks differ by tool in detail, but all four tools check: `make_wallet.py` checks the secrets directory, `.env`, backup directory and `_copy_0600` source/destination paths; `decrypt_seed.py` checks the encrypted artefact and `--output` paths; `generate.js` refuses a symlinked secrets directory (`refuseSymlinkedDir`, `:121-132`), opens `encPath` O_NOFOLLOW and refuses a symlinked seed bundle (`:451`), and creates the `--force` `.bak` path exclusively (`wx`, 0600); `compare.js` opens `.env` O_RDONLY|O_NONBLOCK|O_NOFOLLOW and throws on a symlink, refusing FIFOs/sockets before reading (`readFileCapped`, `:53-96`). (Correction 2026-12-01, Phase 4 Lane 4E: this paragraph described the pre-T43 behaviour.)
+Use Chameleonkit’s dedicated directory for wallet secrets. Note that Chameleonkit applies restrictive permissions. The primary encrypted seed bundle in `generate.js` is written to a mode-0600 temporary file and installed atomically with `fs.renameSync`. Backups made by `generate.js --force` (`backupExistingBundle`, `generate.js:448-510`) and `make_wallet.py`'s `_copy_0600` (`:67-129`) are atomic: each writes to an exclusively created 0600 file, fsyncs, and publishes atomically — there is no non-atomic copy followed by chmod, and no chmod-after-copy window. Symlink checks differ by tool in detail, but all four tools check: `make_wallet.py` checks the secrets directory, `.env`, backup directory and `_copy_0600` source/destination paths; `decrypt_seed.py` checks the encrypted artefact and `--output` paths; `generate.js` refuses a symlinked secrets directory (`refuseSymlinkedDir`, `:121-132`), opens `encPath` O_NOFOLLOW and refuses a symlinked seed bundle (`:451`), and creates the `--force` `.bak` path exclusively (`wx`, 0600); `compare.js` opens `.env` O_RDONLY|O_NONBLOCK|O_NOFOLLOW and throws on a symlink, refusing FIFOs/sockets before reading (`readFileCapped`, `:53-96`). (Correction 2026-12-01, Phase 4 Lane 4E: this paragraph described the pre-T43 behaviour.)
 
 > **Warning:** Readable copies stored elsewhere are not protected by these controls, and public `xpub`/`zpub` values can reveal linked addresses and wallet activity. Keep mnemonics and private keys out of `.env`, and treat any public `xpub`/`zpub` values stored there as privacy-sensitive. If secrets might have been exposed, move remaining funds to a wallet with a newly generated seed.
 
@@ -196,7 +196,7 @@ Use Bawa’s dedicated directory for wallet secrets. Note that Bawa applies rest
 ### Cloud backup and digital-copy leaks
 
 - **Risk and impact:** Treat readable seeds in photos, screenshots, notes apps, email and cloud drives as vulnerable to account compromise and automatic syncing. Account for increased risk from unnoticed synced copies or weak account protection. One account takeover can expose the wallet, and a leaked seed puts all funds it controls at risk. Deleting copies does not reverse seed exposure.
-- **Prevention:** Keep recovery backups offline and exclude Bawa’s secret directory from automatic sync.
+- **Prevention:** Keep recovery backups offline and exclude Chameleonkit’s secret directory from automatic sync.
 - **Check:** Look for unrecognised account sessions, changed sharing settings and secret-bearing copies appearing on another device.
 - **Recovery:** On a trusted device, move remaining funds to a wallet with a newly generated seed. Change the account password, end other sessions and remove copies, including deleted items.
 
@@ -218,7 +218,7 @@ Use Bawa’s dedicated directory for wallet secrets. Note that Bawa applies rest
 ## What a holder should NOT buy or do
 
 - **No paid seed-recovery service.** Do not hand recovery material to an operator.
-- **No cloud seed vault marketed as safe.** Marketing claims do not satisfy Bawa’s offline-backup boundary.
+- **No cloud seed vault marketed as safe.** Marketing claims do not satisfy Chameleonkit’s offline-backup boundary.
 - **No second-hand or reseller hardware device.** Buy directly from the maker and initialise it yourself; reject pre-set recovery words.
 - **No recovery software that asks for the seed outside your own device.** Recovery entry belongs on your own trusted offline device or signer, never a website, support chat, remote session or online tracker.
 
@@ -239,7 +239,7 @@ Use these measures without a security-product purchase. Account for possible net
 
 | Fix and threats addressed | Limit, action and check |
 | --- | --- |
-| **[Offline paper backup](https://strike.me/gb/en/learn/how-do-i-protect-my-private-keys/)**, device loss, disaster and online backup leakage. | Paper remains vulnerable to damage and copying. Make Bawa’s required 2 to 3 offline copies in places without a shared fire or flood risk, and record physical access controls for each. Check each copy for completeness and legibility. |
+| **[Offline paper backup](https://strike.me/gb/en/learn/how-do-i-protect-my-private-keys/)**, device loss, disaster and online backup leakage. | Paper remains vulnerable to damage and copying. Make Chameleonkit’s required 2 to 3 offline copies in places without a shared fire or flood risk, and record physical access controls for each. Check each copy for completeness and legibility. |
 | **Test recovery before funding**, incomplete records, wrong passphrase or derivation settings. | A successful rehearsal does not prevent later theft or deterioration. Rehearse recovery on a clean install on your own trusted offline device. Compare the intended accounts and addresses, and record the outcome before describing recovery as tested. |
 | **[Device and software hygiene](https://www.cryptocurrencyhongkong.com/en/news/safeguarding-your-assets-33-practical-measures)**, malware, malicious downloads and known vulnerabilities. | An updated device can still be compromised. Verify download provenance, update supported operating systems, applications and firmware, and remove unused software. Follow the containment playbook below if you suspect compromise. |
 | **Separate browser profile with minimal extensions**, extension snooping and session cross-contamination. | A browser profile does not isolate you from device malware. Dedicate a profile to tracking and service accounts, and remove non-essential extensions. Check that only necessary extensions remain. |

@@ -67,7 +67,7 @@ dashboard Scan tile. A scanned payment prefill can land directly on `details`
 
 1. **Payment URI first:** BIP-21, EIP-681, Solana Pay or TON payment URIs are parsed
  by `parsePaymentUri(value, allTokens)` and prefill the whole payment — chain,
- recipient, amount, token contract. A Bawa web link (`http…`, `parseBawaSendLink`)
+ recipient, amount, token contract. A Chameleonkit web link (`http…`, `parseChameleonkitSendLink`)
  prefills the same way. If the QR's chain has no wallet here, a note names the
  chain ("This QR is for …, which has no wallet here yet.") instead of silently
  staying put.

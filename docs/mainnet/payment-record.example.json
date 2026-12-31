@@ -14,7 +14,7 @@
       "retained_record_reference": "STL-EXAMPLE-001"
     }
   },
-  "format_version": "bawa-payment-record/1",
+  "format_version": "chameleonkit-payment-record/1",
   "match": {
     "deduplication_key": "bitcoin-mainnet:730eae989d7067d746dc83687005228ec16c496edc3f5c5224946166bbdd77aa:0",
     "evaluated_confirmations": 6,

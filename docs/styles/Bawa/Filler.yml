@@ -1,4 +1,4 @@
-# Banned filler words (Bawa style guide, docs/STYLE-GUIDE.md).
+# Banned filler words (Chameleonkit style guide, docs/STYLE-GUIDE.md).
 # Deliberately short: "just" and "clearly" are NOT in this list.
 # They are legitimate in this repo's voice ("just now", "just-locked",
 # "clearly marked", "clearly intentional") and a ban would false-positive

@@ -1,6 +1,6 @@
 # Engine reproducibility
 
-- **Repository:** `Pr3eve6ti2o/bawa`
+- **Repository:** `Pr3eve6ti2o/ChameleonSI`
 - **Source baseline:** `51c7e39`; Phase 3 complete.
 - **Evidence date:** 2026-11-10 (baseline); 4.9.1 qualification 2026-11-12 (T20); 4.9.3 qualification 2026-11-12 (R08), applied 2026-11-13 (E02).
 - **Recorded H7 results:** suite **92/92**, differential test **PASS**, fixtures **exact**.
@@ -14,7 +14,7 @@ Version checks and environment observations below were recorded first-hand on 20
 
 This document is for a reader who needs the engine to reproduce — the same inputs producing the same outputs, on any machine, from the pinned toolchain. After reading it you will be able to state the engine decision, the pinned toolchain, the reproduction steps and the expected results against H7, the lockfile strategy, the Android toolchain position, what this document does not establish, and the engine smoke suite (440 checks, 2026-11-26).
 
-**Evidence base.** Repository `Pr3eve6ti2o/bawa`, source baseline `51c7e39`, Phase 3 complete. Evidence date 2026-11-10 (baseline); 4.9.1 qualification 2026-11-12 (T20); 4.9.3 qualification 2026-11-12 (R08), applied 2026-11-13 (E02). Recorded results: H7 suite 92/92, differential test PASS, fixtures exact; T20 differential run of 4.9.1 against 4.8.4 (tools smoke 130 ok / 0 fail on both; 9 derive + 9 compare addresses identical; TON fixture PASS; EIP-1559 chainId 1 local sign PASS); E02 differential run of 4.9.3 against 4.9.1 (tools smoke 217 ok / 0 fail; same address and sign results); E03 CVE-2023-31290 re-verified first-hand on the 4.9.3 artifact (mechanism ABSENT). Version checks and environment observations were recorded first-hand on 2026-11-10.
+**Evidence base.** Repository `Pr3eve6ti2o/ChameleonSI`, source baseline `51c7e39`, Phase 3 complete. Evidence date 2026-11-10 (baseline); 4.9.1 qualification 2026-11-12 (T20); 4.9.3 qualification 2026-11-12 (R08), applied 2026-11-13 (E02). Recorded results: H7 suite 92/92, differential test PASS, fixtures exact; T20 differential run of 4.9.1 against 4.8.4 (tools smoke 130 ok / 0 fail on both; 9 derive + 9 compare addresses identical; TON fixture PASS; EIP-1559 chainId 1 local sign PASS); E02 differential run of 4.9.3 against 4.9.1 (tools smoke 217 ok / 0 fail; same address and sign results); E03 CVE-2023-31290 re-verified first-hand on the 4.9.3 artifact (mechanism ABSENT). Version checks and environment observations were recorded first-hand on 2026-11-10.
 
 **Scope.** The engine only — Trust Wallet Core, the pinned toolchain, the reproduction steps, the lockfile strategy, the Android toolchain, and the smoke suite. It does not establish anything outside the engine; §6 states what it does not establish.
 
@@ -87,8 +87,8 @@ Use **Node 22** and **Python >=3.11** for a range-compliant reproduction. CI use
 The following commands use a POSIX shell. Run the generator and Python checks from `tools/hdwallet-gen`, then return to the repository root for registry validation.
 
 ```sh
-git clone https://github.com/Pr3eve6ti2o/bawa.git
-cd bawa
+git clone https://github.com/Pr3eve6ti2o/ChameleonSI.git
+cd ChameleonSI
 git checkout --detach 51c7e39
 
 cd tools/hdwallet-gen

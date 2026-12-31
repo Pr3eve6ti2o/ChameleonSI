@@ -1,26 +1,26 @@
-# Bawa UI/UX Catalogue and AI Template Selection Guide
+# Chameleonkit UI/UX Catalogue and AI Template Selection Guide
 
 **Version:** 1.0
 **Reviewed:** 10 November 2026
 
-> **Update (2026-12-01, docs-refresh Lane D):** the 'Bawa Balanced' default visual direction recommended below (STYLE-04) is superseded — owner style-B pick 2026-11-27: polished financial style everywhere, illustration only for brand moments (see ADR-0002's 2026-11-28 amendment). The direction entries below remain the 2026-11-10 record.
-**Purpose:** A source-backed, bounded choice catalogue for any AI agent building a wallet with Bawa.
+> **Update (2026-12-01, docs-refresh Lane D):** the 'Chameleonkit Balanced' default visual direction recommended below (STYLE-04) is superseded — owner style-B pick 2026-11-27: polished financial style everywhere, illustration only for brand moments (see ADR-0002's 2026-11-28 amendment). The direction entries below remain the 2026-11-10 record.
+**Purpose:** A source-backed, bounded choice catalogue for any AI agent building a wallet with Chameleonkit.
 
 > **Core rule:** Do not ask the user to choose from an imaginary universe of templates. Show only platform-compatible choices recorded in [`UI-TEMPLATE-REGISTRY.yaml`](./UI-TEMPLATE-REGISTRY.yaml), and distinguish actual code foundations from visual references. Hide any source that is not locally available or whose exact upstream revision cannot be reached and verified.
 
-This file is designed to become the canonical UI/UX entry point for Bawa. It is a companion to the existing wallet, chain, security and implementation documentation; it does not replace them.
+This file is designed to become the canonical UI/UX entry point for Chameleonkit. It is a companion to the existing wallet, chain, security and implementation documentation; it does not replace them.
 
 ---
 
 ## Who this catalogue is for
 
-This catalogue is for a reader, human or AI agent, who needs to choose a UI foundation and a visual direction for a wallet built with Bawa, without confusing a design reference with working wallet code. After reading it you will be able to ask the user the right questions in the right order, choose from the only template choices to show (Web, Android, and the sources not offered as normal templates), pick a visual direction, check the canonical 14-screen coverage, apply the states and behaviours that must appear, respect the security boundaries, follow the mandatory AI implementation workflow, use the exact menu text, and maintain the registry.
+This catalogue is for a reader, human or AI agent, who needs to choose a UI foundation and a visual direction for a wallet built with Chameleonkit, without confusing a design reference with working wallet code. After reading it you will be able to ask the user the right questions in the right order, choose from the only template choices to show (Web, Android, and the sources not offered as normal templates), pick a visual direction, check the canonical 14-screen coverage, apply the states and behaviours that must appear, respect the security boundaries, follow the mandatory AI implementation workflow, use the exact menu text, and maintain the registry.
 
-**Version 1.0, reviewed 10 November 2026.** Update (2026-12-01, docs-refresh Lane D): the 'Bawa Balanced' default visual direction recommended below (STYLE-04) is superseded — owner style-B pick 2026-11-27: polished financial style everywhere, illustration only for brand moments (see ADR-0002's 2026-11-28 amendment). The direction entries below remain the 2026-11-10 record.
+**Version 1.0, reviewed 10 November 2026.** Update (2026-12-01, docs-refresh Lane D): the 'Chameleonkit Balanced' default visual direction recommended below (STYLE-04) is superseded — owner style-B pick 2026-11-27: polished financial style everywhere, illustration only for brand moments (see ADR-0002's 2026-11-28 amendment). The direction entries below remain the 2026-11-10 record.
 
 **Core rule.** Do not ask the user to choose from an imaginary universe of templates. Show only platform-compatible choices recorded in [`UI-TEMPLATE-REGISTRY.yaml`](./UI-TEMPLATE-REGISTRY.yaml), and distinguish actual code foundations from visual references. Hide any source that is not locally available or whose exact upstream revision cannot be reached and verified.
 
-**Scope.** A source-backed, bounded choice catalogue for any AI agent building a wallet with Bawa. It gives the AI three separate things: code foundation choices (real repositories or implementation paths that can supply UI code), visual direction choices (documented design patterns that guide the look and feel — not source-code templates), and the mandatory Bawa UI/security contract (the 14 screens, states, permitted data and transaction review behaviour that every implementation must preserve). The AI should ask the user to choose only when the choice has not already been made. The user can always say "choose for me"; in that case use the recommended foundation and the current visual direction (style B — polished financial style).
+**Scope.** A source-backed, bounded choice catalogue for any AI agent building a wallet with Chameleonkit. It gives the AI three separate things: code foundation choices (real repositories or implementation paths that can supply UI code), visual direction choices (documented design patterns that guide the look and feel — not source-code templates), and the mandatory Chameleonkit UI/security contract (the 14 screens, states, permitted data and transaction review behaviour that every implementation must preserve). The AI should ask the user to choose only when the choice has not already been made. The user can always say "choose for me"; in that case use the recommended foundation and the current visual direction (style B — polished financial style).
 
 ## Terminology
 
@@ -33,28 +33,28 @@ This catalogue is for a reader, human or AI agent, who needs to choose a UI foun
 
 ## 1. What this catalogue is for
 
-Bawa already contains substantial wallet-engine and implementation guidance. It also has a canonical 14-screen wallet contract. The missing bridge is a controlled way for an AI agent to select an existing UI foundation, choose a visual direction, adapt the presentation layer and connect it to Bawa without confusing a design reference with working wallet code.
+Chameleonkit already contains substantial wallet-engine and implementation guidance. It also has a canonical 14-screen wallet contract. The missing bridge is a controlled way for an AI agent to select an existing UI foundation, choose a visual direction, adapt the presentation layer and connect it to Chameleonkit without confusing a design reference with working wallet code.
 
 This catalogue gives the AI three separate things:
 
 1. **Code foundation choices** - real repositories or implementation paths that can supply UI code.
 2. **Visual direction choices** - documented design patterns that guide the look and feel. These are not source-code templates.
-3. **Mandatory Bawa UI/security contract** - the 14 screens, states, permitted data and transaction review behaviour that every implementation must preserve.
+3. **Mandatory Chameleonkit UI/security contract** - the 14 screens, states, permitted data and transaction review behaviour that every implementation must preserve.
 
-The AI should ask the user to choose only when the choice has not already been made. The user can always say **"choose for me"**; in that case use the recommended foundation and the current visual direction (style B — polished financial style; "Bawa Balanced" / STYLE-04 was superseded by the owner style-B pick 2026-11-27, ADR-0002 amendment 2026-11-28; corrected by fix-audit-3 Lane F, 2026-12-02, audit-redo finding 1F-F16).
+The AI should ask the user to choose only when the choice has not already been made. The user can always say **"choose for me"**; in that case use the recommended foundation and the current visual direction (style B — polished financial style; "Chameleonkit Balanced" / STYLE-04 was superseded by the owner style-B pick 2026-11-27, ADR-0002 amendment 2026-11-28; corrected by fix-audit-3 Lane F, 2026-12-02, audit-redo finding 1F-F16).
 
 
 ## 2. Important repository reality: catalogue is not the same as vendoring
 
-The Bawa `main` snapshot inspected for this catalogue was commit [`b3814e0b69becf74247577915ab62da19dfaa2d6`](https://github.com/Pr3eve6ti2o/bawa/commit/b3814e0b69becf74247577915ab62da19dfaa2d6), with 74 tree entries. That snapshot did not contain a local `apps/`, `templates/`, Web application or Android application directory. It contains the Bawa documentation and wallet-generation/watch-only tools.
+The Chameleonkit `main` snapshot inspected for this catalogue was commit [`b3814e0b69becf74247577915ab62da19dfaa2d6`](https://github.com/Pr3eve6ti2o/ChameleonSI/commit/b3814e0b69becf74247577915ab62da19dfaa2d6), with 74 tree entries. That snapshot did not contain a local `apps/`, `templates/`, Web application or Android application directory. It contains the Chameleonkit documentation and wallet-generation/watch-only tools.
 
-The external projects listed below are **catalogued upstream sources**, not code already bundled in that Bawa snapshot. The registry marks them `fetch_required`. They become locally vendored only after the maintainer or an authorised agent adds them under a controlled `templates/` or equivalent directory (or pins them as submodules). One exception has since landed: consenlabs/token-ui (WEB-01, §4.1) is now vendored in `apps/web/src/ui/` — it is no longer a fetch choice; the rest remain upstream sources only.
+The external projects listed below are **catalogued upstream sources**, not code already bundled in that Chameleonkit snapshot. The registry marks them `fetch_required`. They become locally vendored only after the maintainer or an authorised agent adds them under a controlled `templates/` or equivalent directory (or pins them as submodules). One exception has since landed: consenlabs/token-ui (WEB-01, §4.1) is now vendored in `apps/web/src/ui/` — it is no longer a fetch choice; the rest remain upstream sources only.
 
 Therefore:
 
-- Never tell a user that an external template is already included in Bawa when it is not.
+- Never tell a user that an external template is already included in Chameleonkit when it is not.
 - If internet access is unavailable, do not offer `fetch_required` entries as locally ready. Offer the custom implementation choice only, or explain that the source cannot be fetched.
-- Once a template is copied or submoduled into Bawa, update the registry to `vendored`, record the exact commit and rerun its build checks.
+- Once a template is copied or submoduled into Chameleonkit, update the registry to `vendored`, record the exact commit and rerun its build checks.
 - The menu must be generated from the registry, not improvised from general AI knowledge.
 
 ### Selection flow
@@ -84,7 +84,7 @@ Show the platform-specific menu in Section 4. State each option's availability a
 
 ### Step 3 - Visual direction
 
-Offer the five registered visual directions in Section 5. The names Phantom, Exodus, Rabby and imToken describe **inspiration/reference patterns only**. Bawa must create its own original visual identity; do not copy logos, trademarks, brand assets or an exact screen design.
+Offer the five registered visual directions in Section 5. The names Phantom, Exodus, Rabby and imToken describe **inspiration/reference patterns only**. Chameleonkit must create its own original visual identity; do not copy logos, trademarks, brand assets or an exact screen design.
 
 ### Step 4 - Plan before implementation
 
@@ -93,13 +93,13 @@ Before editing files, produce a brief implementation plan containing:
 - platform and selected code foundation;
 - exact upstream commit and licence, where relevant;
 - selected visual direction;
-- Bawa engine and chain scope to be used;
+- Chameleonkit engine and chain scope to be used;
 - which of the 14 screens will be implemented;
 - security boundary and protected ceremonies;
 - build/test commands and acceptance gates;
 - known gaps and anything needing maintainer approval.
 
-Do not change derivation policy, replace the Bawa engine or expand network scope as a side effect of choosing a UI template.
+Do not change derivation policy, replace the Chameleonkit engine or expand network scope as a side effect of choosing a UI template.
 
 
 ## 4. Code foundations: the only template choices to show
@@ -118,9 +118,9 @@ The exact source records, revisions and capabilities are in [`UI-TEMPLATE-REGIST
 - **Vendored (not a fetch choice any more):** the token-ui components are vendored in `apps/web/src/ui/` — see `apps/web/src/ui/NOTICE.md`. WEB-01 is the code the app's UI is built from, not an upstream source to fetch.
 - **Stack:** React, Vite and pnpm workspace
 - **What it contains:** a runnable wallet-style UI starter, design tokens, light/dark themes, reusable UI components, wallet-dashboard composition, `DESIGN.md` and `AGENTS.md`.
-- **What it does not contain:** Bawa's wallet engine, derivation, vault, custody, signing, RPC adapters or transaction indexing.
+- **What it does not contain:** Chameleonkit's wallet engine, derivation, vault, custody, signing, RPC adapters or transaction indexing.
 
-Why it is the first choice: its stated purpose is AI-assisted wallet UI composition; the design rules and agent instructions give an AI a consistent baseline to extend. The dashboard source uses mock wallet data, so the agent must replace the mock store with typed Bawa application ports before calling anything real.
+Why it is the first choice: its stated purpose is AI-assisted wallet UI composition; the design rules and agent instructions give an AI a consistent baseline to extend. The dashboard source uses mock wallet data, so the agent must replace the mock store with typed Chameleonkit application ports before calling anything real.
 
 **Important:** the inspected repository tree did not contain screenshot assets for the starter itself. Do not represent an imToken consumer-app screenshot as a screenshot of this starter kit. Inspect `DESIGN.md`, `AGENTS.md`, the app source and component source.
 
@@ -131,11 +131,11 @@ Why it is the first choice: its stated purpose is AI-assisted wallet UI composit
 - **Licence:** MIT
 - **Role:** component library, not a complete wallet application.
 
-Choose this when the user prefers a custom-designed wallet and wants a strong collection of composable web components. The AI still needs to implement the full Bawa screen set, routing, wallet-specific states and integration.
+Choose this when the user prefers a custom-designed wallet and wants a strong collection of composable web components. The AI still needs to implement the full Chameleonkit screen set, routing, wallet-specific states and integration.
 
-#### WEB-03 - Custom React UI (Bawa specification)
+#### WEB-03 - Custom React UI (Chameleonkit specification)
 
-Use the existing Bawa specification to build an original React UI without copying a third-party wallet template. It is the fallback when external source fetch is unavailable or the user wants a distinctive design. Do not add dependencies without following the repository's dependency-review process.
+Use the existing Chameleonkit specification to build an original React UI without copying a third-party wallet template. It is the fallback when external source fetch is unavailable or the user wants a distinctive design. Do not add dependencies without following the repository's dependency-review process.
 
 ### 4.2 Android
 
@@ -147,7 +147,7 @@ Use the existing Bawa specification to build an original React UI without copyin
 - **Stack:** Kotlin, Jetpack Compose and Material 3
 - **Visible/source components:** Welcome, create, import, home, send, receive and sign screens plus reusable Compose components and dark-theme setup.
 
-It is a useful source of real Compose wallet UI, but its README describes a Tether WDK-backed sample with a different seed and chain scope. **Take the presentation layer only.** Do not adopt its WDK engine, derivation, 12-word phrase policy, vault, private-key handling or signing as Bawa behaviour. Replace those calls with Bawa-backed application ports and implement Bawa's protected 24-word ceremony.
+It is a useful source of real Compose wallet UI, but its README describes a Tether WDK-backed sample with a different seed and chain scope. **Take the presentation layer only.** Do not adopt its WDK engine, derivation, 12-word phrase policy, vault, private-key handling or signing as Chameleonkit behaviour. Replace those calls with Chameleonkit-backed application ports and implement Chameleonkit's protected 24-word ceremony.
 
 The inspected repository tree did not contain app screenshot files; the Android phone preview in this catalogue is an original schematic, not an upstream screenshot.
 
@@ -167,11 +167,11 @@ This is a genuine separate Compose UI-only module with Home, Send, Receive, Tran
 - **Licence:** Apache-2.0
 - **Role:** maintained Android UI and architecture examples, not a cryptocurrency wallet template.
 
-Use selected sample patterns for navigation, adaptive layouts, accessibility and Compose architecture. Build all wallet-specific screens and security ceremonies from Bawa's contract.
+Use selected sample patterns for navigation, adaptive layouts, accessibility and Compose architecture. Build all wallet-specific screens and security ceremonies from Chameleonkit's contract.
 
-#### AND-04 - Custom Jetpack Compose UI (Bawa specification)
+#### AND-04 - Custom Jetpack Compose UI (Chameleonkit specification)
 
-Build an original Android interface using Bawa's Android guide and the canonical 14-screen contract. Keep mnemonic entry and display inside a protected vault-owned ceremony. Ordinary composables, saved state and navigation arguments must not hold secret material.
+Build an original Android interface using Chameleonkit's Android guide and the canonical 14-screen contract. Keep mnemonic entry and display inside a protected vault-owned ceremony. Ordinary composables, saved state and navigation arguments must not hold secret material.
 
 ### 4.3 Sources not offered as normal templates
 
@@ -179,7 +179,7 @@ These projects are useful for inspection, but they are not in the selectable sta
 
 | Project | Why it is research-only |
 |---|---|
-| [Edge React GUI](https://github.com/EdgeApp/edge-react-gui) | A complete, active multi-currency application coupled to its own engine and architecture. BSD-3-Clause; study UX and components, do not treat as a drop-in Bawa UI. |
+| [Edge React GUI](https://github.com/EdgeApp/edge-react-gui) | A complete, active multi-currency application coupled to its own engine and architecture. BSD-3-Clause; study UX and components, do not treat as a drop-in Chameleonkit UI. |
 | [XChain Platform Wallet](https://github.com/XChain-Platform/xchain-wallet) | A separate large wallet platform under AGPL-3.0. Architecture reference only unless maintainers explicitly review and approve its licensing obligations. |
 | [Phantom](https://phantom.com/) | Product/visual reference, not an approved source-code template in this registry. |
 | [Exodus](https://www.exodus.com/) | Product/visual reference, not an approved source-code template in this registry. |
@@ -190,7 +190,7 @@ Do not add a new item to the menu just because the AI remembers it. Add it to th
 
 ## 5. Visual directions: choose a design language, not another codebase
 
-These images are **original schematic previews** created for this catalogue. They are not screenshots, not exact replicas and not source assets from Phantom, Exodus, Rabby or Bawa. Each direction is a set of visual rules the AI can implement using the selected code foundation.
+These images are **original schematic previews** created for this catalogue. They are not screenshots, not exact replicas and not source assets from Phantom, Exodus, Rabby or Chameleonkit. Each direction is a set of visual rules the AI can implement using the selected code foundation.
 
 ### STYLE-01 - Minimal dark (Phantom-inspired)
 
@@ -210,11 +210,11 @@ Use a stronger portfolio summary, asset allocation/chart area, richer asset rows
 
 Use structured transaction details, explicit chain labels, full recipient inspection, fee visibility and risk messages. Best when clarity and signing safety are the dominant UX goal. This is particularly important for Send and Review; warnings must be accurate and actionable, not decorative.
 
-### STYLE-04 - Bawa Balanced (recommended)
+### STYLE-04 - Chameleonkit Balanced (recommended)
 
-![Bawa Balanced wallet direction](./ui-ux-assets/direction-04-bawa-balanced.svg)
+![Chameleonkit Balanced wallet direction](./ui-ux-assets/direction-04-chameleonkit-balanced.svg)
 
-Combine simple navigation and action layout, portfolio clarity, asset-list readability and Rabby-like transaction-review discipline. Use an original Bawa brand, palette, typography and components. This is the recommended default for Web + Android consistency.
+Combine simple navigation and action layout, portfolio clarity, asset-list readability and Rabby-like transaction-review discipline. Use an original Chameleonkit brand, palette, typography and components. This is the recommended default for Web + Android consistency.
 
 ### STYLE-05 - Calm token-centric (imToken Design System reference)
 
@@ -257,22 +257,22 @@ Source: [imToken support article](https://token.im/blog/en-us/articles/360035597
 The Tether WDK Starter Kotlin repository did not contain screenshot image assets in the inspected tree; use its `Screens.kt`, `Components.kt` and `WalletViewModel.kt` source to inspect actual code. Do not use an unrelated image as a screenshot of that project.
 
 
-## 6. Canonical Bawa screen coverage (14 screens)
+## 6. Canonical Chameleonkit screen coverage (14 screens)
 
-In this section you will find the canonical Bawa screen coverage — the 14 screens every implementation must preserve.
+In this section you will find the canonical Chameleonkit screen coverage — the 14 screens every implementation must preserve.
 
 The single source of truth remains `docs/14-wallet-app-implementation/README.md`, section 5.1. A UI template never changes this list.
 
-| # | Required screen | Visual pattern to borrow | Bawa-specific requirement |
+| # | Required screen | Visual pattern to borrow | Chameleonkit-specific requirement |
 |---:|---|---|---|
 | 1 | Welcome | Minimal onboarding | Create/import choice, recovery responsibility and supported network context. |
-| 2 | Create wallet | Guided steps | Create through the Bawa engine; do not display the mnemonic on this ordinary screen. |
+| 2 | Create wallet | Guided steps | Create through the Chameleonkit engine; do not display the mnemonic on this ordinary screen. |
 | 3 | Import wallet | Clear form and progressive guidance | Protected/masked import; never persist import text in ordinary state. |
 | 4 | Mnemonic backup | Purpose-built protected ceremony | Display once offline; require ordered full 24-word re-entry in protected entry. No copy/share/QR. |
 | 5 | Portfolio dashboard | Minimal + portfolio-first | Account/chain context, balance freshness, recent activity and explicit testnet status. |
 | 6 | Asset list | Rich, scannable rows | Selected account/chain, asset balances and freshness. |
 | 7 | Asset detail | Portfolio detail | Full account address, asset information and related history. |
-| 8 | Receive | Simple QR/address screen | Explicit network, full address and generated/decoded QR verification per Bawa docs. |
+| 8 | Receive | Simple QR/address screen | Explicit network, full address and generated/decoded QR verification per Chameleonkit docs. |
 | 9 | Send | Structured form | Recipient, asset, amount, sender, network and fee; preparing a review, not signing. |
 | 10 | Transaction history | Clear status chips and rows | Pending, included, confirmed, failed and replaced remain distinct. |
 | 11 | Transaction details | Audit-style detail | Transaction hash, network, inclusion, confirmations and RPC/indexer status. |
@@ -325,24 +325,24 @@ The UI may display safe public data and collect public transaction intent. It mu
 - its signing coordinator or transaction approval bypass;
 - its analytics, telemetry, clipboard sync or remote persistence for secrets.
 
-Instead, keep secret operations in the approved Bawa key/vault boundary. UI buttons should invoke typed application ports that return safe presentation models, never secret strings or generic decryption handles.
+Instead, keep secret operations in the approved Chameleonkit key/vault boundary. UI buttons should invoke typed application ports that return safe presentation models, never secret strings or generic decryption handles.
 
-Follow the Bawa shared security baseline and the [OWASP Wallet UX Security Handbook](https://scs.owasp.org/handbooks/09-ux-security/). Use [WCAG 2.2](https://www.w3.org/TR/WCAG22/) as the accessibility baseline. This catalogue is not a security audit or legal review.
+Follow the Chameleonkit shared security baseline and the [OWASP Wallet UX Security Handbook](https://scs.owasp.org/handbooks/09-ux-security/). Use [WCAG 2.2](https://www.w3.org/TR/WCAG22/) as the accessibility baseline. This catalogue is not a security audit or legal review.
 
 
 ## 9. AI implementation workflow (mandatory)
 
-Any AI agent asked to build a wallet using Bawa must follow this order:
+Any AI agent asked to build a wallet using Chameleonkit must follow this order:
 
 1. Read this file and `UI-TEMPLATE-REGISTRY.yaml`.
-2. Inspect the current Bawa checkout, branch, commit and working tree. Do not rely on a stale README description.
-3. Read the relevant Bawa engine, architecture, implementation and platform guides (including docs/13, docs/14 and the Web or Android guide).
+2. Inspect the current Chameleonkit checkout, branch, commit and working tree. Do not rely on a stale README description.
+3. Read the relevant Chameleonkit engine, architecture, implementation and platform guides (including docs/13, docs/14 and the Web or Android guide).
 4. Resolve the requested platform. If missing, ask the platform question from Section 3.
 5. Display only source-backed template choices for that platform. Label local versus upstream-fetch status. Do not offer research-only references.
 6. Ask for a visual direction if it has not been specified. Keep this separate from the code-foundation choice.
 7. Produce the concise implementation plan before changing files.
 8. Inspect the exact chosen upstream source, `README`, agent instructions, licence, relevant screen/components and pinned commit. Record the pin in the generated project.
-9. Build/adapt the presentation layer only. Replace mock values and no-op actions with Bawa interfaces; never label mock functionality as real.
+9. Build/adapt the presentation layer only. Replace mock values and no-op actions with Chameleonkit interfaces; never label mock functionality as real.
 10. Implement the complete 14-screen contract and all required states.
 11. Run formatting, lint, type checks, unit tests, platform build and available security checks. Do not weaken tests to make them pass.
 12. Report completed functionality, verified results, untested flows, remaining blockers, upstream licences and any source code copied/adapted.
@@ -359,15 +359,15 @@ The agent should adapt the labels to the user's platform and omit any option tha
 > **Choose the Web UI foundation**
 >
 > 1. **imToken Wallet UI Starter Kit (recommended)** - React/Vite wallet UI starter with design system and AI agent instructions. MIT. Upstream fetch required unless already vendored.
-> 2. **shadcn/ui components** - component library only; Bawa screens and wallet flows must be built. MIT. Upstream fetch required unless already vendored.
-> 3. **Custom React UI** - implement Bawa's screen contract with an original design.
+> 2. **shadcn/ui components** - component library only; Chameleonkit screens and wallet flows must be built. MIT. Upstream fetch required unless already vendored.
+> 3. **Custom React UI** - implement Chameleonkit's screen contract with an original design.
 >
 > **Choose the visual direction**
 >
 > A. Minimal dark - Phantom-inspired.
 > B. Portfolio-first - Exodus-inspired.
 > C. Security-forward - Rabby-inspired.
-> D. Bawa Balanced - original combination. (Superseded — no longer recommended; owner style-B pick 2026-11-27: polished financial style. Corrected by fix-audit-3 Lane F, 2026-12-02, audit-redo finding 1F-F16.)
+> D. Chameleonkit Balanced - original combination. (Superseded — no longer recommended; owner style-B pick 2026-11-27: polished financial style. Corrected by fix-audit-3 Lane F, 2026-12-02, audit-redo finding 1F-F16.)
 > E. Calm token-centric - imToken Design System-inspired.
 >
 > Reply with a foundation number and a visual direction letter, or say **"choose for me"**.
@@ -376,17 +376,17 @@ Example for Android:
 
 > **Choose the Android UI foundation**
 >
-> 1. **Tether WDK Starter Kotlin (recommended)** - Compose wallet UI to adapt; use UI only, replace WDK logic with Bawa ports. Apache-2.0. Upstream fetch required unless already vendored.
+> 1. **Tether WDK Starter Kotlin (recommended)** - Compose wallet UI to adapt; use UI only, replace WDK logic with Chameleonkit ports. Apache-2.0. Upstream fetch required unless already vendored.
 > 2. **BDK DevKit app-ui-only (legacy)** - separate Compose UI module, archived in 2025. Apache-2.0. Compatibility work required.
 > 3. **Android Compose Samples** - maintained generic Compose foundation, not a wallet template. Apache-2.0.
-> 4. **Custom Jetpack Compose UI** - build the Bawa screen contract from scratch.
+> 4. **Custom Jetpack Compose UI** - build the Chameleonkit screen contract from scratch.
 >
 > **Choose the visual direction**
 >
 > A. Minimal dark.
 > B. Portfolio-first.
 > C. Security-forward.
-> D. Bawa Balanced. (Superseded — no longer recommended; owner style-B pick 2026-11-27: polished financial style. Corrected by fix-audit-3 Lane F, 2026-12-02, audit-redo finding 1F-F16.)
+> D. Chameleonkit Balanced. (Superseded — no longer recommended; owner style-B pick 2026-11-27: polished financial style. Corrected by fix-audit-3 Lane F, 2026-12-02, audit-redo finding 1F-F16.)
 > E. Calm token-centric.
 >
 > Reply with a foundation number and a visual direction letter, or say **"choose for me"**.
@@ -399,7 +399,7 @@ If the platform is Web + Android, show both compatible foundation menus. If the 
 - Keep the YAML registry as the machine-readable source of truth; keep this Markdown as the human-readable explanation.
 - Re-check branch, commit, licence file, README, last push and the exact UI paths before upgrading a pin.
 - Record whether the source is vendored or requires an upstream fetch.
-- Do not mark an external source `vendored` until its code is physically present in Bawa and the integration is built/tested.
+- Do not mark an external source `vendored` until its code is physically present in Chameleonkit and the integration is built/tested.
 - Reclassify archived, unmaintained, incompatible or licence-unclear sources as reference-only or unavailable.
 - Add a new template only after a maintainer has inspected its source, platform, licence, framework, actual screen coverage, dependency health and security boundaries.
 - Keep copied-code attribution and licence notices with the copied files.
@@ -438,4 +438,4 @@ All repository metadata, source trees, licences and file locations below were ch
 
 In this section you will find the maintainer note.
 
-This catalogue is **ready to add to Bawa**, but it does not itself clone, vendor or integrate any upstream UI. The Web and Android sources remain external fetch choices until they are deliberately added to the repository. A successful menu selection is not proof that a complete wallet has been built. Build, integration, security and release gates remain mandatory.
+This catalogue is **ready to add to Chameleonkit**, but it does not itself clone, vendor or integrate any upstream UI. The Web and Android sources remain external fetch choices until they are deliberately added to the repository. A successful menu selection is not proof that a complete wallet has been built. Build, integration, security and release gates remain mandatory.

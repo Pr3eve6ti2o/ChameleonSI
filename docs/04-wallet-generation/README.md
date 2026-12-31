@@ -22,7 +22,7 @@
 
 ## Who this chapter is for
 
-This chapter is for the person who generates a Bawa wallet, once, on a trusted offline machine, and needs every step, check, refusal and failure mode stated before the secrets appear on screen. After reading it you will be able to run `make_wallet.py` safely, explain what each of the ten generation steps does, verify what was written to disk (and what was deliberately not written), handle every launch refusal correctly, and prove recovery separately before funding the wallet.
+This chapter is for the person who generates a Chameleonkit wallet, once, on a trusted offline machine, and needs every step, check, refusal and failure mode stated before the secrets appear on screen. After reading it you will be able to run `make_wallet.py` safely, explain what each of the ten generation steps does, verify what was written to disk (and what was deliberately not written), handle every launch refusal correctly, and prove recovery separately before funding the wallet.
 
 **Prerequisites.** A Unix-like environment with a usable `/dev/tty` is required — there is no PowerShell activation, and generation refuses to proceed without a controlling terminal. You need Node matching the `engines` requirement in `package.json`, npm, Python 3.11+ and a venv. Read docs/01 first: generation is the moment the foundations (entropy, mnemonic, seed, derivation paths, empty passphrase) become a real wallet, and this chapter does not re-teach them.
 
@@ -32,7 +32,7 @@ This chapter is for the person who generates a Bawa wallet, once, on a trusted o
 
 - **Seed bundle (`seed.enc.json`):** the application-specific encrypted file holding the mnemonic, encrypted with AES-256-GCM under a random 256-bit data key. It is not a universal backup standard.
 - **Data key:** the random 256-bit key that encrypts the seed bundle. It is stored separately from the bundle and is not the BIP-39 passphrase.
-- **BIP-39 passphrase:** the passphrase mixed into the PBKDF2 salt. Bawa policy is empty (`""`). It is not the vault unlock passphrase and not the data key — three different secrets, three different roles.
+- **BIP-39 passphrase:** the passphrase mixed into the PBKDF2 salt. Chameleonkit policy is empty (`""`). It is not the vault unlock passphrase and not the data key — three different secrets, three different roles.
 - **Public root (xpub/zpub):** the extended public key exported per chain (BTC `zpub`, ETH `xpub`, TRX `xpub`). It is a watch-only capability, never a backup.
 - **Controlling terminal (`/dev/tty`):** the terminal the generator displays secrets on. Generation refuses without one, because secrets must never go to stdout, a log or a pipe.
 - **Atomic write:** a write that either lands complete or not at all, so a crash cannot leave a half-written seed bundle.
@@ -40,7 +40,7 @@ This chapter is for the person who generates a Bawa wallet, once, on a trusted o
 
 ## 1. What generation is
 
-Generation is a one-time trusted operation. When you generate a wallet, Bawa’s `generate.js` performs ten steps:
+Generation is a one-time trusted operation. When you generate a wallet, Chameleonkit’s `generate.js` performs ten steps:
 
 1. Opens your controlling terminal first.
 2. Initialises Trust Wallet Core.
@@ -227,9 +227,9 @@ In this section you will find the ten-item checklist to complete before the firs
 
  After confirming, check these locations and conditions:
 
- - **Secrets directory:** the directory set by `BAWA_SECRETS_DIR`, or `secrets/` at the repository root, has mode `0700`. It contains the seed bundle, `seed.enc.json`, at `0600`. Symlinked paths are refused.
- - **Backup directory:** the directory set by `BAWA_BACKUP_DIR`, or `~/.local/share/bawa/seed-backup/` outside the repository tree (A-TL3), has mode `0700`. It contains a `0600` copy of `seed.enc.json`, plus `decrypt_seed.py` and `RECOVERY.md`; the latter is copied from `docs/RECOVERY.md` to the backup directory's top level.
- - **Public environment file:** the file set by `BAWA_ENV_FILE`, or the repository-root `.env`, is written atomically with mode 0600. The four public wallet values from step 4 are updated; all other lines from the existing file, or from `.env.example` when the target file does not exist, are preserved.
+ - **Secrets directory:** the directory set by `CHAMELEONKIT_SECRETS_DIR`, or `secrets/` at the repository root, has mode `0700`. It contains the seed bundle, `seed.enc.json`, at `0600`. Symlinked paths are refused.
+ - **Backup directory:** the directory set by `CHAMELEONKIT_BACKUP_DIR`, or `~/.local/share/ChameleonSI/seed-backup/` outside the repository tree (A-TL3), has mode `0700`. It contains a `0600` copy of `seed.enc.json`, plus `decrypt_seed.py` and `RECOVERY.md`; the latter is copied from `docs/RECOVERY.md` to the backup directory's top level.
+ - **Public environment file:** the file set by `CHAMELEONKIT_ENV_FILE`, or the repository-root `.env`, is written atomically with mode 0600. The four public wallet values from step 4 are updated; all other lines from the existing file, or from `.env.example` when the target file does not exist, are preserved.
 
  For completion, check for the message below **plus** all four public values, the seed bundle’s artefact path with mode `0600` and the backup bundle path:
 
@@ -322,7 +322,7 @@ Make no assumptions about what remains, clean-up behaviour or the safety of retr
 
 **Launch guards.** `make_wallet.py` captures only the generator’s public JSON stdout. Seed material in that stream causes a refusal, as does any failed self-check. Before writing public material, it checks that the seed bundle exists with mode exactly `0600`. A failed guard must stop the write. Do not treat a startup message as evidence that these checks passed.
 
-**Missing-terminal refusal.** The disposable check directed `NOVA_SECRETS_DIR`, `BAWA_ENV_FILE` and `BAWA_BACKUP_DIR` into a disposable directory, with stdin from `/dev/null`. It printed these startup lines, quoted verbatim including the legacy wording:
+**Missing-terminal refusal.** The disposable check directed `NOVA_SECRETS_DIR`, `CHAMELEONKIT_ENV_FILE` and `CHAMELEONKIT_BACKUP_DIR` into a disposable directory, with stdin from `/dev/null`. It printed these startup lines, quoted verbatim including the legacy wording:
 
 ```text
 Generating wallet with Trust Wallet Core ...
@@ -417,7 +417,7 @@ No `seed.enc.json`, `.env` or backup directory was created. Only an empty secret
 
    > **Expected result**
    >
-   > After you enter the file path, `decrypt_seed.py` ignores `BAWA_DATA_KEY` unless `BAWA_ALLOW_ENV_DATA_KEY=1` opts in per run (A-TL4); the prompt is the default. Treat `BAWA_DATA_KEY` as secret material: keep it out of the public .env and logged or saved configuration. Prefer the interactive prompt. With a valid seed bundle and matching key, it displays the mnemonic on the controlling terminal by default.
+   > After you enter the file path, `decrypt_seed.py` ignores `CHAMELEONKIT_DATA_KEY` unless `CHAMELEONKIT_ALLOW_ENV_DATA_KEY=1` opts in per run (A-TL4); the prompt is the default. Treat `CHAMELEONKIT_DATA_KEY` as secret material: keep it out of the public .env and logged or saved configuration. Prefer the interactive prompt. With a valid seed bundle and matching key, it displays the mnemonic on the controlling terminal by default.
 
  Use `--stdout` only for an explicit, controlled pipeline. The `--output` option writes an atomic plaintext file at `0600`; keep any such file offline, outside shared folders and the development tree. If you backed up the mnemonic directly, use that offline copy instead.
 

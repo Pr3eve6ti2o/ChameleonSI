@@ -1,7 +1,7 @@
 # Auto-sweep (optional module)
 
 Status: **optional, EVM and Tron only, testnet-first, contracts unaudited.** Auto-sweep covers EVM chains and Tron only — no other chain family (Solana, TON, Bitcoin and the rest keep the default fresh-address flow).
-The default Bawa payment flow needs no server and no sweep: each invoice
+The default Chameleonkit payment flow needs no server and no sweep: each invoice
 uses a fresh address derived from the merchant's own seed, so funds are
 already in the merchant wallet. This module exists for merchants who run
 many invoices and want collections consolidated into one wallet
@@ -55,15 +55,15 @@ invoice) and deposit addresses (one dedicated address per customer,
 paid any amount at any time, native and token scheduled
 separately). Deliberately not adopted:
 per-slot clone contracts (cheaper to deploy, but a server could deploy a
-slot bound to a wrong vault for a new invoice — Bawa's factory binds
+slot bound to a wrong vault for a new invoice — Chameleonkit's factory binds
 every forwarder to one destination), exact-amount-only invoice matching
 with reused deposit slots, and a server-held system-wallet mnemonic.
 No third-party code is copied into this module; it is MIT-licensed
-with the rest of Bawa.
+with the rest of Chameleonkit.
 
 ## How it works
 
-1. Deploy `BawaForwarderFactory` once per chain with your collection
+1. Deploy `ChameleonkitForwarderFactory` once per chain with your collection
    wallet as the immutable `destination`. Changing the collection wallet
    later means a new factory — that rigidity is the security property.
 2. Per invoice, derive `salt = autosweepSalt(invoiceId)` (deposit
@@ -111,8 +111,8 @@ with the rest of Bawa.
    notifies `POST /manual-refresh` so chain state is re-read after a
    60-second settling delay and trusted over the caller's claim.
 
-Code: `contracts/autosweep/BawaForwarder.sol` (EVM),
-`contracts/autosweep/tron/BawaTronForwarder.sol` (Tron),
+Code: `contracts/autosweep/ChameleonkitForwarder.sol` (EVM),
+`contracts/autosweep/tron/ChameleonkitTronForwarder.sol` (Tron),
 `apps/web/src/wallet/autosweep.ts` (config validation, CREATE2
 prediction for both families, sweep planning, calldata),
 `apps/web/src/wallet/autosweep-schedule.ts` (aggregation,
@@ -174,12 +174,12 @@ Two modes, same core (full instructions in
 ## Invoice, webhook and payout patterns (clean-room)
 
 `apps/web/src/wallet/autosweep-patterns.ts` implements, in original
-Bawa code, the gateway behaviours a merchant server needs around the
+Chameleonkit code, the gateway behaviours a merchant server needs around the
 forwarder. These patterns were studied from an existing
 self-hosted payment gateway that is **GPL-3.0**: its code, templates
 and UI text must never be copied into this MIT-presented repository.
 Ideas and API shapes were reimplemented from behaviour instead.
-Running that gateway unmodified as a separate service beside Bawa is
+Running that gateway unmodified as a separate service beside Chameleonkit is
 a different question — its keys then live on your server and a
 compromised server can redirect payouts, which is exactly what the
 immutable-destination forwarder above avoids — and its own licence
@@ -206,7 +206,7 @@ duties apply to that component.
   signed over `"<timestamp>.<rawBody>"` with a server-generated
   per-endpoint secret (the existing `payment-webhook.ts` scheme;
   receivers verify with `verifyWebhook` and dedupe on the
-  `bawa-event-id` header). `webhookDeliveryAttempt` treats **only
+  `chameleonkit-event-id` header). `webhookDeliveryAttempt` treats **only
   HTTP 202** as acknowledgement — the receiver returns it after
   durably recording the event. Any other status (including 200) or
   a network failure retries: first after 60 seconds, doubling to a
@@ -254,7 +254,7 @@ duties apply to that component.
   is deployed there and bound to the configured destination (and
   likewise for an already-deployed forwarder). That is a consistency
   check, not proof of bytecode: verify the deployed factory code
-  against `contracts/autosweep/BawaForwarder.sol` before funding it.
+  against `contracts/autosweep/ChameleonkitForwarder.sol` before funding it.
   Deposit-address proof is required by default, not optional:
   `AUTOSWEEP_FORWARDER_CREATION_CODE` (or
   `AUTOSWEEP_FORWARDER_INIT_CODE_HASH`) cross-checks every EVM
@@ -347,9 +347,9 @@ Module verification counted before merge; see the checks below.
 - **Compile — PASS.** solc-js 0.8.28, optimizer on (200 runs),
   0 errors, 0 warnings, both contract files; artifacts in
   `contracts/autosweep/artifacts/` refreshed 2026-12-30.
-  Creation bytecode: `BawaForwarder` 1,916 B,
-  `BawaForwarderFactory` 2,891 B, `BawaTronForwarder` 1,817 B,
-  `BawaTronForwarderFactory` 2,446 B.
+  Creation bytecode: `ChameleonkitForwarder` 1,916 B,
+  `ChameleonkitForwarderFactory` 2,891 B, `ChameleonkitTronForwarder` 1,817 B,
+  `ChameleonkitTronForwarderFactory` 2,446 B.
 - **EVM behaviour — 24/24 PASS** on a local VM (no network, nothing
   broadcast, no real funds). Covered: zero destination reverts
   (forwarder and factory); `NativeReceived`/`SweptNative` logs;
@@ -388,7 +388,7 @@ Module verification counted before merge; see the checks below.
   vectors (Keccak-256 empty, private key 1 address).
 - **Testnet deploy/sweep — NOT-RUN.** No disposable funded testnet
   key used; the checklist above remains the gate. Factory bytecode
-  is operator-compiled from `contracts/autosweep/BawaForwarder.sol`
+  is operator-compiled from `contracts/autosweep/ChameleonkitForwarder.sol`
   and supplied via `AUTOSWEEP_FACTORY_BYTECODE` for
   `deploy-factory`, so the service ships no bytecode without source.
 - **Mainnet — NOT-RUN.** Unaudited; audit and owner word first.

@@ -1,4 +1,4 @@
-# Bawa — Mainnet non-custodial wallet guide (Doc 4)
+# Chameleonkit — Mainnet non-custodial wallet guide (Doc 4)
 
 ## Contents
 
@@ -32,9 +32,9 @@
 
 **About this guide.**
 
-Doc 4 is one new standalone document: the mainnet guide for creating a non-custodial wallet with the Bawa repository (`Pr3eve6ti2o/bawa` at `56396a20`), covering Bitcoin, Ethereum, TRON and TON mainnet with real funds. It contains guide prose only, and no app or UI code. Docs 1–3 remain unchanged as the testnet guide set; they do not cover mainnet.
+Doc 4 is one new standalone document: the mainnet guide for creating a non-custodial wallet with the ChameleonSI repository (`Pr3eve6ti2o/ChameleonSI` at `56396a20`), covering Bitcoin, Ethereum, TRON and TON mainnet with real funds. It contains guide prose only, and no app or UI code. Docs 1–3 remain unchanged as the testnet guide set; they do not cover mainnet.
 
-**Prerequisites.** This guide assumes you can use a Unix-like command line, clone a git repository, and install Node and Python. It assumes you have read the three mainnet warnings in full before following any wallet procedure, and that you have a clean, trusted machine available for generation and recovery work. It does not assume you have used mainnet before, and it does not assume any prior Bawa knowledge beyond the testnet guide set.
+**Prerequisites.** This guide assumes you can use a Unix-like command line, clone a git repository, and install Node and Python. It assumes you have read the three mainnet warnings in full before following any wallet procedure, and that you have a clean, trusted machine available for generation and recovery work. It does not assume you have used mainnet before, and it does not assume any prior Chameleonkit knowledge beyond the testnet guide set.
 
 **Scope.** The guide covers 21 numbered sections plus an appendix: scope and warnings, law, tax and records, task choice and prerequisites, clone and pin, Node and Python, shared contracts and generation, watch-only derivation, public-derivation comparison, vault, backup and recovery, endpoints, wallet tracking, sending and signing, fees, security posture, testing, review gates, troubleshooting and FAQ, updating, references and evidence provenance, and the open-items register. It does not cover hosted wallets, custody services, exchanges, hardware wallets, or multisig. It contains no send procedure for any chain, and no procedure in it authorises real-fund use.
 
@@ -93,7 +93,7 @@ The three warnings below appear in full here and in §2, and are presented befor
 
 ### Non-custodial responsibility
 
-> **Warning** When creating, importing or using a wallet, keep its recovery material private and test restoration before funding. Anyone who obtains the seed, or its mnemonic together with any required BIP-39 passphrase (empty under Bawa policy), can spend all funds controlled by its derived keys on every chain. There is no reset and no support desk that can recreate lost keys or undo theft. Missing recovery material strands funds.
+> **Warning** When creating, importing or using a wallet, keep its recovery material private and test restoration before funding. Anyone who obtains the seed, or its mnemonic together with any required BIP-39 passphrase (empty under Chameleonkit policy), can spend all funds controlled by its derived keys on every chain. There is no reset and no support desk that can recreate lost keys or undo theft. Missing recovery material strands funds.
 
 > **Stop** If recovery material has been disclosed, is missing or has not been tested, stop the mainnet procedure. Do not fund addresses derived from disclosed material or commit real funds with missing or untested recovery material. Ignoring this stop can enable theft or strand funds.
 
@@ -113,7 +113,7 @@ In this section, you will learn:
 
 ### What this guide is and who it is for
 
-This guide is for readers who want a straightforward way to create a non-custodial mainnet wallet using Bawa (`Pr3eve6ti2o/bawa` at `56396a20`). It covers Bitcoin, Ethereum, TRON and TON mainnet, with real funds. It provides guide prose only, not app or UI code.
+This guide is for readers who want a straightforward way to create a non-custodial mainnet wallet using Chameleonkit (`Pr3eve6ti2o/ChameleonSI` at `56396a20`). It covers Bitcoin, Ethereum, TRON and TON mainnet, with real funds. It provides guide prose only, not app or UI code.
 
 Doc 4 is one new standalone document. Docs 1–3 remain unchanged as the testnet guide set; they do not cover mainnet (README §§18–19 (README.md:1160-1202 at 56396a20)).
 
@@ -184,7 +184,7 @@ Clipboard swappers can replace a correctly copied address with a lookalike match
 
 ### Non-custodial responsibility
 
-> **Warning** When creating, importing or using a wallet, keep its recovery material private and test restoration before funding. Anyone who obtains the seed, or its mnemonic together with any required BIP-39 passphrase (empty under Bawa policy), can spend all funds controlled by its derived keys on every chain. There is no reset and no support desk that can recreate lost keys or undo theft. Missing recovery material strands funds.
+> **Warning** When creating, importing or using a wallet, keep its recovery material private and test restoration before funding. Anyone who obtains the seed, or its mnemonic together with any required BIP-39 passphrase (empty under Chameleonkit policy), can spend all funds controlled by its derived keys on every chain. There is no reset and no support desk that can recreate lost keys or undo theft. Missing recovery material strands funds.
 
 > **Stop** If recovery material has been disclosed, is missing or has not been tested, stop the mainnet procedure. Do not fund addresses derived from disclosed material or commit real funds with missing or untested recovery material. Ignoring this stop can enable theft or strand funds.
 
@@ -260,7 +260,7 @@ The text of **Regulation (EU) 2023/1114** was read directly on **12 November 202
 
 ### Keep records
 
-Bawa at `56396a20` writes no transaction log. Keep your own log, with **one row per transaction**.
+Chameleonkit at `56396a20` writes no transaction log. Keep your own log, with **one row per transaction**.
 
 The US IRS fields below come from its record-keeping list at [irs.gov](https://www.irs.gov/), **direct; checked 9 November 2026**. The local-currency value for non-US readers and the fields marked "Practical addition" are practical record-keeping additions, not statements of local legal requirements.
 
@@ -334,11 +334,11 @@ Check your local law and keep records.
 
 In this section, you will learn:
 
-- what Bawa is, and what its guide tooling and example web wallet can and cannot do;
+- what Chameleonkit is, and what its guide tooling and example web wallet can and cannot do;
 - which of the six task routes fits what you want to do, and which sections to read in which order for each;
 - the prerequisites and stop conditions that gate every task, including the independent security review and the rehearsal ladder.
 
-Bawa is a practical open-source reference for HD-wallet generation, watch-only derivation, recovery, tracking and reconciliation, not a hosted wallet, custody service or exchange. The repo's *guide tooling* has **no transaction-construction, signing, broadcast or import tool**, but the example web wallet does: offline signing and EVM broadcast live in `apps/web/src/wallet/send.ts` (first live mainnet send 2026-11-29). This guide is prose only; it does not add those capabilities. [M16-F09]
+Chameleonkit is a practical open-source reference for HD-wallet generation, watch-only derivation, recovery, tracking and reconciliation, not a hosted wallet, custody service or exchange. The repo's *guide tooling* has **no transaction-construction, signing, broadcast or import tool**, but the example web wallet does: offline signing and EVM broadcast live in `apps/web/src/wallet/send.ts` (first live mainnet send 2026-11-29). This guide is prose only; it does not add those capabilities. [M16-F09]
 
 ### Choose your task
 
@@ -347,9 +347,9 @@ Read §5 before §6, then the applicable procedures in §§7–9. The tool names
 | What you want to do | Read in this order and follow this route |
 |---|---|
 | **Create a new mainnet wallet** | §5 → §6 → §§7–9: generation with `tools/hdwallet-gen/generate.js` and `tools/make_wallet.py`, then backup and recovery requirements before funding. |
-| **Build a watch-only view** | §5 → §6 → §§7–9: derivation with `tools/hdwallet-gen/derive.js`. Under `bawa-derivation-policy-v1`, TON is generation-only in this repo, with a public-key-only watch-only route (one deposit address from `m/44'/607'/0'`, using Wallet V4 R2 and wallet ID 698983191; no TON xpub; TON watch-only derivation is `tools/hdwallet-gen/derive-ton.js`, producing a single V4 R2 address from a 32-byte Ed25519 public key, no index). |
+| **Build a watch-only view** | §5 → §6 → §§7–9: derivation with `tools/hdwallet-gen/derive.js`. Under `chameleonkit-derivation-policy-v1`, TON is generation-only in this repo, with a public-key-only watch-only route (one deposit address from `m/44'/607'/0'`, using Wallet V4 R2 and wallet ID 698983191; no TON xpub; TON watch-only derivation is `tools/hdwallet-gen/derive-ton.js`, producing a single V4 R2 address from a 32-byte Ed25519 public key, no index). |
 | **Compare derivations against an independent reference** | §5 → §6 → §§7–9: derivation, then comparison with `tools/hdwallet-gen/compare.js` against that reference. |
-| **Recover from a backup** | §5 → §6 → §§7–9: backup dependencies, decryption with `tools/decrypt_seed.py`, then recovery rehearsal. Decryption is not import; Bawa supplies no import tool. [M16-F09] |
+| **Recover from a backup** | §5 → §6 → §§7–9: backup dependencies, decryption with `tools/decrypt_seed.py`, then recovery rehearsal. Decryption is not import; Chameleonkit supplies no import tool. [M16-F09] |
 | **Track balances** | §5 → §6 → §§7–9: watch-only setup and tracking prerequisites, using `tools/hdwallet-gen/derive-daemon.js` as the tracking entry point. |
 | **Send** | §5 → §6 → §§7–9 for prerequisites only, then an external sending route or the app drafts. The drafts' send/sign/broadcast was never exercised on-chain in either verification round: **UNVERIFIED-NEEDS-SMALL-AMOUNT-REHEARSAL**. (The shipped web wallet's EVM send has since been exercised on-chain, first live send 2026-11-29, OP Mainnet, but that was the app, not this guide's draft procedures.) [M16-F09; M27] |
 
@@ -358,7 +358,7 @@ Read §5 before §6, then the applicable procedures in §§7–9. The tool names
 Gate status below is the **2026-11-09 baseline**, not a statement that the gates have passed.
 
 - [ ] **Clean, trusted machine.** Stop before handling seed material or data keys if you cannot establish that the machine is clean and trusted.
-- [ ] **Repository cloned and pinned, §5.** Use `Pr3eve6ti2o/bawa` at `0b2aa295`. Do this **before any generation**. Stop if the checkout does not match the pinned revision. [M01]
+- [ ] **Repository cloned and pinned, §5.** Use `Pr3eve6ti2o/ChameleonSI` at `0b2aa295`. Do this **before any generation**. Stop if the checkout does not match the pinned revision. [M01]
 - [ ] **Node, Python and dependencies installed, §6.** Follow the documented runtime requirements and dependency pins. Stop on unresolved installation or version mismatches; do not substitute npm "latest" for the repo pin. [M05]
 - [ ] **Independent security review gate met before real funds.** Stop before **any use with real funds on mainnet**, including the first small receive. This gate is not reserved for sending. [OI-055]
 - [ ] **Backup material and dependencies inventoried before funding.** The seed bundle and its **matching 32-byte data key are a paired dependency**. Stop before funding if either is missing or the recovery dependency inventory is incomplete. [M16-F25] Recovery rehearsal has never been executed: **FAIL, "Unexecuted = FAIL"**. A decrypt round trip is not that rehearsal. [README §18 (README.md:1160-1192 at 56396a20)]
@@ -374,7 +374,7 @@ In this section, you will learn:
 
 Use a separate worktree so pinning the code does not replace the guide you are reading. At the 2026-11-09 baseline, the old in-place detach silently replaced the corrected README (1243 lines at the `b3814e0b` fix; 1275 lines at the step-4 baseline) with the repair commit's older README (1019 lines): defect F4. The corrected procedure was verified by a fresh-clone re-run on that date; the README fix is committed at `b3814e0b` (2026-11-10 push).
 
-1. **Clone and check the original tree.** Clone `Pr3eve6ti2o/bawa` and enter the directory you cloned into. Record the starting HEAD as supporting context (provenance only, the literal SHA in step 4 is the proof):
+1. **Clone and check the original tree.** Clone `Pr3eve6ti2o/ChameleonSI` and enter the directory you cloned into. Record the starting HEAD as supporting context (provenance only, the literal SHA in step 4 is the proof):
 
    Listing 1: Record the starting HEAD.
 
@@ -409,7 +409,7 @@ Use a separate worktree so pinning the code does not replace the guide you are r
    Listing 4: Create the separate detached worktree at the repair pin.
 
    ```sh
-   git worktree add --detach ../bawa-pinned e3b65fb832db287fdc8d54794980dd0b3456cc12
+   git worktree add --detach ../chameleonkit-pinned e3b65fb832db287fdc8d54794980dd0b3456cc12
    ```
 
 3. **Enter the pinned worktree and check it.**
@@ -417,7 +417,7 @@ Use a separate worktree so pinning the code does not replace the guide you are r
    Listing 5: Enter the pinned worktree.
 
    ```sh
-   cd ../bawa-pinned
+   cd ../chameleonkit-pinned
    ```
 
    > **Expected result — check**
@@ -468,12 +468,12 @@ Use a separate worktree so pinning the code does not replace the guide you are r
    > test -z "$(git status --short)"
    > ```
 
-5. **Return to the pinned worktree for §6 onward.** All commands from §6 onward run inside `../bawa-pinned`. The original directory stays at the commit you cloned so you can keep reading the corrected guide.
+5. **Return to the pinned worktree for §6 onward.** All commands from §6 onward run inside `../chameleonkit-pinned`. The original directory stays at the commit you cloned so you can keep reading the corrected guide.
 
    Listing 11: Return to the pinned worktree for §6 onward.
 
    ```sh
-   cd ../bawa-pinned
+   cd ../chameleonkit-pinned
    ```
 
 6. **Remove the pinned worktree once testing is complete.** Return to the directory you cloned into first. Do not run the removal from inside the pinned worktree itself.
@@ -482,7 +482,7 @@ Use a separate worktree so pinning the code does not replace the guide you are r
 
    ```sh
    cd "../<clone-directory>"
-   git worktree remove ../bawa-pinned
+   git worktree remove ../chameleonkit-pinned
    ```
 
 7. **Keep the verification limit in view.** No signed-release verification procedure exists. Recording the commit is the minimum check, not proof of authenticity.
@@ -517,14 +517,14 @@ Match these repo pins:
 
 In this section, you will learn:
 
-- the shared derivation contract `bawa-derivation-policy-v1`, with the receiving path for each chain;
+- the shared derivation contract `chameleonkit-derivation-policy-v1`, with the receiving path for each chain;
 - the filesystem contract, the encryption format, and the frozen AAD identifier;
 - the four-step generation procedure, with its warnings, stop conditions and limits;
 - the offline regression fixtures, and why funding any of them is immediate loss.
 
 ### Shared contracts
 
-At main head `56396a20` (evidence baseline 2026-11-09), the shared derivation contract is `bawa-derivation-policy-v1`: BIP-39 with 256 bits of entropy, 24 words and an **empty BIP-39 passphrase**. The indexed receiving paths use account `0` and receiving branch `0` only. [M02, M01]
+At main head `56396a20` (evidence baseline 2026-11-09), the shared derivation contract is `chameleonkit-derivation-policy-v1`: BIP-39 with 256 bits of entropy, 24 words and an **empty BIP-39 passphrase**. The indexed receiving paths use account `0` and receiving branch `0` only. [M02, M01]
 
 - **BTC:** `m/84'/0'/0'/0/i`
 - **ETH:** `m/44'/60'/0'/0/i`
@@ -575,13 +575,13 @@ Carry out this procedure without funding an address. Behaviour that requires spe
 
 3. **Back up the bundle and its matching data key as a pair.**
 
-   Keep backup copies of the seed bundle, the decrypt script and `RECOVERY.md` in `~/.local/share/bawa/seed-backup/` (outside the repo tree, A-TL3). The directory must have mode `0700`, and each copied file must have mode `0600`. [M03]
+   Keep backup copies of the seed bundle, the decrypt script and `RECOVERY.md` in `~/.local/share/ChameleonSI/seed-backup/` (outside the repo tree, A-TL3). The directory must have mode `0700`, and each copied file must have mode `0600`. [M03]
 
    Back up the matching AES data key as well, and retain its association with this bundle. The encrypted bundle and its data key are a **paired recovery dependency**: `seed.enc.json` without its matching data key is not a recoverable backup. The copies of the script and recovery instructions do not replace that dependency. [M16-F25]
 
 4. **Verify the backup with a decrypt round trip.**
 
-   Use `tools/decrypt_seed.py` to decrypt the backup copy of the bundle with its matching data key. Enter the data key at the prompt (`BAWA_DATA_KEY` env form needs `BAWA_ALLOW_ENV_DATA_KEY=1`, A-TL4; hex encoding exactly **32 bytes**), or enter it at the prompt `Bawa data key (hex): `. That prompt asks for the AES data key, not the BIP-39 passphrase. [M16-F10, M16-F12]
+   Use `tools/decrypt_seed.py` to decrypt the backup copy of the bundle with its matching data key. Enter the data key at the prompt (`CHAMELEONKIT_DATA_KEY` env form needs `CHAMELEONKIT_ALLOW_ENV_DATA_KEY=1`, A-TL4; hex encoding exactly **32 bytes**), or enter it at the prompt `Chameleonkit data key (hex): `. That prompt asks for the AES data key, not the BIP-39 passphrase. [M16-F10, M16-F12]
 
    Use the default output for this check: the mnemonic is written only to `/dev/tty`. The alternatives `--stdout` and `--output` are mutually exclusive. `--output` writes atomically with mode `0600` and refuses symlinked outputs; neither alternative is needed for the default terminal check. Most decryption refusals appear as Python tracebacks with exit status `1`. Treat a refusal as a failed check. [M16-F10, M16-F12]
 
@@ -617,7 +617,7 @@ In this section, you will learn:
 - the four-step derive, serve and compare procedure, with the OI-096 pre-flight checks;
 - what a watch-only match proves, and what it never proves.
 
-On Bitcoin mainnet, Bawa uses the standard BIP-84 native-SegWit account `m/84'/0'/0'`, receiving path `m/84'/0'/0'/0/i`, and `zpub` extended public keys (`0x04b24746`). SLIP-0044 assigns Bitcoin coin type `0`, and SLIP-0132 registers `zpub` for mainnet P2WPKH. None of the documented testnet coin-type/key-version deviation remains on mainnet: `zpub` matches the network. A mainnet wallet with the same mnemonic and passphrase, selecting BIP-84 account `0`, derives the same account. Configure address generation for Bitcoin mainnet, producing `bc1q…` receiving addresses, not `tb1q…`. Mnemonic restoration must select BIP-84 account `0` and use the original passphrase, if any; restoration belongs outside the watch-only environment. [M28 §6.1, Astra A01; M28-003; M28-006; M27 §3.1]
+On Bitcoin mainnet, Chameleonkit uses the standard BIP-84 native-SegWit account `m/84'/0'/0'`, receiving path `m/84'/0'/0'/0/i`, and `zpub` extended public keys (`0x04b24746`). SLIP-0044 assigns Bitcoin coin type `0`, and SLIP-0132 registers `zpub` for mainnet P2WPKH. None of the documented testnet coin-type/key-version deviation remains on mainnet: `zpub` matches the network. A mainnet wallet with the same mnemonic and passphrase, selecting BIP-84 account `0`, derives the same account. Configure address generation for Bitcoin mainnet, producing `bc1q…` receiving addresses, not `tb1q…`. Mnemonic restoration must select BIP-84 account `0` and use the original passphrase, if any; restoration belongs outside the watch-only environment. [M28 §6.1, Astra A01; M28-003; M28-006; M27 §3.1]
 
 **Public test-vector warning: funding any address in the table below is immediate loss because the mnemonic is public.** These fixtures use only the published 15-word "ripple scissors…" test vector with an empty passphrase. They are fixture checks, never personal receiving destinations. The first receiving address uses `i = 0` for BTC, ETH and TRX. [M02; M29]
 
@@ -652,7 +652,7 @@ The TON fixture is V4 R2, wallet ID `698983191`. TON generation is in `generate.
 > - Verify that it is the export from your intended wallet and account.
 > - Verify that the export and derivation request match the recorded **chain, network and exact derivation policy**.
 >
-> A recognised prefix is not enough to pass these checks. For Bawa BTC mainnet, the expected input is `zpub` (`0x04b24746`). The SLIP-0132 mainnet reference entries also include public `xpub` (`0x0488B21E`) and private `xprv` (`0x0488ADE4`); private extended keys are excluded from the watch-only environment. These reference entries are not an alternative to Bawa's recorded BIP-84 policy. [M28 §6.1; M28-016; M28-083; M27 §3.1]
+> A recognised prefix is not enough to pass these checks. For Chameleonkit BTC mainnet, the expected input is `zpub` (`0x04b24746`). The SLIP-0132 mainnet reference entries also include public `xpub` (`0x0488B21E`) and private `xprv` (`0x0488ADE4`); private extended keys are excluded from the watch-only environment. These reference entries are not an alternative to Chameleonkit's recorded BIP-84 policy. [M28 §6.1; M28-016; M28-083; M27 §3.1]
 >
 > **Testnet reference only:** `tpub` (`0x043587CF`), `tprv` (`0x04358394`), `vpub` (`0x045f1cf6`) and `upub` (`0x044a5262`). Recognise them, but never use them as mainnet watch-only keys. In particular, **do not feed BTC testnet `vpub` or `tpub` keys to `derive.js`**: at tip `981d0ba` both are rejected before WASM with exit `2` and a clean version message (`extended key version ... is not allowed for btc`), producing no address and no abort. [M28-016; M28-083; D31 F8; re-verified 2026-11-12, T07]
 >
@@ -790,7 +790,7 @@ Re-check backups periodically. The repo prescribes no interval.
 
 These have different purposes:
 
-- The **BIP-39 passphrase** changes the seed and therefore the wallet. Bawa policy is an **empty BIP-39 passphrase**.
+- The **BIP-39 passphrase** changes the seed and therefore the wallet. Chameleonkit policy is an **empty BIP-39 passphrase**.
 - The **vault unlock passphrase** only opens the local vault. The documented minimum is **8 characters**, an acceptance rule, not a strength assessment.
 
 > **Warning** When restoring, do not substitute the vault unlock passphrase for the BIP-39 passphrase. A wrong BIP-39 passphrase silently derives a different valid wallet, with no error to tell you that it is not your wallet.
@@ -811,12 +811,12 @@ The claim of "10 minutes of inactivity" is inaccurate: the timer re-arms only on
 
 #### Network identifiers and migration
 
-The Web draft browser vault uses no AAD and no database named `bawa-web-wallet` (the web vault's localStorage keys are `bawa-vault` / `bawa-vault-backup`); testnet/mainnet are distinguished by the devnet flag (`bawa-devnet-enabled`), not by a vault identifier. (Correction 2026-12-01, Phase 4 Lane 4E: the `bawa-web-vault-v1` AAD and `bawa-web-wallet` database never existed in code.)
+The Web draft browser vault uses no AAD and no database named `chameleonkit-web-wallet` (the web vault's localStorage keys are `chameleonkit-vault` / `chameleonkit-vault-backup`); testnet/mainnet are distinguished by the devnet flag (`chameleonkit-devnet-enabled`), not by a vault identifier. (Correction 2026-12-01, Phase 4 Lane 4E: the `chameleonkit-web-vault-v1` AAD and `chameleonkit-web-wallet` database never existed in code.)
 
 The decided identifiers are:
 
 - **Testnet:** retain the devnet-flag distinction (no AAD/database rename, neither identifier exists in code; correction 2026-12-01, Phase 4 Lane 4E).
-- **Mainnet:** use AAD `bawa-web-vault-v1-mainnet` and database `bawa-web-wallet-mainnet`.
+- **Mainnet:** use AAD `chameleonkit-web-vault-v1-mainnet` and database `chameleonkit-web-wallet-mainnet`.
 
 Changing the AAD requires compatible decryption and re-sealing; changing the database name requires explicit discovery or migration. Neither is a cosmetic rename.
 
@@ -862,7 +862,7 @@ A passphrase change never secures an exposed seed. If the mnemonic or seed is ex
 
 ### Inheritance — proposed safeguards only
 
-The repo has no single-holder continuity procedure; `docs/08` §20 places this beyond Bawa's scope. The following are **proposed safeguards only**, not a repo-supported inheritance procedure.
+The repo has no single-holder continuity procedure; `docs/08` §20 places this beyond Chameleonkit's scope. The following are **proposed safeguards only**, not a repo-supported inheritance procedure.
 
 > **Never** When planning inheritance, never put seed words in a will: anyone who obtains the words may be able to spend the funds. Check local law and ask a solicitor. Any further estate wording requires solicitor review.
 
@@ -874,11 +874,11 @@ Recovery reproduces the preserved wallet from its original material and settings
 
 1. **Establish the original material and comparison record.** Require the mnemonic backup, any separate BIP-39 passphrase backup, and independent, pre-existing records of the wallet's public addresses and settings, with their decryption prerequisites. Outputs generated during this recovery are not independent comparison targets. Use a clean, trusted machine for the recovery; do not substitute the original live setup for a recovery from preserved material. **HARD STOP:** missing required recovery material or independent targets.
 
-2. **Establish the decrypt-tool procedure.** Identify the actual tool, the compatible backup format, the unlocking credential, the output type and the output handling. For the repo bundle the tool is `decrypt_seed.py` (AES-256-GCM, AAD `nova-shop-seed-v1`, data key via `BAWA_DATA_KEY` as hexadecimal encoding of exactly 32 bytes; mnemonic to `/dev/tty` by default). Keep secret recovery material out of public records, network lookups and research artefacts. **HARD STOP:** an unsupported format or an unverified tool-to-import hand-off.
+2. **Establish the decrypt-tool procedure.** Identify the actual tool, the compatible backup format, the unlocking credential, the output type and the output handling. For the repo bundle the tool is `decrypt_seed.py` (AES-256-GCM, AAD `nova-shop-seed-v1`, data key via `CHAMELEONKIT_DATA_KEY` as hexadecimal encoding of exactly 32 bytes; mnemonic to `/dev/tty` by default). Keep secret recovery material out of public records, network lookups and research artefacts. **HARD STOP:** an unsupported format or an unverified tool-to-import hand-off.
 
 3. **Decrypt the backup where encryption is used.** Use the documented tool and its backup-unlocking credential. That credential must not be confused with a BIP-39 passphrase. Check the process's exit status and follow the decryption and plaintext-handling requirements below. `--force` and `--regenerate` are excluded from recovery. **HARD STOP:** decryption or format failure, or an output that the import workflow does not support. Successful decryption advances only to the next stage.
 
-4. **Check and import the recovered mnemonic.** Require the original word order, a supported length and the recorded BIP-39 passphrase policy. Check the BIP-39 word list and checksum locally with an independently assessed method. Confirm the original wallet's exact BIP-39 passphrase policy. Bawa's policy is **BIP-39, 256-bit entropy, 24 words and an empty BIP-39 passphrase**. Mnemonic and checksum validation remains an input check, not wallet verification. **HARD STOP:** invalid or unsupported recovery material, or an unresolved passphrase policy.
+4. **Check and import the recovered mnemonic.** Require the original word order, a supported length and the recorded BIP-39 passphrase policy. Check the BIP-39 word list and checksum locally with an independently assessed method. Confirm the original wallet's exact BIP-39 passphrase policy. Chameleonkit's policy is **BIP-39, 256-bit entropy, 24 words and an empty BIP-39 passphrase**. Mnemonic and checksum validation remains an input check, not wallet verification. **HARD STOP:** invalid or unsupported recovery material, or an unresolved passphrase policy.
 
 5. **Complete the post-import backup gate.** Require full ordered re-entry for the mnemonic length supported by the stated workflow; the documented Android 24-word route requires all 24 words. Neither automatic confirmation nor the three-word quiz satisfies that requirement. **HARD STOP:** failed, skipped or unavailable confirmation. A silently confirmed import conceals that the backup gate never occurred: do not treat import or quiz completion as a passed gate.
 
@@ -936,7 +936,7 @@ The published addresses below are regression targets only:
 Use the checks in this order, following README §13 (README.md:952-1013 at 56396a20):
 
 1. **Stop on a whole-address mismatch.** Do not assume that the result is an empty wallet.
-2. **Check the BIP-39 passphrase first.** Confirm the original value and policy exactly. Bawa's empty BIP-39 passphrase policy is not a fallback for a wallet created with a non-empty BIP-39 passphrase.
+2. **Check the BIP-39 passphrase first.** Confirm the original value and policy exactly. Chameleonkit's empty BIP-39 passphrase policy is not a fallback for a wallet created with a non-empty BIP-39 passphrase.
 3. **Then check the derivation settings.** Recheck the recorded paths, indices and per-chain settings, including all five TON fields where applicable.
 
 After correcting a confirmed error, repeat the whole-address comparison. Any unresolved mismatch keeps the funding gate closed.
@@ -957,7 +957,7 @@ OI-096 remains live: `compare.js` accepts private extended keys and silently pri
 
 `decrypt_seed.py` uses AES-256-GCM. Decryption requires:
 
-- The AES data key supplied through `BAWA_DATA_KEY` as hexadecimal encoding of **exactly 32 bytes**.
+- The AES data key supplied through `CHAMELEONKIT_DATA_KEY` as hexadecimal encoding of **exactly 32 bytes**.
 - The frozen AAD **`nova-shop-seed-v1`**, unchanged.
 
 `seed.enc.json` without its data key is not a recoverable seed backup.
@@ -1015,7 +1015,7 @@ In this section, you will learn:
 - the per-chain endpoint, identity and fee checks for Bitcoin, Ethereum, TRON and TON;
 - the draft retargeting checklist, the confirmation policy, the fail-closed operating gate, and the first-funding rules.
 
-These changes target `Pr3eve6ti2o/bawa` at `56396a20`. They are edits to make and review, not evidence that a checkout already uses mainnet.
+These changes target `Pr3eve6ti2o/ChameleonSI` at `56396a20`. They are edits to make and review, not evidence that a checkout already uses mainnet.
 
 All service responses, heights and fee figures below are dated observations: **checked 2026-11-09 on `muse-vm`**. They are not current availability reports or fee quotes.
 
@@ -1220,7 +1220,7 @@ Before issuing receiving instructions or considering a send, check all five loss
 
 ### The draft retargeting checklist (file:line)
 
-This checklist covers the local-only Web validation draft (`app-web/`), which is in no repository and is not part of `Pr3eve6ti2o/bawa@56396a20`; it was checked **2026-11-09** on `muse-vm`. Its `file:line` paths are draft locations, not repository paths. It describes the changes needed, not a completed mainnet retarget.
+This checklist covers the local-only Web validation draft (`app-web/`), which is in no repository and is not part of `Pr3eve6ti2o/ChameleonSI@56396a20`; it was checked **2026-11-09** on `muse-vm`. Its `file:line` paths are draft locations, not repository paths. It describes the changes needed, not a completed mainnet retarget.
 
 1. **Change the endpoint defaults, `src/connectivity.js:53-58`.**
    At that check, all defaults in this block selected testnet. Mainnet endpoint edits must be made in `src/connectivity.js`: `.env.example` is **not a working override** for this draft. Editing the example environment file does not retarget the Web lane.
@@ -1296,7 +1296,7 @@ In this section, you will learn:
 - the shared explorer rules, the six-field payment request, the QR forms as unverified targets;
 - the reconciliation rules, the five-group payment record, the history labels with chain-specific drop criteria, and the rehearsal label.
 
-These are the mainnet observation steps for `Pr3eve6ti2o/bawa` at `56396a20`, adapting `docs/06` and `docs/07`.
+These are the mainnet observation steps for `Pr3eve6ti2o/ChameleonSI` at `56396a20`, adapting `docs/06` and `docs/07`.
 
 All recorded results below were checked on **2026-11-09 on `muse-vm`**. Heights, balances and service responses belong to that check, not to subsequent runs. The addresses shown are published mainnet fixtures, not destinations for payments.
 
@@ -1310,7 +1310,7 @@ The approved receiving paths are:
 | ETH | `m/44'/60'/0'/0/i` | `xpub` |
 | TRX | `m/44'/195'/0'/0/i` | `xpub` |
 
-The testnet4 deviation does not apply on mainnet: importing a Bawa mainnet mnemonic into a standard mainnet wallet derives the same account. That is a compatibility statement, **not a watch-only setup step**. Never enter a mnemonic or private key into these watch-only tools.
+The testnet4 deviation does not apply on mainnet: importing a Chameleonkit mainnet mnemonic into a standard mainnet wallet derives the same account. That is a compatibility statement, **not a watch-only setup step**. Never enter a mnemonic or private key into these watch-only tools.
 
 The 2026-11-09 run used the repo tools at `56396a20` in a scratch copy, with `npm install` run first. A fresh clone does not contain `node_modules`. Using the published ripple-fixture account-0 public nodes, index 0 reproduced exactly:
 
@@ -1630,7 +1630,7 @@ Keep pending and confirmed records and totals separate throughout this calculati
 
 #### The `paid` policy gap
 
-Observation and request-status labels are not the application's `paid` decision. Retain these distinctions without presenting them as a tested Bawa mainnet state machine:
+Observation and request-status labels are not the application's `paid` decision. Retain these distinctions without presenting them as a tested Chameleonkit mainnet state machine:
 
 | State | Meaning to retain |
 |---|---|
@@ -1645,7 +1645,7 @@ Observation and request-status labels are not the application's `paid` decision.
 
 A mainnet policy must explain how correctly attributed, deduplicated payments reach `paid`. For a matching total, that requires checked units, current canonical evidence meeting the policy's confirmation or finality requirements, and resolved expiry and late-payment conditions. The decision must retain its policy version and reason. A wrong address or network cannot be cured by more confirmations, and a wrong amount cannot be cured by a favourable balance screen.
 
-`docs/07`'s BTC **1/3/6** bands are **ILLUSTRATIVE application policy, not Bawa's policy**. Do not transplant them into mainnet operation. The actual mainnet thresholds and transitions remain open. Until they are defined, stop at recording observations and review rather than enabling automatic `paid`.
+`docs/07`'s BTC **1/3/6** bands are **ILLUSTRATIVE application policy, not Chameleonkit's policy**. Do not transplant them into mainnet operation. The actual mainnet thresholds and transitions remain open. Until they are defined, stop at recording observations and review rather than enabling automatic `paid`.
 
 A discrepancy or an unresolved transaction does not authorise another payment. Retrying a pending or stuck transfer risks duplication; switching destinations or supplying secrets during review risks theft. Stop those actions rather than treating them as settlement checks.
 
@@ -1679,14 +1679,14 @@ These are wrong-amount checks, not permission to change the recipient or network
 
 A TXID is not a complete payment record. A reader-owned record needs to connect the request, observed event, matching decision, reconciliation and credit through to the retained settlement-line record.
 
-The copyable outline below is a **guide record format, not a Bawa API schema**. It does not claim that Bawa stores or exports every field.
+The copyable outline below is a **guide record format, not a Chameleonkit API schema**. It does not claim that Chameleonkit stores or exports every field.
 
 Using a record to accept, credit or settle a payment brings these loss modes: **wrong address, wrong network, wrong amount, duplicate payment, stuck transaction, and theft via substituted destinations or requests for secrets**. Compare the observed recipient, network, asset, amount and memo/tag with the retained request; check its expiry and policy version. Check event identity and previous acceptance or credit using the deduplication and idempotency keys: a repeat observation is not another payment. Check current canonicality and confirmations against the recorded policy. An unresolved or stuck transaction is not grounds for another payment. Refuse substituted destinations and requests for secrets. **Stop before acceptance, credit or settlement if details conflict, the event or policy decision cannot be established, or a destination is substituted or secrets are requested.**
 
-Listing 22: The five-group payment record format, reader-owned, not a Bawa API schema.
+Listing 22: The five-group payment record format, reader-owned, not a Chameleonkit API schema.
 
 ```text
-GUIDE RECORD FORMAT — reader-owned; not a Bawa API schema
+GUIDE RECORD FORMAT — reader-owned; not a Chameleonkit API schema
 
 1. Request
    Network:
@@ -1745,9 +1745,9 @@ Seeds, mnemonics, private keys and xpubs/zpubs have no place in this record.
 
 #### Storage format, export, retention and completed example
 
-**Storage format.** One JSON file per payment record, following `docs/mainnet/payment-record.schema.json` (`format_version` `bawa-payment-record/1`). File name: `payment-record-<record_id>.json`. Store the file offline with the §3 log, under the same media rules as other recovery records. The record holds public payment evidence only: seeds, mnemonics, private keys and xpubs/zpubs have no place in it, and the file must never be committed to a public repository, pasted into a support ticket, or sent to a "validation" site.
+**Storage format.** One JSON file per payment record, following `docs/mainnet/payment-record.schema.json` (`format_version` `chameleonkit-payment-record/1`). File name: `payment-record-<record_id>.json`. Store the file offline with the §3 log, under the same media rules as other recovery records. The record holds public payment evidence only: seeds, mnemonics, private keys and xpubs/zpubs have no place in it, and the file must never be committed to a public repository, pasted into a support ticket, or sent to a "validation" site.
 
-**Export procedure.** Bawa has no export command for this record; the record is reader-owned, so export is a file operation, not an app feature: (1) write the JSON file from the retained record; (2) validate it with `python3 test/payment_record_check.py --record <file>`, it must print PASS for the record and for the tampered-copy self-test; (3) copy the validated file to the offline backup medium and keep the schema version recorded alongside it; (4) re-validate after any copy. A file that fails validation is not an exportable record: fix the record, do not ship the file.
+**Export procedure.** Chameleonkit has no export command for this record; the record is reader-owned, so export is a file operation, not an app feature: (1) write the JSON file from the retained record; (2) validate it with `python3 test/payment_record_check.py --record <file>`, it must print PASS for the record and for the tampered-copy self-test; (3) copy the validated file to the offline backup medium and keep the schema version recorded alongside it; (4) re-validate after any copy. A file that fails validation is not an exportable record: fix the record, do not ship the file.
 
 **Retention.** Retain each payment record for at least **5 years from the settlement date** (US OFAC record-keeping, 31 CFR 501.601: records "available for examination for at least 5 years after the date of such transaction"; checked 2026-11-12), and longer where local law requires. Never delete a record for an open, disputed, unresolved or `manual_review` payment, and never delete decision history (including reorged assessments). OFAC has announced an intended extension of the 501.601 requirement from 5 to 10 years; check the current rule before deleting any record.
 
@@ -1815,12 +1815,12 @@ The loss modes for a funded attempt remain **wrong address, wrong network, wrong
 
 In this section, you will learn:
 
-- what sending and signing Bawa and the drafts can and cannot do, mapped in the §13.0 flow diagram;
+- what sending and signing Chameleonkit and the drafts can and cannot do, mapped in the §13.0 flow diagram;
 - the no-signing boundary, what the drafts actually contain, and the chain-ID enforcement gap;
 - the frozen-payload review, role separation, change handling and the mainnet change policy;
 - the missing nonce, replacement and per-chain send capabilities, the TON wallet-ID check, and the reconciliation and signer-refusal rules.
 
-This section states what sending and signing Bawa and the drafts can and cannot do. It contains no send procedure for any chain. TON is generation-only in the repository: it can be received, not sent, from Bawa or the drafts. A reader who funds TON must withdraw through an external wallet; an end-to-end external withdrawal workflow is unconfirmed (M-39), and @ton/ton is the documented expert-assisted route. Nothing in this section authorises a send, and no send has been exercised on any network.
+This section states what sending and signing Chameleonkit and the drafts can and cannot do. It contains no send procedure for any chain. TON is generation-only in the repository: it can be received, not sent, from Chameleonkit or the drafts. A reader who funds TON must withdraw through an external wallet; an end-to-end external withdrawal workflow is unconfirmed (M-39), and @ton/ton is the documented expert-assisted route. Nothing in this section authorises a send, and no send has been exercised on any network.
 
 ### 13.0 Mainnet wallet flow — what exists, what does not, and where the gates sit
 
@@ -1830,7 +1830,7 @@ Listing 23: Mainnet wallet flow, what exists, what does not, and where the gates
 
 ```text
 MAINNET WALLET FLOW — what exists, what does not, and where the gates sit
-(Bawa at 981d0ba; Doc 4 §§7-8, 11-14, 17; §21 M-03/M-04/M-06/M-31/M-35/M-39)
+(Chameleonkit at 981d0ba; Doc 4 §§7-8, 11-14, 17; §21 M-03/M-04/M-06/M-31/M-35/M-39)
 
   TRUSTED MACHINE (offline generation)          WATCH-ONLY SIDE (public-only rule)
   ┌─────────────────────────────────┐            ┌──────────────────────────────┐
@@ -1904,17 +1904,17 @@ MAINNET WALLET FLOW — what exists, what does not, and where the gates sit
   └─────────────────────────────────────────────────────────────────────────────┘
 ```
 
-> **Correction (2026-11-29, bug-hunt fix phase, Lane C):** the NOT IN REPO box above is the 2026-11-12 (`981d0ba`) record and no longer matches the tree for two names. `TonConfig.kt` IS in the repo, promoted to apps/android/core/src/main/java/com/bawa/wallet/core/TonConfig.kt (starter-era, removed 2026-12-24) in Step 4 (`f9f312b`); it is a real production file, not a draft. `EthSendComposer.kt` and `NetworkConfig.kt` were deleted in the fix phase (L-15, dead code with no callers), so they are absent again and the box holds for them. The `ManagementScreens.kt` disclaimer quoted in the box also changed (V-2): signing exists in the engine (`CoreWalletEngine.signFrozenPayload`) but no send flow calls it, and there is no broadcast. `tests/diagram-references.test.mjs` was updated to match (`TonConfig.kt` removed from `DRAFT_BASENAMES`).
+> **Correction (2026-11-29, bug-hunt fix phase, Lane C):** the NOT IN REPO box above is the 2026-11-12 (`981d0ba`) record and no longer matches the tree for two names. `TonConfig.kt` IS in the repo, promoted to apps/android/core/src/main/java/com/chameleonsi/wallet/core/TonConfig.kt (starter-era, removed 2026-12-24) in Step 4 (`f9f312b`); it is a real production file, not a draft. `EthSendComposer.kt` and `NetworkConfig.kt` were deleted in the fix phase (L-15, dead code with no callers), so they are absent again and the box holds for them. The `ManagementScreens.kt` disclaimer quoted in the box also changed (V-2): signing exists in the engine (`CoreWalletEngine.signFrozenPayload`) but no send flow calls it, and there is no broadcast. `tests/diagram-references.test.mjs` was updated to match (`TonConfig.kt` removed from `DRAFT_BASENAMES`).
 
 Traced references (all verified first-hand at `981d0ba`): generation, `tools/make_wallet.py`, `tools/decrypt_seed.py`, AAD `nova-shop-seed-v1` (§7); derivation, `tools/hdwallet-gen/derive.js` (paths `m/84'/0'/0'/0/i`, `m/44'/60'/0'/0/i`, `m/44'/195'/0'/0/i`; `MAX_INDEX 2147483647`), `derive-daemon.js` (`MAX_XPUB_LENGTH 200`, `MAX_LINE_LENGTH 4096`) (§8); OI-096, M-01/M-02, §8 STOP box, §13.10, §17; Web starter, `apps/web/src/engine/boundary.ts` (`ChainId` `btc`/`eth`/`trx`; Core 4.8.4), `apps/web/src/screens/send.tsx` (Send disabled), `network-selection.tsx` (testnet defaults); Android starter, `apps/android/.../ui/screens/ManagementScreens.kt:40`; no-signing rule, `AGENTS.md`, §13.1, §14 boundary table, §17 never-claim rules; drafts absent, `git ls-tree 56396a20 -- app-web` empty, `git log --all` for `tx.js` / `SigningCoordinator*` / `connectivity.js` empty, WEB-GUIDE "local-only, in no repository"; gates, §17 rehearsal ladder, M-31, M-15, M-35; endpoints, §11 replacement table and read-only checks (2026-11-09).
 
-### 13.1 What Bawa is and is not — the no-signing boundary
+### 13.1 What Chameleonkit is and is not — the no-signing boundary
 
-Bawa is a tracker, not a wallet that signs. It contains no transaction construction, signing, broadcast or PSBT code. The searches of `tools/` and `test/` found no such implementation; the "sign" matches in `derive.js` are inside "assign". `docs/09` separates signing from tracking: "Signing remains a trusted-side operation."
+Chameleonkit is a tracker, not a wallet that signs. It contains no transaction construction, signing, broadcast or PSBT code. The searches of `tools/` and `test/` found no such implementation; the "sign" matches in `derive.js` are inside "assign". `docs/09` separates signing from tracking: "Signing remains a trusted-side operation."
 
 Mistaking tracking for transaction preparation or approval creates **wrong-network, wrong-address and wrong-amount** loss modes. The prevention is to keep tracked observations separate from an explicitly reviewed payload and trusted-side signing. An address or balance shown by the tracker is not a transaction approval.
 
-**Stop if a plan relies on Bawa constructing, signing or broadcasting a transaction, or handling a PSBT.** Those capabilities are absent, not merely awaiting a live test. See §12 and §17.
+**Stop if a plan relies on Chameleonkit constructing, signing or broadcasting a transaction, or handling a PSBT.** Those capabilities are absent, not merely awaiting a live test. See §12 and §17.
 
 ### 13.2 What the drafts actually contain
 
@@ -2149,7 +2149,7 @@ That status applies to the capabilities described here, including native transfe
 In this section, you will learn:
 
 - the eight common fee requirements that apply to every chain, with their loss-and-stop gate;
-- why Bawa names no external signing toolchain for any chain, and what controls each chain still needs;
+- why Chameleonkit names no external signing toolchain for any chain, and what controls each chain still needs;
 - the Bitcoin live-rate procedure, the dated baseline, the fee-source disagreement, and the accounting rules;
 - the Bitcoin stuck-transaction decision tree, and the Ethereum, USDC, TRON and TON fee reviews that follow it.
 
@@ -2167,7 +2167,7 @@ The numerical examples in this part are dated estimates from the **2026-11-09 ~1
 
 4. **Review first-send behaviour for the particular chain.** Bitcoin has no activation or first-spend surcharge: its first spend pays the ordinary transaction fee. First-send behaviour for Ethereum, TRON and TON is not established by the evidence for this part. It must be documented in their chain-specific reviews rather than inferred from Bitcoin.
 
-5. **Have a chain-specific stuck/failed-transaction route before authorising a payment.** That route belongs to an external toolchain, not Bawa. If the transaction's status or the toolchain's recovery controls cannot be established, stop rather than improvise another transaction.
+5. **Have a chain-specific stuck/failed-transaction route before authorising a payment.** That route belongs to an external toolchain, not Chameleonkit. If the transaction's status or the toolchain's recovery controls cannot be established, stop rather than improvise another transaction.
 
 6. **Do not confuse a token balance with the ability to send.** USDT without ETH cannot fund an Ethereum send; USDT without TRX or usable energy cannot fund a TRON send; Jettons without TON cannot fund a TON send. A token-only wallet without the required native coin or resources cannot send anything. Receiving and reading balances need no gas; sending always needs the applicable fee or resource budget.
 
@@ -2177,11 +2177,11 @@ The numerical examples in this part are dated estimates from the **2026-11-09 ~1
 
 **Loss-and-stop gate for these requirements:** prevent a **wrong address** by independently checking the full destination against the external signer's final review; prevent a **wrong amount** by checking the amount and denomination against the payment intent. Reduce the risk of a **stuck transaction** with fresh, cross-checked fees and a reviewed recovery route. Check the total fee and change/refund behaviour against the plan to avoid a **lost fee**. Reduce exposure to **theft** by using a reviewed signer and keeping signing secrets out of fee services and unreviewed recovery helpers. Stop before signing if any of these checks is missing or cannot be reconciled.
 
-### Bawa boundary and external toolchains
+### Chameleonkit boundary and external toolchains
 
-At `Pr3eve6ti2o/bawa@56396a20`, the repository has **no transaction-building or transaction-signing code**. Bawa cannot build, sign, broadcast, fee-bump or recover a mainnet transaction on any of the four chains. The Web draft's send previews are proposed UI wording, not implementation evidence.
+At `Pr3eve6ti2o/ChameleonSI@56396a20`, the repository has **no transaction-building or transaction-signing code**. Chameleonkit cannot build, sign, broadcast, fee-bump or recover a mainnet transaction on any of the four chains. The Web draft's send previews are proposed UI wording, not implementation evidence.
 
-Those capabilities must not be attributed to Bawa until the corresponding code paths have been demonstrated at a named commit.
+Those capabilities must not be attributed to Chameleonkit until the corresponding code paths have been demonstrated at a named commit.
 
 A named external signer/toolchain is therefore a prerequisite for each chain. **The supplied evidence names no external signing toolchain for any of them.** This is a blocking omission, not an invitation to invent an endorsement. Fee estimators and the node fee-estimation RPC described below do not establish a signing toolchain.
 
@@ -2198,7 +2198,7 @@ For every row, the external review must address **wrong address** and **wrong am
 
 *Procedure source: m12 §1 and m07 F12–F16.*
 
-This is a fee-review procedure for an external Bitcoin toolchain, not a Bawa send flow.
+This is a fee-review procedure for an external Bitcoin toolchain, not a Chameleonkit send flow.
 
 Immediately before a proposed signing, open:
 
@@ -2299,13 +2299,13 @@ The Web draft says change returns to the sending address. That is UI wording, no
 
 #### If the Bitcoin transaction is stuck or appears to have failed
 
-Stop further signing until the external toolchain can establish the transaction's status and provide a reviewed recovery route. Bawa cannot perform that check-and-recovery flow or fee-bump the transaction. No named, reviewed external Bitcoin recovery method is established by this evidence, so this part provides no recovery authorisation.
+Stop further signing until the external toolchain can establish the transaction's status and provide a reviewed recovery route. Chameleonkit cannot perform that check-and-recovery flow or fee-bump the transaction. No named, reviewed external Bitcoin recovery method is established by this evidence, so this part provides no recovery authorisation.
 
 Any proposed recovery must undergo the same live fee, validated-input, recipient, amount and change review. A replacement or repeated request must not introduce a **wrong address**, **wrong amount**, another **stuck transaction** or a **lost fee**. An unreviewed recovery helper also creates a **theft** risk. Keep signing material out of such helpers, and stop if the status, intended payment effect, additional fee or required external controls cannot be established.
 
 ### Bitcoin mistakes and the stuck-tx decision tree
 
-These notes apply to the Web draft at `Pr3eve6ti2o/bawa @ 56396a20`. All figures below are **dated estimates from 2026-11-09 ~11:54 UTC, `muse-vm`**, not standing fees or live quotes. Source and check annotations refer to that evidence snapshot.
+These notes apply to the Web draft at `Pr3eve6ti2o/ChameleonSI @ 56396a20`. All figures below are **dated estimates from 2026-11-09 ~11:54 UTC, `muse-vm`**, not standing fees or live quotes. Source and check annotations refer to that evidence snapshot.
 
 **UNVERIFIED-NEEDS-SMALL-AMOUNT-REHEARSAL** means that a figure's applicability to the intended transaction or node has not been established. A separately authorised, reviewed small-amount rehearsal is required before relying on it. This section neither authorises nor describes that rehearsal.
 
@@ -2398,7 +2398,7 @@ Recorded readings are distinguished below from derived spending examples. The hi
 
 Stop for a network/head mismatch, stale data, incorrect payment details, insufficient ETH for the maximum reserve, unexpected signing requests or an unresolved figure marked **UNVERIFIED-NEEDS-SMALL-AMOUNT-REHEARSAL**. The required separately authorised, reviewed small-amount rehearsal is not authorised by this section.
 
-The figures below are **dated estimates for the Web-lane review of `Pr3eve6ti2o/bawa @ 56396a20`, checked on 2026-11-09 at ~11:54 UTC on muse-vm**. Recorded network parameters are inputs to that estimate set, not standing fees or defaults. Dollar amounts are USD. Secondary-source publication dates are retained separately from the check time.
+The figures below are **dated estimates for the Web-lane review of `Pr3eve6ti2o/ChameleonSI @ 56396a20`, checked on 2026-11-09 at ~11:54 UTC on muse-vm**. Recorded network parameters are inputs to that estimate set, not standing fees or defaults. Dollar amounts are USD. Secondary-source publication dates are retained separately from the check time.
 
 **UNVERIFIED-NEEDS-SMALL-AMOUNT-REHEARSAL** is a stop marker: a separately authorised, reviewed small-amount rehearsal is required. This section does not provide a rehearsal procedure.
 
@@ -2527,7 +2527,7 @@ The source's stated multiplier between the draft budget and the network ceiling 
 
 There is no single verified USDT transfer cost to quote from this evidence.
 
-- **UNVERIFIED-NEEDS-SMALL-AMOUNT-REHEARSAL, existing-holder estimates.** Tronsave, dated **28 October 2026**, supplied **64,285 energy**, corresponding to **≈6.43 TRX ≈$2.04** under the baseline arithmetic. Dwellir, dated **3 November 2026**, quoted **$2.07**. These are secondary-source estimates, not a verified Bawa transfer receipt or an all-in fee promise. The Tronsave figure is now reproduced first-hand: a `triggerconstantcontract` dry run on 2026-11-12 returned the same **64,285 energy** for a 1 USDT transfer (see M-08). The energy figure is reproduced; the all-in fee still needs the small-amount rehearsal.
+- **UNVERIFIED-NEEDS-SMALL-AMOUNT-REHEARSAL, existing-holder estimates.** Tronsave, dated **28 October 2026**, supplied **64,285 energy**, corresponding to **≈6.43 TRX ≈$2.04** under the baseline arithmetic. Dwellir, dated **3 November 2026**, quoted **$2.07**. These are secondary-source estimates, not a verified Chameleonkit transfer receipt or an all-in fee promise. The Tronsave figure is now reproduced first-hand: a `triggerconstantcontract` dry run on 2026-11-12 returned the same **64,285 energy** for a 1 USDT transfer (see M-08). The energy figure is reproduced; the all-in fee still needs the small-amount rehearsal.
   *Source record: m09 F07–F10. Check: 2026-11-09 ~11:54 UTC, muse-vm. Dry-run reproduction: 2026-11-12, muse-vm.*
 
 - **Base-energy claims reconciled.** Secondary sources quoted **65,000** and **14,650 energy**, both described as base energy for a USDT transfer. They measure different quantities, not conflicting ones: the 2026-11-12 dry run returned **14,650 base energy** and **49,635 dynamic-energy penalty**, totalling **64,285 energy**, the penalty is part of the total (TRON docs: "Subtract `energy_penalty` from `energy_used` if you want only the base Energy"). The proposed **13,000–65,000 energy** range spans base to penalised total and must not be presented as an empirical operating range.
@@ -2557,7 +2557,7 @@ A resource-yield estimate for a proposed stake is **UNVERIFIED-NEEDS-SMALL-AMOUN
 
 Before authorising a freeze, match the account/address to the intended operation to prevent a **wrong address**; check the amount to be locked for a **wrong amount**; resolve earlier broadcasts for a **stuck transaction**; review payable charges for a **lost fee**; and reject any signing request that changes the intended operation or authority and could enable **theft**. Stop if the resource benefit is unsupported or the funds may be needed during the unfreeze delay.
 
-All monetary figures below are **dated estimates, not standing fees**. The review baseline is **2026-11-09 ~11:54 UTC, muse-vm**; the TON capture is **2026-11-09 ~11:57 UTC, muse-vm**. These protocol and RPC checks do not establish what the Web UI implements at `Pr3eve6ti2o/bawa@56396a20`; source inspection and capability evidence remain open under G9–G10.
+All monetary figures below are **dated estimates, not standing fees**. The review baseline is **2026-11-09 ~11:54 UTC, muse-vm**; the TON capture is **2026-11-09 ~11:57 UTC, muse-vm**. These protocol and RPC checks do not establish what the Web UI implements at `Pr3eve6ti2o/ChameleonSI@56396a20`; source inspection and capability evidence remain open under G9–G10.
 
 **UNVERIFIED-NEEDS-SMALL-AMOUNT-REHEARSAL** marks unresolved evidence. Each marked item requires a separately authorised, reviewed small-amount rehearsal. This section neither describes nor authorises one.
 
@@ -2764,7 +2764,7 @@ No technical mechanism in this model is genuinely mainnet-exclusive. What is new
 
 ### Qualifications to the table
 
-**Recovery entry is narrowly constrained.** The requirement for an independently authenticated wallet restore flow is not permission to type recovery words into a general-purpose online device. Keep readable recovery backups only on offline paper or metal. The restore-flow requirement is a control to satisfy, not a claim that Bawa already supplies genuine-app verification.
+**Recovery entry is narrowly constrained.** The requirement for an independently authenticated wallet restore flow is not permission to type recovery words into a general-purpose online device. Keep readable recovery backups only on offline paper or metal. The restore-flow requirement is a control to satisfy, not a claim that Chameleonkit already supplies genuine-app verification.
 
 > **Stop** If you suspect recovery-material exposure, stop routine use and move funds to fresh recovery material in a clean environment. Deletion, a PIN change or a remote wipe does not revoke copied keys. Leaving funds under the exposed material allows anyone holding a usable copy to retain authority over those funds.
 
@@ -2791,7 +2791,7 @@ Never assume that disconnecting or clearing state cancels outstanding signatures
 
 ### Build, release and review gates
 
-For `Pr3eve6ti2o/bawa` at `56396a20`, the build, release and review gates remain open and undecided:
+For `Pr3eve6ti2o/ChameleonSI` at `56396a20`, the build, release and review gates remain open and undecided:
 
 - **Root dependency lock:** no root lockfile exists; there is only a tools lockfile.
 - **CI references:** `ubuntu-latest`, `actions/checkout@v4`, `setup-node@v4` and `setup-python@v5` float.
@@ -2804,7 +2804,7 @@ The required evidence chain is:
 
 Release acceptance also requires verifying the release signature against an independently authenticated publisher key.
 
-These are acceptance requirements, not established Bawa facilities. The evidence does not establish that Bawa already provides release signatures, genuine-app verification or provenance. Do not read the controls in the table as claims that those facilities exist or that the open gates have passed.
+These are acceptance requirements, not established Chameleonkit facilities. The evidence does not establish that Chameleonkit already provides release signatures, genuine-app verification or provenance. Do not read the controls in the table as claims that those facilities exist or that the open gates have passed.
 
 ### Fake support and recovery-fee scams
 
@@ -2948,7 +2948,7 @@ Treat the device as part of the wallet's security boundary, not just somewhere t
 
 | | Web validation draft | Android validation draft |
 | --- | --- | --- |
-| Vault model | Encrypted vault stored in the browser, using AES-256-GCM and its own additional authenticated data string `bawa-web-vault-v1`. | Keystore-bound vault. The model describes a 60-second auto-lock where supported, but the Android draft has no auto-lock to rely on. |
+| Vault model | Encrypted vault stored in the browser, using AES-256-GCM and its own additional authenticated data string `chameleonkit-web-vault-v1`. | Keystore-bound vault. The model describes a 60-second auto-lock where supported, but the Android draft has no auto-lock to rely on. |
 | Acceptance rules and unlocking | The draft's acceptance rules specify PBKDF2 with 600,000 iterations and an 8-character minimum for the vault unlock passphrase. These are acceptance rules, not endorsed strengths. | The biometric gate is a UI-layer check only. Enrolling a new fingerprint or face may invalidate the wrapping key. |
 | Review and isolation limits | Its strength is unreviewed: there is no audited threat model and no stated attacker model. A browser vault is not hardware-keystore isolation and is not equivalent to hardware-keystore isolation on Android. | Keystore binding and the UI-layer biometric check do not establish a demonstrated mainnet security boundary. Do not treat the conditional vault timing as a guarantee that the draft will lock itself. |
 
@@ -3161,7 +3161,7 @@ The independent security review gate sits **before rung 3**, before any small ma
 
 ### The mainnet gates
 
-Repository facts below are attributed to `Pr3eve6ti2o/bawa @ 56396a20`. That reference identifies the evidence scope; it is not an approved mainnet revision.
+Repository facts below are attributed to `Pr3eve6ti2o/ChameleonSI @ 56396a20`. That reference identifies the evidence scope; it is not an approved mainnet revision.
 
 The open-item facts are **gate inputs, not resolutions**. All clearance checks below remain unperformed. Their evidence requirements describe what must be inspectable before a status can change; they do not claim that the evidence exists. Each unmet condition keeps the stated dependent action stopped.
 
@@ -3273,9 +3273,9 @@ The open-item facts are **gate inputs, not resolutions**. All clearance checks b
 
 #### Signing path — theft and unexercised money movement
 
-**Status: unperformed.** There is no hardware, multisig or Bawa signing path.
+**Status: unperformed.** There is no hardware, multisig or Chameleonkit signing path.
 
-- **Observable check:** Confirm that the requested wallet and policy have a documented, separately reviewed route which identifies what performs each transaction operation. Do not assume hardware support, multisig support or Bawa signing.
+- **Observable check:** Confirm that the requested wallet and policy have a documented, separately reviewed route which identifies what performs each transaction operation. Do not assume hardware support, multisig support or Chameleonkit signing.
 - **Required evidence:** An inspectable path definition and review for the exact scope. Actual execution remains subject to the separate send/sign/broadcast gate.
 - **If unmet:** Signing and sending through those absent paths remain stopped. Do not fund a wallet in reliance on an unevidenced spending path or invent one in the guide.
 
@@ -3315,7 +3315,7 @@ The open-item facts are **gate inputs, not resolutions**. All clearance checks b
 
 These are wording and decision rules, not optional cautions:
 
-- **Do not claim that the repository constructs, signs or broadcasts transactions.** Those claims are forbidden. Send/sign/broadcast have never been exercised on any network, and no Bawa signing path is available.
+- **Do not claim that the repository constructs, signs or broadcasts transactions.** Those claims are forbidden. Send/sign/broadcast have never been exercised on any network, and no Chameleonkit signing path is available.
 - **Do not turn a testnet pass into a mainnet assurance claim.** A testnet pass does not mean "safe". Independent security review is mandatory before real funds, including the small receive at rung 3.
 - **Do not call a decrypt round trip a rehearsal.** A "recovery tested" label is not an executed rehearsal either.
 - **Do not use exit `0` from `compare.js` as proof of anything.** OI-096 leaves silently wrong address outputs live.
@@ -3589,7 +3589,7 @@ For BIP-32, cite the [verified raw text](https://raw.githubusercontent.com/bitco
 **Wallet-core tally: 36 links, 35 LIVE and 1 DEAD-404 by design.**
 **Tooling/install tally: 17 links, 14 LIVE, 1 LIVE-via-registry, 1 DEAD-404 template and 1 EXISTS-VM-BLOCKED.** [M31]
 
-Use the **Trust Wallet Core repository and `registry.json` at 4.9.3**, the Bawa repo pin. The release tagged **4.9.2** is a GitHub prerelease: it is **not the pin** (**4.9.3** is the pin, upgraded 2026-11-13, M-21, E02); do not use it as evidence for the pinned version's behaviour. [M31; M28]
+Use the **Trust Wallet Core repository and `registry.json` at 4.9.3**, the ChameleonSI repo pin. The release tagged **4.9.2** is a GitHub prerelease: it is **not the pin** (**4.9.3** is the pin, upgraded 2026-11-13, M-21, E02); do not use it as evidence for the pinned version's behaviour. [M31; M28]
 
 Carry these access and citation qualifications:
 
@@ -3648,12 +3648,12 @@ M31 excluded **103 URLs without checking them**. Excluded is not a dead-link ver
 
 ### Evidence provenance and publication checks
 
-The code baseline for Doc 4 is **`Pr3eve6ti2o/bawa`, `main` at `56396a20`**. Its evidence base comprises:
+The code baseline for Doc 4 is **`Pr3eve6ti2o/ChameleonSI`, `main` at `56396a20`**. Its evidence base comprises:
 
 - **36 mainnet research slices, M01–M36**, containing approximately **1,050 findings**, verified first-hand on **2026-11-09**.
 - **Live verification round 2**, with results recorded as **T1 15 PASS**, **T2 19/0/3** and **T3 9/9**. Preserve that notation and consult the underlying records for the individual results.
 - The **200-finding documentation fix** pushed at **`56396a20`**.
-- The **F4 worktree fix**, committed at `b3814e0b` (2026-11-10 push). Its local evidence is `~/workspace/bawa-wallet/F4-FIX-RERUN-EVIDENCE.md`. [M36; M28]
+- The **F4 worktree fix**, committed at `b3814e0b` (2026-11-10 push). Its local evidence is `~/workspace/chameleonkit-wallet/F4-FIX-RERUN-EVIDENCE.md`. [M36; M28]
 
 Every value in Doc 4 must retain a trace to its supporting slice and finding, verification record or fix evidence, together with the applicable date and version or commit. Link verdicts trace to M31; the underlying claim still needs its own evidence. A later successful link check does not refresh an older price, result or implementation finding.
 
@@ -3667,7 +3667,7 @@ In this section, you will learn:
 - the status, evidence, operational restriction and clearance condition for each item M-01–M-46, in a single repeated skeleton;
 - the 32 carried-forward items from the M35 register, and which of them are closed, resolved, partial or still open.
 
-This register records mainnet-scope questions and risks for Bawa at [`56396a20`](https://github.com/Pr3eve6ti2o/bawa/tree/56396a20). It follows the re-checked register (M35 re-check addendum, dated 9 November 2026, a local working file, not part of this guide), retaining its evidence locators. Read it alongside Doc 3's register (ANDROID-GUIDE.md, Consolidated open-items register, L5274). README §18 (README.md:1160-1192) is a **testnet-only gate catalogue, not mainnet authorisation**.
+This register records mainnet-scope questions and risks for Chameleonkit at [`56396a20`](https://github.com/Pr3eve6ti2o/ChameleonSI/tree/56396a20). It follows the re-checked register (M35 re-check addendum, dated 9 November 2026, a local working file, not part of this guide), retaining its evidence locators. Read it alongside Doc 3's register (ANDROID-GUIDE.md, Consolidated open-items register, L5274). README §18 (README.md:1160-1192) is a **testnet-only gate catalogue, not mainnet authorisation**.
 
 Under M36 F7, M-series IDs are allocated only to actual items, not placeholders. A shared issue has two scope-specific rows: an OI row in Doc 3 and an M- row here, with the M- row linking to its OI counterpart. Closing either row does not close the other. Every status change must cite evidence meeting that row's clearance condition. Registering a gap does not clear it.
 
@@ -3693,7 +3693,7 @@ Those entries appear later in this register. All other rows, including M-01–M-
 
 **Clearance condition:** Met by the independent fixture-oracle procedure and recorded evidence. Reviewer: T09 lane, on the first-hand run above. Merge acceptance by the fan-out coordinator remains the programme's acceptance gate.
 
-**Gate/source links:** Doc 3 counterpart: OI-096 (ANDROID-GUIDE.md, L5274); re-checked register: M24 K19 and M06 R01; [negative-test source](https://github.com/Pr3eve6ti2o/bawa/blob/56396a20/test/smoke.test.js).
+**Gate/source links:** Doc 3 counterpart: OI-096 (ANDROID-GUIDE.md, L5274); re-checked register: M24 K19 and M06 R01; [negative-test source](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/56396a20/test/smoke.test.js).
 
 ### M-02 — Bad-checksum inputs bypass the private-key guard; a typo can trigger a multi-gigabyte allocation
 
@@ -3760,11 +3760,11 @@ These observations verify public lookup access and returned history/status; they
 
 ### M-05 — Web vault does not distinguish testnet from mainnet
 
-**Question/risk:** Testnet and mainnet share the web vault (`bawa-vault` / `bawa-vault-backup`), distinguished only by the devnet flag (`bawa-devnet-enabled`). (Correction 2026-12-01, Phase 4 Lane 4E: the AAD `bawa-web-vault-v1` and `dbName` `bawa-web-wallet` in the original sentence never existed in code, so the rename risk analysis concerned identifiers the code never uses.)
+**Question/risk:** Testnet and mainnet share the web vault (`chameleonkit-vault` / `chameleonkit-vault-backup`), distinguished only by the devnet flag (`chameleonkit-devnet-enabled`). (Correction 2026-12-01, Phase 4 Lane 4E: the AAD `chameleonkit-web-vault-v1` and `dbName` `chameleonkit-web-wallet` in the original sentence never existed in code, so the rename risk analysis concerned identifiers the code never uses.)
 
 **Affected section:** §10.
 
-**Evidence or uncertainty:** M22 F39 identifies the shared Web identifiers. M19 F-D2 records the need for distinct mainnet identifiers. Decided identifiers (2026-11-12, T01 lane): testnet keeps AAD `bawa-web-vault-v1` and database `bawa-web-wallet`; mainnet uses AAD `bawa-web-vault-v1-mainnet` and database `bawa-web-wallet-mainnet`. Section 10 now describes the limitation and migration requirements: verify independent offline recovery material first, then decrypt with old identifiers, re-seal under new ones, verify decryption and address reproduction, and only then retire the old store. M25 F09–F10 identifies related Android limitations: there is no network column; `onUpgrade` throws; and `listWallets` hardcodes `"testnet"`. A copied vault or database is not a portable backup, because the Keystore key does not survive uninstall or a device move.
+**Evidence or uncertainty:** M22 F39 identifies the shared Web identifiers. M19 F-D2 records the need for distinct mainnet identifiers. Decided identifiers (2026-11-12, T01 lane): testnet keeps AAD `chameleonkit-web-vault-v1` and database `chameleonkit-web-wallet`; mainnet uses AAD `chameleonkit-web-vault-v1-mainnet` and database `chameleonkit-web-wallet-mainnet`. Section 10 now describes the limitation and migration requirements: verify independent offline recovery material first, then decrypt with old identifiers, re-seal under new ones, verify decryption and address reproduction, and only then retire the old store. M25 F09–F10 identifies related Android limitations: there is no network column; `onUpgrade` throws; and `listWallets` hardcodes `"testnet"`. A copied vault or database is not a portable backup, because the Keystore key does not survive uninstall or a device move.
 
 **Status:** OPEN.
 
@@ -3984,7 +3984,7 @@ M12 also records gaps G1–G10 with check procedures. Arithmetic re-verified 202
 
 **Clearance condition (superseded by the 2026-11-13 closure in the verification note above):** M-15 remained OPEN until the separate-context audit was complete, all actionable findings had been addressed, the corrected code had been re-audited, and the review evidence had been documented and accepted by the owner; only the owner could close it. No funding is permitted until gates 1–6 have been completed unfunded, loss limits have been recorded and owner-approved, and the separate-context review has taken place. Rehearsals require separate authorisation, must be bounded and must use fresh disposable accounts. The docs/16 gate must be cleared, with recorded approval with caps, plus executed rehearsal evidence.
 
-**Gate/source links:** Re-checked register, 9 November 2026: M21 J-8; M27; M24 K14, K17 and K08. [Repository docs at 56396a20](https://github.com/Pr3eve6ti2o/bawa/tree/56396a20/docs): docs/14 L411/L439; docs/16 independent-security-review gate, OPEN.
+**Gate/source links:** Re-checked register, 9 November 2026: M21 J-8; M27; M24 K14, K17 and K08. [Repository docs at 56396a20](https://github.com/Pr3eve6ti2o/ChameleonSI/tree/56396a20/docs): docs/14 L411/L439; docs/16 independent-security-review gate, OPEN.
 
 ### M-16 — README §13 overclaim, backup-gate contradictions and forgotten vault passphrase escapes
 
@@ -4008,7 +4008,7 @@ M12 also records gaps G1–G10 with check procedures. Arithmetic re-verified 202
 
 **Clearance condition:** §10 prose follows M16 F42’s 12-step order, and the Android deletion prerequisites are established during guide writing. M16 explicitly warns not to copy the Web deletion rule across to Android. Met 2026-11-12 (T04): §10 "Recovery procedure" is now the 12-step F42 order with per-step hard stops; §10 carries the Android deletion prerequisites (no passphrase requirement evidenced, authorisation unimplemented, inventory coverage unverified, import refuses while a bundle exists); README §13 "Wallet looks empty after restore" corrected per M16 F45.
 
-**Gate/source links:** Re-checked register, 9 November 2026: M16 F45, F47, F22–F23, F24 and F42. [Repository at 56396a20](https://github.com/Pr3eve6ti2o/bawa/tree/56396a20): README §13 (README.md:952-1013 at 56396a20).
+**Gate/source links:** Re-checked register, 9 November 2026: M16 F45, F47, F22–F23, F24 and F42. [Repository at 56396a20](https://github.com/Pr3eve6ti2o/ChameleonSI/tree/56396a20): README §13 (README.md:952-1013 at 56396a20).
 
 ### M-17 — Faucet links have no mainnet equivalent; stale testnet endpoints pass connectivity checks
 
@@ -4052,7 +4052,7 @@ M11 records HTTP 403 responses on Etherscan pages due to bot protection and says
 
 **Clearance condition:** A live-tested Etherscan V2 route with its API-key requirements stated, or a replacement explorer with dated verification. Met 2026-11-12 (T04) on the replacement-explorer branch: Blockscout history route, `GET https://eth.blockscout.com/api/v2/addresses/0xA3Dcd899C0f3832DFDFed9479a9d828c6A4EB2A7/transactions`, HTTP 200, 48 items, verified from two egresses.
 
-**Gate/source links:** Re-checked register, 9 November 2026: M18 F10; M11; M08. [Repository docs at 56396a20](https://github.com/Pr3eve6ti2o/bawa/tree/56396a20/docs): docs/06:287 and docs/06:731.
+**Gate/source links:** Re-checked register, 9 November 2026: M18 F10; M11; M08. [Repository docs at 56396a20](https://github.com/Pr3eve6ti2o/ChameleonSI/tree/56396a20/docs): docs/06:287 and docs/06:731.
 
 ### M-19 — Link library: 4 dead links, 4 links unverified from the VM
 
@@ -4127,11 +4127,11 @@ The audit also records 103 exclusions: 26 testnet, 18 refchain, 40 Android, 7 De
 
 **2026-11-12 (T10):** the guide prescriptions of `4.9.2` as the pin were corrected (ANDROID-GUIDE §B.6 and §§E/K, docs/11, Doc 4 §20).
 
-**Qualification run 2026-11-12 (T10; lane evidence `bawa-fanout/T10/evidence/qual-491/`):** wallet-core `4.9.1` installed exactly in a scratch directory (Node v22.23.4, Python 3.12.3); tarball SHA-1 `18e563fce2111a6fa5ad372cabeb83e6ed0998f0` verified against the npm record. Derivation 7/7 byte-identical: BTC/ETH/TRX indices 0–1 (6 published addresses) plus TON V4 R2 deposit address `UQC7gZvGVdCxZhPAazZj43bagBcSYfNvwQZomejemM5wD3zn` with matching ed25519 public key. EIP-1559: locally signed with chain ID `1`, `txMode` Enveloped; independent Python recovery (17/17 checks) verified the `0x02` envelope, 12 RLP fields, chain ID 1, all intended fields (nonce 0, gas 21000, 20/2 gwei fees), canonical low-s signature, and recovered sender = published fixture sender. Nothing was broadcast; no funds moved. Mainnet endpoints (read-only, 2026-11-12T08:38:58Z): ETH `eth_chainId 0x1`, BTC tip height 975533, TRON block 87932966. Design reviewed by Astra (out-c-m21.md); its gaps were closed in the run (artifact hash, TON, low-s, field assertions). Still open and NOT part of this clearance: the in-browser WASM parity run on `4.9.1` (OI-092) and the promotion run against the repo's actual wrapper/build/runtime.
+**Qualification run 2026-11-12 (T10; lane evidence `chameleonkit-fanout/T10/evidence/qual-491/`):** wallet-core `4.9.1` installed exactly in a scratch directory (Node v22.23.4, Python 3.12.3); tarball SHA-1 `18e563fce2111a6fa5ad372cabeb83e6ed0998f0` verified against the npm record. Derivation 7/7 byte-identical: BTC/ETH/TRX indices 0–1 (6 published addresses) plus TON V4 R2 deposit address `UQC7gZvGVdCxZhPAazZj43bagBcSYfNvwQZomejemM5wD3zn` with matching ed25519 public key. EIP-1559: locally signed with chain ID `1`, `txMode` Enveloped; independent Python recovery (17/17 checks) verified the `0x02` envelope, 12 RLP fields, chain ID 1, all intended fields (nonce 0, gas 21000, 20/2 gwei fees), canonical low-s signature, and recovered sender = published fixture sender. Nothing was broadcast; no funds moved. Mainnet endpoints (read-only, 2026-11-12T08:38:58Z): ETH `eth_chainId 0x1`, BTC tip height 975533, TRON block 87932966. Design reviewed by Astra (out-c-m21.md); its gaps were closed in the run (artifact hash, TON, low-s, field assertions). Still open and NOT part of this clearance: the in-browser WASM parity run on `4.9.1` (OI-092) and the promotion run against the repo's actual wrapper/build/runtime.
 
 **Qualification run (T20, 2026-11-12):** EIP-1559 with chain ID `1` — local sign PASS with byte-identical signed bytes and independent sender recovery (12/12 checks); mainnet derivation fixtures PASS (BTC/ETH/TRX/TON); mainnet endpoints `eth_chainId` `0x1` on two public RPCs (read-only). Tools smoke 130 ok / 0 fail on both versions; web vitest 28/28 with tsc + build exit 0 on both. No regressions found. The clearance condition is met on evidence; the upgrade itself awaits the owner's decision.
 
-**Qualification run (R08, 2026-11-12; applied by E02, 2026-11-13):** wallet-core 4.9.3 qualified against 4.9.1 — Solana-only proto delta (`TransferCoreAsset` addition to Solana `SigningInput`), WASM 10,419,822 → 10,422,325 bytes (+2,503), sha256 `13a18a380202879c6877bccd38621e1af58f65b923dbe4d438dbffdd32c77217`; tools smoke 213 ok / 0 fail on both versions; 9 derive + 9 compare addresses identical; TON fixture PASS; EIP-1559 chainId 1 local sign PASS with byte-identical signed bytes and independent sender recovery 12/12; web vitest 120/120, tsc + build exit 0 on both; mainnet endpoints `eth_chainId` `0x1` on two public RPCs (read-only). No regressions found. R08 recommended HOLD (no Bawa feature benefit); the owner approved the upgrade for currency on 2026-11-13, overriding the HOLD. E02 re-verified the upgrade in the snapshot at `e324130`: tools smoke 217 ok / 0 fail, 9 derive + 9 compare addresses identical, TON fixture PASS, EIP-1559 byte-identical signed bytes with independent sender recovery 12/12, Python differential PASS, web vitest 144/144, tsc + build exit 0, quality gates green, test:all exit 0. No regressions found.
+**Qualification run (R08, 2026-11-12; applied by E02, 2026-11-13):** wallet-core 4.9.3 qualified against 4.9.1 — Solana-only proto delta (`TransferCoreAsset` addition to Solana `SigningInput`), WASM 10,419,822 → 10,422,325 bytes (+2,503), sha256 `13a18a380202879c6877bccd38621e1af58f65b923dbe4d438dbffdd32c77217`; tools smoke 213 ok / 0 fail on both versions; 9 derive + 9 compare addresses identical; TON fixture PASS; EIP-1559 chainId 1 local sign PASS with byte-identical signed bytes and independent sender recovery 12/12; web vitest 120/120, tsc + build exit 0 on both; mainnet endpoints `eth_chainId` `0x1` on two public RPCs (read-only). No regressions found. R08 recommended HOLD (no Chameleonkit feature benefit); the owner approved the upgrade for currency on 2026-11-13, overriding the HOLD. E02 re-verified the upgrade in the snapshot at `e324130`: tools smoke 217 ok / 0 fail, 9 derive + 9 compare addresses identical, TON fixture PASS, EIP-1559 byte-identical signed bytes with independent sender recovery 12/12, Python differential PASS, web vitest 144/144, tsc + build exit 0, quality gates green, test:all exit 0. No regressions found.
 
 **Coordinator re-verification (2026-11-12, tip `2b66177`):** tools smoke 166 ok / 0 fail on both versions; web vitest 82/82 on both; tsc exit 0; vite build exit 0 on 4.9.1; byte-identity re-verified from the npm registry (see Evidence). No regressions found. The upgrade was approved by the owner on 2026-11-12 and merged.
 
@@ -4141,7 +4141,7 @@ The audit also records 103 exclusions: 26 testnet, 18 refchain, 40 Android, 7 De
 
 **Clearance condition:** The `4.9.1` qualification run specified in M05 O3, with recorded results, is complete (T20, 2026-11-12).
 
-**Gate/source links:** Re-checked register (2026-11-09), M-21; M05 F2/F3/F7 and O3; M23; M24 K18 / OI-090. Repository context: [Bawa at `56396a20`](https://github.com/Pr3eve6ti2o/bawa/tree/56396a20).
+**Gate/source links:** Re-checked register (2026-11-09), M-21; M05 F2/F3/F7 and O3; M23; M24 K18 / OI-090. Repository context: [Chameleonkit at `56396a20`](https://github.com/Pr3eve6ti2o/ChameleonSI/tree/56396a20).
 
 ### M-22 — Auto-lock claims corrected
 
@@ -4238,7 +4238,7 @@ At `5e7eb1d`, the lock has been removed: there is no lock screen and no auto-loc
 
 **Clearance condition:** Read each source directly before publishing any rule. Remaining outstanding source checks after the 2026-11-12 re-check: HMRC manual sections (read directly), India’s successor law (official text), the OFAC guidance PDF text (read directly), and OFAC retention (resolve the reported five-to-ten-year change). The MiCA Regulation (EU) 2023/1114 text check is done (direct EUR-Lex read, 2026-11-12).
 
-**Gate/source links:** Re-checked register, 2026-11-09, entry M-25 — M33 and M36 F6; [docs/RECOVERY.md:680 at 56396a20](https://github.com/Pr3eve6ti2o/bawa/blob/56396a20/docs/RECOVERY.md#L680).
+**Gate/source links:** Re-checked register, 2026-11-09, entry M-25 — M33 and M36 F6; [docs/RECOVERY.md:680 at 56396a20](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/56396a20/docs/RECOVERY.md#L680).
 
 ### M-26 — Terminology and callout work
 
@@ -4263,7 +4263,7 @@ At `5e7eb1d`, the lock has been removed: there is no lock screen and no auto-loc
 
 **Clearance condition:** Evidence of the merge operator’s completed re-grading pass and the done-gate check under M36 F8. That check establishes that the prose is done and checked; it is not authorisation for real-fund use.
 
-**Gate/source links:** Re-checked register, 2026-11-09, entry M-26 — M30, the C3 test and M36 F8; [docs/GLOSSARY.md:45](https://github.com/Pr3eve6ti2o/bawa/blob/56396a20/docs/GLOSSARY.md#L45); [docs/RECOVERY.md:423](https://github.com/Pr3eve6ti2o/bawa/blob/56396a20/docs/RECOVERY.md#L423).
+**Gate/source links:** Re-checked register, 2026-11-09, entry M-26 — M30, the C3 test and M36 F8; [docs/GLOSSARY.md:45](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/56396a20/docs/GLOSSARY.md#L45); [docs/RECOVERY.md:423](https://github.com/Pr3eve6ti2o/ChameleonSI/blob/56396a20/docs/RECOVERY.md#L423).
 
 ### M-27 — BTC change policy is missing
 
@@ -4464,7 +4464,7 @@ T08 evidence, 2026-11-12 (Muse-drafted; both Astra drafting attempts 600s-killed
 
 **Clearance condition:** Met 2026-11-10 — the user’s approval of the §15 treatment and the Android L3732/L4756 updates.
 
-**Verification note (2026-11-12, repo tip `981d0ba`):** Android L3732/L4756 cite Doc 1 §4 clone-and-pin using a separate detached worktree at the repair SHA. Doc 4 §§5/19 point to that procedure; §19 explicitly prohibits in-place detach. Doc 1 §15 (README, Updating and rebuilding) was re-checked first-hand: the original directory is never detached and all pinned work runs inside `../bawa-pinned`. The M-34 fix commit `464399e` is an ancestor of this tip and of `origin/main` (pushed). RESOLVED (2026-11-10) stands. Reopening triggers: F4 §15 regressed, cited instructions losing the repair-SHA/separate-worktree requirement or permitting in-place detach, or the required fixes absent from the intended remote.
+**Verification note (2026-11-12, repo tip `981d0ba`):** Android L3732/L4756 cite Doc 1 §4 clone-and-pin using a separate detached worktree at the repair SHA. Doc 4 §§5/19 point to that procedure; §19 explicitly prohibits in-place detach. Doc 1 §15 (README, Updating and rebuilding) was re-checked first-hand: the original directory is never detached and all pinned work runs inside `../chameleonkit-pinned`. The M-34 fix commit `464399e` is an ancestor of this tip and of `origin/main` (pushed). RESOLVED (2026-11-10) stands. Reopening triggers: F4 §15 regressed, cited instructions losing the repair-SHA/separate-worktree requirement or permitting in-place detach, or the required fixes absent from the intended remote.
 
 **Gate/source links:** M36 item 2, M24 K01 and M28-OI-10; re-checked register — M-34, 2026-11-09; user decision 2026-11-10.
 
@@ -4500,7 +4500,7 @@ T08 evidence, 2026-11-12 (Muse-drafted; both Astra drafting attempts 600s-killed
 
 **Evidence or uncertainty:** M17 F3, O6.
 
-T13 re-check 2026-11-12: M-36 remains OPEN. At 981d0ba, no threshold is stated anywhere: ‘larger amounts’ occurs only in gap-defining statements (the M-36 row, carried-forward item 5, the appendix note and this re-check note). §13 presents hardware/PSBT as direction only and states Bawa contains no PSBT code.
+T13 re-check 2026-11-12: M-36 remains OPEN. At 981d0ba, no threshold is stated anywhere: ‘larger amounts’ occurs only in gap-defining statements (the M-36 row, carried-forward item 5, the appendix note and this re-check note). §13 presents hardware/PSBT as direction only and states Chameleonkit contains no PSBT code.
 
 **Status:** OPEN.
 
@@ -4554,11 +4554,11 @@ T13 re-check 2026-11-12: M-38 remains RESOLVED (2026-11-10), confirmed at 981d0b
 
 ### M-39 — Compatible external import/signing software: end-to-end withdrawal compatibility unconfirmed
 
-**Question/risk:** The repository has no import tool and no signing code; no compatible external import or signing software has been identified or tested for any chain. For TON: Bawa can receive, not send; withdrawal needs external software.
+**Question/risk:** The repository has no import tool and no signing code; no compatible external import or signing software has been identified or tested for any chain. For TON: Chameleonkit can receive, not send; withdrawal needs external software.
 
 **Affected sections:** §7; §10; §13; §14.
 
-**Evidence or uncertainty:** M16 open item 2; M16-F09; §14 boundary table ("not established by the evidence — blocked" for BTC/ETH/TRX/TON). M-39 lane findings accepted 2026-11-10 (owner decision): NO GUI wallet is confirmed able to withdraw TON from a Bawa deposit address — a BIP-39 import mode reproducing Bawa's derivation is unverified for every candidate checked. Verified hands-on instead: `@ton/ton` reproduces the fixture address exactly from the published public key (9/9 local checks) and the on-chain query confirms the deployed V4R2 wallet matches (code hash, wallet ID 698983191, public key) — `@ton/ton` is the documented expert-assisted route. GUI watch-only import was NOT performed (no desktop browser on the test VM).
+**Evidence or uncertainty:** M16 open item 2; M16-F09; §14 boundary table ("not established by the evidence — blocked" for BTC/ETH/TRX/TON). M-39 lane findings accepted 2026-11-10 (owner decision): NO GUI wallet is confirmed able to withdraw TON from a Chameleonkit deposit address — a BIP-39 import mode reproducing Chameleonkit's derivation is unverified for every candidate checked. Verified hands-on instead: `@ton/ton` reproduces the fixture address exactly from the published public key (9/9 local checks) and the on-chain query confirms the deployed V4R2 wallet matches (code hash, wallet ID 698983191, public key) — `@ton/ton` is the documented expert-assisted route. GUI watch-only import was NOT performed (no desktop browser on the test VM).
 
 T13 re-check 2026-11-12: M-39 remains OPEN at 981d0ba. §14 matches “Not established by the evidence — blocked” exactly for all four chains. docs/11 and the engine-reproducibility record corroborate the @ton/ton expert-assisted route; “9/9 local checks” cites only an off-tree lane file, with no in-repo record. GUI watch-only testing still needs a desktop; none is available on the VM.
 
@@ -4672,11 +4672,11 @@ R01 re-check 2026-11-12 (Sol, API 2; base tip `3cfd5d2`): the in-app TON watch-o
 
 **Affected sections:** §12.
 
-**Evidence or uncertainty:** m18 F22. T14 (2026-11-12): all four defined in §12 ("Storage format, export, retention and completed example") and reviewed. Storage format: one JSON file per record per `docs/mainnet/payment-record.schema.json` (`bawa-payment-record/1`). Export: file operation validated by `test/payment_record_check.py` (stdlib-only; shipped example PASS, tampered copy rejected). Retention: at least 5 years from the settlement date (31 CFR 501.601, checked 2026-11-12), longer where local law requires; never delete open/disputed/unresolved records. Completed example: `docs/mainnet/payment-record.example.json` — a 10,000-sat BTC fixture receipt (txid `730eae989d7067d746dc83687005228ec16c496edc3f5c5224946166bbdd77aa`, block 727565, fee 1,410 sats), observed via Esplora 2026-11-12.
+**Evidence or uncertainty:** m18 F22. T14 (2026-11-12): all four defined in §12 ("Storage format, export, retention and completed example") and reviewed. Storage format: one JSON file per record per `docs/mainnet/payment-record.schema.json` (`chameleonkit-payment-record/1`). Export: file operation validated by `test/payment_record_check.py` (stdlib-only; shipped example PASS, tampered copy rejected). Retention: at least 5 years from the settlement date (31 CFR 501.601, checked 2026-11-12), longer where local law requires; never delete open/disputed/unresolved records. Completed example: `docs/mainnet/payment-record.example.json` — a 10,000-sat BTC fixture receipt (txid `730eae989d7067d746dc83687005228ec16c496edc3f5c5224946166bbdd77aa`, block 727565, fee 1,410 sats), observed via Esplora 2026-11-12.
 
 **Status:** RESOLVED 2026-11-12 — format, export, retention and example defined and reviewed.
 
-**Operational restriction:** The §12 record is a guide format, not a Bawa API schema. Retain records at least 5 years; never delete open, disputed or unresolved records.
+**Operational restriction:** The §12 record is a guide format, not a Chameleonkit API schema. Retain records at least 5 years; never delete open, disputed or unresolved records.
 
 **Blocks writing completion:** No.
 
@@ -4719,7 +4719,7 @@ R01 re-check 2026-11-12 (Sol, API 2; base tip `3cfd5d2`): the in-app TON watch-o
 | 11. External security review still blocks mainnet use; gate-passing is not a substitute for the review | m28-OI-05 | OPEN — carried as M-31. AI-only separate-context Astra review (owner, 2026-11-11; lanes T40–T49) still pending; no human reviewer is sought, recommended, engaged or awaited; Opus audit dropped by owner decision 2026-11-10. |
 | 12. TON send is generation-only; a mainnet reader will expect to send TON | m28-OI-06 | RESOLVED 2026-11-10 — carried as M-24 (§13 stays capability-boundaries only; TON receivable, not sendable). |
 | 13. TON key-name discrepancy (`TONCENTER_API_KEY` vs `TONCENTER_TESTNET_API_KEY`) | m28-OI-12 | OPEN — resolve to the mainnet name. |
-| 14. Standard-wallet import of a Bawa mnemonic never performed | m02, m28-OI-08 | OPEN — R-14 (extended); cross-wallet recovery still unverified (M23 F36, M22 F44). |
+| 14. Standard-wallet import of a Chameleonkit mnemonic never performed | m02, m28-OI-08 | OPEN — R-14 (extended); cross-wallet recovery still unverified (M23 F36, M22 F44). |
 | 15. 4.9.1 qualification run (EIP-1559 with chain ID 1, mainnet derivation fixtures, mainnet endpoints) | m05 O3 | OPEN — carried as M-21. |
 | 16. CI pin values to obtain and re-verify (Python 3.13 patch version, Ubuntu runner image digest, three action commit SHAs) | m05 O1, O2 | PARTIALLY RESOLVED — pins obtained and recorded (2026-11-12): live-resolved checkout@11d5960a326750d5838078e36cf38b85af677262, setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020, setup-python@a26af69be951a213d495a4c3e4e4022e16d87065; Node 22.23.4 pinned, npm 10.9.9 asserted; Python 3.13.18 pinned (latest 3.13 in setup-python manifest). Lane VM lacks a 3.13 interpreter; same tests pass on 3.12.3. ubuntu-24.04 pinned with per-run image-version capture; runs-on labels cannot carry digests, so digest form remains open. No new-workflow GitHub run yet; first run still required for Python 3.13 evidence. |
 | 17. bip-utils 2.12.3 differential re-run | m05 O4 | OPEN — dedicated run. |

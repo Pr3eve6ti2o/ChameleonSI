@@ -6,7 +6,7 @@
 
 ## Context
 
-Bawa ships more than one thing. There is a web wallet, an Android wallet,
+Chameleonkit ships more than one thing. There is a web wallet, an Android wallet,
 a guide, and shared tooling. The question this record answers is how those
 pieces are laid out in the repository: one repository with everything in
 it, or several repositories, and, inside one repository, whether shared
@@ -28,7 +28,7 @@ unrelated teams, and no build or test isolation problem required it.
 
 ## Decision
 
-- Bawa is one repository (a monorepo in the loose sense: one repo, one
+- Chameleonkit is one repository (a monorepo in the loose sense: one repo, one
  history, one clone that gives a reader everything).
 - The repository is organised by deployable: `apps/web` is the web
  wallet, `apps/android` is the Android wallet. Each deployable owns its

@@ -1,8 +1,8 @@
 schema_version: 1
-catalogue_name: Bawa UI/UX template and design registry
+catalogue_name: Chameleonkit UI/UX template and design registry
 reviewed_at: 2026-12-02
-bawa_reviewed_snapshot:
-  repository: https://github.com/Pr3eve6ti2o/bawa
+chameleonkit_reviewed_snapshot:
+  repository: https://github.com/Pr3eve6ti2o/ChameleonSI
   branch: main
   commit: 4f9b33d9b130817d64da35f897a4533235b285bd
   tree_sha: ae7c8ec3c0a13cabb6f64aeee7a13f6ace2d2f27
@@ -37,16 +37,16 @@ selection_policy:
     - If the user already chose a platform, do not ask for it again.
     - If the user says choose for me, use the recommended option and state the choice briefly.
   availability_states:
-    vendored: "Source code exists inside the current Bawa checkout (for WEB-01: `apps/web/src/ui/`; not under `templates/`, which holds only `UPSTREAM.md` docs)."
+    vendored: "Source code exists inside the current Chameleonkit checkout (for WEB-01: `apps/web/src/ui/`; not under `templates/`, which holds only `UPSTREAM.md` docs)."
     fetch_required: The catalogue identifies an upstream source and exact commit, but code must be fetched before use.
     unavailable: Source cannot be fetched or verified; do not offer it as a current choice.
-    custom_path: A Bawa-specification implementation path, not a vendored third-party starter. This may be offered without external fetch.
+    custom_path: A Chameleonkit-specification implementation path, not a vendored third-party starter. This may be offered without external fetch.
   copy_policy:
     - Read the source README, AGENTS.md or equivalent, exact LICENSE, and relevant UI source files before copying.
     - Pin the exact commit before copying or submoduling.
     - Preserve copyright, licence, NOTICE and attribution requirements.
-    - Keep template UI separate from Bawa key management, derivation, vault and signing modules.
-    - Replace mock data with Bawa application ports; never present mock data as live chain data.
+    - Keep template UI separate from Chameleonkit key management, derivation, vault and signing modules.
+    - Replace mock data with Chameleonkit application ports; never present mock data as live chain data.
     - Do not reuse upstream seed/key storage or transaction-signing code merely because it is adjacent to UI code.
     - Never fetch or execute remote scripts at app runtime.
 
@@ -81,11 +81,11 @@ template_choices:
     recommended: true
     framework: React + Vite + pnpm workspace
     provides: [wallet-style-dashboard, reusable-ui-components, design-tokens, light-and-dark-theme, DESIGN-md, AGENTS-md, mock-wallet-data]
-    does_not_provide: [Bawa-wallet-engine, key-management, derivation, custody, signing, blockchain-rpc, transaction-indexing]
+    does_not_provide: [Chameleonkit-wallet-engine, key-management, derivation, custody, signing, blockchain-rpc, transaction-indexing]
     adaptation_rules:
       - Use as a presentation/UI foundation only.
       - Read DESIGN.md and AGENTS.md before changing visuals.
-      - Replace mock wallet data with typed Bawa ports.
+      - Replace mock wallet data with typed Chameleonkit ports.
       - Keep the upstream component library where practical; document deliberate changes.
     why_selected: Explicitly prepared for AI-assisted wallet UI composition and includes a runnable React starter plus design/agent instructions.
     screenshot_status: No screenshot assets were present in its inspected repository tree; use its source and DESIGN.md as evidence, not an invented screenshot.
@@ -106,30 +106,30 @@ template_choices:
     does_not_provide: [wallet-dashboard, wallet-workflows, wallet-engine, blockchain-integration]
     adaptation_rules:
       - Treat as components only, not a ready-made wallet app.
-      - Build Bawa screens and flows from the canonical 14-screen specification.
+      - Build Chameleonkit screens and flows from the canonical 14-screen specification.
       - Pin versions and run the repository's test suite.
     why_selected: Strong component foundation when the user wants a custom visual identity rather than a precomposed wallet starter.
-    screenshot_status: No Bawa-specific wallet screenshot supplied; component docs and source are the evidence.
+    screenshot_status: No Chameleonkit-specific wallet screenshot supplied; component docs and source are the evidence.
 
   - id: WEB-03
-    name: Custom React UI (Bawa specification)
+    name: Custom React UI (Chameleonkit specification)
     platform: web
     source_type: custom_implementation
     upstream_repository: null
     branch: null
     pinned_commit: null
-    licence: Bawa repository licence applies to Bawa-authored code; third-party dependencies require separate review.
+    licence: ChameleonSI repository licence applies to Chameleonkit-authored code; third-party dependencies require separate review.
     availability_state: custom_path
     recommended: false
-    framework: React or the framework approved by the current Bawa app profile
-    provides: [original-bawa-ui, canonical-14-screen-coverage, no-template-coupling]
+    framework: React or the framework approved by the current Chameleonkit app profile
+    provides: [original-chameleonkit-ui, canonical-14-screen-coverage, no-template-coupling]
     does_not_provide: [prebuilt-visual-design, prebuilt-wallet-components]
     adaptation_rules:
-      - Follow Bawa docs/13 and docs/14.
+      - Follow Chameleonkit docs/13 and docs/14.
       - Reuse already approved dependencies before adding new ones.
       - Create original components and document design tokens.
     why_selected: A valid fallback when no external source should be fetched or the user wants a distinct design.
-    screenshot_status: Conceptual Bawa design previews are included in the catalogue assets; they are not a shipped app screenshot.
+    screenshot_status: Conceptual Chameleonkit design previews are included in the catalogue assets; they are not a shipped app screenshot.
 
   - id: AND-01
     name: Tether WDK Starter Kotlin - UI layer only
@@ -144,12 +144,12 @@ template_choices:
     recommended: true
     framework: Kotlin + Jetpack Compose + Material 3
     provides: [welcome-screen, create-screen, import-screen, home-screen, send-screen, receive-screen, sign-screen, reusable-compose-components, dark-theme]
-    does_not_provide: [Bawa-compatible-engine, BTC-TRON-TON-complete-coverage, Bawa-24-word-backup-ceremony, audited-vault]
+    does_not_provide: [Chameleonkit-compatible-engine, BTC-TRON-TON-complete-coverage, Chameleonkit-24-word-backup-ceremony, audited-vault]
     adaptation_rules:
       - Extract or adapt presentation components only.
-      - Do not adopt WDK wallet logic, mnemonic policy, derivation paths, vault or signing code as Bawa implementation.
-      - Replace WDK calls with Bawa Android application ports backed by the approved Bawa engine.
-      - Rebuild protected 24-word backup and import ceremonies to satisfy Bawa docs/14.
+      - Do not adopt WDK wallet logic, mnemonic policy, derivation paths, vault or signing code as Chameleonkit implementation.
+      - Replace WDK calls with Chameleonkit Android application ports backed by the approved Chameleonkit engine.
+      - Rebuild protected 24-word backup and import ceremonies to satisfy Chameleonkit docs/14.
       - Verify all dependencies, API levels and build files before use.
     why_selected: It is an actual Jetpack Compose wallet sample with useful screens and reusable components; UI can be adapted without adopting its engine.
     screenshot_status: No screenshot files were present in its inspected source tree. A schematic Android screen map is included in the catalogue.
@@ -168,7 +168,7 @@ template_choices:
     recommended: false
     framework: Kotlin + Jetpack Compose; older dependency stack
     provides: [home-screen, wallet-navigation, send-screen, receive-screen, transaction-history-screen, recovery-phrase-screen, compose-components]
-    does_not_provide: [maintained-current-starter, Bawa-engine, Bawa-chain-coverage, security-verified-secret-ceremonies]
+    does_not_provide: [maintained-current-starter, Chameleonkit-engine, Chameleonkit-chain-coverage, security-verified-secret-ceremonies]
     adaptation_rules:
       - Label as legacy and archived before displaying it in the menu.
       - Inspect copied dependencies for compatibility and vulnerabilities.
@@ -193,30 +193,30 @@ template_choices:
     does_not_provide: [crypto-wallet-screens, wallet-engine, wallet-storage, signing]
     adaptation_rules:
       - Treat as a generic Android foundation, not a wallet template.
-      - Build all Bawa screens and security ceremonies to the canonical specification.
+      - Build all Chameleonkit screens and security ceremonies to the canonical specification.
       - Choose a specific sample module only after inspection; do not clone the entire monorepo into the app.
     why_selected: Maintained upstream Compose examples provide useful platform-native patterns if the Tether sample is not suitable.
-    screenshot_status: Individual sample screenshots are available in upstream module documentation; not included as an assertion of Bawa's final UI.
+    screenshot_status: Individual sample screenshots are available in upstream module documentation; not included as an assertion of Chameleonkit's final UI.
 
   - id: AND-04
-    name: Custom Jetpack Compose UI (Bawa specification)
+    name: Custom Jetpack Compose UI (Chameleonkit specification)
     platform: android
     source_type: custom_implementation
     upstream_repository: null
     branch: null
     pinned_commit: null
-    licence: Bawa repository licence applies to Bawa-authored code; third-party dependencies require separate review.
+    licence: ChameleonSI repository licence applies to Chameleonkit-authored code; third-party dependencies require separate review.
     availability_state: custom_path
     recommended: false
     framework: Kotlin + Jetpack Compose
-    provides: [original-bawa-ui, canonical-14-screen-coverage, no-template-coupling]
+    provides: [original-chameleonkit-ui, canonical-14-screen-coverage, no-template-coupling]
     does_not_provide: [prebuilt-wallet-components]
     adaptation_rules:
-      - Follow the Bawa Android guide and docs/14.
+      - Follow the Chameleonkit Android guide and docs/14.
       - Implement the shared design tokens and canonical screen list.
       - Keep secrets out of ordinary Compose state, saved state and navigation arguments.
     why_selected: A clean, platform-native implementation when source reuse is not desired.
-    screenshot_status: Conceptual Bawa design previews are included in the catalogue assets; they are not a shipped app screenshot.
+    screenshot_status: Conceptual Chameleonkit design previews are included in the catalogue assets; they are not a shipped app screenshot.
 
 design_profiles:
   - id: STYLE-01
@@ -244,7 +244,7 @@ design_profiles:
     avoid: [copying-logo, trademark, exact-brand-assets, pixel-for-pixel-clone]
     preview_asset: ui-ux-assets/direction-03-security-forward.png
   - id: STYLE-04
-    name: Bawa Balanced
+    name: Chameleonkit Balanced
     reference_brand: Original combination of Phantom + Exodus + Rabby interaction patterns
     reference_url: null
     status: superseded
@@ -252,7 +252,7 @@ design_profiles:
     recommended: false
     traits: [simple-navigation, useful-portfolio-summary, legible-asset-list, transaction-review-first, explicit-testnet-status, original-brand-tokens]
     avoid: [direct-brand-imitation, decorative-effects-that-obscure-state, unsupported-claims]
-    preview_asset: ui-ux-assets/direction-04-bawa-balanced.png
+    preview_asset: ui-ux-assets/direction-04-chameleonkit-balanced.png
   - id: STYLE-05
     name: Calm token-centric
     reference_brand: imToken Design System
@@ -269,7 +269,7 @@ research_only:
     pinned_commit: 95f46b8fb856e1e15531ab800c88f55df7411e38
     licence: BSD-3-Clause
     status: full_wallet_reference_only
-    reason: Full application is coupled to its own engine and product architecture; study UX and components, do not treat as a drop-in Bawa template.
+    reason: Full application is coupled to its own engine and product architecture; study UX and components, do not treat as a drop-in Chameleonkit template.
   - id: REF-02
     name: XChain Platform Wallet
     repository: https://github.com/XChain-Platform/xchain-wallet
@@ -288,7 +288,7 @@ research_only:
     status: mandatory_accessibility_reference
     reason: Accessibility acceptance baseline; not a template.
 
-canonical_bawa_screen_contract:
+canonical_chameleonkit_screen_contract:
   source: docs/14-wallet-app-implementation/README.md section 5.1
   screens:
     - Welcome

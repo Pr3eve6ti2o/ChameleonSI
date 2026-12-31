@@ -1,6 +1,6 @@
 # Security Policy
 
-Bawa handles wallet recovery material and is security-sensitive software. This file is the short public policy: what the repository protects, which versions receive security fixes, what must never be published, and how to report a vulnerability. The full threat model, trust boundaries, secret-handling rules and known limitations live in [docs/SECURITY.md](docs/SECURITY.md) — read that file before changing anything that touches keys, the vault, derivation or broadcast.
+Chameleonkit handles wallet recovery material and is security-sensitive software. This file is the short public policy: what the repository protects, which versions receive security fixes, what must never be published, and how to report a vulnerability. The full threat model, trust boundaries, secret-handling rules and known limitations live in [docs/SECURITY.md](docs/SECURITY.md) — read that file before changing anything that touches keys, the vault, derivation or broadcast.
 
 ## Contents
 
@@ -13,7 +13,7 @@ Bawa handles wallet recovery material and is security-sensitive software. This f
 
 ## What this policy covers
 
-Bawa is a reference implementation and a builder for self-custodial wallets, not a hosted wallet, custody service or exchange. The sensitive material in scope is anything that could recreate or spend from a wallet: recovery phrases, private keys, extended private keys, vault material and the data that protects them.
+Chameleonkit is a reference implementation and a builder for self-custodial wallets, not a hosted wallet, custody service or exchange. The sensitive material in scope is anything that could recreate or spend from a wallet: recovery phrases, private keys, extended private keys, vault material and the data that protects them.
 
 The two properties this policy exists to protect are:
 

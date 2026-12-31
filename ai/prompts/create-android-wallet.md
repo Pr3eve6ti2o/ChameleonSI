@@ -1,7 +1,7 @@
 # ai/prompts/create-android-wallet.md
 
-Request: Create an Android wallet — the full Bawa Android wallet in `apps/android`.
-Current state: merged 2026-12-24 (`com.bawa.wallet`, Bawa wallet, 0.10.88/versionCode 110). On-device create/import/restore, vault, send, swap, history, prices, NFTs, approvals and watch-only are implemented; the watch-only starter and its planner `create` rejection are retired.
+Request: Create an Android wallet — the full Chameleonkit Android wallet in `apps/android`.
+Current state: merged 2026-12-24 (`com.chameleonsi.wallet`, Chameleonkit wallet, 0.10.88/versionCode 110). On-device create/import/restore, vault, send, swap, history, prices, NFTs, approvals and watch-only are implemented; the watch-only starter and its planner `create` rejection are retired.
 Read: `AGENTS.md`.
 Read: `WALLET_BUILDER.md`.
 Read: `.agents/skills/perfect-android-wallet/SKILL.md` (canonical Android skill) and `apps/android/README.md` (state/stack/build).

@@ -1,6 +1,6 @@
-# External Tools: Bawa Repo Guide
+# External Tools: Chameleonkit Repo Guide
 
-**Purpose.** The external tools Bawa's AI-ready guide recommends: libraries,
+**Purpose.** The external tools Chameleonkit's AI-ready guide recommends: libraries,
 frameworks, SDKs and UI sources for building a real cryptocurrency wallet
 (Web + Android), with the exact version verified, the source repository, the
 licence, and the limitations that matter.
@@ -21,20 +21,20 @@ never a guess. Full method, searches, rejections and unverified candidates:
  the quirk is stated in the row.
 - Licence "NOASSERTION" is what the GitHub API returns when the repo has no
  machine-readable SPDX licence — read the row's note before reusing code.
-- The Bawa repo already pins `@trustwallet/wallet-core` 4.9.3; the
+- The ChameleonSI repo already pins `@trustwallet/wallet-core` 4.9.3; the
  verification below confirms 4.9.3 is the current release (11 Nov 2026).
  (Correction 2026-12-16, launch loop iteration 37: the verification
  in this document is the dated 2026-11-13/14 record and stays as
- written; the current Bawa web/tools pin is wallet-core 4.11.1 and
+ written; the current Chameleonkit web/tools pin is wallet-core 4.11.1 and
  the Android AAR is 4.8.4 — current pins live in the README.)
 
 ## Who this document is for
 
-This document is for a reader who builds a real cryptocurrency wallet (Web + Android) and needs the external tools Bawa's guide recommends, libraries, frameworks, SDKs and UI sources, with the exact version verified, the source repository, the licence, and the limitations that matter. After reading it you will be able to choose a tool per job from the twelve sections (A–L), state what was verified about it and when, and know what "Unknown" means: the field was not verified in this lane, never a guess.
+This document is for a reader who builds a real cryptocurrency wallet (Web + Android) and needs the external tools Chameleonkit's guide recommends, libraries, frameworks, SDKs and UI sources, with the exact version verified, the source repository, the licence, and the limitations that matter. After reading it you will be able to choose a tool per job from the twelve sections (A–L), state what was verified about it and when, and know what "Unknown" means: the field was not verified in this lane, never a guess.
 
 **Verification.** Every repository was checked first-hand by lane D4 on 2026-11-13 (UTC) via the GitHub REST API (HTTP 200 = exists, with `pushed_at`, licence and star count recorded) and, for package versions, the public npm / PyPI registries. 54 repositories returned HTTP 200; 26 npm packages were checked against the registry. Versions are the latest verified on 2026-11-13/14. Full method, searches, rejections and unverified candidates: `EXTERNAL-TOOLS-RESEARCH-NOTES.md` in this directory. Versions are dated — re-check before relying on one.
 
-**Scope.** This document recommends tools; it does not install or integrate them. The tool map that governs Bawa's own choices, one owner per job, with boundaries, is docs/03. Where the two disagree, docs/03 governs Bawa and this document records the wider field.
+**Scope.** This document recommends tools; it does not install or integrate them. The tool map that governs Chameleonkit's own choices, one owner per job, with boundaries, is docs/03. Where the two disagree, docs/03 governs Chameleonkit and this document records the wider field.
 
 ## Terminology
 
@@ -199,7 +199,7 @@ For an extension shell, start with Rabby while respecting its brand-name/logo re
 
 
 > [!IMPORTANT]
-> **YES, with qualification, [OpenZeppelin UIKit](https://github.com/OpenZeppelin/openzeppelin-ui) is the closest purpose-built match for Bawa.** It provides React components for blockchain transaction interfaces, wallet hooks and theming, **but** is brand-new (created **2026-01-01**), tiny (**7 stars**), and **AGPL-3.0 licensed, strong copyleft**. It covers transaction forms rather than a complete wallet shell.
+> **YES, with qualification, [OpenZeppelin UIKit](https://github.com/OpenZeppelin/openzeppelin-ui) is the closest purpose-built match for Chameleonkit.** It provides React components for blockchain transaction interfaces, wallet hooks and theming, **but** is brand-new (created **2026-01-01**), tiny (**7 stars**), and **AGPL-3.0 licensed, strong copyleft**. It covers transaction forms rather than a complete wallet shell.
 >
 > **No mature, full wallet-UI template, a complete Phantom/MetaMask-style shell to clone, was found in the open.** Search evidence: UI-kit searches run **7, 18, 22 and 30** in `EXTERNAL-TOOLS-RESEARCH-NOTES.md`.
 >

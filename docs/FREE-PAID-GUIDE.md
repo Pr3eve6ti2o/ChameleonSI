@@ -1,6 +1,6 @@
-# Paid and free — what Bawa costs to run
+# Paid and free — what Chameleonkit costs to run
 
-This is the canonical Paid/Free guide. If another Bawa document disagrees
+This is the canonical Paid/Free guide. If another Chameleonkit document disagrees
 with this one about what is free, what needs a key, or what is paid, this
 guide wins and the other document needs correcting.
 
@@ -27,7 +27,7 @@ Related documents: [README](../README.md) ·
 
 ## The answer in 30 seconds
 
-1. **Bawa itself is free** (MIT). Running it as shipped costs **$0 in
+1. **Chameleonkit itself is free** (MIT). Running it as shipped costs **$0 in
    provider fees**: balances, most history, prices, LI.FI, Velora and STON.fi quotes and NFTs on 25 chains run
    on keyless public endpoints or free keys.
 2. **Exactly two features that run as shipped need a free key:** BSC
@@ -52,7 +52,7 @@ before paying.
 
 | # | Capability | Free route (as shipped) | Key needed? | Paid / gated route (optional) | Evidence and date |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Bawa code (web + integrated Android wallet) | MIT, $0 under the root `LICENSE`; the Android app is the integrated full wallet, not a starter. One non-OSS runtime dependency: ML Kit barcode scanning (proprietary SDK terms, on-device; §8) | No | — | `LICENSE`; `apps/web/package.json`; `apps/android/README.md`; `apps/android/DEPENDENCY-LICENCES.md` |
+| 1 | Chameleonkit code (web + integrated Android wallet) | MIT, $0 under the root `LICENSE`; the Android app is the integrated full wallet, not a starter. One non-OSS runtime dependency: ML Kit barcode scanning (proprietary SDK terms, on-device; §8) | No | — | `LICENSE`; `apps/web/package.json`; `apps/android/README.md`; `apps/android/DEPENDENCY-LICENCES.md` |
 | 2 | Balances (94 balance-verified of 95 chains) | Free–keyless public RPCs (PublicNode, chain-operated endpoints, dataseeds) | No | Paid RPC (Alchemy, Infura, Chainstack and GetBlock free tiers exist; paid tiers recorded in FREE-INFRASTRUCTURE §2) or a self-hosted node — licence-free, you pay for the server | `README.md`; FREE-INFRASTRUCTURE §2, checked 2026-12-07 |
 | 3 | History — 31 of 33 payable chains | Free–keyless indexers (Blockscout instances, Routescan, Etherscan V2 keyless on Linea, Aptos indexer, Starkscan, mempool.space, TronGrid and TonCenter keyless-throttled, Solana RPC, and others; per-chain detail in the appendix) | No. A free key raises TronGrid, TonCenter, Routescan and SoChain limits | Explorer paid tiers in §5.1. Warning: per-instance Blockscout APIs were retired 2026-07-01, so keyless Blockscout history runs on borrowed time; the keyed Pro fallback is priced in §5.1 | Appendix; FREE-INFRASTRUCTURE §4, checked 2026-12-07 |
 | 4 | History — BSC | NodeReal MegaNode free tier: 10M CU/month at 250 CU/call, about 20,000 history reads/month | **Yes — free key** `VITE_NODEREAL_API_KEY`. Without it BSC history is "not set up yet" and BSC is not payable | NodeReal Growth $39/month recorded. Blockscout PRO is not the BSC route in the shipped wallet | `apps/web/src/wallet/adapters/nodereal.ts`; FREE-INFRASTRUCTURE, checked 2026-12-07 |
@@ -70,9 +70,9 @@ before paying.
 | 16 | NFTs — Solana | Wired but key-gated OFF. There is no reliable keyless DAS route; Solana is named unchecked, never shown as "none held" | **Free DAS key plus a flag.** Recorded free routes: Helius 1M credits/month, DAS 2 requests/s; QuickNode, Shyft and Alchemy free routes in CREATE-THIS-SPEC §33.3 (re-probed 2026-12-15). No account has been created | Helius Developer $49/month recorded. The spec warns a shipped wallet may need a paid tier or a proxy — check current pricing before deciding | `apps/web/src/wallet/nfts/solana-nfts.ts`; FREE-INFRASTRUCTURE; CREATE-THIS-SPEC §33.3 |
 | 17 | NFTs — remaining 55 chains | No source wired. The chains are named unchecked in code (95 − 15 − 19 − 1 − 5 = 55), never shown as "none held" | — | A per-chain indexer is code work plus possibly a key or a paid plan. **Unpriced** — no figure is recorded | `apps/web/src/wallet/nfts/index.ts` (`NFT_UNCHECKED_CHAINS`) |
 | 18 | Token list, verification, logos, gas estimation | Free, no key. Logos are vendored Trust Wallet Assets files (MIT, pinned commit), never fetched at runtime. Gas estimation uses `eth_estimateGas` and `eth_feeHistory` on the chain RPC; gas itself is a chain cost, not a service | No | Nothing to buy. A better RPC (row 2) is the only paid lever | `apps/web/src/wallet/tokens.ts`; §5.2 |
-| 19 | Payment pages and the `bwk_` API key | Self-contained payer link with polling through the history routes above. No server required, signed links do not expire, legacy unsigned links expire 30 minutes after issue and on back-navigation, the API key has no expiry and gates nothing server-side by default | No — but the row 4 and row 5 history keys still gate BSC and Base payment checks. A republish built with zero keys silently breaks those checks; the build guard is `BAWA_REQUIRE_PAYER_KEYS=1` | Optional self-hosted watch-only server is your hosting cost (§6): a `bwk_` verification reference is in `tools/api-key-server/` (enrolled key hash only, no seed), while chain watching and webhook delivery remain the merchant's own build | `README.md`; CREATE-THIS-SPEC §32–§33 |
+| 19 | Payment pages and the `chk_` API key | Self-contained payer link with polling through the history routes above. No server required, signed links do not expire, legacy unsigned links expire 30 minutes after issue and on back-navigation, the API key has no expiry and gates nothing server-side by default | No — but the row 4 and row 5 history keys still gate BSC and Base payment checks. A republish built with zero keys silently breaks those checks; the build guard is `CHAMELEONKIT_REQUIRE_PAYER_KEYS=1` | Optional self-hosted watch-only server is your hosting cost (§6): a `chk_` verification reference is in `tools/api-key-server/` (enrolled key hash only, no seed), while chain watching and webhook delivery remain the merchant's own build | `README.md`; CREATE-THIS-SPEC §32–§33 |
 | 20 | WalletConnect / dapp connection | Removed. Restoring it needs a free Reown Cloud project ID; no WalletConnect env var exists in `apps/web/.env.example` | Free account plus project ID | Licence trap: SDK 2.22.0 and later is under Reown's custom licence, with a commercial licence recorded above 500 MAU or 2.5M RPC/month; 2.21.0 is the last Apache-2.0 release. Either route needs an owner decision | `README.md`; CREATE-THIS-SPEC §33.3 |
-| 21 | Hosting the static site and a domain | The wallet is static files. Any static host works, including a free tier. **No hosting or domain price is recorded in this repository — unverified; check your host and registrar** | No | Paid static hosting, a custom domain, and their renewals are your provider's prices. Nothing in Bawa requires a paid host | `README.md` (live site); §6 |
+| 21 | Hosting the static site and a domain | The wallet is static files. Any static host works, including a free tier. **No hosting or domain price is recorded in this repository — unverified; check your host and registrar** | No | Paid static hosting, a custom domain, and their renewals are your provider's prices. Nothing in Chameleonkit requires a paid host | `README.md` (live site); §6 |
 | 22 | Backend and proxy hosting | Not required for the free wallet. A backend becomes necessary only for Relay quotes (row 12), Transak or signing-based Buy pre-fill (row 13), or payment webhooks (row 19) | Secret keys live server-side only | **Your hosting cost; no figure is recorded in this repository — unverified.** Budget from your host's pricing page, not from this guide | CREATE-THIS-SPEC §20; §6 |
 | 23 | Self-hosted node or indexer | Licence-free routes exist: Esplora (AGPL-3.0), ElectrumX (open source). Blockscout is source-available since 2026-04-22 — paid hosting or bundling needs a commercial licence | No | You pay for servers, archive storage, bandwidth and engineering time. **No figure is recorded — unverified** | §6; `docs/06-tracking/README.md` |
 | 24 | Audits and bug bounty | Not done. Optional and external | — | **External money, unpriced in this repository.** The spec's position stands: need quotes, not estimates, plus owner word and funding | CREATE-THIS-SPEC §33.3 |
@@ -322,7 +322,7 @@ providers' pages.
 
 - **Static hosting.** The web wallet is static files and runs on any
   static host, including free tiers. Paid hosting buys bandwidth,
-  domains, and support — none of it is required by Bawa. Host limits
+  domains, and support — none of it is required by Chameleonkit. Host limits
   (bandwidth, build minutes, file counts) are the host's terms.
 - **Custom domain.** Registrar and renewal fees are yours. No domain is
   required; the live site runs on its host's default address.
@@ -339,7 +339,7 @@ providers' pages.
   outside this repository's records — **unverified, no figure recorded**.
   The integrated Android wallet's licence position is in §8.
 - **Monitoring and uptime checks.** Optional, unpriced here. Free tiers
-  exist on most monitors; nothing in Bawa requires one.
+  exist on most monitors; nothing in Chameleonkit requires one.
 - **Chain costs are not service costs.** Gas and network fees are paid
   by the transacting user to the chain, at the chain's rate at the time.
   No gas API needs buying (row 18).
@@ -381,25 +381,25 @@ VITE_SOLANA_RPC_WS_URL=
 VITE_EVM_RPC_WS_URL=
 
 # Gated shells / flags (see below). Leave unset unless ordered.
-VITE_BAWA_D2_HISTORY=
+VITE_CHAMELEONKIT_D2_HISTORY=
 VITE_ETHERSCAN_API_KEY=
 VITE_SUI_GRAPHQL_ENDPOINT=
 VITE_D2_HISTORY_PROXY=
-VITE_BAWA_SOLANA_NFT=
+VITE_CHAMELEONKIT_SOLANA_NFT=
 VITE_HELIUS_API_KEY=
 VITE_SOLANA_DAS_ENDPOINT=
-VITE_BAWA_PRIVATE_KEY_IMPORT=
+VITE_CHAMELEONKIT_PRIVATE_KEY_IMPORT=
 VITE_ENABLE_UNVERIFIED_PATHS=
 ```
 
 Nine of the 23 names sit **only inside gated shells/flags** and are not
 live shipped configuration, even though they are listed in
-`apps/web/.env.example`: `VITE_BAWA_D2_HISTORY`, `VITE_ETHERSCAN_API_KEY`,
+`apps/web/.env.example`: `VITE_CHAMELEONKIT_D2_HISTORY`, `VITE_ETHERSCAN_API_KEY`,
 `VITE_SUI_GRAPHQL_ENDPOINT` (stale — Sui graduated through a separate
 adapter) and `VITE_D2_HISTORY_PROXY` in the unimported D2 history module;
-`VITE_BAWA_SOLANA_NFT`, `VITE_HELIUS_API_KEY` and
+`VITE_CHAMELEONKIT_SOLANA_NFT`, `VITE_HELIUS_API_KEY` and
 `VITE_SOLANA_DAS_ENDPOINT` in the flag-gated Solana NFT module;
-`VITE_BAWA_PRIVATE_KEY_IMPORT` and `VITE_ENABLE_UNVERIFIED_PATHS` as
+`VITE_CHAMELEONKIT_PRIVATE_KEY_IMPORT` and `VITE_ENABLE_UNVERIFIED_PATHS` as
 gated flags. Do not
 present these as settings a builder can use today, and do not invent
 slots that do not exist — there is no env var for STON.fi integrator
@@ -408,7 +408,7 @@ row 6. Each of those is code work behind an owner decision.
 
 ## 8. Licences that affect cost
 
-- **Bawa:** root `LICENSE` is MIT and covers the integrated Android
+- **Chameleonkit:** root `LICENSE` is MIT and covers the integrated Android
   full wallet in `apps/android` (not a starter; no separate Android
   licence file). The one non-OSS runtime dependency is ML Kit barcode
   scanning (`com.google.mlkit:barcode-scanning`, ML Kit Terms of

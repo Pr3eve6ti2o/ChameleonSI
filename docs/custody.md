@@ -1,6 +1,6 @@
 # Custody
 
-> **Scope:** how Bawa holds the user's keys, what the app guarantees, and what it does not. This is the home for custody facts; the vault implementation is `apps/web/src/wallet/vault.ts`, its design is [`docs/vault-design.md`](vault-design.md), and the signing boundary is `apps/web/src/wallet/core.ts` / `apps/web/src/wallet/send.ts`. If this page and the code disagree, the code is authoritative and the disagreement is a bug in this page — report it rather than guessing.
+> **Scope:** how Chameleonkit holds the user's keys, what the app guarantees, and what it does not. This is the home for custody facts; the vault implementation is `apps/web/src/wallet/vault.ts`, its design is [`docs/vault-design.md`](vault-design.md), and the signing boundary is `apps/web/src/wallet/core.ts` / `apps/web/src/wallet/send.ts`. If this page and the code disagree, the code is authoritative and the disagreement is a bug in this page — report it rather than guessing.
 >
 > **What you will be able to do after reading this page:** explain where the recovery phrase lives and in what form, name the four guarantees the app makes and the four it does not, and describe exactly what happens on unlock and on lock.
 >
@@ -16,7 +16,7 @@
 
 ## What custody means here
 
-Bawa is a self-custodial wallet: the recovery phrase is generated in the browser or imported, encrypted under the user's password (if one is set), and stored only in this browser's `localStorage`. No server, no account, and no other party holds a copy. Losing both the password and the words means losing the wallet — there is no recovery path the app can offer, and anyone who learns the words can spend from the wallet.
+Chameleonkit is a self-custodial wallet: the recovery phrase is generated in the browser or imported, encrypted under the user's password (if one is set), and stored only in this browser's `localStorage`. No server, no account, and no other party holds a copy. Losing both the password and the words means losing the wallet — there is no recovery path the app can offer, and anyone who learns the words can spend from the wallet.
 
 There is no password reset, no support desk that can restore access, and no backup on a server. That is not a missing feature; it is what self-custody means. The recovery words can restore the wallet without the password. The password only unlocks the copy stored in this browser. If that copy is lost, you need the words. If you lose both the words and access to the stored copy, nobody can recover the funds, including the developers.
 

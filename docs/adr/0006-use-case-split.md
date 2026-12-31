@@ -6,7 +6,7 @@
 
 ## Context
 
-When this record was written, the Bawa guide was growing into a single
+When this record was written, the Chameleonkit guide was growing into a single
 large document that tried to cover everything: the wallet's purpose, the
 architecture, the chain-by-chain details, the security model, and the
 build instructions. A single document at that size is hard to navigate, hard

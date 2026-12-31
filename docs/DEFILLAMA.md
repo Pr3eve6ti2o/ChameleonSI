@@ -1,16 +1,16 @@
-# DefiLlama — free and paid, and what Bawa uses it for
+# DefiLlama — free and paid, and what Chameleonkit uses it for
 
-DefiLlama is the open DeFi data aggregator Bawa uses as ground truth for
+DefiLlama is the open DeFi data aggregator Chameleonkit uses as ground truth for
 what the wallet must cover: which chains matter, which protocols are
 biggest, which stablecoins people actually hold, and where the yield is.
 It tracks decentralised finance across chains, protocols, and tokens, and
 it publishes both a free public API and paid tiers. This doc says what each
-tier gives you, what it costs, and how Bawa uses the free tier — from the
+tier gives you, what it costs, and how Chameleonkit uses the free tier — from the
 official docs, not from memory.
 
 All prices and limits below were read from the official docs on
 2026-12-07. DefiLlama changes its pricing; check the docs before you buy.
-All TVL figures from Bawa's own harvest are a 2026-12-07 snapshot — TVL
+All TVL figures from Chameleonkit's own harvest are a 2026-12-07 snapshot — TVL
 moves daily, so treat them as a snapshot, not a live quote.
 
 ## 1. What DefiLlama tracks
@@ -75,10 +75,10 @@ The free tier is called Open. It costs nothing and needs no account.
 - **Rate limit:** a soft ceiling of about 500 requests a minute. The
   sources disagree on the exact figure — one says about 500 a minute,
   another says about 500 per 5 minutes. To be safe, plan for the lower
-  rate and back off on HTTP `429`. Bawa's own harvest ran 8
+  rate and back off on HTTP `429`. Chameleonkit's own harvest ran 8
   concurrent workers against the free API and hit no `429`.
 - **What free does not give:** yields and pools detail, unlocks, and
-  derivatives are Pro-only. Bawa's own probe confirmed that bridges,
+  derivatives are Pro-only. Chameleonkit's own probe confirmed that bridges,
   oracles, raises, and derivatives return HTTP `402` on the free API —
   they are paid endpoints, not free ones you have misspelt.
 - **Free and Pro are separate services.** The free and Pro APIs have
@@ -86,7 +86,7 @@ The free tier is called Open. It costs nothing and needs no account.
   Do not point a free client at the Pro host, or a Pro client at the
   free host; neither will work.
 
-Free is enough for the wallet build. Bawa's entire harvest ran on the
+Free is enough for the wallet build. Chameleonkit's entire harvest ran on the
 free API.
 
 ## 4. Pro — `$49` a month or `$490` a year
@@ -145,12 +145,12 @@ Payment for the paid tiers is by crypto or credit card, with monthly and
 yearly billing. Upgrade at
 [defillama.com/subscription](https://defillama.com/subscription).
 
-## 7. What Bawa uses DefiLlama for
+## 7. What Chameleonkit uses DefiLlama for
 
-Bawa uses the free tier, and only the free tier. No paid DefiLlama plan
+Chameleonkit uses the free tier, and only the free tier. No paid DefiLlama plan
 has been bought for this repo.
 
-In December 2026 Bawa pulled a full snapshot of the free API: 11.66 GB,
+In December 2026 Chameleonkit pulled a full snapshot of the free API: 11.66 GB,
 15,101 files, covering 9,197 protocols, 441 chains, 476 stablecoins, and
 4,978 yield-pool charts. The top chains by TVL in that snapshot were
 Ethereum `$69.88`B, Solana `$8.41`B, Tron `$6.42`B, and Base `$5.59`B.
@@ -167,7 +167,7 @@ checklist that stops that happening. A builder working from this data
 does not have to guess which chains matter or which stablecoins to
 support; the TVL ranking says so, with numbers.
 
-The Pro-gated endpoints Bawa's probe confirmed — bridges, oracles,
+The Pro-gated endpoints Chameleonkit's probe confirmed — bridges, oracles,
 raises, and derivatives — stay out of the wallet until a paid tier is
 bought. Nothing in the wallet depends on them today.
 
@@ -181,7 +181,7 @@ used only when DefiLlama reports confidence 0.9 or above.
 ## 8. What the data shows — the harvest findings
 
 This section is what the harvest actually found. Every figure is from
-Bawa's own pull of the free API, a **2026-12-07 snapshot** — TVL, APY,
+Chameleonkit's own pull of the free API, a **2026-12-07 snapshot** — TVL, APY,
 and supply move daily, so read them as a snapshot, not a live quote.
 The full rankings (top 30 chains, top 50 protocols, top 20 stablecoins,
 top 20 yield pools) are in the harvest record,
@@ -284,11 +284,11 @@ surfaces the smallest pools first.
 
 ### Coverage the wallet must not miss
 
-Cross-checking the top 30 chains by TVL against Bawa's 87-chain
+Cross-checking the top 30 chains by TVL against Chameleonkit's 87-chain
 registry found **9 chains missing**, plus one partial. Lane E (redo2,
 2026-12-09) decided all ten: 8 added to the 95-chain registry, 2
 still out with the reasons recorded in
-`~/workspace/bawa-redo2-fixes/lane-e/REPORT.md`:
+`~/workspace/chameleonkit-redo2-fixes/lane-e/REPORT.md`:
 
 | Chain | TVL | Status |
 | --- | --- | --- |
@@ -332,7 +332,7 @@ Two gaps are worth recording so nobody re-proves them:
 - Methodology: [docs.llama.fi](https://docs.llama.fi)
 - Upgrade and billing:
   [defillama.com/subscription](https://defillama.com/subscription)
-- Bawa's own harvest: the free-API snapshot described in §7 above;
+- Chameleonkit's own harvest: the free-API snapshot described in §7 above;
   the harvest record is `~/workspace/defillama-harvest/REPORT.md`.
   The rankings and the wallet-builder checklist are in
   `~/workspace/defillama-harvest/data/GUIDE-SUMMARY.md` and

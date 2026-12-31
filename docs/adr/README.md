@@ -1,6 +1,6 @@
 # Architecture Decision Records
 
-This directory holds the architecture decision records (ADRs) for the Bawa
+This directory holds the architecture decision records (ADRs) for the Chameleonkit
 repository. An ADR is a short, dated record of one architectural decision:
 the context that forced the choice, the options that were considered, the
 decision that was taken, and the consequences that follow from it. Each ADR

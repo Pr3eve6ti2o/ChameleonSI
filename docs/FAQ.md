@@ -1,6 +1,6 @@
 ---
 title: Frequently asked questions
-description: Short answers to the questions readers ask most often about Bawa, derivation, tracking, signing, security and recovery; testnet only.
+description: Short answers to the questions readers ask most often about Chameleonkit, derivation, tracking, signing, security and recovery; testnet only.
 last-updated: 2026-11-27
 ---
 
@@ -30,15 +30,15 @@ ask them, not by the guide order.
 
 - [Where should I start?](#where-should-i-start)
 - [Can an xpub recover my wallet?](#can-an-xpub-recover-my-wallet)
-- [What does Bawa not do?](#what-does-bawa-not-do)
+- [What does Chameleonkit not do?](#what-does-chameleonkit-not-do)
 - [How do I fund a test wallet safely?](#how-do-i-fund-a-test-wallet-safely)
 - [What do I do if a seed is compromised?](#what-do-i-do-if-a-seed-is-compromised)
 - [Why does a derived address not match the expected address?](#why-does-a-derived-address-not-match-the-expected-address)
 - [Why is my EVM balance zero when the address is right?](#why-is-my-evm-balance-zero-when-the-address-is-right)
 - [How does payment tracking differ from wallet tracking?](#how-does-payment-tracking-differ-from-wallet-tracking)
 - [Why must signing stay separate from tracking?](#why-must-signing-stay-separate-from-tracking)
-- [Can I build a wallet app from Bawa?](#can-i-build-a-wallet-app-from-bawa)
-- [Which tools does Bawa use?](#which-tools-does-bawa-use)
+- [Can I build a wallet app from Chameleonkit?](#can-i-build-a-wallet-app-from-chameleonkit)
+- [Which tools does Chameleonkit use?](#which-tools-does-chameleonkit-use)
 - [Free or paid security, what am I actually buying?](#free-or-paid-security-what-am-i-actually-buying)
 - [My seed may be stolen, what now?](#my-seed-may-be-stolen-what-now)
 - [Testnet or mainnet, what changes?](#testnet-or-mainnet-what-changes)
@@ -50,23 +50,23 @@ Start with Fundamentals, then read Chain Guides and the Tool & Repository Map be
 
 **Work with testnet wallets only. Mainnet is absent from this guide set.** *(Guide model — the example wallet in this repo is mainnet; see the scope note above.)*
 
-Use Bawa as an HD-wallet reference to generate wallet material on a trusted machine, derive public addresses without the seed (the 64-byte BIP-39 derived value), verify with an independent implementation and recover encrypted seed material from a seed bundle (the encrypted seed.enc.json file). *HD* means hierarchical deterministic: one seed phrase generates a whole tree of keys and addresses, deterministically, so the same seed always recovers the same addresses. The "verify with an independent implementation" step is not optional decoration: deriving the same address with two independent tools (the Node tools and the Python tools) is how you know the derivation is correct rather than merely consistent with itself.
+Use Chameleonkit as an HD-wallet reference to generate wallet material on a trusted machine, derive public addresses without the seed (the 64-byte BIP-39 derived value), verify with an independent implementation and recover encrypted seed material from a seed bundle (the encrypted seed.enc.json file). *HD* means hierarchical deterministic: one seed phrase generates a whole tree of keys and addresses, deterministically, so the same seed always recovers the same addresses. The "verify with an independent implementation" step is not optional decoration: deriving the same address with two independent tools (the Node tools and the Python tools) is how you know the derivation is correct rather than merely consistent with itself.
 
 ### Can an xpub recover my wallet?
 
 **No. An xpub is sensitive public material and cannot spend, sign or recover your wallet.** Use it only to derive and watch addresses below its account. Treat zpubs as sensitive public material too. An *xpub* (extended public key) is the public half of an account's key tree: from it you can derive every public address in the account, but you cannot derive any private key from it, and you cannot spend from it. That is why it is safe to give to a watch-only tracker — and why it is also privacy-sensitive: whoever holds your xpub can see every address you will ever use in that account, and therefore every payment you receive.
 
-Restore your wallet only with the mnemonic and its BIP-39 passphrase. Keep the BIP-39 passphrase empty, as required by this guide's policy. *(Guide model — the example wallet additionally offers an optional non-empty BIP-39 passphrase; see `CREATE-THIS-SPEC.md` §4.)* Do not confuse it with the vault unlock passphrase, which unlocks the vault (the encrypted store). There are two different passphrases in Bawa and they do different jobs: the BIP-39 passphrase is part of the seed derivation (it changes which wallet the words recover), while the vault unlock passphrase only unlocks the encrypted store in the browser (it does not change the wallet). Confusing them is the most common recovery mistake: entering the vault password where the BIP-39 passphrase belongs recovers a different wallet, and the user concludes their funds are gone when they are looking at the wrong wallet.
+Restore your wallet only with the mnemonic and its BIP-39 passphrase. Keep the BIP-39 passphrase empty, as required by this guide's policy. *(Guide model — the example wallet additionally offers an optional non-empty BIP-39 passphrase; see `CREATE-THIS-SPEC.md` §4.)* Do not confuse it with the vault unlock passphrase, which unlocks the vault (the encrypted store). There are two different passphrases in Chameleonkit and they do different jobs: the BIP-39 passphrase is part of the seed derivation (it changes which wallet the words recover), while the vault unlock passphrase only unlocks the encrypted store in the browser (it does not change the wallet). Confusing them is the most common recovery mistake: entering the vault password where the BIP-39 passphrase belongs recovers a different wallet, and the user concludes their funds are gone when they are looking at the wrong wallet.
 
 See Watch-only derivation and Security & Recovery.
 
-### What does Bawa not do?
+### What does Chameleonkit not do?
 
-Do not rely on Bawa for custody or treat it as an exchange, a hosted service or a security audit. Bawa is a guide and a reference wallet, not a service that holds funds for you, not a place to trade, and not an audited product. If you need custody, an exchange, or an audit, those are separate things to obtain from providers who offer them.
+Do not rely on Chameleonkit for custody or treat it as an exchange, a hosted service or a security audit. Chameleonkit is a guide and a reference wallet, not a service that holds funds for you, not a place to trade, and not an audited product. If you need custody, an exchange, or an audit, those are separate things to obtain from providers who offer them.
 
-Do not expect Bawa to **run a node**. The example wallet does fetch real balances and history from public RPCs and indexers; the guide model leaves node operation to the application or infrastructure, outside Wallet Core's scope. Broadcast is implemented for EVM only in the example wallet (first live mainnet send 2026-11-29, OP Mainnet, tx 0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05, block 160,185,250); other chains stay disabled. Running a node means running the blockchain software yourself, storing the chain, and serving your own data — Bawa does not do that, and it does not need to, because it reads from public RPCs and indexers instead. The trade-off is trust: a public RPC can lie, throttle, or go down, which is why the wallet shows loading and error states rather than fabricated values when a provider fails.
+Do not expect Chameleonkit to **run a node**. The example wallet does fetch real balances and history from public RPCs and indexers; the guide model leaves node operation to the application or infrastructure, outside Wallet Core's scope. Broadcast is implemented for EVM only in the example wallet (first live mainnet send 2026-11-29, OP Mainnet, tx 0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05, block 160,185,250); other chains stay disabled. Running a node means running the blockchain software yourself, storing the chain, and serving your own data — Chameleonkit does not do that, and it does not need to, because it reads from public RPCs and indexers instead. The trade-off is trust: a public RPC can lie, throttle, or go down, which is why the wallet shows loading and error states rather than fabricated values when a provider fails.
 
-Keep signing in a separate signer or hardware wallet. Bawa's tracker side does not sign. *(Guide model — the example wallet does sign offline and broadcasts for EVM; see the broadcast note above.)*
+Keep signing in a separate signer or hardware wallet. Chameleonkit's tracker side does not sign. *(Guide model — the example wallet does sign offline and broadcasts for EVM; see the broadcast note above.)*
 
 See Signing & Hardware.
 
@@ -166,21 +166,21 @@ A *PSBT* (Partially Signed Bitcoin Transaction) is the standard format for passi
 
 See Signing & hardware.
 
-### Can I build a wallet app from Bawa?
+### Can I build a wallet app from Chameleonkit?
 
-Use Bawa as a development reference — and as a working example wallet:
+Use Chameleonkit as a development reference — and as a working example wallet:
 this repository ships a self-custodial web wallet (95 chains, 22
 enabled by default) and an Android starter. Use its examples to
 generate a wallet on a trusted computer, derive public addresses
 without the seed and check results against an independent implementation.
 
-Rely on Wallet Core for derivation and signing, not for connections to blockchain networks. Provide access to your own node or an external provider, code for balances and past transactions, transaction construction, an interface, backup procedures and a security review. Wallet Core is a key and signing engine; it does not talk to networks. The network side, balances, history, fee quotes, broadcast, is your code's job, against your own node or a provider you choose. That division is deliberate: it keeps the security-critical engine separate from the network code, and it means you choose your own providers rather than inheriting Bawa's.
+Rely on Wallet Core for derivation and signing, not for connections to blockchain networks. Provide access to your own node or an external provider, code for balances and past transactions, transaction construction, an interface, backup procedures and a security review. Wallet Core is a key and signing engine; it does not talk to networks. The network side, balances, history, fee quotes, broadcast, is your code's job, against your own node or a provider you choose. That division is deliberate: it keeps the security-critical engine separate from the network code, and it means you choose your own providers rather than inheriting Chameleonkit's.
 
-Keep the tracker watch-only and use a dedicated signer or hardware wallet for signatures. Do not rely on Bawa to hold funds or provide a hosted wallet service. Test the complete workflow on testnet, with no real funds. The last sentence is the standing rule for any wallet built from Bawa: the complete workflow, create, backup, restore, receive, send, must be tested on testnet before it touches mainnet, because a workflow that has only been tested in parts has not been tested at all.
+Keep the tracker watch-only and use a dedicated signer or hardware wallet for signatures. Do not rely on Chameleonkit to hold funds or provide a hosted wallet service. Test the complete workflow on testnet, with no real funds. The last sentence is the standing rule for any wallet built from Chameleonkit: the complete workflow, create, backup, restore, receive, send, must be tested on testnet before it touches mainnet, because a workflow that has only been tested in parts has not been tested at all.
 
-### Which tools does Bawa use?
+### Which tools does Chameleonkit use?
 
-Use Bawa's Node tools in `tools/hdwallet-gen` (Trust Wallet Core 4.11.1) and its Python tools `tools/make_wallet.py` and `tools/decrypt_seed.py`. Trust Wallet Core 4.11.1 is the current web and tools pin (adopted 2026-12-16, launch loop iteration 34; 4.9.3 was the former pin and 4.9.2 the guides' reference engine). The Android AAR is 4.8.4. Do not attribute authorship of the guide's procedures to any other model or tool. The pin history matters because older versions appear in the guides and dated records, and a reader who mistakes a reference for the pin would build against an unqualified version.
+Use Chameleonkit's Node tools in `tools/hdwallet-gen` (Trust Wallet Core 4.11.1) and its Python tools `tools/make_wallet.py` and `tools/decrypt_seed.py`. Trust Wallet Core 4.11.1 is the current web and tools pin (adopted 2026-12-16, launch loop iteration 34; 4.9.3 was the former pin and 4.9.2 the guides' reference engine). The Android AAR is 4.8.4. Do not attribute authorship of the guide's procedures to any other model or tool. The pin history matters because older versions appear in the guides and dated records, and a reader who mistakes a reference for the pin would build against an unqualified version.
 
 ### Free or paid security, what am I actually buying?
 
@@ -202,7 +202,7 @@ Once everything has been moved, retire the old wallet for good and stop using it
 
 Use testnet for experiments: its coins carry no market value, so errors do not put real funds at risk. Remember that mainnet uses real assets and errors there cannot be undone. That asymmetry is the whole reason testnet exists: the procedure is the same, the stakes are not, and the procedure should be learned where a mistake costs nothing.
 
-For Bitcoin on testnet4, recognise Bawa's use of `m/84'/0'/0'/0/i`, the mainnet derivation, as a documented deviation. Note that SLIP-0044 reserves coin type `1` for testnet, and SLIP-0132 gives testnet native SegWit the `vpub` prefix. The deviation is documented rather than hidden: Bawa derives testnet addresses on the mainnet path (`m/84'/0'/...`), which means its testnet addresses are not the ones a strict SLIP-44 implementation would produce. That is a deliberate choice, recorded as a deviation, and a reader who compares Bawa's testnet addresses with another wallet's must know about it — otherwise the mismatch looks like a bug.
+For Bitcoin on testnet4, recognise Chameleonkit's use of `m/84'/0'/0'/0/i`, the mainnet derivation, as a documented deviation. Note that SLIP-0044 reserves coin type `1` for testnet, and SLIP-0132 gives testnet native SegWit the `vpub` prefix. The deviation is documented rather than hidden: Chameleonkit derives testnet addresses on the mainnet path (`m/84'/0'/...`), which means its testnet addresses are not the ones a strict SLIP-44 implementation would produce. That is a deliberate choice, recorded as a deviation, and a reader who compares Chameleonkit's testnet addresses with another wallet's must know about it — otherwise the mismatch looks like a bug.
 
 Treat mainnet as out of scope: it is absent from this guide set, and passing the gates does not authorise mainnet use. *(Guide model — the example wallet is mainnet-first by the 2026-11-20 owner order.)*
 
@@ -217,10 +217,10 @@ The Node tools (`tools/hdwallet-gen`) derive watch-only addresses for
 web wallet, watch-only is multi-chain: one pasted address fans out to
 every chain that address belongs to, with balances from all of them.
 TON is not generation-only in the web wallet — it has a full adapter
-(balance and history). Solana is a wired chain in Bawa (adapter,
+(balance and history). Solana is a wired chain in Chameleonkit (adapter,
 balance, offline signing for native SOL and SPL tokens); Cardano is
 derive-only (CIP-1852 derivation via Wallet Core 4.11.1, receive works,
-no balance/history/send adapter). Their notes below describe Bawa
+no balance/history/send adapter). Their notes below describe Chameleonkit
 capabilities as well as comparisons with other wallets.
 
 Start by comparing settings rather than assuming a faulty wallet. Check the mnemonic words, then check the BIP-39 passphrase, including whether one was used. The words first, because a single wrong word changes everything downstream, and the passphrase second, because a passphrase that one wallet uses and the other does not produces a completely different wallet from the same words — and the difference is invisible unless you check for it.

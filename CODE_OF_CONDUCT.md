@@ -1,6 +1,6 @@
 # Code of Conduct
 
-Bawa is security-sensitive, open-source wallet software. Participation
+Chameleonkit is security-sensitive, open-source wallet software. Participation
 must stay respectful, precise and safe for users and contributors.
 
 ## Expected behaviour

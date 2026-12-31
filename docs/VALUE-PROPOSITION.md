@@ -1,4 +1,4 @@
-# Bawa — value proposition
+# Chameleonkit — value proposition
 
 **Version:** v2, 2026-12-16. Current counts: 95 chains supported, 22 enabled by default, 94 balance-verified, 34 history-verified, 33 payable.
 **Status:** positioning wording consistent with the root README. Every
@@ -27,7 +27,7 @@ In this section you will find the one line — and the subline for the README an
 
 Subline, for the README and the welcome screen:
 
-> Bawa is a self-custodial wallet that runs in your browser. One recovery
+> Chameleonkit is a self-custodial wallet that runs in your browser. One recovery
 > phrase covers 95 chains, 22 enabled by default. Your keys are made on this device, encrypted
 > with your vault password (optional — a passwordless vault derives its envelope key from the empty password), and never leave it. Sending is live on EVM chains only since 2026-11-29;
 > nothing auto-sends and the non-EVM Send adapters do not broadcast (STON.fi swap orders broadcast to TON mainnet when the unverified paths are enabled) — so nothing here can move your funds unless you send it.
@@ -35,7 +35,7 @@ Subline, for the README and the welcome screen:
 
 ## Why anyone would choose this wallet
 
-Most wallets ask for trust first and explain later. Bawa is built the other
+Most wallets ask for trust first and explain later. Chameleonkit is built the other
 way round: the things a choosing user has to take on trust are the things
 this wallet does not ask for.
 
@@ -80,9 +80,9 @@ this wallet does not ask for.
 7. **Nothing to install, nothing to sign up for.** It runs in the browser.
  No account, no sign-up, no subscription, no analytics in the app.
 8. **Open source, MIT licensed.** Read the code or build it yourself.
- (Evidence: `LICENSE` — MIT, "Bawa HD Wallet contributors".)
+ (Evidence: `LICENSE` — MIT, "Chameleonkit HD Wallet contributors".)
 9. **Built from the guide, in the open.** This wallet is the wallet the
- Bawa guide builds — the same repository holds the guide
+ Chameleonkit guide builds — the same repository holds the guide
  (`docs/01-fundamentals` `docs/16-security-decision-guide`) and the
  working wallet, so every claim about how it works can be checked
  against the instructions that built it.
@@ -90,14 +90,14 @@ this wallet does not ask for.
 
 ## What it does not do — said plainly
 
-A wallet that hides its limits is not trustworthy. Bawa today:
+A wallet that hides its limits is not trustworthy. Chameleonkit today:
 
 - **Can send funds on mainnet — on EVM chains only.** The Send flow signs offline and broadcasts on a single Send tap (first live send 2026-11-29, OP Mainnet); nothing auto-sends. The non-EVM Send adapters do not broadcast (STON.fi swap orders broadcast to TON mainnet when the unverified paths are enabled) — for them the Send flow prepares and signs offline only.
 - **No staking, no buying crypto, no dApp browser — as
  finished features.** The Swap screen now executes swaps (§74): live quotes (LI.FI, Velora, STON.fi, Relay) with exact-amount approval, offline signing, broadcast → submitted → confirmed with an explorer link. The Receive screen has a Buy picker whose
  providers all say "Not set up yet" — no provider keys are configured,
  and nothing here executes a purchase. If you need those finished, use a wallet that has
- them — Bawa does not pretend to.
+ them — Chameleonkit does not pretend to.
 - **No recovery if you lose your phrase.** Lose the 24 words and the
  device, and the funds are gone. No support team can restore them —
  that is the other side of nobody holding your keys.
@@ -115,7 +115,7 @@ November 2026). The pattern they share: the headline states who holds the
 keys, the chain count is proof, and the limits are stated honestly
 ("Your keys, your bitcoin" — BlueWallet; "The crypto wallet you control"
 , Trust Wallet; keys stored locally, never on company servers,
-MetaMask). Bawa follows the same pattern and differs in one place that
+MetaMask). Chameleonkit follows the same pattern and differs in one place that
 matters: **it is safe by default in a way the others are not** — sending is live on EVM chains only, and nothing ever auto-sends. That is the honest answer to "why choose this wallet over
 those": you choose it when you want a wallet that can receive, watch and
 track balances across 66 chains (history on 26) while sending stays in your hands, live on EVM chains only since 2026-11-29, nothing auto-sends, and you can read the code that makes that true.

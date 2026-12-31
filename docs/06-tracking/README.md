@@ -28,7 +28,7 @@
 
 ## Who this chapter is for
 
-This chapter is for a reader who builds a read-only tracker for a Bawa wallet — or who needs to understand what the live wallet's history views are actually built from. After reading it you will be able to track a wallet for $0 on the cheapest chain-native setup, climb the ladder from manual checks to self-hosting without mistaking one level for another, explain why an RPC is not an indexer, handle reorgs and finality per chain, and build a stand-alone tracker whose stale and provisional states are always visible — never silently zero.
+This chapter is for a reader who builds a read-only tracker for a Chameleonkit wallet — or who needs to understand what the live wallet's history views are actually built from. After reading it you will be able to track a wallet for $0 on the cheapest chain-native setup, climb the ladder from manual checks to self-hosting without mistaking one level for another, explain why an RPC is not an indexer, handle reorgs and finality per chain, and build a stand-alone tracker whose stale and provisional states are always visible — never silently zero.
 
 **Prerequisites.** You should know how addresses are derived (docs/01, docs/02, docs/05) and what the gap limit is (20 consecutive unused addresses), because discovery failures look exactly like empty wallets. You should also know the live history status per chain in §3: five chains (opBNB, Metis, Fantom, Mode, Hemi) have no working history indexer at all, and their history stays blocked, never faked.
 
@@ -103,7 +103,7 @@ You pay someone to follow blocks, interpret events, reconcile token formats, fet
 
 Check pagination caps, endpoint charges, rate limits, chain coverage and the earliest indexed block. Do not mistake endpoint uptime for index freshness or completeness.
 
-An indexed API is not a drop-in RPC endpoint: check Bawa's reader compatibility.
+An indexed API is not a drop-in RPC endpoint: check Chameleonkit's reader compatibility.
 
 ### Level 5 — larger hosted infrastructure
 
@@ -285,7 +285,7 @@ honest empty state, never invented rows.
 
 ## 5. EVM token and NFT tracking
 
-> **Guide-only reference (owner decision, 2026-11-28, `docs/DECISIONS.md` §44):** NFT indexing is documented here as reference for building a tracker. The live Bawa wallet has no NFT support and no NFT indexer — the dashboard says so plainly ("NFTs aren't listed yet — no indexer connected"). Do not read this section as a live or planned wallet feature.
+> **Guide-only reference (owner decision, 2026-11-28, `docs/DECISIONS.md` §44):** NFT indexing is documented here as reference for building a tracker. The live Chameleonkit wallet has no NFT support and no NFT indexer — the dashboard says so plainly ("NFTs aren't listed yet — no indexer connected"). Do not read this section as a live or planned wallet feature.
 
 Do not trust symbols alone. Anyone can reuse symbols such as USDC, USDT and WETH, or give different tokens the same name. The contract address identifies a token on a specific chain; matching contract addresses across chains are still separate identities.
 
@@ -361,7 +361,7 @@ For each collection cycle, fetch, preserve raw chain facts with their chain/netw
 | Poller | Schedule reads; handle indexer lag, RPC outages, retries, duplicates and reorgs. |
 | Dashboard | Present the stored view locally, including chain/network, freshness and reorg/finality state. |
 
-Bawa does not document a database engine or schema, reader code, polling interval, retry policy, duplicate-identification rules, reorg handling rules or finality thresholds. Choose and record these for your build, and write the reader code.
+Chameleonkit does not document a database engine or schema, reader code, polling interval, retry policy, duplicate-identification rules, reorg handling rules or finality thresholds. Choose and record these for your build, and write the reader code.
 
 SQLite is a common choice for personal local storage. Set a polling interval, use bounded retries with backoff and choose a stable fact identity such as `(watch, transaction id, output index)`.
 
@@ -394,21 +394,21 @@ Run the sourced read probe after making that replacement:
 curl https://blockstream.info/api/address/bc1qpsp72plnsqe6e2dvtsetxtww2cz36ztmfxghpd
 ```
 
-Expect address-state data from Esplora. Bawa does not document the exact JSON fields; use the Esplora reference.
+Expect address-state data from Esplora. Chameleonkit does not document the exact JSON fields; use the Esplora reference.
 
 ### Complete the setup
 
 The probe is an executable starting point, not a complete tracker installation.
 
-Build, configure and document the remaining setup for your chosen environment: endpoint/network mapping, dependency installation, database creation, ingestion code, cron configuration, dashboard code and launch commands. Bawa does not document these pieces.
+Build, configure and document the remaining setup for your chosen environment: endpoint/network mapping, dependency installation, database creation, ingestion code, cron configuration, dashboard code and launch commands. Chameleonkit does not document these pieces.
 
-Add and run reliability tests for indexer lag, outages, retries, duplicates and reorgs before relying on the tracker. Bawa does not document these tests.
+Add and run reliability tests for indexer lag, outages, retries, duplicates and reorgs before relying on the tracker. Chameleonkit does not document these tests.
 
 Treat the setup as runnable end to end only after you have implemented the remaining pieces and tested them together.
 
 ## 10. Persist first; reconcile later
 
-Treat this as a proposed local design, not Bawa behaviour.
+Treat this as a proposed local design, not Chameleonkit behaviour.
 
 ### Logical schema
 
@@ -423,7 +423,7 @@ Keep raw observations unchanged so you can rebuild dashboard facts. Use each fac
 
 ### Worked observation flow
 
-Use this conceptual flow as proposed acceptance criteria, not API output. `FACT_A` and `BLOCK_A` are placeholders. Bawa does not document database or replay commands — write them for your chosen database.
+Use this conceptual flow as proposed acceptance criteria, not API output. `FACT_A` and `BLOCK_A` are placeholders. Chameleonkit does not document database or replay commands — write them for your chosen database.
 
 **(1) Successful poll**
 
@@ -462,7 +462,7 @@ Choose, record, implement and test the following before automating:
 
 Until the relevant evidence and mappings are in place and a finality rule is configured, keep freshness and finality `UNKNOWN`, not assumed.
 
-**Bawa behaviour — pending broadcasts are kept and reconciled.** The
+**Chameleonkit behaviour — pending broadcasts are kept and reconciled.** The
 design above is proposed; this paragraph states what the wallet
 actually does. A send that was broadcast but whose confirmation is
 still pending is kept, not forgotten (`state/pending-broadcasts.ts`
@@ -568,7 +568,7 @@ For fuller EVM history, scan blocks and logs, use tracing where supported, or us
 
 For a small watchlist, try shared public access before paying for dedicated infrastructure. Cache results, stagger polls and honour throttling. Do not treat free access as reserved capacity.
 
-Use a common tracking flow: address and network → chain-specific read → native result plus observation context → Bawa display fields. Treat HTTP and JSON as transport choices, not evidence that two chains share an account or transaction model.
+Use a common tracking flow: address and network → chain-specific read → native result plus observation context → Chameleonkit display fields. Treat HTTP and JSON as transport choices, not evidence that two chains share an account or transaction model.
 
 ### Solana
 
@@ -691,7 +691,7 @@ Do not expect choosing another index beneath a disclosed xpub to restore privacy
 
 Build the watch list from public addresses with explicit chain/network labels, not wallet access. Keep mnemonics, seeds, private keys, data keys and every signing/spending interface outside the tracker, including its configuration, logs and database. Treat xpubs as sensitive public material.
 
-Aim for $0 in service fees, not guaranteed free operation. Do not assume unlimited requests or uninterrupted public access. Budget hardware and connectivity costs separately; Bawa does not estimate them.
+Aim for $0 in service fees, not guaranteed free operation. Do not assume unlimited requests or uninterrupted public access. Budget hardware and connectivity costs separately; Chameleonkit does not estimate them.
 
 Connect the components in this order:
 
@@ -712,7 +712,7 @@ watch list (chain, network, public address)
 - **Poller:** Keep scheduling, timeouts and bounded retries with backoff in the poller. Expect indexer lag, outages, repeated records and reorgs. Do not let retries multiply records.
 - **Dashboard:** Read the database, not a wallet. Show chain/network, last successful collection and freshness/finality labels. Never turn a failed fetch into a zero balance.
 
-Treat SQLite as a reasonable starting point, not a Bawa requirement. Record your schema, polling interval, retry limits, duplicate identity and reorg procedure.
+Treat SQLite as a reasonable starting point, not a Chameleonkit requirement. Record your schema, polling interval, retry limits, duplicate identity and reorg procedure.
 
 For Bitcoin outputs, `(chain, network, watch, txid, vout)` can identify a fact. Keep its confirmation state changeable. After a reorg, recheck affected records and rebuild derived totals rather than retaining an invalid settled label.
 
@@ -742,13 +742,13 @@ Store Bitcoin amounts as integer satoshis; convert only for display.
 
 Use `eth_getBalance`, `eth_getTransactionCount`, `eth_getBlockByNumber`, `eth_getTransactionReceipt` and `eth_getLogs`. Follow the JSON-RPC reference for their semantics.
 
-Bawa prescribes the default network endpoint URLs used by its read-only wallet adapters, but does not prescribe request bodies or a complete wallet/token/NFT collection strategy. Choose a provider for the exact network, check its current terms, implement the requests and test asset coverage before treating the dashboard as comprehensive. For the prescribed endpoints, see the adapters in `apps/web/src/wallet/adapters/` (BTC, ETH, TRX, TON) and doc 13. (Correction 2026-12-02, fix-audit-3 Lane C: there is no `BalanceProvider` registry file — apps/web/src/wallet/balance-providers.ts never existed in the tree; the adapters are the registry.)
+Chameleonkit prescribes the default network endpoint URLs used by its read-only wallet adapters, but does not prescribe request bodies or a complete wallet/token/NFT collection strategy. Choose a provider for the exact network, check its current terms, implement the requests and test asset coverage before treating the dashboard as comprehensive. For the prescribed endpoints, see the adapters in `apps/web/src/wallet/adapters/` (BTC, ETH, TRX, TON) and doc 13. (Correction 2026-12-02, fix-audit-3 Lane C: there is no `BalanceProvider` registry file — apps/web/src/wallet/balance-providers.ts never existed in the tree; the adapters are the registry.)
 
 ## 18. Commit evidence before progress; make stale and provisional visible; finish the local installation; polling cadence, backoff and WebSockets
 
 ### Commit evidence before progress
 
-Choose a transactional database. SQLite is a practical option for a personal installation. Implement and record your own schema and field mappings; Bawa does not document them. Start with this local proposal:
+Choose a transactional database. SQLite is a practical option for a personal installation. Implement and record your own schema and field mappings; Chameleonkit does not document them. Start with this local proposal:
 
 - **`watches`**: local ID, with uniqueness across `(chain, network, address)`.
 - **`observations`**: append-only request records containing the watch, source, endpoint, read time, HTTP/transport outcome and untouched response body when available.
@@ -785,7 +785,7 @@ Keep finality separate from freshness:
 
 ### Finish the local installation
 
-Bawa does not document endpoint/network mapping, dependency installation, database creation, ingestion code, cron configuration, dashboard setup or reliability tests. Finish these parts locally:
+Chameleonkit does not document endpoint/network mapping, dependency installation, database creation, ingestion code, cron configuration, dashboard setup or reliability tests. Finish these parts locally:
 
 - Record your network-to-URL choices.
 - Install dependencies and create the database.
@@ -851,7 +851,7 @@ Restrict access to the database and dashboard. Treat xpubs as **sensitive public
 
 Treat request success, freshness and finality as separate states. A successful request does not establish either freshness or finality.
 
-Implement database and replay operations for your storage engine before scheduling polls: Bawa does not document database or replay commands. Keep freshness and finality `UNKNOWN` until you have implemented and checked block/checkpoint mappings, progress comparisons and a per-chain finality rule.
+Implement database and replay operations for your storage engine before scheduling polls: Chameleonkit does not document database or replay commands. Keep freshness and finality `UNKNOWN` until you have implemented and checked block/checkpoint mappings, progress comparisons and a per-chain finality rule.
 
 Verify network identity for **every chain**, not only ETH. Check each source’s chain-id or network identifier **plus known block anchors** against the watch configuration. Reject mismatches before ingestion.
 
@@ -887,7 +887,7 @@ Use this local fixture:
 - `FACT_A` in `BLOCK_A` at height `100`.
 - Eligible boundary: `100`.
 
-Run these checks against **your implementation**. Bawa does not document a test endpoint for them.
+Run these checks against **your implementation**. Chameleonkit does not document a test endpoint for them.
 
 1. **Successful poll**
 

@@ -135,7 +135,7 @@ audit row named.
   remains the restore path for a new device, and the guide states
   that scope plainly wherever shares are described.
 - **Repository description (A137).** Update the GitHub description
-  and topics: describe Bawa as the wallet builder guide with
+  and topics: describe Chameleonkit as the wallet builder guide with
   functional example wallets, drop the `ai-wallet-builder` and
   `ai-agents` topics, and add `reference-implementation`.
 - **Payment identity channel (A004).** The guide instructs a

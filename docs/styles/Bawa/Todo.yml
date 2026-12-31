@@ -1,4 +1,4 @@
-# No unresolved markers in docs (Bawa style guide, docs/STYLE-GUIDE.md).
+# No unresolved markers in docs (Chameleonkit style guide, docs/STYLE-GUIDE.md).
 # A TODO/FIXME/XXX in a doc means the doc is unfinished; resolve it or
 # file it as an issue with a link. Case-sensitive: `todo.md` (the skill
 # path) is not a marker.

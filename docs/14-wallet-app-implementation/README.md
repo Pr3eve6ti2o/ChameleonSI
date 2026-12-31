@@ -19,7 +19,7 @@ How-to guide.
 
 ## Who this chapter is for
 
-This chapter is for a reader who implements the Bawa wallet app module by module and needs the code-level rules: project structure, the fixture gate, derivation, storage, network, signing and UI, with typed errors and a build-from-scratch checklist. After reading it you will be able to state what each module owns and must never do, enforce the fixture gate before any wallet operation, keep secrets out of application-wide state, and build the app from scratch against the checklist.
+This chapter is for a reader who implements the Chameleonkit wallet app module by module and needs the code-level rules: project structure, the fixture gate, derivation, storage, network, signing and UI, with typed errors and a build-from-scratch checklist. After reading it you will be able to state what each module owns and must never do, enforce the fixture gate before any wallet operation, keep secrets out of application-wide state, and build the app from scratch against the checklist.
 
 **Prerequisites.** Read docs/13 first — this chapter is the implementation of that architecture, module by module. You should also know the derivation policy (docs/09), the watch-only tools (docs/05) and the test evidence (docs/10). Node `>=22 <23`, Wallet Core pinned to 4.9.3 (the Android Step 4 AAR build pins 4.8.4 per its build doc).
 
@@ -27,7 +27,7 @@ This chapter is for a reader who implements the Bawa wallet app module by module
 
 ## Terminology
 
-- **Fixture gate:** the published-fixture self-checks that must pass against the loaded Core build before any fresh-wallet creation or user-wallet operation. A loaded WASM module is not proof the bundled Core matches Bawa's mappings.
+- **Fixture gate:** the published-fixture self-checks that must pass against the loaded Core build before any fresh-wallet creation or user-wallet operation. A loaded WASM module is not proof the bundled Core matches Chameleonkit's mappings.
 - **Key module (`src/key/`):** owns creation, import and short-lived native wallet objects. It seals secret material before storage and never exposes native handles or recovery material.
 - **Derivation module (`src/derivation/`):** owns coin, account and path policy. It derives non-hardened children from account public descriptors; hardened derivation stays inside a key operation.
 - **Storage module (`src/storage/`):** persists authenticated ciphertext and public metadata. It never persists plaintext secrets, and treats authentication or decryption failure as an error — not permission to create another wallet.
@@ -37,7 +37,7 @@ This chapter is for a reader who implements the Bawa wallet app module by module
 
 ## Project structure and key module
 
-Keep `@bawa/hdwallet-gen` private, pin `@trustwallet/wallet-core` to `4.11.1`, matching the repository tools and the web app (the Android Step 4 AAR build pins `4.8.4` per its build doc; see the 2026-11-28 status block in the Android guide), and require Node.js `>=22 <23` for the repository tools and Web app. Upgrading the pin to 4.9.2 is superseded: the pin moved to 4.9.3 (E02, 2026-11-13), which is newer than 4.9.2 (tag commit `17e3cd4df5d53f061ade3bbdc07d196f5ed5a8e3`, published 2026-11-06); do not present 4.9.2 as the installed pin. The old Web draft's `>=20` declaration is gone with that draft (base commit `754721cd`); the current web app declares `>=22 <23`.
+Keep `@chameleonkit/hdwallet-gen` private, pin `@trustwallet/wallet-core` to `4.11.1`, matching the repository tools and the web app (the Android Step 4 AAR build pins `4.8.4` per its build doc; see the 2026-11-28 status block in the Android guide), and require Node.js `>=22 <23` for the repository tools and Web app. Upgrading the pin to 4.9.2 is superseded: the pin moved to 4.9.3 (E02, 2026-11-13), which is newer than 4.9.2 (tag commit `17e3cd4df5d53f061ade3bbdc07d196f5ed5a8e3`, published 2026-11-06); do not present 4.9.2 as the installed pin. The old Web draft's `>=20` declaration is gone with that draft (base commit `754721cd`); the current web app declares `>=22 <23`.
 
 Treat the paths below as a conceptual layout. Use mainnet configuration and endpoints for connected exercises; keep published vectors and mainnet-format export checks offline.
 
@@ -69,7 +69,7 @@ The on-device gate has run and passed: Phase 1C ran the on-device fixture gate o
 
 Do not substitute the pure-module fixture checks for the Android on-device gate.
 
-Before any fresh-wallet creation, require the published fixture self-checks to pass against the loaded Core build. For Web, run the public fixture suite after Wallet Core WASM initialisation at startup and again before the first user-wallet operation. Do not treat a loaded WASM module as proof that the bundled Core matches Bawa's coin mappings, address encodings and derivation rules.
+Before any fresh-wallet creation, require the published fixture self-checks to pass against the loaded Core build. For Web, run the public fixture suite after Wallet Core WASM initialisation at startup and again before the first user-wallet operation. Do not treat a loaded WASM module as proof that the bundled Core matches Chameleonkit's coin mappings, address encodings and derivation rules.
 
 Tie each result to that Core instance and build. Rerun the checks after reinitialisation or an upgrade. Keep wallet actions disabled until the required checks pass and the ownership contract below is satisfied.
 
@@ -118,13 +118,13 @@ Expose the asynchronous `deriveAddress` interface with chain, account xpub and r
 
 ### Account, receiving branch and index
 
-Apply `bawa-derivation-policy-v1`. This policy covers Bawa-generated wallets; the watch-both-branches rule in `docs/09` is for external hardware signers only, whose exports use their own origin.
+Apply `chameleonkit-derivation-policy-v1`. This policy covers Chameleonkit-generated wallets; the watch-both-branches rule in `docs/09` is for external hardware signers only, whose exports use their own origin.
 
 For BTC, ETH and TRX, fix account `0'` and use only receiving branch `0`. Vary only the final non-hardened index `i`. Follow the [BIP44 account/change/index layout](https://github.com/bitcoin/bips/blob/master/bip-0044.mediawiki), with [BIP84](https://github.com/bitcoin/bips/blob/master/bip-0084.mediawiki) for BTC.
 
 For BTC (`btc`), use account xpub origin `m/84'/0'/0'` and pass the full path `m/84'/0'/0'/0/i` to `core.HDWallet.getPublicKeyFromExtended`. This API derives from the supplied xpub using only the trailing change/index components (`0/i`); it ignores the purpose, coin type and account components of the supplied path. Passing the full path therefore does not verify the xpub's account origin. Independently establish that the supplied xpub has the required account origin before deriving, and reject mismatched or unverified origins. Otherwise, a path/xpub disagreement can silently return a valid-looking address from the wrong account branch. Do not treat address validation as proof that the key belongs to the intended account.
 
-Bawa retains coin type `0'` on testnet4. This differs from SLIP-0044's testnet coin type `1` and SLIP-0132's association of `vpub` with `m/84'/1'`. The testnet derivation taught in docs/09 is therefore not the Bawa derivation used here. A standard testnet wallet using `m/84'/1'` will derive a different account from the same mnemonic and must not be assumed to reproduce Bawa's account or addresses.
+Chameleonkit retains coin type `0'` on testnet4. This differs from SLIP-0044's testnet coin type `1` and SLIP-0132's association of `vpub` with `m/84'/1'`. The testnet derivation taught in docs/09 is therefore not the Chameleonkit derivation used here. A standard testnet wallet using `m/84'/1'` will derive a different account from the same mnemonic and must not be assumed to reproduce Chameleonkit's account or addresses.
 - For ETH (`eth`), use account xpub origin `m/44'/60'/0'` and pass the full path `m/44'/60'/0'/0/i` to Wallet Core.
 - For TRX (`trx`), use account xpub origin `m/44'/195'/0'` and pass the full path `m/44'/195'/0'/0/i` to Wallet Core.
 
@@ -193,7 +193,7 @@ An existing `seed.enc.json` causes refusal unless `generate.js --force` is passe
 
 ### 3.2 Envelope and commit
 
-Retain Bawa’s repository envelope: AES-256-GCM, a random 32-byte data key, a fresh 12-byte nonce and fixed AAD `nova-shop-seed-v1`. Use no password KDF for this envelope. Never reuse a key/nonce pair.
+Retain Chameleonkit’s repository envelope: AES-256-GCM, a random 32-byte data key, a fresh 12-byte nonce and fixed AAD `nova-shop-seed-v1`. Use no password KDF for this envelope. Never reuse a key/nonce pair.
 
 Store the nonce in `nonce_b64`. Store the ciphertext followed by the 16-byte authentication tag in `ciphertext_b64`. Preserve algorithm, KDF, AAD and provenance metadata. Release plaintext only after successful authentication, and fail closed on tampering or GCM authentication failure.
 
@@ -207,9 +207,9 @@ Use versioned migrations for storage changes, preserving authenticated encryptio
 
 ### 3.3 Platform protection and memory
 
-Target policy: the vault unlocks by password ONLY, and the password itself is OPTIONAL (owner order 2026-11-28, `a606beb`, reversing the stored-key design this section used to specify). With a password, the envelope is AES-GCM-256 under PBKDF2(password, salt, 600k); the vault boots locked and `unlock()` with the password is the only way in; the derived key lives in memory only while the vault is open. Without a password, the envelope keeps the same format but the key derives from the EMPTY password — effectively unprotected, no lock, no password prompt, and the UI says so plainly. Make auto-lock an OPTIONAL setting, OFF by default, on `/security`, with a toggle and a duration selector: Immediately / 1 minute / 5 minutes / 15 minutes / 1 hour / 1 day. When enabled on a password vault, the vault locks after the chosen period, and unlocking requires the password; on a passwordless vault auto-lock is inert — there is nothing to lock. The derived key is never stored: no `bawa-vault-key`, no `autoUnlock()`; `removeLegacyStoredKey()` deletes any legacy entry on boot, never reads it.
+Target policy: the vault unlocks by password ONLY, and the password itself is OPTIONAL (owner order 2026-11-28, `a606beb`, reversing the stored-key design this section used to specify). With a password, the envelope is AES-GCM-256 under PBKDF2(password, salt, 600k); the vault boots locked and `unlock()` with the password is the only way in; the derived key lives in memory only while the vault is open. Without a password, the envelope keeps the same format but the key derives from the EMPTY password — effectively unprotected, no lock, no password prompt, and the UI says so plainly. Make auto-lock an OPTIONAL setting, OFF by default, on `/security`, with a toggle and a duration selector: Immediately / 1 minute / 5 minutes / 15 minutes / 1 hour / 1 day. When enabled on a password vault, the vault locks after the chosen period, and unlocking requires the password; on a passwordless vault auto-lock is inert — there is nothing to lock. The derived key is never stored: no `chameleonkit-vault-key`, no `autoUnlock()`; `removeLegacyStoredKey()` deletes any legacy entry on boot, never reads it.
 
-Current implementation at token-gaps HEAD `8a1d681` (2026-11-27): auto-lock IS implemented (`apps/web/src/wallet/auto-lock.ts`, owner order 2026-11-20) as the optional setting described above, OFF by default. While auto-lock is off, `createVault()` stores the raw derived key as base64 under `bawa-vault-key` in `localStorage` so the vault auto-unlocks; while it is on, the raw derived key is NOT stored and the vault locks after the chosen period. Correction 2026-11-29 (`bcf180e`, docs-currency Lane B): this paragraph is the pre-removal record — the stored-key mechanism was removed by owner order 2026-11-28 (`a606beb`, DECISIONS §54); see the target policy above for the current design.
+Current implementation at token-gaps HEAD `8a1d681` (2026-11-27): auto-lock IS implemented (`apps/web/src/wallet/auto-lock.ts`, owner order 2026-11-20) as the optional setting described above, OFF by default. While auto-lock is off, `createVault()` stores the raw derived key as base64 under `chameleonkit-vault-key` in `localStorage` so the vault auto-unlocks; while it is on, the raw derived key is NOT stored and the vault locks after the chosen period. Correction 2026-11-29 (`bcf180e`, docs-currency Lane B): this paragraph is the pre-removal record — the stored-key mechanism was removed by owner order 2026-11-28 (`a606beb`, DECISIONS §54); see the target policy above for the current design.
 
 Include an acceptance test that leaves an unlocked session inactive and verifies locking at the chosen timeout. Exercise immediate locking separately.
 
@@ -221,7 +221,7 @@ Implement lock-time clearing within this bound: buffers are cleared on lock wher
 
 Ask users to record the mnemonic offline on paper or metal, never in photographs or cloud notes. Keep the recovery data key separately from ciphertext.
 
-Bawa copies the bundle, `decrypt_seed.py` and `RECOVERY.md` into a `0700` backup directory, with each file at `0600`. The app’s offline export should preserve that separation: encrypted bundle and recovery instructions, no data key.
+Chameleonkit copies the bundle, `decrypt_seed.py` and `RECOVERY.md` into a `0700` backup directory, with each file at `0600`. The app’s offline export should preserve that separation: encrypted bundle and recovery instructions, no data key.
 
 Hardware wrapping keys do not migrate. Restore either from the mnemonic or from the bundle plus its separately recovered data key, then establish protection on the new device. Test restoration on a clean testnet installation and compare public xpubs, addresses and derivation settings **before funding**. First-word and `SAVED` acknowledgements are not restore tests.
 
@@ -239,7 +239,7 @@ Provide one-tap copy for the receive address, with automatic clipboard clearing 
 
 Set the shared minimum vault unlock passphrase length to 8 characters. This adopts the minimum enforced by the web app (`MIN_PASSWORD_LENGTH = 8` in `apps/web/src/screens/create-wallet.tsx:54` and `security-settings.tsx:24`, verified 2026-11-28 at `ceade79`); the "Web validation draft in `main.js`" attribution in the original text is the 2026-11-08 record — that draft's `main.js` no longer exists. Enforcement outside the web app is not established by the supplied evidence. Reject weak passphrases under the recorded policy.
 
-Keep the Web validation draft’s vault distinct from the repository envelope. Treat its PBKDF2-600k with AES-256-GCM and its own AAD `bawa-web-vault-v1` as draft implementation choices. Preserve the distinction that this AAD is deliberately not the repository’s AAD. Do not claim `seed.enc.json` compatibility. (Note 2026-12-01, Phase 4 Lane 4E: this sentence is correctly scoped to the Web validation draft — it is not a flaw. For the record, the in-repo web vault uses no AAD at all — its encrypt call (`vault.ts:391`) passes no `additionalData` — so this draft AAD has no in-repo counterpart; only the repository envelope uses AAD `nova-shop-seed-v1`.)
+Keep the Web validation draft’s vault distinct from the repository envelope. Treat its PBKDF2-600k with AES-256-GCM and its own AAD `chameleonkit-web-vault-v1` as draft implementation choices. Preserve the distinction that this AAD is deliberately not the repository’s AAD. Do not claim `seed.enc.json` compatibility. (Note 2026-12-01, Phase 4 Lane 4E: this sentence is correctly scoped to the Web validation draft — it is not a flaw. For the record, the in-repo web vault uses no AAD at all — its encrypt call (`vault.ts:391`) passes no `additionalData` — so this draft AAD has no in-repo counterpart; only the repository envelope uses AAD `nova-shop-seed-v1`.)
 
 Treat 600,000 PBKDF2-HMAC-SHA-256 iterations as a defensible floor for the FIPS-140 branch, matching the OWASP Password Storage Cheat Sheet’s FIPS-140 option (verified live 2026-11-08). Do not present this figure as OWASP’s top recommendation; recognise Argon2id as OWASP’s primary recommendation.
 
@@ -307,7 +307,7 @@ Return stable error codes and sanitised messages. Never dump secret-bearing prot
 
 ## UI module and app-wide error handling
 
-Keep the UI a presentation and intent layer. Follow Bawa’s docs/03 boundary: leave keys, derivation and signing to Wallet Core, network state to RPC/indexer, and records to the application. Send no secret material to metadata calls. Use testnets for UI and send exercises, and public vectors for offline derivation checks.
+Keep the UI a presentation and intent layer. Follow Chameleonkit’s docs/03 boundary: leave keys, derivation and signing to Wallet Core, network state to RPC/indexer, and records to the application. Send no secret material to metadata calls. Use testnets for UI and send exercises, and public vectors for offline derivation checks.
 
 ### 5.1 Screens and permitted data
 
@@ -382,7 +382,7 @@ Keep offline tests separate from disposable local-node and testnet runs. Never u
 
  This layer has no runnable procedure in this guide yet.
 
-- **Differential tests.** Pin Trust Wallet Core to `4.11.1`, matching the repository tools and the web app (the Android AAR pins `4.8.4`), and compare public derivation against independently pinned `bip_utils`. Supply `XPUB_BTC`, `XPUB_ETH` and `XPUB_TRX` through the root `.env` read by `compare.js`, or through the path selected by `BAWA_ENV_FILE` (`NOVA_ENV` is a deprecated alias for the same selection).
+- **Differential tests.** Pin Trust Wallet Core to `4.11.1`, matching the repository tools and the web app (the Android AAR pins `4.8.4`), and compare public derivation against independently pinned `bip_utils`. Supply `XPUB_BTC`, `XPUB_ETH` and `XPUB_TRX` through the root `.env` read by `compare.js`, or through the path selected by `CHAMELEONKIT_ENV_FILE` (`NOVA_ENV` is a deprecated alias for the same selection).
 
  Use `test/differential_test.py` to independently check these published index-zero fixtures:
 
@@ -451,7 +451,7 @@ Use this nine-step checklist as work to complete, not as evidence of completion.
 
 2. **Pin dependencies and commit lockfiles.** Pin Trust Wallet Core to `4.11.1`, matching the repository tools and the web app (the Android AAR pins `4.8.4`), and independently pin `bip_utils` for comparison. Commit lockfiles before making any release claim.
 
-3. **Prepare public test inputs.** Supply the xpub inputs for `compare.js` through the root `.env` or the path selected by `BAWA_ENV_FILE`. Use published fixtures, never customer wallet material.
+3. **Prepare public test inputs.** Supply the xpub inputs for `compare.js` through the root `.env` or the path selected by `CHAMELEONKIT_ENV_FILE`. Use published fixtures, never customer wallet material.
 
 4. **Check offline logic and public derivation.** Work through the unit, negative and differential requirements in Section 6.1. Assert exact differential equality in CI, and retain the open items for independent TRX and index `1` and `2` coverage.
 

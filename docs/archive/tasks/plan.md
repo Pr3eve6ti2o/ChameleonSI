@@ -1,13 +1,13 @@
-> **Historical record — Lane P5, completed 2026-11-20 (DA-177).** This file is the lane's execution record, not a live plan. The worktree paths below (`workspace/bawa-repo-study-p5/…`) and the 'local-only, never push' branch name were that lane's machine-local paths on the machine it ran on; they are not paths in this repo and the lane is done. Do not follow them as instructions.
+> **Historical record — Lane P5, completed 2026-11-20 (DA-177).** This file is the lane's execution record, not a live plan. The worktree paths below (`workspace/chameleonkit-repo-study-p5/…`) and the 'local-only, never push' branch name were that lane's machine-local paths on the machine it ran on; they are not paths in this repo and the lane is done. Do not follow them as instructions.
 
 # Plan — Lane P5 (Phase 3: process, docs, CI, refresh observability)
 
 Owner: Lane P5. Base: `panel-rebuild/repo-study` at `0fd3a2e`. Branch
 (local-only, never push): `panel-rebuild/repo-study-p5`. Worktree:
-`workspace/bawa-repo-study-p5/`. Lane dir:
-`workspace/bawa-repo-study-p5-lane/`.
+`workspace/chameleonkit-repo-study-p5/`. Lane dir:
+`workspace/chameleonkit-repo-study-p5-lane/`.
 
-Source: `bawa-repo-study-consolidation/APPLY-PLAN.md` §1 items 25–34 and
+Source: `chameleonkit-repo-study-consolidation/APPLY-PLAN.md` §1 items 25–34 and
 11 (doc half), §3 P5 manifest, §4 verification checklist. The plan is
 the authority; this file is the lane's execution record.
 

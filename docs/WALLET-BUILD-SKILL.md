@@ -1,8 +1,8 @@
-# Bawa wallet build skill
+# Chameleonkit wallet build skill
 
 > **Android — 2026-12-24 merge (canonical, supersedes starter text):**
-> `apps/android` is now the full Bawa Android wallet — native
-> Kotlin/Compose, package `com.bawa.wallet`, app name **Bawa wallet**,
+> `apps/android` is now the full Chameleonkit Android wallet — native
+> Kotlin/Compose, package `com.chameleonsi.wallet`, app name **Chameleonkit wallet**,
 > 0.10.88 / versionCode 110, self-custodial (create/import, vault, send,
 > swap, history, prices, NFTs, approvals, watch-only), no backend, no
 > embedded keys. It replaced the watch-only starter; starter-era
@@ -21,9 +21,9 @@
 > ("Any supplied template") — presentation only, invariants fixed. Map:
 > `apps/android/CODEBASE-GUIDE.md`; state: `apps/android/README.md`.
 
-A new agent building the Bawa wallet will get the visible behaviour wrong in ways that pass every automated check. The wallet only counts as right when the owner can see it working on their phone at 390, 412 and 1280 pixels. This skill records the owner's exact rules for display, sorting, prices, loading, navigation, colours, copy, behaviour, testing, merging and publishing, with the reason for each rule, so a new agent builds what the owner already approved instead of re-deciding it.
+A new agent building the Chameleonkit wallet will get the visible behaviour wrong in ways that pass every automated check. The wallet only counts as right when the owner can see it working on their phone at 390, 412 and 1280 pixels. This skill records the owner's exact rules for display, sorting, prices, loading, navigation, colours, copy, behaviour, testing, merging and publishing, with the reason for each rule, so a new agent builds what the owner already approved instead of re-deciding it.
 
-This skill builds, fixes and audits the Bawa self-custodial multi-chain HD wallet and its guide. Use when building or changing any wallet screen, fixing a wallet bug, auditing wallet UI, or updating the wallet guide.
+This skill builds, fixes and audits the Chameleonkit self-custodial multi-chain HD wallet and its guide. Use when building or changing any wallet screen, fixing a wallet bug, auditing wallet UI, or updating the wallet guide.
 
 Violating the letter of these rules is violating the spirit of these rules. A rule that looks inconvenient in the moment is still the rule. If a rule and a shortcut disagree, follow the rule and say so.
 
@@ -59,7 +59,7 @@ Do not use this skill for other projects. Do not use it to re-decide anything th
 - The screen and the viewport under test (390, 412, 1280).
 - The wallet state under test (watch-only, with wallet, locked, unlocked, loading, empty, error).
 - The base commit on main the work starts from.
-- A fresh detached worktree for the work. If the owner order is missing, ask for it before building. If the viewport is missing, test all three. If the wallet state is missing, test every state. (Corrected 2026-12-11: the build VM is stopped, out of credits on the Minute June account; the build VM is the Bawa VM by owner order 2026-12-09, reached by `VM exec --region fra`, Node 22 at `~/node22`.)
+- A fresh detached worktree for the work. If the owner order is missing, ask for it before building. If the viewport is missing, test all three. If the wallet state is missing, test every state. (Corrected 2026-12-11: the build VM is stopped, out of credits on the Minute June account; the build VM is the Chameleonkit VM by owner order 2026-12-09, reached by `VM exec --region fra`, Node 22 at `~/node22`.)
 
 ## Workflow 1: Build or change a wallet screen
 
@@ -81,7 +81,7 @@ Read the output like this: typecheck prints nothing on a pass and fails on a sin
 
 ```bash
 cd "$(git rev-parse --show-toplevel)/apps/web/dist"
-setsid nohup python3 -m http.server 4173 > /tmp/bawa-serve.log 2>&1 < /dev/null &
+setsid nohup python3 -m http.server 4173 > /tmp/chameleonkit-serve.log 2>&1 < /dev/null &
 sleep 2
 curl -s -o /dev/null -w "root %{http_code}\n" http://127.0.0.1:4173/
 curl -s http://127.0.0.1:4173/$(ls assets/index-*.js | head -1) | md5sum
@@ -89,7 +89,7 @@ md5sum $(ls assets/index-*.js | head -1)
 pkill -f "[h]ttp.server 4173"
 ```
 
-Read the output like this: root must be 200, and the two md5sums must be identical (the served JS is the built JS, 308a86ce… on 2026-12-08). Never use vite preview for verification: it 404s /bawa/assets/*.js with base /bawa/. A /bawa/ subpath request against this root-base serve 404s by design.
+Read the output like this: root must be 200, and the two md5sums must be identical (the served JS is the built JS, 308a86ce… on 2026-12-08). Never use vite preview for verification: it 404s /ChameleonSI/assets/*.js with base /ChameleonSI/. A /ChameleonSI/ subpath request against this root-base serve 404s by design.
 
 ## Workflow 3: Merge and republish
 
@@ -115,11 +115,11 @@ The republish sequence, complete and in the form the landed 2026-12-11 republish
 export PATH=<node22-bin>:$PATH   # a Node 22 toolchain first on PATH
 npm ci && cd apps/web && npm ci
 # Load keys from the payer-keys file outside the repo; never print a value.
-set -a; . "$HOME/.bawa-payment-keys"; set +a
+set -a; . "$HOME/.chameleonkit-payment-keys"; set +a
 for k in VITE_ANKR_API_KEY VITE_NODEREAL_API_KEY VITE_COINGECKO_DEMO_KEY; do
   eval "test -n \"\$$k\"" && echo "$k set" || echo "$k MISSING"
 done
-BAWA_REQUIRE_PAYER_KEYS=1 npm run build   # strict payer-key guard: fails keyless
+CHAMELEONKIT_REQUIRE_PAYER_KEYS=1 npm run build   # strict payer-key guard: fails keyless
 # Verify keys are baked by count only (files containing each key), never by value.
 rsync -a --delete --exclude=.git --exclude=.nojekyll dist/ <gh-pages-worktree>/
 cp <gh-pages-worktree>/index.html <gh-pages-worktree>/404.html
@@ -277,8 +277,8 @@ These connectors and paths belong to the original agent environment. They are no
 
 ## Websites
 
-- The live site is <https://pr3eve6ti2o.github.io/bawa/> — carry the live root URL into the browser task; verify the live root serves the new bundle and the old bundle count is zero after a republish.
-- The repo is <https://github.com/Pr3eve6ti2o/bawa> — carry the repo URL; verify the remote main hash with ls-remote after a push.
+- The live site is <https://pr3eve6ti2o.github.io/ChameleonSI/> — carry the live root URL into the browser task; verify the live root serves the new bundle and the old bundle count is zero after a republish.
+- The repo is <https://github.com/Pr3eve6ti2o/ChameleonSI> — carry the repo URL; verify the remote main hash with ls-remote after a push.
 - Trust Wallet Core on GitHub holds the WASM engine and the chain asset logos — carry the engine version (4.11.1 web/tools, Android AAR 4.8.4) and the WASM hash; verify the pin, not the master branch.
 - CoinGecko is the price feed — carry the /simple/price batched call and the 10-minute freshness rule; verify a quote is fresh before citing it as a price.
 - DefiLlama holds yields, protocols, chains and stablecoins — carry the harvest figures (9,197 of 9,197 protocols); verify against the harvest record, not a fresh scrape.
@@ -326,8 +326,8 @@ Build these into every swap, approval and signing path, web and Android:
 
 ## Sources
 
-- Bawa side chat, 716 turns firmly verified for the second deep redo (620 side-chat from saved JSONs + 33 Astra chat 1 + 42 Astra chat 2 + 21 VM chat), 2026-10-29 to 2026-12-08, plus 2 hand-attested side-chat turns and 1 unverifiable Main-chat turn (719 claimed in total). The first redo's 736 was corrected −17 (AC2 50→42, VC 30→21); the Lane B2 recount report has no surviving file, so the 42 and 21 rest on first-hand live re-paging, and the 2 hand-attested side-chat turns share identical attestation (same unsaved live page, index line only — no saved page, DB lookup times out), so there is no surviving basis to call one of them firmly verified and the other weak; the first redo's 621 firm / 1 weak split is not re-derivable. The Main-chat +1 has no eseq, content or date and the DB path times out, so it stays unverified. Mined as chat-pointers.md with 466 pointer bullets.
+- Chameleonkit side chat, 716 turns firmly verified for the second deep redo (620 side-chat from saved JSONs + 33 Astra chat 1 + 42 Astra chat 2 + 21 VM chat), 2026-10-29 to 2026-12-08, plus 2 hand-attested side-chat turns and 1 unverifiable Main-chat turn (719 claimed in total). The first redo's 736 was corrected −17 (AC2 50→42, VC 30→21); the Lane B2 recount report has no surviving file, so the 42 and 21 rest on first-hand live re-paging, and the 2 hand-attested side-chat turns share identical attestation (same unsaved live page, index line only — no saved page, DB lookup times out), so there is no surviving basis to call one of them firmly verified and the other weak; the first redo's 621 firm / 1 weak split is not re-derivable. The Main-chat +1 has no eseq, content or date and the DB path times out, so it stays unverified. Mined as chat-pointers.md with 466 pointer bullets.
 - MEMORY.md, read in full at the 834-line file (106 pointers M2-001–M2-106), plus December daily files (45 pointers D2-001–D2-045). Mined as memory-pointers.md with 345 pointers (399 bullets including error bullets, open-item bullets and honesty notes) in the first redo; the second redo re-mined the 834-line file.
 - DECISIONS.md sections 1 to 109 (sections 98-109 are the UI-upgrade programme, 2026-12-12), and the guide docs CREATE-THIS-SPEC sections 0 to 33, DEFILLAMA, FREE-INFRASTRUCTURE, FREE-PAID-GUIDE, WALLET-UI-TEMPLATES, WALLET-UI-TEMPLATES-ANDROID, DESIGN-SYSTEM, STYLE-GUIDE, TESTING and SECURITY.
 - Programme reports: 538 inventoried, 538 processed line by line by the rule-based extractor — not a claim that a human eyeballed all 136,615 lines (the 3 Section D the build VM files the second redo called unreadable are readable on the build VM and were read in the deep-verification round 2), mined as reports-pointers.md with 1,232 pointers in the first redo; the second redo re-mined 23,322 pointers plus 3 contradictions. Docs: 146 inventoried, 146 read (153 at the current HEAD including the 7 skill references), mined as docs-pointers-core.md (431), docs-pointers-rest1.md (658), docs-pointers-rest2.md (529), docs-pointers-rest2x.md (307), docs-pointers-rest3.md (308): 2,233 pointers in the first redo; the second redo swept a further 1,334 pointers across 27 docs. Daily files November/September: 63 files, 7,821 pointers across three series — narrative D3-001–D3-7254 (7,254), machine D3-M001–M566 (566) and hand D3-H001 (1) — not a contiguous D3-001–D3-7821 range. Format models: the Muse-local skill template, the shopping, flight-booking and restaurant-reservations SKILL.md files, writing-skills, write-a-skill, and the simplify-software.org study of 1,792 skills. Mined as format-evaluation.md.
-- The mining trace lives outside the repo at ~/workspace/bawa-wallet-build-skill-redo2/mining/ (reports-ledger.md, memory-ledger.md, daily-ledger-nov-oct-sep.md). The first redo's trace lives at ~/workspace/bawa-wallet-build-skill-deep-redo/mining/ (chat-pointers.md, memory-pointers.md, reports-pointers.md, docs-pointers-core.md, docs-pointers-rest1.md, docs-pointers-rest2.md, docs-pointers-rest2x.md, docs-pointers-rest3.md, truncated-turns.md, code-verification.md, format-evaluation.md, reports-inventory.md, docs-inventory.md). Neither is in the repo; the counts above are the record.
+- The mining trace lives outside the repo at ~/workspace/chameleonkit-wallet-build-skill-redo2/mining/ (reports-ledger.md, memory-ledger.md, daily-ledger-nov-oct-sep.md). The first redo's trace lives at ~/workspace/chameleonkit-wallet-build-skill-deep-redo/mining/ (chat-pointers.md, memory-pointers.md, reports-pointers.md, docs-pointers-core.md, docs-pointers-rest1.md, docs-pointers-rest2.md, docs-pointers-rest2x.md, docs-pointers-rest3.md, truncated-turns.md, code-verification.md, format-evaluation.md, reports-inventory.md, docs-inventory.md). Neither is in the repo; the counts above are the record.

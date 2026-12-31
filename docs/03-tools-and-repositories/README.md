@@ -19,11 +19,11 @@
 
 ## Who this document is for
 
-This document is for a reader who needs to pick the right repository or tool for a wallet job — and to know where that tool's responsibility ends. After reading it you will be able to choose by job instead of by familiarity, state the one-owner-per-job boundary for every tool Bawa uses, run the version-record runbook when you pin a dependency, and explain why price figures appear in exactly one place in the guide set.
+This document is for a reader who needs to pick the right repository or tool for a wallet job — and to know where that tool's responsibility ends. After reading it you will be able to choose by job instead of by familiarity, state the one-owner-per-job boundary for every tool Chameleonkit uses, run the version-record runbook when you pin a dependency, and explain why price figures appear in exactly one place in the guide set.
 
 **Prerequisites.** You should know the standards from docs/01 (BIP-32/39/43/44/49/84, SLIP-0010/0044/0132) at least by name, because §2 and §3 choose tools against those standards. You should also know the chain scope in docs/02 — a tool chosen for "Bitcoin" and a tool chosen for "EVM" are different jobs.
 
-**Scope.** This document selects repositories and tools, with their responsibilities and limits. It is a decision table, not a runnable recipe: check each tool's own documentation and the relevant Bawa call site before using it. The registry lives in `docs/12`, Wallet Core and independent verification in `docs/11`, chain guidance in `docs/02`, and the free-or-paid decision tables in [FREE-PAID-GUIDE.md](../FREE-PAID-GUIDE.md). Prices are governed by §10: they appear in exactly one place in the guide set, as a dated snapshot, and nowhere else.
+**Scope.** This document selects repositories and tools, with their responsibilities and limits. It is a decision table, not a runnable recipe: check each tool's own documentation and the relevant Chameleonkit call site before using it. The registry lives in `docs/12`, Wallet Core and independent verification in `docs/11`, chain guidance in `docs/02`, and the free-or-paid decision tables in [FREE-PAID-GUIDE.md](../FREE-PAID-GUIDE.md). Prices are governed by §10: they appear in exactly one place in the guide set, as a dated snapshot, and nowhere else.
 
 ## Terminology
 
@@ -67,7 +67,7 @@ In this section you will find the full decision table: job, recommended project,
 | Read the wallet standards | BIPs/SLIPs | Normative derivation rules | Never replace the standards with a blog post | Free |
 | BIP-39 implementation | paulmillr/scure-bip39 | Small, focused BIP-39 | Do not assume BIP-39 defines chain-specific paths | Open source |
 | BIP-32 implementation | paulmillr/scure-bip32 | Focused HD derivation | Not a blockchain SDK | Open source |
-| Broad multi-chain wallet crypto | trustwallet/wallet-core | Keys, derivation, addresses, signing primitives across many chains | Not an RPC/indexing layer | Open source; Bawa pins 4.11.1 (web/tools; Android AAR 4.8.4) in its reference runtime |
+| Broad multi-chain wallet crypto | trustwallet/wallet-core | Keys, derivation, addresses, signing primitives across many chains | Not an RPC/indexing layer | Open source; Chameleonkit pins 4.11.1 (web/tools; Android AAR 4.8.4) in its reference runtime |
 | Bitcoin app library | bitcoinjs/bitcoinjs-lib | Bitcoin transaction/address tooling | Not a universal wallet SDK | Open source |
 | Bitcoin full node | bitcoin/bitcoin | Full chain validation, node/wallet | Heavy for a simple personal tracker | Open source; storage/bandwidth required |
 | Bitcoin indexed API | Blockstream/esplora | Address/UTXO/transaction history | Bitcoin/Liquid-centric | Open source; can self-host |
@@ -176,13 +176,13 @@ One owner per job; do not treat any tool as a complete wallet backend. These bou
 
 **Adopted in the web wallet (2026-11-19):** `@scure/bip39` 2.4.0 (MIT) is installed in `apps/web` for validation, test vectors and docs examples only — see `apps/web/src/wallet/bip39-validation.ts`; Trust Wallet Core WASM (current pin 4.11.2) remains the production mnemonic engine and is not replaced. `bip39` 3.1.2 (ISC, bitcoinjs) is a devDependency test oracle only (`apps/web/src/wallet/bip39-oracle.test.ts`), never imported by runtime code. `mnemonic-words` 2.0.0 (MIT) supplies the BIP39 English wordlist as JSON data only (`apps/web/src/wallet/bip39-wordlist.test.ts`). Derivation cross-checks against the published go-ethereum-hdwallet and hd-wallet-derive vectors live in `tests/mainnet-derivation-vectors.test.mjs`; only the vectors were adopted, not the tools' code (PHP/Go, GPL-3.0 for hd-wallet-derive).
 
-**Evidence limit:** Bawa documents no Assets metadata schema or API, no RPC/indexer provider with supported operations and guarantees, and no application database model. Check the Assets documentation, choose a network provider and confirm its capabilities and guarantees, and define your application's record model. RPC/indexer services and the application database are application infrastructure, not Bawa code. The table assigns responsibilities; it does not verify service capabilities.
+**Evidence limit:** Chameleonkit documents no Assets metadata schema or API, no RPC/indexer provider with supported operations and guarantees, and no application database model. Check the Assets documentation, choose a network provider and confirm its capabilities and guarantees, and define your application's record model. RPC/indexer services and the application database are application infrastructure, not Chameleonkit code. The table assigns responsibilities; it does not verify service capabilities.
 
 Lane C note, 2026-11-24: the RPC/indexer half of this gap is now closed for the web wallet — the providers the app actually calls, with their supported operations and free/paid tiers, are documented in docs/13 (RPCs and the rate limits the app enforces on itself) and docs/06 (history indexers), and the price sources in [ADR-0007](../adr/0007-price-feed-provider.md). What stays open: the Assets metadata schema/API and the application database model — still undocumented, still to be defined before anyone relies on them.
 
-Authority stays with the scheme: BIPs 32, 39, 43, 44, 49, 84 and SLIPs 0010, 0044, 0132 are the sources of truth. Agreement between libraries is a check, not a replacement for the standard. Bawa does not document verification coverage beyond the bip_utils list; review the relevant standards and tests before relying on additional coverage.
+Authority stays with the scheme: BIPs 32, 39, 43, 44, 49, 84 and SLIPs 0010, 0044, 0132 are the sources of truth. Agreement between libraries is a check, not a replacement for the standard. Chameleonkit does not document verification coverage beyond the bip_utils list; review the relevant standards and tests before relying on additional coverage.
 
-**Invocation and code audit:** `tools/hdwallet-gen/package.json` lists `@trustwallet/wallet-core` 4.11.1; `requirements.txt` lists `bip_utils` 2.14.1. This section is a decision table, not a runnable recipe. Check each tool's own documentation and the relevant Bawa call site before using it. Three review checks:
+**Invocation and code audit:** `tools/hdwallet-gen/package.json` lists `@trustwallet/wallet-core` 4.11.1; `requirements.txt` lists `bip_utils` 2.14.1. This section is a decision table, not a runnable recipe. Check each tool's own documentation and the relevant Chameleonkit call site before using it. Three review checks:
 
 1. Trace each proposed invocation to a table row, including the data crossing its boundary — an identified owner, call site, and data category, or a clear record of what still needs tracing; do not mark isolation as verified without code evidence.
 2. Review boundary enforcement at the call sites — evidence that metadata, network, and application-record calls receive no secret material under this policy, or a recorded violation or unresolved review item; do not assume the boundary is enforced.
@@ -243,7 +243,7 @@ In this section you will find only the repositories and services the wallet code
 
 **Blockscout** — `blockscout/blockscout`. The EVM explorer behind sixteen of the wallet's history hosts (six per-instance v1 hosts plus nine Blockscout v2 hosts wired in Phase 1A, 2026-12-01, plus the ETH fallback host). Licence changed 22 April 2026 from GPL-3.0 to the source-available Blockscout Software Licence v1.0 — paid hosting and bundling into a product need a commercial licence. See docs/06.
 
-**Cosmos Chain Registry** — `cosmos/chain-registry`, open source. Chain, asset and IBC metadata; a metadata source only, not a signer and not a Bawa chain. See docs/12.
+**Cosmos Chain Registry** — `cosmos/chain-registry`, open source. Chain, asset and IBC metadata; a metadata source only, not a signer and not a Chameleonkit chain. See docs/12.
 
 **Solana docs source** — `solana-foundation/solana-com`. The version-controlled docs source for the Solana chain guide in docs/02.
 
@@ -251,17 +251,17 @@ In this section you will find only the repositories and services the wallet code
 
 ### UI sources mined in earlier programmes
 
-Full research (13 sources, all fetched and read, 2026-11-23) was recorded in a VM-local note outside this tree (`~/workspace/bawa-fix-all/RESEARCH.md`, not committed — that path is not in the repository). What the wallet took, and the licence that governs each take, is in the table below, which is the in-tree record. What the wallet took, and the licence that governs each take:
+Full research (13 sources, all fetched and read, 2026-11-23) was recorded in a VM-local note outside this tree (`~/workspace/chameleonkit-fix-all/RESEARCH.md`, not committed — that path is not in the repository). What the wallet took, and the licence that governs each take, is in the table below, which is the in-tree record. What the wallet took, and the licence that governs each take:
 
 **ui-ux-pro-max-skill** — `nextlevelbuilder/ui-ux-pro-max-skill`, MIT. The Fintech/Crypto reasoning rule and the pre-delivery checklist (SVG icons only, 4.5:1 contrast, 375 px responsive check) adopted as the gate for the UI lanes. Rules reference, not components.
 
-**instalanding.ai, Linework, Oishi, Fortix design systems**, MIT. Linework's token structure (paper / ink / accent / mono annotation) is the template for Bawa's own design tokens; Oishi's cream paper + ink borders + hard offset shadows is the card treatment; Fortix's stat-card ring is the dashboard-hero model. Tokens and patterns taken; no page copied whole.
+**instalanding.ai, Linework, Oishi, Fortix design systems**, MIT. Linework's token structure (paper / ink / accent / mono annotation) is the template for Chameleonkit's own design tokens; Oishi's cream paper + ink borders + hard offset shadows is the card treatment; Fortix's stat-card ring is the dashboard-hero model. Tokens and patterns taken; no page copied whole.
 
 **Ivy Wallet** — `Ivy-Apps/ivy-wallet`, GPL-3.0, archived. Patterns only, no code: the dashboard hero (one total, then rows), the row anatomy (icon + name + balance + one status line, no Retry button), search-over-list for the 22-chain picker. GPL-3.0 code must not be copied into this MIT-licensed app.
 
 **OJO-Design-Skills** — `touchine-ojo/OJO-Design-Skills`, MIT. The anti-slop guardrails (no grey-box placeholders, real imagery only) and the 8-state interaction model for components. Rules, not pixels.
 
-**Aceternity UI** — `ui.aceternity.com`. Free for personal and commercial projects; may not be resold or redistributed as a competing library. Taken as structure, re-skinned to Bawa's tokens: Stateful Button (Send loading → success), Empty States, card spotlight / 3D card for the QR card, Bento Grid for the dashboard.
+**Aceternity UI** — `ui.aceternity.com`. Free for personal and commercial projects; may not be resold or redistributed as a competing library. Taken as structure, re-skinned to Chameleonkit's tokens: Stateful Button (Send loading → success), Empty States, card spotlight / 3D card for the QR card, Bento Grid for the dashboard.
 
 **Magic UI** — `magicuidesign/magicui`, MIT (templates paid). Taken sparingly, for numbers, lists and the primary CTA only: Number Ticker, Animated List, Bento Grid, Magic Card, Shimmer Button. Neon/gradient styling dropped.
 

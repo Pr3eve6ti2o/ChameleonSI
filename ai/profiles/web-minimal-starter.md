@@ -40,7 +40,7 @@ Operations map (from `registry/profiles.json`): create I&V · derive I&V · rest
 
 - The web boundary (apps/web/src/engine/boundary.ts) derives all 6 published fixture addresses exactly (BTC/ETH/TRX indices 0 and 1) via wallet-core 4.11.2 WASM. 4.11.2 is the repository pin (web and tools); 4.9.2 is the guides' reference engine. CLI derivation evidence alone does not verify this integration — the boundary tests do.
 - WEB-01 pre-approves token-ui, registry foundation web-01-token-ui, as the web UI foundation. Phase 5 inspection is complete (2026-11-10). token-ui (pin 6380d5d4, MIT) is vendored into apps/web/src/ui/.
-- The visual direction is style B (polished financial: flat, hairline, tabular, real semantic colour), owner-picked 2026-11-27, superseding Bawa Balanced (STYLE-04) and its 4-colour cap (docs/DECISIONS.md §34); only the QR share-card templates and the Welcome illustration keep the paper/comic touch.
+- The visual direction is style B (polished financial: flat, hairline, tabular, real semantic colour), owner-picked 2026-11-27, superseding Chameleonkit Balanced (STYLE-04) and its 4-colour cap (docs/DECISIONS.md §34); only the QR share-card templates and the Welcome illustration keep the paper/comic touch.
 - Planned generation uses BIP-39 with 24 words and an empty passphrase. Fixed derivation policy: ETH m/44'/60'/0'/0/i. Account 0 and receiving branch 0 are fixed.
 - Mainnet is the default (ADR-0003); testnet is for demonstration/testing only.
 - The template narrows chains and features only; it does not change derivation, signing or broadcast policy. The EVM send path is the starter's (live Send since 2026-11-29, owner order).

@@ -65,7 +65,7 @@ How to use this inventory: each row names one file, its owner, the date of the l
 | `docs/09-signing-and-hardware/README.md` | Pr3eve6ti2o | 2026-12-03 | Signing, descriptors, PSBT and hardware signers; signing stays in a separate trust domain. |
 | `docs/10-operations-and-testing/README.md` | Pr3eve6ti2o | 2026-12-10 | Operations and testing: clean-machine run, independent verification, release gates. |
 | `docs/11-trust-wallet-and-independent-verification/README.md` | Pr3eve6ti2o | 2026-12-10 | Canonical fixture home (§5.3). |
-| `docs/12-chain-registry-and-assets/README.md` | Pr3eve6ti2o | 2026-12-10 | Chain registry and asset metadata: upstream registry interpretation, Bawa's own chain support, token identity. Edited 2026-12-05 by the UI + Docs 20h programme Lane D (docs) — BSC/Base 6/10 correction + Free/Paid pointer (the Phase 3 "do not edit" note referred to a Phase 3 lane, now over). |
+| `docs/12-chain-registry-and-assets/README.md` | Pr3eve6ti2o | 2026-12-10 | Chain registry and asset metadata: upstream registry interpretation, Chameleonkit's own chain support, token identity. Edited 2026-12-05 by the UI + Docs 20h programme Lane D (docs) — BSC/Base 6/10 correction + Free/Paid pointer (the Phase 3 "do not edit" note referred to a Phase 3 lane, now over). |
 | `docs/13-wallet-app-architecture/README.md` | Pr3eve6ti2o | 2026-12-10 | Wallet app architecture: layered key management, watch-only, signing and UI with explicit boundaries. |
 | `docs/14-wallet-app-implementation/README.md` | Pr3eve6ti2o | 2026-12-10 | Wallet app implementation, module by module, with fixture gate and build-from-scratch checklist. |
 | `docs/15-threat-model-and-theft-prevention/README.md` | Pr3eve6ti2o | 2026-12-02 | Threat model and theft prevention: threats named, free and paid fixes layered. |
@@ -100,14 +100,14 @@ How to use this inventory: each row names one file, its owner, the date of the l
 | `docs/RPC-TRUST.md` | Pr3eve6ti2o | 2026-12-27 | RPC provider trust and answer checking. |
 | `docs/SIGNING-PATHS.md` | Pr3eve6ti2o | 2026-12-27 | Signing-path inventory. |
 | `docs/SUPPLY-CHAIN.md` | Pr3eve6ti2o | 2026-12-27 | Supply chain and dependency qualification. |
-| `docs/WALLET-INVENTORY.md` | Pr3eve6ti2o | 2026-12-10 | Wallet inventory: what the Bawa web wallet is and does today, every claim read from the code at main 5937f5d4 (docs-rewrite). |
+| `docs/WALLET-INVENTORY.md` | Pr3eve6ti2o | 2026-12-10 | Wallet inventory: what the Chameleonkit web wallet is and does today, every claim read from the code at main 5937f5d4 (docs-rewrite). |
 | `docs/GLOSSARY.md` | Pr3eve6ti2o | 2026-12-05 | Terminology reference for the guide set, including the programme-code section (G-02, S1–S6, 1A-F35, C-M15). |
 | `docs/FAQ.md` | Pr3eve6ti2o | 2026-12-02 | Frequently asked questions: short answers on derivation, tracking, signing, security and recovery. |
 | `docs/FREE-PAID-GUIDE.md` | Pr3eve6ti2o | 2026-12-10 | Free or Paid: Free and Paid paths side by side for every chain and service; per-chain decision table for the 33 payable chains (UI + Docs 20h programme, Lane D). |
 | `docs/FREE-INFRASTRUCTURE.md` | Pr3eve6ti2o | 2026-12-10 | Free infrastructure for a wallet builder: RPC providers, price and market-data APIs, explorers, indexers, faucets and file storage, every row checked against the provider page 2026-12-07 (docs-rewrite). |
-| `docs/DEFILLAMA.md` | Pr3eve6ti2o | 2026-12-08 | DefiLlama free and paid: what the platform tracks, the Open, Pro, API and Enterprise tiers, the TVL methodology, and how Bawa uses the free API (DefiLlama guide pass). |
+| `docs/DEFILLAMA.md` | Pr3eve6ti2o | 2026-12-08 | DefiLlama free and paid: what the platform tracks, the Open, Pro, API and Enterprise tiers, the TVL methodology, and how Chameleonkit uses the free API (DefiLlama guide pass). |
 | `docs/FURTHER-READING.md` | Pr3eve6ti2o | 2026-12-01 | Further reading: primary specifications and upstream sources to consult alongside the guide. |
-| `docs/REFERENCES.md` | Pr3eve6ti2o | 2026-12-01 | Canonical references: primary specifications and upstream projects Bawa relies on. |
+| `docs/REFERENCES.md` | Pr3eve6ti2o | 2026-12-01 | Canonical references: primary specifications and upstream projects Chameleonkit relies on. |
 | `docs/RECOVERY.md` | Pr3eve6ti2o | 2026-12-02 | Recovery procedure: recover from the mnemonic or seed bundle; test before funding. |
 | `docs/RECOVERY-REHEARSAL-RECORD.md` | Pr3eve6ti2o | 2026-12-25 | Sanitised record of the executed clean-install disposable recovery rehearsal (8/8 public values reproduced). |
 | `docs/REPOSITORY-OPERATIONS.md` | Pr3eve6ti2o | 2026-12-31 | Repository operations: hosting, branch protection, release and audit records. |
@@ -127,7 +127,7 @@ How to use this inventory: each row names one file, its owner, the date of the l
 | `docs/WALLET-BUILD-SKILL.md` | Pr3eve6ti2o | 2026-12-10 | Wallet-build skill (router, 215 lines): what the skill is, the standing rules, the workflows and the reading-order map for the 7 reference files in docs/wallet-build-skill/. Mined from 719 recounted chat turns, MEMORY.md, DECISIONS.md, the guide docs and 538 inventoried programme reports, with a source per rule (wallet-build-skill). |
 | `docs/BALANCE-PROVIDERS.md` | Pr3eve6ti2o | 2026-12-16 | Balance providers chain by chain: wired Cosmos LCD balances and the thirteen still-blocked chains with probe results and blockers. |
 | `docs/BUILD-WITH-PROMPTS.md` | Pr3eve6ti2o | 2026-12-11 | Build with prompts: the single entry route, the ordered copy-paste prompt sequence for the web and Android wallets with per-step inputs, expected outputs and gates, the Android first decisions, and the complete republish procedure. |
-| `docs/BUILDER-CHECKS-2026-12-26.md` | Bawa | 2026-12-26 | Builder checks from the 2026-12-26 audit sweep: endpoint/CORS probing, classifier fail-closed routing, signing and payment checks, vault and key checks, supply-chain and docs-accuracy gates. |
+| `docs/BUILDER-CHECKS-2026-12-26.md` | Chameleonkit | 2026-12-26 | Builder checks from the 2026-12-26 audit sweep: endpoint/CORS probing, classifier fail-closed routing, signing and payment checks, vault and key checks, supply-chain and docs-accuracy gates. |
 | `docs/wallet-build-skill/display.md` | Pr3eve6ti2o | 2026-12-10 | Wallet-build skill reference: screens, value cells, lists, sorting, Send/Receive flows, QR codes, accounts, rotation and import (232 lines, 187 rules, source-tagged). |
 | `docs/wallet-build-skill/prices-loading.md` | Pr3eve6ti2o | 2026-12-10 | Wallet-build skill reference: price sources and fallback order, failure triage and reason tokens, token verification, freshness and operating rules (178 lines, 139 rules, source-tagged). |
 | `docs/wallet-build-skill/navigation-layout.md` | Pr3eve6ti2o | 2026-12-10 | Wallet-build skill reference: screens and routes, viewports, fit, nav, sidebar and touch targets (110 lines, 74 rules, source-tagged). |
@@ -168,7 +168,7 @@ How to use this inventory: each row names one file, its owner, the date of the l
 | --- | --- | --- | --- |
 | `docs/adr/README.md` | Pr3eve6ti2o | 2026-12-02 | ADR index. |
 | `docs/adr/0001-wallet-core-pin.md` | Pr3eve6ti2o | 2026-12-03 | Engine pin 4.9.3. |
-| `docs/adr/0002-ai-wallet-builder.md` | Pr3eve6ti2o | 2026-12-02 | ADR-0002: Bawa as AI Wallet Builder (owner pivot 2026-11-10). |
+| `docs/adr/0002-ai-wallet-builder.md` | Pr3eve6ti2o | 2026-12-02 | ADR-0002: Chameleonkit as AI Wallet Builder (owner pivot 2026-11-10). |
 | `docs/adr/0003-mainnet-first.md` | Pr3eve6ti2o | 2026-12-03 | ADR-0003: mainnet-first direction (owner order 2026-11-14). |
 | `docs/adr/0004-monorepo-by-deployable.md` | Pr3eve6ti2o | 2026-11-14 | ADR-0004: single repository organised by deployable. |
 | `docs/adr/0005-adopted-libraries.md` | Pr3eve6ti2o | 2026-12-03 | ADR-0005: adopted libraries for the guide and tools. |
@@ -219,7 +219,7 @@ evidence. Moved here so the Archive section holds only `docs/archive/` files.
 | `docs/VALUE-PROPOSITION.md` | Pr3eve6ti2o | 2026-12-04 | Value proposition: README-rewrite wording (marketing-fix Lane 3), claims checked against the build. |
 | `docs/adr/0011-e2e-root-base-build.md` | Pr3eve6ti2o | 2026-12-02 | ADR: E2E root-base build. |
 | `docs/DOCUMENTATION.md` | Pr3eve6ti2o | 2026-12-05 | Documentation system (Diátaxis spine, context engineering, docs-as-code, checks); added 2026-11-29, bughunt fix-phase Lane D (docs). |
-| `docs/STYLE-GUIDE.md` | Pr3eve6ti2o | 2026-12-02 | Bawa style guide (Google developer docs style, adapted to en-GB); added 2026-11-29, bughunt fix-phase Lane D (docs). |
+| `docs/STYLE-GUIDE.md` | Pr3eve6ti2o | 2026-12-02 | Chameleonkit style guide (Google developer docs style, adapted to en-GB); added 2026-11-29, bughunt fix-phase Lane D (docs). |
 | `docs/templates/tutorial.md` | Pr3eve6ti2o | 2026-11-29 | Tutorial template (evidence label, verified-at-commit, security note); added 2026-11-29, bughunt fix-phase Lane D (docs). |
 | `docs/templates/how-to.md` | Pr3eve6ti2o | 2026-11-29 | How-to template (evidence label, verified-at-commit, security note); added 2026-11-29, bughunt fix-phase Lane D (docs). |
 | `docs/templates/reference.md` | Pr3eve6ti2o | 2026-11-29 | Reference template (evidence label, verified-at-commit, security note); added 2026-11-29, bughunt fix-phase Lane D (docs). |
@@ -239,7 +239,7 @@ These 2 live files had no row in the table (second deep-audit finding M-21): `do
 
 | Doc | Owner | Last changed | Notes |
 | --- | --- | --- | --- |
-| `docs/CREDITS.md` | Pr3eve6ti2o | 2026-12-02 | Credits list for Bawa (survey 2026-11-29); linked from the root README. |
+| `docs/CREDITS.md` | Pr3eve6ti2o | 2026-12-02 | Credits list for Chameleonkit (survey 2026-11-29); linked from the root README. |
 | the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-12-05 | Development timeline (written companion to the in-app `/activity-timeline`); added by the second deep-audit programme merge `e146f460`. |
 
 ### Archive (adopt-proper side, 2026-11-20 programme work — kept as evidence, not live guidance)
@@ -337,12 +337,12 @@ These 2 live files had no row in the table (second deep-audit finding M-21): `do
 | the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: vitest 3 (frozen 2026-11-20). Held .log — state noted only, never corrected (see README.md). |
 | the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: vitest 4 (frozen 2026-11-20). Held .log — state noted only, never corrected (see README.md). |
 | the programme record (removed 2026-12-14) | Pr3eve6ti2o | 2026-11-20 | Archived lane F layout evidence: vitest dash 2 (frozen 2026-11-20). Held .log — state noted only, never corrected (see README.md). |
-| `docs/X402.md` | Bawa | 2026-12-28 | x402 coming-soon guide: files, data and costs a builder needs to add x402 later; PROPOSED / DOCUMENTED_NOT_TESTED, not a shipped feature. |
-| `docs/AUTO-SWEEP.md` | Bawa | 2026-12-28 | Auto-sweep optional module: EVM and Tron only, testnet-first, contracts unaudited; the default payment flow needs no server and no sweep. |
-| `docs/OPTIONAL-FEATURES.md` | Bawa | 2026-12-29 | Optional features guide: 17 proposed features with cost/needs and safety gates; PROPOSED / DOCUMENTED_NOT_TESTED, not in the web wallet or required sequence. |
-| `docs/RESIDUALS-NOTFIXED26-WEB-2026-12-31.md` | Bawa | 2026-12-31 | Notfixed26 web residuals: owner/by-design items and partly verdicts from the 26 not-fixed programme. |
-| `docs/archive/tasks/plan.md` | Bawa | 2026-12-29 | Historical Lane P5 plan record, moved from root tasks/ in rename batches. |
-| `docs/archive/tasks/todo.md` | Bawa | 2026-12-29 | Historical Lane P5 todo record, moved from root tasks/ in rename batches. |
+| `docs/X402.md` | Chameleonkit | 2026-12-28 | x402 coming-soon guide: files, data and costs a builder needs to add x402 later; PROPOSED / DOCUMENTED_NOT_TESTED, not a shipped feature. |
+| `docs/AUTO-SWEEP.md` | Chameleonkit | 2026-12-28 | Auto-sweep optional module: EVM and Tron only, testnet-first, contracts unaudited; the default payment flow needs no server and no sweep. |
+| `docs/OPTIONAL-FEATURES.md` | Chameleonkit | 2026-12-29 | Optional features guide: 17 proposed features with cost/needs and safety gates; PROPOSED / DOCUMENTED_NOT_TESTED, not in the web wallet or required sequence. |
+| `docs/RESIDUALS-NOTFIXED26-WEB-2026-12-31.md` | Chameleonkit | 2026-12-31 | Notfixed26 web residuals: owner/by-design items and partly verdicts from the 26 not-fixed programme. |
+| `docs/archive/tasks/plan.md` | Chameleonkit | 2026-12-29 | Historical Lane P5 plan record, moved from root tasks/ in rename batches. |
+| `docs/archive/tasks/todo.md` | Chameleonkit | 2026-12-29 | Historical Lane P5 todo record, moved from root tasks/ in rename batches. |
 
 ### Out of this lane's scope (named so nobody re-invents them)
 

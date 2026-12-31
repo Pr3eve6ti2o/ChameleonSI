@@ -1,6 +1,8 @@
 # Documentation index
 
-This index is the single entry point for Bawa documentation. It links every Markdown document in `docs/`; the root [README.md](../README.md) is the front door, and [README.md](README.md) in this folder maps the sixteen numbered guide sections.
+**ChameleonSI** — open-source wallet builder and kit for AI agents and lazy devs. **Chameleonkit** is the wallet product it builds: a functional example web wallet and a full Android wallet, generated from the builder guide in a few prompts.
+
+This index is the single entry point for ChameleonSI documentation. It links every Markdown document in `docs/`; the root [README.md](../README.md) is the front door, and [README.md](README.md) in this folder maps the sixteen numbered guide sections.
 
 Current web chain counts are explained in the [root README](../README.md#chain-support) and counted from `registry/`; Android counts are its own (29 EVM built-ins plus custom networks, `apps/android/README.md`); per-operation status is [registry/capabilities.json](../registry/capabilities.json). Dated history and programme records are in [DECISIONS.md](DECISIONS.md) and git history, not repeated here.
 
@@ -11,7 +13,7 @@ Evidence labels used in the guides: `DOCUMENTED_NOT_TESTED` means written down, 
 | Reader | Route |
 | --- | --- |
 | AI agent building a wallet | [Build with prompts](BUILD-WITH-PROMPTS.md) |
-| Developer building manually | [How Bawa works](HOW-IT-WORKS.md) → [specification](CREATE-THIS-SPEC.md) |
+| Developer building manually | [How Chameleonkit works](HOW-IT-WORKS.md) → [specification](CREATE-THIS-SPEC.md) |
 | Developer evaluating support/cost | [Capability map](CAPABILITY-MAP.md) → [Free or Paid guide](FREE-PAID-GUIDE.md) |
 | Maintainer | [Documentation system](DOCUMENTATION.md) → [style guide](STYLE-GUIDE.md) |
 
@@ -79,7 +81,7 @@ Read in number order when new; each guide links its prerequisites, so starting i
 
 | Document | What it covers |
 | --- | --- |
-| [How Bawa works](HOW-IT-WORKS.md) | The repository in plain terms, with diagrams. |
+| [How Chameleonkit works](HOW-IT-WORKS.md) | The repository in plain terms, with diagrams. |
 | [Wallet lifecycle](wallet-lifecycle.md) | Create, lock, unlock, watch-only import, delete. |
 | [Custody](custody.md) | Custody guarantees and non-guarantees; unlock behaviour. |
 | [Vault design](vault-design.md) | Vault envelope, backup/migration, error table, KDF evaluation. |
@@ -105,7 +107,7 @@ Read in number order when new; each guide links its prerequisites, so starting i
 | [Free infrastructure](FREE-INFRASTRUCTURE.md) | Verified free providers and their free limits, checked 2026-12-07. |
 | [External tools](EXTERNAL-TOOLS.md) | Evaluated external repositories and packages. |
 | [Tools](TOOLS.md) | Tool installs and verify commands for the development environment. |
-| [Credits](CREDITS.md) | Open-source work Bawa uses or learns from, with licences. |
+| [Credits](CREDITS.md) | Open-source work Chameleonkit uses or learns from, with licences. |
 
 ## Security, testing and operations
 
@@ -130,7 +132,7 @@ Read in number order when new; each guide links its prerequisites, so starting i
 | [Signing paths](SIGNING-PATHS.md) | Signing-path inventory. |
 | [Supply chain](SUPPLY-CHAIN.md) | Supply chain and dependency qualification. |
 | [Android MASVS mapping](ANDROID-MASVS-MAPPING.md) | Android security controls mapped to MASVS. |
-| [Style guide](STYLE-GUIDE.md) | Writing style for Bawa documentation (en-GB). |
+| [Style guide](STYLE-GUIDE.md) | Writing style for Chameleonkit documentation (en-GB). |
 | [Documentation](DOCUMENTATION.md) | How these docs are organised, written and checked. |
 | [Docs inventory](inventory.md) | Who owns each doc and how fresh it is. |
 
@@ -156,11 +158,11 @@ Read in number order when new; each guide links its prerequisites, so starting i
 | [Glossary](GLOSSARY.md) | Every term defined once. |
 | [References](REFERENCES.md) | Sources cited across the docs. |
 | [Further reading](FURTHER-READING.md) | Books, papers and external documentation. |
-| [Value proposition](VALUE-PROPOSITION.md) | What Bawa is for, checked against the build. |
+| [Value proposition](VALUE-PROPOSITION.md) | What Chameleonkit is for, checked against the build. |
 | [Decisions](DECISIONS.md) | The dated decision record; programme history lives here and in git history. |
 | [Architecture decisions](adr/README.md) | The numbered decision records (ADRs). |
 | [ADR-0001 · Wallet Core pin](adr/0001-wallet-core-pin.md) | Engine pin decision. |
-| [ADR-0002 · AI Wallet Builder](adr/0002-ai-wallet-builder.md) | Bawa as AI Wallet Builder. |
+| [ADR-0002 · AI Wallet Builder](adr/0002-ai-wallet-builder.md) | Chameleonkit as AI Wallet Builder. |
 | [ADR-0003 · Mainnet-first](adr/0003-mainnet-first.md) | Mainnet-first direction. |
 | [ADR-0004 · Monorepo by deployable](adr/0004-monorepo-by-deployable.md) | One repository, organised by deployable. |
 | [ADR-0005 · Adopted libraries](adr/0005-adopted-libraries.md) | Adopted libraries for guide and tools. |
@@ -203,13 +205,13 @@ Preview screenshots are indexed by [preview/README.md](preview/README.md); UI/UX
 - EVM broadcast is live behind the Send tap; other real-funds work remains gated, see the [mainnet guide](mainnet/MAINNET-GUIDE.md). The M-35 rehearsal is closed and its addresses are retired — never fund them.
 - Android (merged 2026-12-24): androidTest device/emulator run and funded mainnet proof are NOT-RUN for the merge; ZEC receive-only, BTC broadcast unproven; see `apps/android/README.md`.
 - GUI verification remains outstanding; see the [accessibility review](accessibility-review.md).
-- History, NFT and Buy coverage limits are stated in the [root README](../README.md#security-and-limits) and costs, where recorded, are in the [Free or Paid guide](FREE-PAID-GUIDE.md).
+- History, NFT and Buy coverage limits are stated in the [root README](../README.md#security) and costs, where recorded, are in the [Free or Paid guide](FREE-PAID-GUIDE.md).
 
 ## Project structure
 
 ```text
-bawa/
-  README.md            Front door: what Bawa is, try it, build it
+chameleonkit/
+  README.md            Front door: what Chameleonkit is, try it, build it
   WALLET_BUILDER.md    Builder routing and starters
   ARCHITECTURE.md      Code map, invariants, boundaries
   CONSTRAINTS.md       Build rules and quality floor

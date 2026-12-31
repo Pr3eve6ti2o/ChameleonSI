@@ -1,4 +1,4 @@
-# Bawa documentation system
+# Chameleonkit documentation system
 
 > **Scope:** how the docs are organised, written and checked. Added 2026-11-29 by the bughunt fix-phase Lane D (docs) — the adoption of the useful parts of the documentation teaching resource (Lane F). What was adopted and what was not, with reasons, is recorded in [`docs/DECISIONS.md`](DECISIONS.md) (dated Lane D (docs) note; the coordinator assigns the section number at merge).
 >

@@ -1,7 +1,7 @@
 # Design values pointer — perfect-android-wallet
 
 Exact values live in code, not duplicated here (duplication drifts):
-- Tokens: `app/src/main/java/com/bawa/wallet/ui/theme/Theme.kt`
+- Tokens: `app/src/main/java/com/chameleonsi/wallet/ui/theme/Theme.kt`
   (only raw hex; SizeTokens, Spacing, MoneyActionColors).
 <!-- vale off -->
 - Law: easy to understand + easy to use = convenient; damn good

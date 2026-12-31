@@ -1,8 +1,8 @@
-# Bawa audit toolchain (pinned)
+# Chameleonkit audit toolchain (pinned)
 
 ## What this document is, and what you will be able to do after reading it
 
-This document records the pinned audit toolchain for Bawa's AI-led,
+This document records the pinned audit toolchain for Chameleonkit's AI-led,
 separate-context security review — W4 research lane T38, snapshot
 `981d0ba`, 2026-11-12. After reading it you will be able to run the
 dependency scans, static-analysis tools, property-based tests and
@@ -232,8 +232,8 @@ the toolchain can claim:
 - `npm audit` / `pip-audit` / OSV-Scanner report KNOWN
  vulnerabilities only. A clean result is not proof of safety; a
  finding needs a reachability judgement (is the vulnerable code path
- reachable in Bawa?) before it becomes a severity. A vulnerable
- dependency that Bawa never calls is not a Bawa vulnerability.
+ reachable in Chameleonkit?) before it becomes a severity. A vulnerable
+ dependency that Chameleonkit never calls is not a Chameleonkit vulnerability.
 - Dependency-Check CPE matching is noisy for Android/Compose
  artifacts — expect false positives; OSV-Scanner is the
  cross-check. The repo has no Gradle lockfile, so OSV-Scanner
@@ -301,10 +301,10 @@ afterwards, and the baseline figures stay as the dated record.
  (`sign_digest()` leaks the nonce; private-key discovery).
  `fix_versions` is EMPTY: upstream considers side channels out
  of scope and there is no planned fix. `ecdsa` is a transitive
- dependency via `bip-utils` 2.12.2. Reachability in Bawa is TBD:
+ dependency via `bip-utils` 2.12.2. Reachability in Chameleonkit is TBD:
  `bip-utils` uses `ecdsa` for secp256k1, the advisory is
  P-256-specific. T40+ must adjudicate; do not present this as a
- confirmed exploitable finding in Bawa.
+ confirmed exploitable finding in Chameleonkit.
  Adjudicated 2026-11-19/20 (diagnostics lane, re-verified first-hand
  by Lane D): `bip_utils` selects the coincurve backend at runtime
  (`EccConf.USE_COINCURVE` true), the ecdsa-backend wrapper exposes no

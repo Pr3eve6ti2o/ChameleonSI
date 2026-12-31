@@ -5,7 +5,7 @@
 - [Who this chapter is for](#who-this-chapter-is-for)
 - [Terminology](#terminology)
 - [1. Chain families: what changes and what does not](#1-chain-families-what-changes-and-what-does-not)
-- [2. Bawa scope: support is more than a coin type](#2-bawa-scope-support-is-more-than-a-coin-type)
+- [2. Chameleonkit scope: support is more than a coin type](#2-chameleonkit-scope-support-is-more-than-a-coin-type)
 - [3. Bitcoin](#3-bitcoin)
 - [4. EVM chains](#4-evm-chains)
 - [5. TRON](#5-tron)
@@ -23,19 +23,19 @@
 
 ## Who this chapter is for
 
-This chapter is for a reader who implements, audits or restores Bawa support for a chain and needs the per-chain derivation, address and account rules stated exactly, with the failure mode beside each rule. After reading it you will be able to derive the correct address for Bitcoin, EVM chains, TRON, TON, Solana and Cardano from one mnemonic, tell a registered chain from a supported one, diagnose the seven common cross-chain mismatches in §15, and explain why a derivation policy must never be changed casually.
+This chapter is for a reader who implements, audits or restores Chameleonkit support for a chain and needs the per-chain derivation, address and account rules stated exactly, with the failure mode beside each rule. After reading it you will be able to derive the correct address for Bitcoin, EVM chains, TRON, TON, Solana and Cardano from one mnemonic, tell a registered chain from a supported one, diagnose the seven common cross-chain mismatches in §15, and explain why a derivation policy must never be changed casually.
 
-**Prerequisites.** Read docs/01 — HD wallet fundamentals first: this chapter uses entropy, mnemonic, seed, derivation path, hardened derivation and extended public key in exactly the senses defined there, and does not redefine them. You should also know which chains Bawa actually supports today (§2), because most of the mistakes this chapter prevents come from treating a listed chain as an implemented one.
+**Prerequisites.** Read docs/01 — HD wallet fundamentals first: this chapter uses entropy, mnemonic, seed, derivation path, hardened derivation and extended public key in exactly the senses defined there, and does not redefine them. You should also know which chains Chameleonkit actually supports today (§2), because most of the mistakes this chapter prevents come from treating a listed chain as an implemented one.
 
-**Scope.** This chapter covers derivation and addressing for the chains in the 95-chain set, at the depth each chain's Bawa scope requires: full worked detail for BTC, EVM, TRON and TON, and the correct reference rules for Solana, Cosmos, Cardano, Polkadot, XRP and the Bitcoin-like networks. Worked examples are in mainnet format unless labelled testnet. Live-service questions, which RPC endpoint, which history indexer, which price source, and what is free versus paid, do not live here: RPCs and rate limits are in docs/13, history indexers in docs/06, price sources in [ADR-0007](../adr/0007-price-feed-provider.md), and the free-or-paid decision table in [FREE-PAID-GUIDE.md](../FREE-PAID-GUIDE.md). The local-to-public testing sequence belongs in the Web and Android guides and in docs/10, not here.
+**Scope.** This chapter covers derivation and addressing for the chains in the 95-chain set, at the depth each chain's Chameleonkit scope requires: full worked detail for BTC, EVM, TRON and TON, and the correct reference rules for Solana, Cosmos, Cardano, Polkadot, XRP and the Bitcoin-like networks. Worked examples are in mainnet format unless labelled testnet. Live-service questions, which RPC endpoint, which history indexer, which price source, and what is free versus paid, do not live here: RPCs and rate limits are in docs/13, history indexers in docs/06, price sources in [ADR-0007](../adr/0007-price-feed-provider.md), and the free-or-paid decision table in [FREE-PAID-GUIDE.md](../FREE-PAID-GUIDE.md). The local-to-public testing sequence belongs in the Web and Android guides and in docs/10, not here.
 
 ## Terminology
 
 - **Coin type:** the SLIP-0044 number that identifies a chain in a derivation path (Bitcoin `0`, Ethereum `60`, TRON `195`, TON `607`, Solana `501`, Cardano `1815`). A coin type is not a chain ID and not an address format.
 - **Chain ID:** the EVM network identifier used in transactions and replay protection (Ethereum `1`, Base `8453`, Sepolia `11155111`). Never substitute a chain ID for a coin type.
-- **Derivation policy:** the fixed per-chain path Bawa uses (`bawa-derivation-policy-v1`). Changing it changes every derived address, so it is preserved for recovery.
-- **Payable chain:** one of the 33 chains on which Bawa can construct a payment. "Supported" in the tables below means the stated scope, not full send support — read the Bawa scope column, not the chain name.
-- **Derive-only chain:** a chain where Bawa derives addresses (so receive works) but has no balance, history or send adapter. Cardano is the only derive-only chain; Starknet was derive-only for history until 2026-12-04, joined the payable set for history then, and gained a balance adapter on 2026-12-16, while send still has no adapter. Kaspa gained a balance adapter on 2026-12-16 and is balance-only. (Updated 2026-12-16, launch loop iteration 37.)
+- **Derivation policy:** the fixed per-chain path Chameleonkit uses (`chameleonkit-derivation-policy-v1`). Changing it changes every derived address, so it is preserved for recovery.
+- **Payable chain:** one of the 33 chains on which Chameleonkit can construct a payment. "Supported" in the tables below means the stated scope, not full send support — read the Chameleonkit scope column, not the chain name.
+- **Derive-only chain:** a chain where Chameleonkit derives addresses (so receive works) but has no balance, history or send adapter. Cardano is the only derive-only chain; Starknet was derive-only for history until 2026-12-04, joined the payable set for history then, and gained a balance adapter on 2026-12-16, while send still has no adapter. Kaspa gained a balance adapter on 2026-12-16 and is balance-only. (Updated 2026-12-16, launch loop iteration 37.)
 - **Watch-only:** a setup that derives and displays addresses without holding private keys.
 - **Gap limit:** 20 consecutive unused addresses (BIP-44), after which discovery stops scanning. "Unused" here means no transaction history, not zero balance.
 - **UTXO:** an unspent transaction output. A Bitcoin balance is the sum of unspent outputs you own, not a number stored on an address.
@@ -45,13 +45,13 @@ This chapter is for a reader who implements, audits or restores Bawa support for
 The common pattern is: secure a secret, then derive deterministic key material from it. After that, chains diverge: different curves; their own mnemonic and derivation schemes; smart-contract-defined accounts; account addresses versus UTXOs; multiple address and key formats per key. Rule: reuse the common cryptographic building blocks where the standard actually says they are reusable; use the chain's own reference implementation where the chain's semantics diverge.
 
 
-## 2. Bawa scope: support is more than a coin type
+## 2. Chameleonkit scope: support is more than a coin type
 
-Bawa is a self-custodial wallet, not a watch-only tracker: it sends, live EVM send since 2026-11-29 (first mainnet send on OP Mainnet, block 160,185,250), and derives watch-only addresses for BTC, ETH, and TRX, plus single-address generation and a public-key-only watch-only route via derive-ton.js for TON (32-byte Ed25519 public key; one V4 R2 address; no index; not xpub-based derivation). (Framing corrected 2026-12-02, fix-audit-3 C-M17: this section previously framed Bawa as watch-only.) Solana (SOL) is a wired chain in the 95-chain set (22 curated + 73 expansion, including the 3 OKX-reference chains; see docs/CREATE-THIS-SPEC.md §2) — the earlier "reference-only" label for SOL is stale and corrected here. Cardano (ADA) is in the app as a derive-only chain since 2026-11-26: CIP-1852 derivation via Wallet Core 4.11.1, receive works, balance/history/send have no adapter. Kaspa is balance-only since 2026-12-16: its balance adapter is wired, history and send have no adapter (see docs/CREATE-THIS-SPEC.md §2.5). Starknet was derive-only until 2026-12-04, when its history went live via the Starkscan keyless JSON-RPC (`starknet_getEvents`) — it is now in the 33-chain payable set, gained a balance adapter on 2026-12-16, and send still has no adapter (see [Free or Paid](../FREE-PAID-GUIDE.md)). Listing a chain in the comparison table does not mean Bawa implements it.
+Chameleonkit is a self-custodial wallet, not a watch-only tracker: it sends, live EVM send since 2026-11-29 (first mainnet send on OP Mainnet, block 160,185,250), and derives watch-only addresses for BTC, ETH, and TRX, plus single-address generation and a public-key-only watch-only route via derive-ton.js for TON (32-byte Ed25519 public key; one V4 R2 address; no index; not xpub-based derivation). (Framing corrected 2026-12-02, fix-audit-3 C-M17: this section previously framed Chameleonkit as watch-only.) Solana (SOL) is a wired chain in the 95-chain set (22 curated + 73 expansion, including the 3 OKX-reference chains; see docs/CREATE-THIS-SPEC.md §2) — the earlier "reference-only" label for SOL is stale and corrected here. Cardano (ADA) is in the app as a derive-only chain since 2026-11-26: CIP-1852 derivation via Wallet Core 4.11.1, receive works, balance/history/send have no adapter. Kaspa is balance-only since 2026-12-16: its balance adapter is wired, history and send have no adapter (see docs/CREATE-THIS-SPEC.md §2.5). Starknet was derive-only until 2026-12-04, when its history went live via the Starkscan keyless JSON-RPC (`starknet_getEvents`) — it is now in the 33-chain payable set, gained a balance adapter on 2026-12-16, and send still has no adapter (see [Free or Paid](../FREE-PAID-GUIDE.md)). Listing a chain in the comparison table does not mean Chameleonkit implements it.
 
 Reference comparison table:
 
-| Chain | Bawa scope | Coin type (SLIP-0044) | Path |
+| Chain | Chameleonkit scope | Coin type (SLIP-0044) | Path |
 | --- | --- | --- | --- |
 | Bitcoin (BTC) | Native SegWit P2WPKH (BIP-84); `zpub` (SLIP-0132); send constructed + signed offline, broadcast disabled (non-EVM) | 0 | Account: `m/84'/0'/0'`; receiving: `m/84'/0'/0'/0/i` |
 | EVM (Ethereum) | Supported — send live (signed + broadcast since 2026-11-29) | 60 | `m/44'/60'/0'/0/x` |
@@ -68,7 +68,7 @@ Reuse and configuration boundaries: reuse the mnemonic, seed, and secp256k1 key 
 
 ## 3. Bitcoin
 
-Bawa's intended format is [BIP-84](https://github.com/bitcoin/bips/blob/master/bip-0084.mediawiki) native SegWit P2WPKH. Use account `m/84'/0'/0'`, receiving path `m/84'/0'/0'/0/i` and `zpub` (SLIP-0132). Only native SegWit is intended for Bawa; the other formats below are BIP reference patterns. Coin type `0` does not choose the format.
+Chameleonkit's intended format is [BIP-84](https://github.com/bitcoin/bips/blob/master/bip-0084.mediawiki) native SegWit P2WPKH. Use account `m/84'/0'/0'`, receiving path `m/84'/0'/0'/0/i` and `zpub` (SLIP-0132). Only native SegWit is intended for Chameleonkit; the other formats below are BIP reference patterns. Coin type `0` does not choose the format.
 
 | Format | Purpose | Path | Address prefix |
 | --- | --- | --- | --- |
@@ -250,7 +250,7 @@ Re-encoding `zpub` as `vpub` does not derive the coin-type-`1'` account. SLIP-01
 
 3. **Check account serialisation against purpose.** Keep the origin path and script policy alongside the extended key.
 
-4. **Match the path’s coin type to the network.** Compare mainnet `m/84'/0'/0'/0/i` with testnet `m/84'/1'/0'/0/i`. The testnet stack here is a standards reference, not Bawa testnet support. Bawa’s derive tools hard-code mainnet `0'` paths; do not expect testnet addresses from them.
+4. **Match the path’s coin type to the network.** Compare mainnet `m/84'/0'/0'/0/i` with testnet `m/84'/1'/0'/0/i`. The testnet stack here is a standards reference, not Chameleonkit testnet support. Chameleonkit’s derive tools hard-code mainnet `0'` paths; do not expect testnet addresses from them.
 
 ### Tool choices
 
@@ -285,7 +285,7 @@ Chain IDs from the Wallet Core registry (mainnet):
 
 Coin type `60` is **not** a chain ID. Never replace `60'` with a chain ID or populate a transaction chain ID from the derivation path.
 
-ENS is outside derivation. ENSIP-11 defines `0x80000000 | chainId` for ENS address-record coin types; Ethereum mainnet retains `60`. That mapping is for ENS resolution, not Bawa derivation.
+ENS is outside derivation. ENSIP-11 defines `0x80000000 | chainId` for ENS address-record coin types; Ethereum mainnet retains `60`. That mapping is for ENS resolution, not Chameleonkit derivation.
 
 **Per-network runtime checklist:** check each network independently.
 
@@ -335,7 +335,7 @@ For a dedicated TRON app, prefer a maintained TRON SDK or Wallet Core’s TRON f
 
 ## 6. TON
 
-Single-address generation plus a public-key-only watch-only route via derive-ton.js (32-byte Ed25519 public key; one V4 R2 address; no index). This is not xpub-based derivation. The single-address output is Bawa’s behaviour, not a TON protocol rule. `derive-daemon.js` supports twenty chains (`btc`, `eth`, `trx`, `ltc`, `doge` and the fifteen EVM chains); one-shot `derive.js` accepts 21 chain arguments, adding `btc-change` for the BTC change branch (`m/84'/0'/0'/1/<i>`); TON and SOL have no xpub and stay out.
+Single-address generation plus a public-key-only watch-only route via derive-ton.js (32-byte Ed25519 public key; one V4 R2 address; no index). This is not xpub-based derivation. The single-address output is Chameleonkit’s behaviour, not a TON protocol rule. `derive-daemon.js` supports twenty chains (`btc`, `eth`, `trx`, `ltc`, `doge` and the fifteen EVM chains); one-shot `derive.js` accepts 21 chain arguments, adding `btc-change` for the BTC change branch (`m/84'/0'/0'/1/<i>`); TON and SOL have no xpub and stay out.
 
 [TEP-3](https://github.com/ton-blockchain/TEPs/blob/master/text/0003-wallets.md) is the authority for wallet mnemonic schemes, Ed25519 keys, wallet smart contracts and subwallet/wallet-ID behaviour. Use the full compatibility model:
 
@@ -380,7 +380,7 @@ Verify and monitor the intended account as follows:
 
 1. Identify your intended wallet configuration: the exact contract version, `wallet_id`/subwallet configuration, workchain and network. If you are reconstructing the address, you also need the public key and version-specific initialisation parameters.
 2. Use that configuration with your selected TON SDK. An address-only monitor queries an already verified address. Reconstruction needs the correct contract implementation and exact parameters, not a generic template.
-3. Verify the address in that wallet before publishing it. Compare both the SDK result and Bawa’s `ton_address` with your intended wallet’s receiving account. If they disagree, stop and resolve the key-scheme or contract-configuration difference.
+3. Verify the address in that wallet before publishing it. Compare both the SDK result and Chameleonkit’s `ton_address` with your intended wallet’s receiving account. If they disagree, stop and resolve the key-scheme or contract-configuration difference.
 4. Monitor the verified account read-only, using account-state and transaction queries on the intended network. Keep the mnemonic and private key out of the watcher.
 
 TON fixture, derived and independently verified on 2026-11-08 two ways — Trust Wallet Core 4.8.4 (`getAddressForCoin(ton)`) and an independent SLIP-0010 derivation (pure-stdlib Python + PyNaCl) cross-checked with @ton/ton (Core 4.8.4 — the Core 4.9.2 re-run was completed by D31 and recorded in the programme notes):
@@ -414,7 +414,7 @@ Solana uses coin type `501` (SLIP-0044), Ed25519 keys and an account model: addr
 
 The Wallet Core registry lists two wallet path forms:
 
-Wallet Core registry paths (current pin 4.11.2): m/44'/501'/0' and m/44'/501'/0'/0'. Bawa uses `m/44'/501'/0'` (account 0).
+Wallet Core registry paths (current pin 4.11.2): m/44'/501'/0' and m/44'/501'/0'/0'. Chameleonkit uses `m/44'/501'/0'` (account 0).
 
 Do not treat these paths as interchangeable. SLIP-0010 Ed25519 uses hardened-only child derivation; the extra `/0'` is another derivation step. Use your target wallet’s exact policy, including account numbering and import behaviour. Verify your results with published test material and known expected addresses for that wallet and path.
 
@@ -484,7 +484,7 @@ Use the actual network's documentation and test vectors before assuming a Bitcoi
 
 In this section you will find the one-table summary of every chain in this chapter, scope, coin type, curve, model, derivation reference, address format and actual tool behaviour, and the derivation-policy rules that bind them together.
 
-| Chain | Bawa scope | Coin type (SLIP-0044) | Curve | Model | Derivation reference and authority | Address format and prefix | Actual tool behaviour |
+| Chain | Chameleonkit scope | Coin type (SLIP-0044) | Curve | Model | Derivation reference and authority | Address format and prefix | Actual tool behaviour |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | BTC | Supported — send constructed + signed offline, broadcast disabled (non-EVM) | 0 | secp256k1 | UTXO | `m/84'/0'/0'/0/i`, BIP-84 | Native SegWit P2WPKH, Bech32 `bc1q…` mainnet | Watch-only derivation on exactly the shown route |
 | ETH/EVM | Supported — send live (signed + broadcast since 2026-11-29) | 60 | secp256k1 | Account | `m/44'/60'/0'/0/i`, BIP-44 | 20-byte hex with `0x` | Watch-only ETH derivation on exactly the shown route |
@@ -497,11 +497,11 @@ The BTC/ETH/TRX entries are the derive tools' COMPLETE chain and path set. An ET
 
 ### Derivation and network policy
 
-Bawa's derivation policy is fixed per chain (`bawa-derivation-policy-v1`). The registry (docs/12) records what upstream ships; this section states what Bawa uses. Do not treat a registry derivation as a Bawa policy.
+Chameleonkit's derivation policy is fixed per chain (`chameleonkit-derivation-policy-v1`). The registry (docs/12) records what upstream ships; this section states what Chameleonkit uses. Do not treat a registry derivation as a Chameleonkit policy.
 
-**Registered identifiers versus effective derivation.** In Wallet Core `registry.json`, `coinId`, `slip44` (only where the registry carries that key), EVM `chainId`, and the derivation path are four different identifiers. Bawa keeps registered and metadata values (`coinId`, `slip44`, `chainId`) separate from the effective derivation coin type selected by its policy; these values must not implicitly override the path. **61 of the 65 EVM chains derive on `60'`**, using `m/44'/60'/0'/0/i`, regardless of its `coinId`, `slip44`, or `chainId`. Four do not: Theta (`500'`), IoTeX (`304'`), Rootstock (`137'`) and Ethereum Classic (`61'`) derive on their own coin types (`apps/web/src/wallet/chains.ts`, `pathFor`). Filecoin (`461'`) is not an EVM-transaction chain and is not counted here. 63 chains in total use the `60'` template — the two non-EVM ones are Injective and Hyperliquid L1. (Corrected 2026-12-02, fix-audit-3 Lane D.) This shared derivation rule does not imply Bawa implements additional networks. Switching the derivation policy changes derived accounts; preserve the original policy and path for recovery. Selecting another EVM network changes runtime configuration, not the derivation policy or account.
+**Registered identifiers versus effective derivation.** In Wallet Core `registry.json`, `coinId`, `slip44` (only where the registry carries that key), EVM `chainId`, and the derivation path are four different identifiers. Chameleonkit keeps registered and metadata values (`coinId`, `slip44`, `chainId`) separate from the effective derivation coin type selected by its policy; these values must not implicitly override the path. **61 of the 65 EVM chains derive on `60'`**, using `m/44'/60'/0'/0/i`, regardless of its `coinId`, `slip44`, or `chainId`. Four do not: Theta (`500'`), IoTeX (`304'`), Rootstock (`137'`) and Ethereum Classic (`61'`) derive on their own coin types (`apps/web/src/wallet/chains.ts`, `pathFor`). Filecoin (`461'`) is not an EVM-transaction chain and is not counted here. 63 chains in total use the `60'` template — the two non-EVM ones are Injective and Hyperliquid L1. (Corrected 2026-12-02, fix-audit-3 Lane D.) This shared derivation rule does not imply Chameleonkit implements additional networks. Switching the derivation policy changes derived accounts; preserve the original policy and path for recovery. Selecting another EVM network changes runtime configuration, not the derivation policy or account.
 
-**Bitcoin testnet4 deviation.** Bawa pins Core's default mainnet SegWit derivation, selected explicitly in `generate.js`, and applies it to testnet4: account `m/84'/0'/0'`, receiving path `m/84'/0'/0'/0/i`, `zpub` serialisation. This is not the BIP-44/SLIP-44 testnet convention. The standards-conformant testnet pair under BIP-84 and SLIP-0132 is `m/84'/1'/0'/0/i` with `vpub` (`0x045f1cf6`). A standard BIP-84 testnet wallet following the coin-type-`1'` path derives different keys and addresses from the same mnemonic, so it will not discover Bawa-path addresses or any associated funds. Bawa's ordinary wallets use the coin-`0'` path, not Core's testnet entry. Core's registry labels its embedded testnet derivation `zpub`; report that label faithfully and state the standard value separately — do not assert that Core's `zpub` label is an alias for `vpub` bytes. Verify Core's actual testnet export behaviour before relying on it.
+**Bitcoin testnet4 deviation.** Chameleonkit pins Core's default mainnet SegWit derivation, selected explicitly in `generate.js`, and applies it to testnet4: account `m/84'/0'/0'`, receiving path `m/84'/0'/0'/0/i`, `zpub` serialisation. This is not the BIP-44/SLIP-44 testnet convention. The standards-conformant testnet pair under BIP-84 and SLIP-0132 is `m/84'/1'/0'/0/i` with `vpub` (`0x045f1cf6`). A standard BIP-84 testnet wallet following the coin-type-`1'` path derives different keys and addresses from the same mnemonic, so it will not discover Chameleonkit-path addresses or any associated funds. Chameleonkit's ordinary wallets use the coin-`0'` path, not Core's testnet entry. Core's registry labels its embedded testnet derivation `zpub`; report that label faithfully and state the standard value separately — do not assert that Core's `zpub` label is an alias for `vpub` bytes. Verify Core's actual testnet export behaviour before relying on it.
 
 Complete testnet rows (SLIP-0132, labelled testnet):
 
@@ -513,9 +513,9 @@ Complete testnet rows (SLIP-0132, labelled testnet):
 
 For the full SLIP-0132 table (mainnet and testnet rows), see docs/01.
 
-**Re-encoding a testnet address.** To re-encode a `bc1q…` P2WPKH address as `tb1q…`, keep witness version `0` and the identical 20-byte witness program. Change the Bech32 HRP from `bc` to `tb` and recompute the checksum. Worked example: Bawa's `m/84'/0'` index-0 address `bc1qpsp72plnsqe6e2dvtsetxtww2cz36ztmfxghpd` has witness program `0c03e507f38033aca9ac5c32b32dce56051d097b`; re-encoded it is `tb1qpsp72plnsqe6e2dvtsetxtww2cz36ztmrqny67`. The standards `m/84'/1'` program encodes to `tb1qq8p994ak933c39d2jaj8n4sg598tnkhnyk5sg5` (encoding arithmetic verified exact; fixture-seed derivation not independently re-derived here). Changing an extended-key prefix re-encodes the same node; it does not move it onto another derivation path. With the same BIP-39 passphrase, a testnet wallet restricted to discovery under `m/84'/1'/…` derives a different account subtree and will not find Bawa's existing addresses or their spending keys there; those remain recoverable from the same seed using Bawa's `m/84'/0'/0'/…` path and testnet address encoding.
+**Re-encoding a testnet address.** To re-encode a `bc1q…` P2WPKH address as `tb1q…`, keep witness version `0` and the identical 20-byte witness program. Change the Bech32 HRP from `bc` to `tb` and recompute the checksum. Worked example: Chameleonkit's `m/84'/0'` index-0 address `bc1qpsp72plnsqe6e2dvtsetxtww2cz36ztmfxghpd` has witness program `0c03e507f38033aca9ac5c32b32dce56051d097b`; re-encoded it is `tb1qpsp72plnsqe6e2dvtsetxtww2cz36ztmrqny67`. The standards `m/84'/1'` program encodes to `tb1qq8p994ak933c39d2jaj8n4sg598tnkhnyk5sg5` (encoding arithmetic verified exact; fixture-seed derivation not independently re-derived here). Changing an extended-key prefix re-encodes the same node; it does not move it onto another derivation path. With the same BIP-39 passphrase, a testnet wallet restricted to discovery under `m/84'/1'/…` derives a different account subtree and will not find Chameleonkit's existing addresses or their spending keys there; those remain recoverable from the same seed using Chameleonkit's `m/84'/0'/0'/…` path and testnet address encoding.
 
-**TON naming.** Core 4.9.2 `registry.json` records symbol `GRAM`; SLIP-0044 records coin 607 as TON; Bawa uses TON. The registry entry is `ton`, coin ID 607.
+**TON naming.** Core 4.9.2 `registry.json` records symbol `GRAM`; SLIP-0044 records coin 607 as TON; Chameleonkit uses TON. The registry entry is `ton`, coin ID 607.
 
 **Chain IDs.** Sepolia's chain ID is `11155111`; the registry's Ethereum `chainId` value `1` is a mainnet reference value and must not be substituted for it. TRON has no chain/network-id field in the registry — that absence is not an ID of zero.
 
@@ -534,10 +534,10 @@ Decide in this order: chain and network → curve and HD scheme → path and per
 ## 15. Mismatch diagnostics
 
 1. Prefix mismatch — the exporter and importer disagree on script type, network, or serialisation. Check the export metadata (purpose `84'`, coin `0'`, account `0'`, branch `0`, index `i`, mainnet); an xpub does not prove purpose `44'`. Fix by re-exporting the intended account (or a compatible wallet); never by editing prefix text.
-2. Zero balance after restore — discovery is on another path, account, branch, index range, or network, not necessarily an empty wallet. Reproduce the previously used address first. BIP-44 discovery stops after 20 consecutive unused external addresses. Bawa's derive paths cover only account `0'`, external branch `0` — not change branch `1` or other accounts. Fix with a wallet supporting the original scheme, and scan the relevant branches and range.
+2. Zero balance after restore — discovery is on another path, account, branch, index range, or network, not necessarily an empty wallet. Reproduce the previously used address first. BIP-44 discovery stops after 20 consecutive unused external addresses. Chameleonkit's derive paths cover only account `0'`, external branch `0` — not change branch `1` or other accounts. Fix with a wallet supporting the original scheme, and scan the relevant branches and range.
 3. EVM address on the wrong network — a familiar address on another ledger. Verify the path (`44'/60'/0'/0/i`) and the network/chain ID; the address alone does not select the ledger. Select the intended network for inspection.
 4. TRON text in an EVM field — shared secp256k1 mistaken for a shared address format. TRON is Base58Check over `0x41` plus 20 bytes, not EVM hex. Derive for the intended supported chain.
-5. TON treated as an xpub receive tree — Bitcoin's public-child model applied to TON contract addresses. The Wallet Core reference path `m/44'/607'/0'` is not a Bawa xpub profile. Check the contract version, subwallet ID, workchain, and network; distinguish raw `workchain:hash` from friendly Base64/Base64url; use Bawa's TON flow (the generation-only label is stale — TON has a full adapter: balance, history and send).
+5. TON treated as an xpub receive tree — Bitcoin's public-child model applied to TON contract addresses. The Wallet Core reference path `m/44'/607'/0'` is not a Chameleonkit xpub profile. Check the contract version, subwallet ID, workchain, and network; distinguish raw `workchain:hash` from friendly Base64/Base64url; use Chameleonkit's TON flow (the generation-only label is stale — TON has a full adapter: balance, history and send).
 6. Solana restored with the wrong wallet variant — verify purpose `44'`, coin `501'`, account `a'`, and the complete path (`m/44'/501'/a'` versus `m/44'/501'/a'/0'`). Preserve every hardened marker. The Base58 32-byte Ed25519 public key does not encode its network.
 7. Cardano forced into a BIP-44 template (derive-only in the app since 2026-11-26, CIP-1852 via Wallet Core 4.11.1; receive works, balance/history/send have no adapter), check `m/1852'/1815'/a'/0/i` (purpose `1852'`, coin `1815'`, account `a'`, receive role `0`, index `i`). Confirm the address type, staking credential, network ID, and Bech32 `addr`/`addr_test` serialisation. Byron restoration needs different rules.
 
@@ -552,4 +552,4 @@ Regtest and signet appear in §3 as network encodings. The local-to-public testi
 
 Live services per chain: the RPC endpoints, history indexers and price sources the wallet actually calls are not listed in this chapter — they live where a reader of each topic looks: RPCs and the rate limits the app enforces on itself in docs/13, history indexers in docs/06, price sources in [ADR-0007](../adr/0007-price-feed-provider.md). One fact to carry from there: five chains have no working keyless history indexer and their history stays blocked, opBNB, Metis, Fantom, Mode and Hemi, so a chain guide that promises history on those chains is wrong until the owner approves a keyed indexer. BNB Smart Chain and Base are covered since 2026-12-04 via keyed indexers the owner provided (BSC via NodeReal MegaNode, Base via the Ankr Advanced API multichain), so history on those two chains is verified, not blocked.
 
-Cross-reference note: docs/09 describes the BIP-84 testnet prefix `vpub` (not `tpub`) and the `m/84'/1'/0'` origin of EXTERNAL hardware signers following the standard testnet convention — not a Bawa-generated wallet (`m/84'/0'/0'`). Never mix the two origins.
+Cross-reference note: docs/09 describes the BIP-84 testnet prefix `vpub` (not `tpub`) and the `m/84'/1'/0'` origin of EXTERNAL hardware signers following the standard testnet convention — not a Chameleonkit-generated wallet (`m/84'/0'/0'`). Never mix the two origins.

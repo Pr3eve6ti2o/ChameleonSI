@@ -21,7 +21,7 @@ How-to guide.
 - [Choose by skill and plan for handover](#choose-by-skill-and-plan-for-handover)
 - [Apply the wallet and recovery rules](#apply-the-wallet-and-recovery-rules)
 - [Complete the checklist before funding a testnet wallet](#complete-the-checklist-before-funding-a-testnet-wallet)
-- [Use Bawa as a reference](#use-bawa-as-a-reference)
+- [Use Chameleonkit as a reference](#use-chameleonkit-as-a-reference)
 
 ## Who this guide is for
 
@@ -55,7 +55,7 @@ Start with the decision that matters for your holder type.
 | Small business or shared fund | Identify who can approve spending and what happens if a key holder becomes unavailable. |
 | Institution | Count which people or services control enough signing power to spend, including during recovery. |
 
-Treat Bawa as a documented workflow plus a web wallet starter (`apps/web`), not a custody service. Follow its coverage of key generation on a computer you trust, watch-only derivation with no seed present, and independent checks. The web starter looks up balances read-only via chain adapters; Bawa does not operate a node. Broadcast is implemented for EVM only in the example web wallet (first live mainnet send 2026-11-29); other chains stay disabled. Keep signing with a separate signer or hardware wallet; the tracker cannot sign.
+Treat Chameleonkit as a documented workflow plus a web wallet starter (`apps/web`), not a custody service. Follow its coverage of key generation on a computer you trust, watch-only derivation with no seed present, and independent checks. The web starter looks up balances read-only via chain adapters; Chameleonkit does not operate a node. Broadcast is implemented for EVM only in the example web wallet (first live mainnet send 2026-11-29); other chains stay disabled. Keep signing with a separate signer or hardware wallet; the tracker cannot sign.
 
 Judge custody by the keys, not the service label. Count who controls enough signing power to meet the spending threshold. If a provider must contribute to every spend, it can block you. If you hold the threshold yourself and the provider has only a below-threshold recovery share, you can spend without it, while it cannot move funds alone.
 
@@ -201,17 +201,17 @@ Work through these checks in order:
 > **Expected result:** Mark recovery as tested only after a successful rehearsal on a clean install has been executed and recorded. Treat the completed checklist as applying to testnet only.
 
 
-## Use Bawa as a reference
+## Use Chameleonkit as a reference
 
-Use Bawa as a reference for generation, deriving watch-only data and checking results independently. Do not treat it as a custody or exchange service. Require any app built on Bawa to have a security review of its own.
+Use Chameleonkit as a reference for generation, deriving watch-only data and checking results independently. Do not treat it as a custody or exchange service. Require any app built on Chameleonkit to have a security review of its own.
 
-Use Bawa to learn how the pieces fit, but do not rely on it to watch your funds.
+Use Chameleonkit to learn how the pieces fit, but do not rely on it to watch your funds.
 
 ### External security review gate (open)
 
-**Open item:** No external security review has been commissioned that satisfies this gate. An owner-requested external audit was received 2026-11-30 (`bawa-audit-findings.md`, Claude AI — held in the user's files, not in the repo) and its findings were adjudicated in `docs/DECISIONS.md` (W-11 etc.), but it does not close this gate: it was not a review against the threat model in docs/15 by an independent security reviewer, and its own §1 records coverage limits (docs 08–16 read as outlines only; signer internals, Playwright e2e, most UI screens and Android Kotlin internals not reviewed; a second pass is needed). The gate stays open until such a review is commissioned, its findings recorded, and all critical and high findings resolved.
+**Open item:** No external security review has been commissioned that satisfies this gate. An owner-requested external audit was received 2026-11-30 (`chameleonkit-audit-findings.md`, Claude AI — held in the user's files, not in the repo) and its findings were adjudicated in `docs/DECISIONS.md` (W-11 etc.), but it does not close this gate: it was not a review against the threat model in docs/15 by an independent security reviewer, and its own §1 records coverage limits (docs 08–16 read as outlines only; signer internals, Playwright e2e, most UI screens and Android Kotlin internals not reviewed; a second pass is needed). The gate stays open until such a review is commissioned, its findings recorded, and all critical and high findings resolved.
 
-Treat the external security review as a mandatory gate, not an optional extra. Require an independent review against the threat model in docs/15 of Bawa’s documented workflow and relevant repository code, covering key generation, key handling and storage guidance, watch-only derivation with no seed present, and independent checks. Explicitly define the boundaries with external coordinators, signers and hardware wallets. Identify separately any review of those external components’ signing or network code; do not describe that code as Bawa’s.
+Treat the external security review as a mandatory gate, not an optional extra. Require an independent review against the threat model in docs/15 of Chameleonkit’s documented workflow and relevant repository code, covering key generation, key handling and storage guidance, watch-only derivation with no seed present, and independent checks. Explicitly define the boundaries with external coordinators, signers and hardware wallets. Identify separately any review of those external components’ signing or network code; do not describe that code as Chameleonkit’s.
 
 Record the review’s findings and resolve all critical and high findings before considering any mainnet work. Do not treat passing this gate as authorisation for mainnet use.
 

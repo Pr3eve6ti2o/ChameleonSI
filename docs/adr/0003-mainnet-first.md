@@ -9,7 +9,7 @@
 A wallet can run against two kinds of network. Mainnet is the real network:
 real funds, real fees, irreversible transactions. A testnet is a parallel
 network that mimics mainnet with valueless test tokens, meant for trying
-things out without risk. Bawa had to decide which one it treats as primary,
+things out without risk. Chameleonkit had to decide which one it treats as primary,
 because the choice runs through everything: which addresses the wallet
 derives, which endpoints it calls, what the screens say, and what a user
 can lose by mistake.

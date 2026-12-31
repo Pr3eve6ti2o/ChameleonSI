@@ -1,10 +1,10 @@
 # TON watch-only testing: wallet options, compatibility evidence, safe procedure
 
-> **Scope:** this document evaluates TON-compatible wallets for **watch-only** testing only: adding Bawa's public TON deposit address to monitor balance and activity, without entering a seed phrase or private key. Watch-only cannot send, sign, or withdraw. It only reads public chain data.
+> **Scope:** this document evaluates TON-compatible wallets for **watch-only** testing only: adding Chameleonkit's public TON deposit address to monitor balance and activity, without entering a seed phrase or private key. Watch-only cannot send, sign, or withdraw. It only reads public chain data.
 >
 > **Status:** `DOCUMENTED_NOT_TESTED` for the GUI watch-only import (no desktop browser on the test VM; no GUI import was performed). The `@ton/ton` address reconstruction in §6 was re-verified first-hand on 2026-11-12. Lane T24, base tip `981d0ba`. This document does not claim a working GUI withdrawal route. M-39 stays OPEN.
 >
-> **What you will be able to do after reading this page:** choose the best-evidenced wallet for a watch-only TON test, run the safe desktop procedure with explicit PASS/FAIL criteria, explain why seed import is conditional everywhere, and reproduce Bawa's TON address from the public key with `@ton/ton`.
+> **What you will be able to do after reading this page:** choose the best-evidenced wallet for a watch-only TON test, run the safe desktop procedure with explicit PASS/FAIL criteria, explain why seed import is conditional everywhere, and reproduce Chameleonkit's TON address from the public key with `@ton/ton`.
 >
 > **Terms used here.** *Watch-only* means address-only import: the wallet monitors an address but holds no key for it. A *seed import* means entering a recovery phrase so the wallet can derive keys — the opposite of watch-only, and the route this document treats as conditional and dangerous to attempt without the checks in §3. A *wallet contract* is the on-chain smart contract that holds a TON wallet's funds; its version (V3R2, V4R2, W5) and wallet ID change the address the same key produces.
 >
@@ -23,9 +23,9 @@
 
 ## 1. Scope and verdict
 
-Bawa generates one TON deposit address per wallet and cannot send TON. Withdrawal needs external software. This document evaluates TON-compatible wallets for **watch-only** testing only: adding the public deposit address to monitor balance and activity, without entering a seed phrase or private key. Watch-only cannot send, sign, or withdraw. It only reads public chain data.
+Chameleonkit generates one TON deposit address per wallet and cannot send TON. Withdrawal needs external software. This document evaluates TON-compatible wallets for **watch-only** testing only: adding the public deposit address to monitor balance and activity, without entering a seed phrase or private key. Watch-only cannot send, sign, or withdraw. It only reads public chain data.
 
-Verdict in one line: **MyTonWallet is the best-evidenced watch-only option** (official "View Any Address" feature since v3.6); **Keeper (ex-Tonkeeper) has had watch-only since v4.0.0** but its exact current menu path is unconfirmed; **Trust Wallet documents view-only import but TON in that flow is unconfirmed**; **Tonhub watch-only is unconfirmed**. No seed-import route is confirmed to reproduce Bawa's TON address — every candidate is conditional on contract version and wallet ID (§3).
+Verdict in one line: **MyTonWallet is the best-evidenced watch-only option** (official "View Any Address" feature since v3.6); **Keeper (ex-Tonkeeper) has had watch-only since v4.0.0** but its exact current menu path is unconfirmed; **Trust Wallet documents view-only import but TON in that flow is unconfirmed**; **Tonhub watch-only is unconfirmed**. No seed-import route is confirmed to reproduce Chameleonkit's TON address — every candidate is conditional on contract version and wallet ID (§3).
 
 Fixture address used throughout (published Trust Wallet Core test vector, docs/02-chains §6 — an unfunded test address, no real funds):
 
@@ -33,7 +33,7 @@ Fixture address used throughout (published Trust Wallet Core test vector, docs/0
 UQC7gZvGVdCxZhPAazZj43bagBcSYfNvwQZomejemM5wD3zn
 ```
 
-Bawa's TON profile: BIP-39 seed; path `m/44'/607'/0'`; Ed25519; contract Wallet V4 R2; wallet ID / subwallet `698983191` (0x29A9A317); workchain 0.
+Chameleonkit's TON profile: BIP-39 seed; path `m/44'/607'/0'`; Ed25519; contract Wallet V4 R2; wallet ID / subwallet `698983191` (0x29A9A317); workchain 0.
 
 ## 2. Version-pinned wallet options
 
@@ -57,13 +57,13 @@ Notes:
 
 A TON wallet is a smart contract. One seed phrase gives a **different address per contract version** (V3R2, V4R2, W5/v5R1), and the wallet ID also changes the address. The fixture proves the wallet-ID point: `@ton/ton` 16.3.0 with the same public key gives the fixture address with wallet ID 698983191 and a different address with wallet ID 0 (§6). A balance on one version is invisible while another version is selected.
 
-That is why watch-only is the safe test and seed import is the dangerous one: watch-only adds an address, and the worst outcome is that the address shows nothing; seed import derives an address, and the worst outcome is that funds go to an address the intended wallet cannot see. The table below states, per wallet, whether seed import could reproduce Bawa's address in principle — and in every case the answer is conditional, never established.
+That is why watch-only is the safe test and seed import is the dangerous one: watch-only adds an address, and the worst outcome is that the address shows nothing; seed import derives an address, and the worst outcome is that funds go to an address the intended wallet cannot see. The table below states, per wallet, whether seed import could reproduce Chameleonkit's address in principle — and in every case the answer is conditional, never established.
 
-| Wallet | Can seed import reproduce Bawa's address in principle? | What the tester must check |
+| Wallet | Can seed import reproduce Chameleonkit's address in principle? | What the tester must check |
 |---|---|---|
-| Keeper | Conditional, not established. V4R2 is available, but BIP-39 import and Bawa's exact derivation are not established. | New wallets default to **W5**; V4R2 is reachable via Settings. Select V4R2 first, then compare the receiving address character-for-character with the fixture (§1). Also verify how the wallet handles a BIP-39 phrase: TON-native 24-word phrases differ from BIP-39, and importing a TON mnemonic creates a TON-only wallet with no passphrase support. |
+| Keeper | Conditional, not established. V4R2 is available, but BIP-39 import and Chameleonkit's exact derivation are not established. | New wallets default to **W5**; V4R2 is reachable via Settings. Select V4R2 first, then compare the receiving address character-for-character with the fixture (§1). Also verify how the wallet handles a BIP-39 phrase: TON-native 24-word phrases differ from BIP-39, and importing a TON mnemonic creates a TON-only wallet with no passphrase support. |
 | Tonhub | Conditional, not established. "Defaults to Wallet v4" does not establish V4R2, BIP-39 import, or the derivation parameters. | Verify the actual contract is specifically **V4R2** with wallet ID 698983191, workchain 0, path `m/44'/607'/0'`, then compare the address character-for-character. A "v4" label alone is not a pass. |
-| MyTonWallet | Conditional. BIP-39 phrase acceptance is reported, but Bawa's exact derivation, V4R2 contract, and remaining parameters are not established. | Verify the import uses the **BIP-39 interpretation** of the phrase with the full profile in §1, then compare the address character-for-character. A phrase accepted with a different address is a **fail**, not a pass. |
+| MyTonWallet | Conditional. BIP-39 phrase acceptance is reported, but Chameleonkit's exact derivation, V4R2 contract, and remaining parameters are not established. | Verify the import uses the **BIP-39 interpretation** of the phrase with the full profile in §1, then compare the address character-for-character. A phrase accepted with a different address is a **fail**, not a pass. |
 
 Pre-funding rule (applies to every seed-import attempt): the wallet's receiving address must match the fixture address in §1 character-for-character **before any funds are sent**. Import success or a zero balance alone proves nothing. If the address differs, stop — do not fund it, do not "try" a small transfer. Funds sent to the wrong version address are not visible in the intended wallet.
 
@@ -90,17 +90,17 @@ Optional third check (only if the tester wants a code-level cross-check, not a G
 
 `@ton/ton` reproduces the fixture address exactly from the published public key and is the documented expert-assisted route (M-39). Re-verified first-hand by T24 on 2026-11-12 with `@ton/ton` **16.3.0** (npm):
 
-- Wallet V4 R2, workchain 0, wallet ID 698983191 → raw `0:bb819bc655d0b16613c06b3663e376da80171261f36fc1066899e8de98ce700f`, non-bounceable `UQC7gZvGVdCxZhPAazZj43bagBcSYfNvwQZomejemM5wD3zn`, bounceable `EQC7gZvGVdCxZhPAazZj43bagBcSYfNvwQZomejemM5wDyEi` — all three match the fixture. Evidence: `bawa-fanout/T24/evidence/toncheck-16.3.0.log`.
+- Wallet V4 R2, workchain 0, wallet ID 698983191 → raw `0:bb819bc655d0b16613c06b3663e376da80171261f36fc1066899e8de98ce700f`, non-bounceable `UQC7gZvGVdCxZhPAazZj43bagBcSYfNvwQZomejemM5wD3zn`, bounceable `EQC7gZvGVdCxZhPAazZj43bagBcSYfNvwQZomejemM5wDyEi` — all three match the fixture. Evidence: `chameleonkit-fanout/T24/evidence/toncheck-16.3.0.log`.
 - Same key with wallet ID 0 gives a different address (`0:7bd45095ff0d2ba510e995932e83d77dcf1795e5b2dbb04d2f4165e415381b0f`), confirming the wallet ID is load-bearing.
 
 Related pins checked 2026-11-12 (npm registry): `@ton/crypto` 3.3.0, `@ton/core` 0.63.1; GitHub release tag for ton-org/ton is v16.1.0 (2025-12-02) — npm is ahead of the release tag; pin by npm version. A code-level watcher alternative exists (`@ton/watch` on JSR: liteserver-based address watching, no API key) but was not evaluated hands-on; it is a library, not a GUI wallet.
 
-The wallet-ID check is the decisive evidence for §3: the same public key, the same contract version, and a different wallet ID produce a different address. Any GUI wallet that does not let the tester set or verify the wallet ID cannot be confirmed to reproduce Bawa's address, however well it imports the phrase.
+The wallet-ID check is the decisive evidence for §3: the same public key, the same contract version, and a different wallet ID produce a different address. Any GUI wallet that does not let the tester set or verify the wallet ID cannot be confirmed to reproduce Chameleonkit's address, however well it imports the phrase.
 
 ## 7. Limitations and blockers
 
 - **No GUI watch-only import was performed.** The test VM has no desktop browser and no desktop GUI wallet was run. The procedure in §4 is unexecuted; its PASS/FAIL criteria are proposed, not results.
-- **M-39 stays OPEN.** No GUI wallet is confirmed able to withdraw TON from a Bawa deposit address. Watch-only monitoring is not withdrawal: a successful watch-only test would confirm visibility only, never spending ability.
+- **M-39 stays OPEN.** No GUI wallet is confirmed able to withdraw TON from a Chameleonkit deposit address. Watch-only monitoring is not withdrawal: a successful watch-only test would confirm visibility only, never spending ability.
 - **Menu paths are unconfirmed** for Keeper (current build) and for MyTonWallet's current desktop build. The v3.6 blog announces the feature without a menu path. Do not quote a path from this document as established.
 - **Trust Wallet TON view-only is unconfirmed**, and Tonhub watch-only is unconfirmed. Absence of evidence is recorded as unconfirmed, not as "does not support".
 - **Seed-import reproduction is conditional everywhere** (§3). The wallet-version trap (W5 default vs V4R2) is the most likely failure mode, followed by TON-phrase vs BIP-39 handling.
@@ -116,7 +116,7 @@ The wallet-ID check is the decisive evidence for §3: the same public key, the s
 - Keeper/W5 default and V4R2 switching: Tonkeeper help-centre material via https://thecrypto.app/guides/track-ton-wallet and https://swapspace.co/blog/best-ton-wallets (both accessed 2026-11-12; third-party summaries of official help pages)
 - BIP-39 wallet comparison (Keeper TON phrase vs BIP-39; TON from BIP39 path `m/44'/607'/0'`): https://bip39-phrase.com/bip39-wallets/
 - npm registry, checked 2026-11-12: `@ton/ton` 16.3.0, `@ton/crypto` 3.3.0, `@ton/core` 0.63.1
-- Bawa docs: `docs/02-chains/README.md` §6 (TON fixture), `docs/mainnet/MAINNET-GUIDE.md` §21 M-39, `docs/05-watch-only/README.md` (no TON coverage — this file fills that gap for TON monitoring only).
+- Chameleonkit docs: `docs/02-chains/README.md` §6 (TON fixture), `docs/mainnet/MAINNET-GUIDE.md` §21 M-39, `docs/05-watch-only/README.md` (no TON coverage — this file fills that gap for TON monitoring only).
 
 ## Next step
 

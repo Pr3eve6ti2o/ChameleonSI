@@ -32,7 +32,7 @@ Use this when you need to authorise transactions. The signing environment should
 
 This chapter is for a reader who needs to authorise transactions safely — moving signing into a separate trust domain from tracking, handing unsigned transactions to a hardware signer with descriptors and PSBT, and verifying the signed result before broadcast. After reading it you will be able to state the fixed derivation policy and what breaks if it changes, choose a transfer route for an air-gapped signer, run the test-only hardware-signing rehearsal, and finish the round trip from creator to broadcast without ever letting the tracker hold a key.
 
-**Prerequisites.** Read docs/01 (BIP-32/39, hardened derivation) and docs/02 (per-chain paths) first, and docs/05 for the watch-only side of the hand-off. The fixed derivation policy below (`bawa-derivation-policy-v1`) is the authority this chapter checks every setting against — do not add alternative paths.
+**Prerequisites.** Read docs/01 (BIP-32/39, hardened derivation) and docs/02 (per-chain paths) first, and docs/05 for the watch-only side of the hand-off. The fixed derivation policy below (`chameleonkit-derivation-policy-v1`) is the authority this chapter checks every setting against — do not add alternative paths.
 
 **Scope.** This chapter covers signing, descriptors, PSBT and hardware only. It is a how-to guide, verified against main `41091d58` (2026-12-01) and not re-checked line-by-line at later tips — the verification note above the Contents states the exact position. It does not cover tracking (docs/06), payment matching (docs/07) or the live send flow in the app (docs/13, [SEND-FLOW.md](../SEND-FLOW.md)). Everything rehearsed here is test-only until the chapter says otherwise: no real funds move in a rehearsal.
 
@@ -43,7 +43,7 @@ This chapter is for a reader who needs to authorise transactions safely — movi
 - **PSBT:** a partially signed Bitcoin transaction (BIP-174) — a standard container that carries an unsigned transaction plus the context a signer needs (inputs, scripts, derivations), through Creator, Updater, Signer, Combiner, Finalizer and Extractor roles.
 - **Air-gap:** a signing setup where the signer never touches a network; data crosses on removable media or QR codes only.
 - **Transfer route:** the physical path an unsigned transaction and its signature travel between the online tracker and the offline signer (USB, SD card, QR).
-- **Fixed derivation policy (`bawa-derivation-policy-v1`):** the versioned table of paths, word count and passphrase policy below. Changing any value produces different addresses.
+- **Fixed derivation policy (`chameleonkit-derivation-policy-v1`):** the versioned table of paths, word count and passphrase policy below. Changing any value produces different addresses.
 
 
 ## Signing: keep it separate from tracking
@@ -81,7 +81,7 @@ The dedicated EIP-1559 construction/signing demonstration was verified on Core 4
 
 ## The fixed derivation policy
 
-Identify this policy as `bawa-derivation-policy-v1` so a future change is detectable. Read the paths below in [BIP-32](https://github.com/bitcoin/bips/blob/master/bip-0032.mediawiki) notation.
+Identify this policy as `chameleonkit-derivation-policy-v1` so a future change is detectable. Read the paths below in [BIP-32](https://github.com/bitcoin/bips/blob/master/bip-0032.mediawiki) notation.
 
 | Asset or setting | Fixed policy |
 |---|---|
@@ -114,23 +114,23 @@ NFKD-normalise the BIP-39 mnemonic and BIP-39 passphrase. Derive the 64-byte see
 
 ### Derivation policy versus the standards
 
-Distinguish Bawa's fixed policy from the testnet standards. Bawa gives Bitcoin testnet4 the mainnet derivation `m/84'/0'/0'/0/i`. [SLIP-0044](https://github.com/satoshilabs/slips/blob/master/slip-0044.md) reserves coin type `1` for testnet, and [SLIP-0132](https://github.com/satoshilabs/slips/blob/master/slip-0132.md) gives testnet native SegWit the `vpub` prefix `0x045f1cf6` with path `m/84'/1'`.
+Distinguish Chameleonkit's fixed policy from the testnet standards. Chameleonkit gives Bitcoin testnet4 the mainnet derivation `m/84'/0'/0'/0/i`. [SLIP-0044](https://github.com/satoshilabs/slips/blob/master/slip-0044.md) reserves coin type `1` for testnet, and [SLIP-0132](https://github.com/satoshilabs/slips/blob/master/slip-0132.md) gives testnet native SegWit the `vpub` prefix `0x045f1cf6` with path `m/84'/1'`.
 
-Importing a Bawa mnemonic into a standard testnet wallet derives a different account. Keep the Bawa policy unchanged and treat this as a documented deviation, not an alternative path to adopt. Check that Bawa derivation still uses `m/84'/0'/0'/0/i`.
+Importing a Chameleonkit mnemonic into a standard testnet wallet derives a different account. Keep the Chameleonkit policy unchanged and treat this as a documented deviation, not an alternative path to adopt. Check that Chameleonkit derivation still uses `m/84'/0'/0'/0/i`.
 
-Bawa's own tools emit `zpub` for the BTC testnet4 account because the code pins `HDVersion.zpub`. This was verified by running the repaired `derive.js` with the published ripple-fixture zpub, which derived `bc1qpsp72plnsqe6e2dvtsetxtww2cz36ztmfxghpd`.
+Chameleonkit's own tools emit `zpub` for the BTC testnet4 account because the code pins `HDVersion.zpub`. This was verified by running the repaired `derive.js` with the published ripple-fixture zpub, which derived `bc1qpsp72plnsqe6e2dvtsetxtww2cz36ztmfxghpd`.
 
 The resulting export differs from a standard testnet BIP-84 export, which would be `vpub`. Do not relabel an extended key by hand. Check the prefix against this documented behaviour:
 
-> **Expected result:** A prefix-checking tool sees `zpub` for Bawa's BTC testnet4 account.
+> **Expected result:** A prefix-checking tool sees `zpub` for Chameleonkit's BTC testnet4 account.
 
 Using the published 15-word ripple fixture mnemonic for wallet creation violates the 24-word policy. Use it only as a published test vector, not a creation example, and never mix a 15-word test mnemonic into a 24-word wallet flow. Check that real wallets created by this guide use 24 words.
 
 ### The descriptor convention is different
 
-Read the descriptor examples in this file as descriptions of an external hardware signer's export. They use `m/84'/1'/0'` because coin type `1` is the testnet convention. This is **not a Bawa-generated wallet**.
+Read the descriptor examples in this file as descriptions of an external hardware signer's export. They use `m/84'/1'/0'` because coin type `1` is the testnet convention. This is **not a Chameleonkit-generated wallet**.
 
-Using the external signer's testnet origin to derive a Bawa wallet selects a different account. Never mix origins: a Bawa-generated wallet uses `m/84'/0'`, while an external signer export uses the signer's own origin. Record the fingerprint and origin from the signer's own export, and check that the descriptor preserves both.
+Using the external signer's testnet origin to derive a Chameleonkit wallet selects a different account. Never mix origins: a Chameleonkit-generated wallet uses `m/84'/0'`, while an external signer export uses the signer's own origin. Record the fingerprint and origin from the signer's own export, and check that the descriptor preserves both.
 
 
 ## Hardware wallets
@@ -195,7 +195,7 @@ In this section you will find the primary references for descriptors, PSBT and h
 
 Tracking and authorisation belong in separate trust domains. Private keys and seeds never leave the signing domain. Signing inconvenience is not a reason to load a seed onto the web server.
 
-Bawa does not ship a device integration. This flow follows the descriptor and PSBT standards; use your chosen watch-only wallet and signer’s documentation to set it up.
+Chameleonkit does not ship a device integration. This flow follows the descriptor and PSBT standards; use your chosen watch-only wallet and signer’s documentation to set it up.
 
 ### What each part carries
 
@@ -267,27 +267,27 @@ The PSBT flow follows BIP-174/371. These checks describe the stages, **not liter
 1. **Prepare on watch-only.** Build the unsigned PSBT. 
  **Expected result:** an unsigned PSBT on the tracking side; signing stays in the separate signer domain.
 
-2. **Review on the signer.** Transfer the PSBT using QR, a file or an SD card, as supported by your device. Verify the address and amount on the signing device’s own screen. Bawa does not document device-specific transfer and review steps; follow your device’s instructions. 
+2. **Review on the signer.** Transfer the PSBT using QR, a file or an SD card, as supported by your device. Verify the address and amount on the signing device’s own screen. Chameleonkit does not document device-specific transfer and review steps; follow your device’s instructions. 
  **Expected result:** the intended test address and amount on that screen. **Stop if the device screen does not show the intended address and amount.**
 
 3. **Authorise separately.** Sign in the offline or hardware environment and return the signed PSBT to the watch-only side. 
  **Expected result:** a signed PSBT returning across the boundary, not private-key or seed material.
 
 4. **Finalise and broadcast online.** The watch-only side finalises the signed PSBT and broadcasts the transaction. 
- **Expected result:** the signed transaction handed to the testnet. Bawa does not document exact broadcast-success or confirmation output. Use the transaction ID to verify the broadcast on an explorer for that testnet.
+ **Expected result:** the signed transaction handed to the testnet. Chameleonkit does not document exact broadcast-success or confirmation output. Use the transaction ID to verify the broadcast on an explorer for that testnet.
 
 ### Trezor reference ≠ onboarding recipe
 
 [Trezor’s per-coin derivation-path notes](https://github.com/trezor/trezor-firmware/blob/main/docs/misc/coins-bip44-paths.md) explain that paths differ by cryptographic curve and blockchain family. Public nodes are possible only where the derivation rules support them.
 
-Those path notes do not replace device-specific descriptor/PSBT setup instructions. Bawa does not document such a setup procedure; follow the documentation for your own device and watch-only wallet.
+Those path notes do not replace device-specific descriptor/PSBT setup instructions. Chameleonkit does not document such a setup procedure; follow the documentation for your own device and watch-only wallet.
 
 | Implementation detail | What to use and check |
 |---|---|
-| Descriptor onboarding | Use the BIP-380/381/382 descriptor rules and the fingerprint and origin from your signer’s own export. Bawa does not document device-specific export/import syntax or address-range settings; follow your signer and watch-only wallet documentation for these. |
-| PSBT tooling | Bawa does not document construction, signing or finalisation commands. Use the documentation for your watch-only wallet and signer to carry out the BIP-174/371 flow. |
-| Hardware integration | Bawa does not prescribe device onboarding, test-network selection, model/firmware compatibility or supported transfer routes. Follow your own device’s guidance and confirm whether it supports QR, file or SD-card transfer. |
-| Operational verification | Bawa does not document device-specific transfer validation or literal broadcast-success output. Follow your device’s validation procedure, check the address and amount on its screen, and verify the broadcast by transaction ID on a test-network explorer. |
+| Descriptor onboarding | Use the BIP-380/381/382 descriptor rules and the fingerprint and origin from your signer’s own export. Chameleonkit does not document device-specific export/import syntax or address-range settings; follow your signer and watch-only wallet documentation for these. |
+| PSBT tooling | Chameleonkit does not document construction, signing or finalisation commands. Use the documentation for your watch-only wallet and signer to carry out the BIP-174/371 flow. |
+| Hardware integration | Chameleonkit does not prescribe device onboarding, test-network selection, model/firmware compatibility or supported transfer routes. Follow your own device’s guidance and confirm whether it supports QR, file or SD-card transfer. |
+| Operational verification | Chameleonkit does not document device-specific transfer validation or literal broadcast-success output. Follow your device’s validation procedure, check the address and amount on its screen, and verify the broadcast by transaction ID on a test-network explorer. |
 
 - [Ledger developers](https://developers.ledger.com/)
 
@@ -346,26 +346,26 @@ TESTNET ONLY
 
 The steps follow the **BIP-174/371 PSBT flow**.
 
-1. **Establish the boundary.** Keep tracking public-only and signing separate. Private keys and seeds must never leave the signing domain. Bawa does not document a device-specific setup; follow your device’s onboarding, test-network selection and firmware compatibility guidance. Without a verified test-only setup, keep this as a paper exercise. 
+1. **Establish the boundary.** Keep tracking public-only and signing separate. Private keys and seeds must never leave the signing domain. Chameleonkit does not document a device-specific setup; follow your device’s onboarding, test-network selection and firmware compatibility guidance. Without a verified test-only setup, keep this as a paper exercise. 
  **Expected result:** xpub/addresses on the tracking side, with the private key confined to the signing domain, not loaded into the web server.
 
-2. **Build on the watch-only side.** Prepare an unsigned PSBT for the intended test payment. Bawa does not document construction commands or wallet-specific controls; use your watch-only wallet’s documentation. 
+2. **Build on the watch-only side.** Prepare an unsigned PSBT for the intended test payment. Chameleonkit does not document construction commands or wallet-specific controls; use your watch-only wallet’s documentation. 
  **Expected result:** an **unsigned PSBT**, ready for the separate signer.
 
-3. **Transfer and review.** Pass the PSBT to the signer using a supported QR, file or SD-card route. Bawa does not document device-specific transfer support; check your wallet and signer documentation before choosing a route. Compare the address and amount on the **signing device’s screen** with the intended test payment. Stop if either differs or cannot be reviewed. 
+3. **Transfer and review.** Pass the PSBT to the signer using a supported QR, file or SD-card route. Chameleonkit does not document device-specific transfer support; check your wallet and signer documentation before choosing a route. Compare the address and amount on the **signing device’s screen** with the intended test payment. Stop if either differs or cannot be reviewed. 
  **Expected result:** the intended address and amount on the signing device itself. The online display alone is not this check.
 
-4. **Authorise and return.** Only after that review, authorise test-only signing and return the signed PSBT to the watch-only side. Bawa does not document exact device messages or signing controls; follow your device’s signing instructions. 
+4. **Authorise and return.** Only after that review, authorise test-only signing and return the signed PSBT to the watch-only side. Chameleonkit does not document exact device messages or signing controls; follow your device’s signing instructions. 
  **Expected result:** a **signed PSBT** crossing back to the online side; signing remains in its separate trust domain.
 
-5. **Finalise, then broadcast.** The watch-only side finalises and broadcasts solely to the verified testnet. This is a separate stage from authorisation. Bawa does not document wallet-specific broadcast success messages or confirmation procedures; consult your wallet’s documentation. 
+5. **Finalise, then broadcast.** The watch-only side finalises and broadcasts solely to the verified testnet. This is a separate stage from authorisation. Chameleonkit does not document wallet-specific broadcast success messages or confirmation procedures; consult your wallet’s documentation. 
  **Expected result:** the **signed transaction** passed to the network from the online side. Verify the broadcast by looking up its transaction id on an explorer for the chosen testnet.
 
 ### Reference, not an integration promise
 
 The [Trezor firmware path reference](https://github.com/trezor/trezor-firmware/blob/main/docs/misc/coins-bip44-paths.md) documents per-coin derivation paths. Paths differ by curve and blockchain family; public nodes are possible only where the derivation rules support them.
 
-Bawa does not ship a device integration. The Trezor reference is not a Bawa-Trezor setup guide, and Bawa does not prescribe a device-specific testnet derivation path.
+Chameleonkit does not ship a device integration. The Trezor reference is not a Chameleonkit-Trezor setup guide, and Chameleonkit does not prescribe a device-specific testnet derivation path.
 
 ### What the runbook still needs
 
@@ -376,21 +376,21 @@ Under **BIP-380/381/382**, a native-SegWit descriptor carries **script policy, d
 
 These paths use testnet coin type `1` in the BIP-44 style. Record the fingerprint and derivation origin from the signer’s own export; do not assume the example path matches your device.
 
-The PSBT workflow comes from **BIP-174/371**, not a Bawa device integration. Bawa does not document a device-specific recipe. Use your wallet and signer documentation to confirm these details before attempting the rehearsal:
+The PSBT workflow comes from **BIP-174/371**, not a Chameleonkit device integration. Chameleonkit does not document a device-specific recipe. Use your wallet and signer documentation to confirm these details before attempting the rehearsal:
 
 | Area | What to confirm |
 |---|---|
 | Onboarding | Device setup, firmware compatibility, test-network selection and verification, and test-fund setup. Use test funds only. |
 | Descriptors | Wallet-specific import/export syntax, policy selection and exact address-range settings. Confirm the fingerprint and exact origin/path against the signer’s own export. |
 | PSBT | Construction, validation and finalisation procedures; format compatibility and supported transfer routes. |
-| Integration | Bawa does not ship a device integration, so there is no Bawa connector setup to follow. Use your wallet and signer documentation for device-specific signing controls and broadcast/status procedures. |
+| Integration | Chameleonkit does not ship a device integration, so there is no Chameleonkit connector setup to follow. Use your wallet and signer documentation for device-specific signing controls and broadcast/status procedures. |
 
 
 ## PSBT hand-off: Creator, Updater and Signer
 
 **Conceptual workflow, testnet, signet or regtest only; never real funds.**
 
-Bawa does not include a device integration. Use your chosen watch-only wallet as coordinator and follow its and the signer’s documentation. Keep seeds and private keys in the signing domain, never on the tracker or web server.
+Chameleonkit does not include a device integration. Use your chosen watch-only wallet as coordinator and follow its and the signer’s documentation. Keep seeds and private keys in the signing domain, never on the tracker or web server.
 
 Descriptors give the coordinator script policy, public derivation information such as `<xpub>`, and key origins such as `<fingerprint>`. The coordinator normally acts as **Creator** and **Updater**. Only the separate signer performs the **Signer** role.
 
@@ -551,7 +551,7 @@ Verify `<TXID>` through your node or an explorer for that same test chain. For r
 
 ## Output descriptors: make the watch target explicit
 
-Keep descriptor handling within Bawa’s xpub/address-only boundary: public keys, script policy and derivation metadata, never signing secrets. Use testnet, signet or regtest only, with no real funds or real-funds wallet exports.
+Keep descriptor handling within Chameleonkit’s xpub/address-only boundary: public keys, script policy and derivation metadata, never signing secrets. Use testnet, signet or regtest only, with no real funds or real-funds wallet exports.
 
 ### What a descriptor fixes
 
@@ -579,13 +579,13 @@ Read a ranged public-key descriptor as an optional bracketed origin, the exporte
 
 Read `84'` as [BIP-84](https://github.com/bitcoin/bips/blob/master/bip-0084.mediawiki)'s native SegWit purpose and the final `0'` as account zero. Treat the apostrophe as a hardened-derivation marker.
 
-Mixing origins misrepresents the wallet's derivation policy: these external hardware-signer templates use `m/84'/1'/0'`, with testnet coin type `1` under [SLIP-0044](https://github.com/satoshilabs/slips/blob/master/slip-0044.md), whereas Bawa's fixed `bawa-derivation-policy-v1` uses `m/84'/0'` for Bitcoin on testnet4, a documented deviation from the standards. **Never mix origins:** use `m/84'/0'` for a Bawa-generated wallet and the signer's own origin for an external export. Always take the fingerprint and origin from the signer's own export; if unsure, re-export. Changing an extended-key prefix re-encodes the same node; it does not move it onto another derivation path. For the extended-key prefix list, see docs/05.
+Mixing origins misrepresents the wallet's derivation policy: these external hardware-signer templates use `m/84'/1'/0'`, with testnet coin type `1` under [SLIP-0044](https://github.com/satoshilabs/slips/blob/master/slip-0044.md), whereas Chameleonkit's fixed `chameleonkit-derivation-policy-v1` uses `m/84'/0'` for Bitcoin on testnet4, a documented deviation from the standards. **Never mix origins:** use `m/84'/0'` for a Chameleonkit-generated wallet and the signer's own origin for an external export. Always take the fingerprint and origin from the signer's own export; if unsure, re-export. Changing an extended-key prefix re-encodes the same node; it does not move it onto another derivation path. For the extended-key prefix list, see docs/05.
 
 Public-only derivation after the extended public key cannot cross a hardened step. Treat the bracketed path as work already done by the signer; do not apply it again to the extended public key. Check the origin against the signer's export.
 
 Incorrect origin metadata can misdirect a signer. **Never guess the fingerprint or origin.** Do not assume account zero or substitute the extended public key's parent fingerprint for the master fingerprint. If unsure, re-export.
 
-Use this metadata to populate BIP-174 PSBT derivation records, helping an offline or hardware signer locate its keys without giving Bawa signing capability.
+Use this metadata to populate BIP-174 PSBT derivation records, helping an offline or hardware signer locate its keys without giving Chameleonkit signing capability.
 
 ### Choose the script wrapper
 
@@ -613,7 +613,7 @@ Change can disappear from the tracker's view after a spend if you omit the chang
 
 Treat `<xpub>` as a generic placeholder, not a required prefix. A generic test-network export may carry `tpub`, but a BIP-84 testnet account export uses `vpub` (`0x045f1cf6`), assigned by [SLIP-0132](https://github.com/satoshilabs/slips/blob/master/slip-0132.md) to testnet native SegWit under `m/84'/1'`.
 
-Expect Bawa's own tools to emit `zpub` for the Bitcoin testnet4 account because the code pins `HDVersion.zpub`. Note the verified result from running the repaired `derive.js` with the published ripple-fixture `zpub`:
+Expect Chameleonkit's own tools to emit `zpub` for the Bitcoin testnet4 account because the code pins `HDVersion.zpub`. Note the verified result from running the repaired `derive.js` with the published ripple-fixture `zpub`:
 
 > **Expected result:**
 >
@@ -663,11 +663,11 @@ Multipath support varies between wallets. If the importer lacks it, use separate
 
 ### Keep private keys on the signer side
 
-Bawa’s tracker must remain on the xpub/address-only side of the boundary. A descriptor can contain an individual private key or an extended private key. A familiar script wrapper and a valid checksum do not make that safe.
+Chameleonkit’s tracker must remain on the xpub/address-only side of the boundary. A descriptor can contain an individual private key or an extended private key. A familiar script wrapper and a valid checksum do not make that safe.
 
 Create a public-only, watch-only export on the signer side. **A descriptor containing any private key must never reach the tracker**, even temporarily for conversion into a public descriptor. Do not paste it into online checksum tools, logs or support messages either.
 
-In a BIP-174 PSBT workflow, signing remains with the signer. Exchanging transaction information and signatures does not require handing private keys to the tracker. Follow your wallet and signer documentation for the hand-off; do not assume a Bawa device-specific integration.
+In a BIP-174 PSBT workflow, signing remains with the signer. Exchanging transaction information and signatures does not require handing private keys to the tracker. Follow your wallet and signer documentation for the hand-off; do not assume a Chameleonkit device-specific integration.
 
 ### Verify the import before using it
 
@@ -695,10 +695,10 @@ If anything differs, stop. Check network, policy, account, branch and index agai
 
 **Use testnet, signet or regtest only. Never use real funds.**
 
-Bawa ships no device integration. Keep it watch-only, using `<xpub>` or public addresses. A separate, compatible wallet must prepare transactions, exchange signing data with the device and handle test-network broadcast. Never import signing secrets into Bawa to make that hand-off easier.
+Chameleonkit ships no device integration. Keep it watch-only, using `<xpub>` or public addresses. A separate, compatible wallet must prepare transactions, exchange signing data with the device and handle test-network broadcast. Never import signing secrets into Chameleonkit to make that hand-off easier.
 
 ```text
-Bawa: public data only
+Chameleonkit: public data only
     │
     ▼
 Address derivation and monitoring
@@ -737,7 +737,7 @@ The return transfer carries signatures or a signed transaction, not signing secr
 
 ## Make the device screen the approval gate
 
-The transaction check that matters is on the signer’s own screen, not Bawa, the desktop preview, a QR viewer or a filename. Compare it with independently confirmed test-payment instructions, rather than merely checking that two potentially compromised host views agree.
+The transaction check that matters is on the signer’s own screen, not Chameleonkit, the desktop preview, a QR viewer or a filename. Compare it with independently confirmed test-payment instructions, rather than merely checking that two potentially compromised host views agree.
 
 Before approving:
 
@@ -781,7 +781,7 @@ Keep this workflow on **testnet, signet or regtest only**, using separate test-o
 
 #### References do not replace setup instructions
 
-**Bawa ships no device integration and does not document a device-specific setup procedure.** Trezor’s derivation-path reference explains curve- and chain-dependent conventions, including limits on public-only derivation. It is not an onboarding recipe.
+**Chameleonkit ships no device integration and does not document a device-specific setup procedure.** Trezor’s derivation-path reference explains curve- and chain-dependent conventions, including limits on public-only derivation. It is not an onboarding recipe.
 
 Use your signer’s and watch-only wallet’s current documentation for descriptor exports and imports, address ranges, PSBT tools and transfer validation. Confirm that the exact model, firmware and wallet software support your chosen testnet, script type and transfer route. Do not assume QR, file or SD-card support.
 
@@ -797,14 +797,14 @@ Do this before trusting exports, loading test recovery material or funding a tes
 
 - **PIN:** where supported, this restricts device access; it does not protect a copied recovery backup. Retry limits, delays and erasure behaviour vary. Read the model’s policy rather than guessing.
 - **Optional wallet passphrase:** this changes the wallet derived from recovery material. A typing error can produce a different, empty wallet without an error message. Keep an exact offline record separate from the recovery backup; case and spacing matter. The recovery backup alone cannot recreate that wallet without the passphrase.
-- Prefer entry on the signer where supported. If you type a passphrase into a computer, assume it can be captured there. Shield secret entry from observers. Never put recovery words or passphrases in Bawa, watch-only imports, logs or PSBT metadata.
+- Prefer entry on the signer where supported. If you type a passphrase into a computer, assume it can be captured there. Shield secret entry from observers. Never put recovery words or passphrases in Chameleonkit, watch-only imports, logs or PSBT metadata.
 
 #### Differences to check, not a buying recommendation
 
 | Family | General considerations |
 |---|---|
 | Trezor | Input methods, security hardware and feature support differ by model. Check the exact model and release rather than treating the brand as one design. |
-| Ledger | Device firmware, the Bitcoin application and host tooling are separate compatibility layers. Developer documentation does not imply Bawa integration. |
+| Ledger | Device firmware, the Bitcoin application and host tooling are separate compatibility layers. Developer documentation does not imply Chameleonkit integration. |
 | Coldcard-style air-gap devices | Supported QR or removable-media transfers avoid a live host connection, but still carry untrusted data. An air gap does not validate a PSBT. |
 | SeedSigner-style stateless signers | Designed not to retain the seed across power cycles. Boot-image integrity, repeated wallet-identity checks and protection of external recovery material still matter. |
 
@@ -812,7 +812,7 @@ Do this before trusting exports, loading test recovery material or funding a tes
 
 Use the signer’s own public export, `<xpub>`, `<fingerprint>` and key-origin information, with applicable BIP-380/381/382 descriptor rules. A fingerprint alone is not proof of wallet identity. Compare `<TESTNET_ADDRESS>` with the signer’s display before funding.
 
-Follow your tools’ BIP-174 PSBT flow, with BIP-371 support when using Taproot. Bawa does not document construction, signing or finalisation commands. Confirm the chosen network in your tools; an address alone cannot distinguish testnet from signet. On the signer, check destinations, change, amounts and fee before signing.
+Follow your tools’ BIP-174 PSBT flow, with BIP-371 support when using Taproot. Chameleonkit does not document construction, signing or finalisation commands. Confirm the chosen network in your tools; an address alone cannot distinguish testnet from signet. On the signer, check destinations, change, amounts and fee before signing.
 
 After broadcast, verify `<TXID>` and its status through a node or explorer on that testnet; use your local node for regtest. Submission is not confirmation.
 
@@ -834,7 +834,7 @@ After broadcast, verify `<TXID>` and its status through a node or explorer on th
 
 **This rehearsal stays on testnet, signet or regtest. Never use real funds.**
 
-This is a device-review outline, not a runnable end-to-end rehearsal. Funding a separate Bawa test wallet and preparing an unsigned PSBT are external prerequisites; use your chosen watch-only wallet's documentation for those steps and your signer's documentation for device review. This guide provides no funding or PSBT-construction procedure. Stop before signing.
+This is a device-review outline, not a runnable end-to-end rehearsal. Funding a separate Chameleonkit test wallet and preparing an unsigned PSBT are external prerequisites; use your chosen watch-only wallet's documentation for those steps and your signer's documentation for device review. This guide provides no funding or PSBT-construction procedure. Stop before signing.
 
 ```text
 ONLINE — WATCH-ONLY

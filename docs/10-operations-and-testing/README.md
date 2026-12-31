@@ -1,6 +1,6 @@
 ---
 title: Operations and Testing
-description: Run Bawa from a clean machine, verify it independently, keep the release gates blocked until each has its own evidence, and respond to incidents by containment first.
+description: Run Chameleonkit from a clean machine, verify it independently, keep the release gates blocked until each has its own evidence, and respond to incidents by containment first.
 last-updated: 2026-12-01
 ---
 
@@ -28,7 +28,7 @@ How-to guide.
 - [Trust Wallet registry and asset metadata](#trust-wallet-registry-and-asset-metadata)
 - [Release gates and CI](#release-gates-and-ci)
 - [Reproducible builds, scanning and release gates](#reproducible-builds-scanning-and-release-gates)
-- [Installing Bawa from a clean machine](#installing-bawa-from-a-clean-machine)
+- [Installing Chameleonkit from a clean machine](#installing-chameleonkit-from-a-clean-machine)
 - [Dependency lockfile discipline](#dependency-lockfile-discipline)
 - [Daily and weekly rhythm by size](#daily-and-weekly-rhythm-by-size)
 - [Monitoring signals, alerts and investigating a missed payment](#monitoring-signals-alerts-and-investigating-a-missed-payment)
@@ -40,7 +40,7 @@ How-to guide.
 
 ## Who this chapter is for
 
-This chapter is for a reader who operates Bawa — installing it from a clean machine, running its tests, verifying it independently, keeping the release gates blocked until each has its own evidence, and responding to incidents by containment first. After reading it you will be able to install from scratch, diagnose the six common failure symptoms, verify public testnet endpoints, choose a sensible architecture for your project's size, run the differential verification, and work the release-gate, backup, scanning and incident-response checklists.
+This chapter is for a reader who operates Chameleonkit — installing it from a clean machine, running its tests, verifying it independently, keeping the release gates blocked until each has its own evidence, and responding to incidents by containment first. After reading it you will be able to install from scratch, diagnose the six common failure symptoms, verify public testnet endpoints, choose a sensible architecture for your project's size, run the differential verification, and work the release-gate, backup, scanning and incident-response checklists.
 
 **Prerequisites.** A Unix-like environment (for the interactive `/dev/tty` generation flow), Node matching `engines` (`>=22 <23`), npm, Python 3.11+ with a venv, and enough disk for dependencies and recovery backups. Generation itself needs an offline or trusted machine — never generate a real wallet on an untrusted shell or CI runner. The reference code baseline is `e3b65fb832db287fdc8d54794980dd0b3456cc12`; the guide was published at `754721cd` (documentation-only changes).
 
@@ -102,7 +102,7 @@ Use these steps to prepare an inspection checkout, not to certify a release.
 
 ### Clone
 
-Run `git clone https://github.com/Pr3eve6ti2o/bawa.git`, then enter the checkout with `cd bawa`.
+Run `git clone https://github.com/Pr3eve6ti2o/ChameleonSI.git`, then enter the checkout with `cd ChameleonSI`.
 
 Verify the intended commit or tag before installing dependencies. For this reference, select and verify commit `754721cd`; do not assume that the default cloned head matches it.
 
@@ -185,7 +185,7 @@ Do not claim Semantic Versioning adherence until you declare the public API (the
 
 ### Tagging
 
-As of 8 November 2026, the Bawa repository had zero tags: `git tag` was empty. That is no longer true — tags now exist (verified 2026-11-28 via `ls-remote`: `save/mobile-loved-2026-11-22` → `67c48e2`, `save/mobile-2026-11-25`, `save/mobile-2026-11-26` → `f5a5f19`, plus four `archive/*` branch tags). A tag is the immutable record of a release.
+As of 8 November 2026, the ChameleonSI repository had zero tags: `git tag` was empty. That is no longer true — tags now exist (verified 2026-11-28 via `ls-remote`: `save/mobile-loved-2026-11-22` → `67c48e2`, `save/mobile-2026-11-25`, `save/mobile-2026-11-26` → `f5a5f19`, plus four `archive/*` branch tags). A tag is the immutable record of a release.
 
 Before tagging, document which release artefacts are built from the tag and where their checksums are recorded. Neither the artefact set nor the checksum-record location is established by the available evidence; resolve and document both rather than assuming a build output or path.
 
@@ -213,7 +213,7 @@ Inspect the exact package/version selected by the lockfile and address the speci
 
 > **Expected result:** Confirm that installation completes without the reported failure.
 
-### Why does Bawa refuse generation because there is no TTY?
+### Why does Chameleonkit refuse generation because there is no TTY?
 
 **Cause:** Recognise the missing-TTY refusal as expected behaviour for the one-time generation process.
 
@@ -378,7 +378,7 @@ curl -sS "https://testnet.toncenter.com/api/v2/getMasterchainInfo"
 
 ### Devnet-mode endpoints (temporary)
 
-> Lane C, FIX-ALL programme, 2026-11-24. Devnet mode (`bawa-devnet-enabled`) is a temporary test-only switch that re-points the wallet at test networks with valueless tokens; it is removable without touching mainnet behaviour. The endpoints below are the devnet config in `apps/web/src/wallet/devnet-endpoints.ts` — the same providers as mainnet, on their test networks. No separate free/paid tier is listed here: the testnet endpoints share their provider's terms (see docs/13), and testnet tokens have no value.
+> Lane C, FIX-ALL programme, 2026-11-24. Devnet mode (`chameleonkit-devnet-enabled`) is a temporary test-only switch that re-points the wallet at test networks with valueless tokens; it is removable without touching mainnet behaviour. The endpoints below are the devnet config in `apps/web/src/wallet/devnet-endpoints.ts` — the same providers as mainnet, on their test networks. No separate free/paid tier is listed here: the testnet endpoints share their provider's terms (see docs/13), and testnet tokens have no value.
 
 | Chain | Devnet endpoint | History / explorer |
 |---|---|---|
@@ -400,7 +400,7 @@ curl -sS "https://testnet.toncenter.com/api/v2/getMasterchainInfo"
 ## Personal wallet, $0
 
 ```text
-Bawa / wallet SDK
+Chameleonkit / wallet SDK
       ↓
 public addresses
       ↓
@@ -504,7 +504,7 @@ For every test layer, require the exact command, the file it runs and the expect
 Create a fresh clone at the pin, then run the environment setup and `test/differential_test.py` from the repository root:
 
 ```
-git clone https://github.com/Pr3eve6ti2o/bawa.git && cd bawa && git checkout --detach e3b65fb832db287fdc8d54794980dd0b3456cc12 ; python3 -m venv .venv && source .venv/bin/activate ; python -m pip install --upgrade pip && python -m pip install -r requirements.txt ; python3 test/differential_test.py
+git clone https://github.com/Pr3eve6ti2o/ChameleonSI.git && cd ChameleonSI && git checkout --detach e3b65fb832db287fdc8d54794980dd0b3456cc12 ; python3 -m venv .venv && source .venv/bin/activate ; python -m pip install --upgrade pip && python -m pip install -r requirements.txt ; python3 test/differential_test.py
 ```
 
 > **Expected result:**
@@ -810,7 +810,7 @@ Before running each test, define and record its expected outcome. Confirm undocu
 
 Include negative tests covering malformed input, rejection of private-key material at the public-only boundary, refusal of symlinked paths and invalid checksums.
 
-Run `test/differential_test.py` as Bawa’s independent check of public vectors using `bip_utils`.
+Run `test/differential_test.py` as Chameleonkit’s independent check of public vectors using `bip_utils`.
 
 > **Expected result:** Confirm `bip_utils reference checks: PASS` on a successful differential run. Retain the result with its SHA as differential-testing evidence only, not as a pass for every release gate.
 
@@ -823,7 +823,7 @@ Ask the maintainer for the undocumented CI configuration, public fixture locatio
 
 ### Establish trust first
 
-Bawa currently has no published maintainer signing key and no signed commits; tags do exist (`save/mobile-*` and `archive/*`, verified 2026-11-28 — the "no tags" wording below is the 2026-11-08 record). The required signature-verification gate is blocked. Do not install dependencies under this gate until the maintainer provides a signed tag or commit for the intended revision, you authenticate the corresponding public signing key through a separate trusted channel and the signature check succeeds.
+Chameleonkit currently has no published maintainer signing key and no signed commits; tags do exist (`save/mobile-*` and `archive/*`, verified 2026-11-28 — the "no tags" wording below is the 2026-11-08 record). The required signature-verification gate is blocked. Do not install dependencies under this gate until the maintainer provides a signed tag or commit for the intended revision, you authenticate the corresponding public signing key through a separate trusted channel and the signature check succeeds.
 
 Do not treat a tag as verified without both trusted-key confirmation and a successful check of that tag’s signature.
 
@@ -880,7 +880,7 @@ Keep private keys out of `ci-evidence.json`, logs and reports.
 
 ### Complete the scanning checklist
 
-Record the current scanning status explicitly: dependency scanning now runs — the `web` CI job runs `npm audit` (0 vulnerabilities at token-gaps `2205f15`, re-verified 2026-11-28; correction 2026-12-02, fix-audit-3 Lane G: the live 0 figure does not reproduce — `npm audit` reports 4 high at main `4f9b33d9`) and the manual `.github/workflows/security-audit.yml` workflow runs the named scanners `npm audit`, `pip-audit`, Bandit, Ruff, Semgrep and OSV-Scanner (all continue-on-error, logs uploaded as an artifact). Secret scanning now runs in CI too — the `secret-scan` job runs the repo's own scanner (`node scripts/secret-scan.mjs`) on every push/PR (added 2026-11-30, still-open lane; verified first-hand exit 0, no findings (Correction 2026-12-01, Phase 4 Lane 4E: that verification was vacuous — the scanner had no CLI main then, so it exited 0 with no output while failing with 168 hits; the closure stands on the Phase 1D fix, not on the 2026-11-30 run.); `docs/SECURITY.md`). The "no scan has ever been recorded, and no tool is named yet" sentence below is the 2026-11-08 record, superseded for dependency scanning and for secret scanning. Confirm scanner configuration with the maintainer, because Bawa does not document an established configuration. Name dependency and secret scanners only after the maintainer has validated them.
+Record the current scanning status explicitly: dependency scanning now runs — the `web` CI job runs `npm audit` (0 vulnerabilities at token-gaps `2205f15`, re-verified 2026-11-28; correction 2026-12-02, fix-audit-3 Lane G: the live 0 figure does not reproduce — `npm audit` reports 4 high at main `4f9b33d9`) and the manual `.github/workflows/security-audit.yml` workflow runs the named scanners `npm audit`, `pip-audit`, Bandit, Ruff, Semgrep and OSV-Scanner (all continue-on-error, logs uploaded as an artifact). Secret scanning now runs in CI too — the `secret-scan` job runs the repo's own scanner (`node scripts/secret-scan.mjs`) on every push/PR (added 2026-11-30, still-open lane; verified first-hand exit 0, no findings (Correction 2026-12-01, Phase 4 Lane 4E: that verification was vacuous — the scanner had no CLI main then, so it exited 0 with no output while failing with 168 hits; the closure stands on the Phase 1D fix, not on the 2026-11-30 run.); `docs/SECURITY.md`). The "no scan has ever been recorded, and no tool is named yet" sentence below is the 2026-11-08 record, superseded for dependency scanning and for secret scanning. Confirm scanner configuration with the maintainer, because Chameleonkit does not document an established configuration. Name dependency and secret scanners only after the maintainer has validated them.
 
 Treat a lockfile as a record of the tested dependency graph, not as evidence of dependency safety.
 
@@ -896,7 +896,7 @@ Record a missing scan as missing and an erroring scan as an error. Never interpr
 
 ### Confirm the SBOM workflow
 
-Treat an SBOM as an inventory of components, not as certification of security. Confirm its scope, generation and publication with the maintainer, because Bawa does not document an SBOM workflow.
+Treat an SBOM as an inventory of components, not as certification of security. Confirm its scope, generation and publication with the maintainer, because Chameleonkit does not document an SBOM workflow.
 
 ### Re-check external links
 
@@ -906,12 +906,12 @@ Record the check date beside any link that blocks automated checks. Record any l
 
 ### Apply the release gates
 
-Confirm missing release requirements and external-review acceptance criteria with the maintainer. Do not infer acceptance or a passing release from these instructions, because Bawa does not document external-review acceptance criteria or passing gate reports.
+Confirm missing release requirements and external-review acceptance criteria with the maintainer. Do not infer acceptance or a passing release from these instructions, because Chameleonkit does not document external-review acceptance criteria or passing gate reports.
 
 Keep every gate **BLOCKED** until its own evidence is recorded and its agreed criteria are met. Keep the relevant reproducibility gate **BLOCKED** if any required hash comparison is missing or differs.
 
 
-## Installing Bawa from a clean machine
+## Installing Chameleonkit from a clean machine
 
 Work through these steps in order, stopping at the first failed command. Installation is not wallet generation: do not introduce wallet secrets or recovery material while setting up the tools.
 
@@ -921,29 +921,29 @@ Both the root package and `tools/hdwallet-gen` declare version `1.1.0`. Their in
 
 - **Git**, to clone the repository.
 - **Node.js 22.x**, matching the root engine requirement `>=22 <23`.
-- **npm**. Bawa does not specify an npm version.
+- **npm**. Chameleonkit does not specify an npm version.
 - **Python 3.11 or newer**, matching `>=3.11`, with virtual-environment support.
 - Enough free storage for dependencies and later recovery backups.
 - Preferably a Unix-like environment: the interactive generation flow uses `/dev/tty`.
 
-Bawa does not document OS-specific prerequisite installation commands or a disk-space figure. Confirm the supported toolchain, tested npm version and storage requirements with the maintainer rather than guessing a bootstrap recipe.
+Chameleonkit does not document OS-specific prerequisite installation commands or a disk-space figure. Confirm the supported toolchain, tested npm version and storage requirements with the maintainer rather than guessing a bootstrap recipe.
 
-For actual wallet generation, use an offline or trusted machine, not on an untrusted shell or CI runner. If the installation machine must remain offline, first confirm the dependency-transfer and verification process with the maintainer; Bawa does not document an offline installation procedure.
+For actual wallet generation, use an offline or trusted machine, not on an untrusted shell or CI runner. If the installation machine must remain offline, first confirm the dependency-transfer and verification process with the maintainer; Chameleonkit does not document an offline installation procedure.
 
 **Expected result:** Git and npm available, Node within `>=22 <23`, and Python at least `3.11` with virtual-environment support.
 
 ### 2. Clone the repository and verify the revision
 
 ```bash
-git clone https://github.com/Pr3eve6ti2o/bawa.git
-cd bawa
+git clone https://github.com/Pr3eve6ti2o/ChameleonSI.git
+cd ChameleonSI
 ```
 
 Before installing dependencies, verify the exact commit or tag you intend to use. The clone command does not select a particular release, and a package version of `1.1.0` is not proof that a matching release tag exists or is trustworthy.
 
 This check belongs **before** installation because `npm install` can execute package lifecycle scripts. You need to trust the checkout before allowing installation code to run.
 
-Bawa does not document a revision-authentication procedure or trusted signing identity. Confirm the intended commit or tag, and how to authenticate it, with the maintainer before continuing.
+Chameleonkit does not document a revision-authentication procedure or trusted signing identity. Confirm the intended commit or tag, and how to authenticate it, with the maintainer before continuing.
 
 **Expected result:** a checkout containing `package.json`, `requirements.txt` and `tools/hdwallet-gen/`, with its revision confirmed by the agreed verification method. A successful clone alone is not that verification.
 
@@ -985,7 +985,7 @@ Stop before moving on to Python setup or repository checks.
 - Record the failing command, package directory, OS, tool versions and sanitised error details. Use placeholders for sensitive fields and machine-specific paths; never send credentials or wallet material.
 - Do not change dependency pins or force an installation merely to suppress the error.
 
-Bawa does not document an npm failure-recovery procedure. Confirm the supported npm version, any platform prerequisites and the appropriate remedy for your selected revision with the maintainer before retrying.
+Chameleonkit does not document an npm failure-recovery procedure. Confirm the supported npm version, any platform prerequisites and the appropriate remedy for your selected revision with the maintainer before retrying.
 
 **Expected result:** the previously failing installation completing successfully after its cause has been addressed. Until then, treat setup as incomplete.
 
@@ -1004,7 +1004,7 @@ For Windows PowerShell, the documented activation command replaces the `source` 
 .\.venv\Scripts\Activate.ps1
 ```
 
-That activation command does not establish a complete Windows setup for the `/dev/tty` generation flow. Bawa does not document that workflow on Windows; confirm platform support and any additional setup with the maintainer.
+That activation command does not establish a complete Windows setup for the `/dev/tty` generation flow. Chameleonkit does not document that workflow on Windows; confirm platform support and any additional setup with the maintainer.
 
 **Expected result:** a `.venv` directory, successful activation, and `python` referring to the environment’s interpreter. Do not install the Python dependencies into the system interpreter by mistake.
 
@@ -1022,7 +1022,7 @@ python -m pip install -r requirements.txt
 - `cryptography==50.0.2`
 - `bip-utils==2.14.1`
 
-Keep those pins. Bawa does not document substitute versions for installation failures; confirm a supported remedy with the maintainer rather than editing the requirements to make installation proceed.
+Keep those pins. Chameleonkit does not document substitute versions for installation failures; confirm a supported remedy with the maintainer rather than editing the requirements to make installation proceed.
 
 **Expected result:** both pip commands completing without errors, with the pinned requirements installed in `.venv`.
 
@@ -1039,26 +1039,26 @@ python3 test/differential_test.py
 
 The root npm commands forward to the tooling package. Its `check` script uses `node --check` on `generate.js`, `derive.js`, `derive-daemon.js` and `compare.js`; that is a syntax check, not a wallet-generation test. The Python compilation command likewise checks the two named scripts without establishing that recovery works.
 
-**Expected result:** all four commands completing successfully. At the pinned commit e3b65fb832db287fdc8d54794980dd0b3456cc12 they do: `npm run check` exits 0 and `npm test` passes 28/28 (verified 2026-11-08; all nine CI steps replayed exit 0, D23). At the former pin 082f7915, `npm run check` failed on three files and `npm test` could not run. Bawa does not document a fixed success transcript; if the outcome is unclear, confirm the expected behaviour for your revision with the maintainer. Passing these checks does not certify the machine as safe for real wallet generation.
+**Expected result:** all four commands completing successfully. At the pinned commit e3b65fb832db287fdc8d54794980dd0b3456cc12 they do: `npm run check` exits 0 and `npm test` passes 28/28 (verified 2026-11-08; all nine CI steps replayed exit 0, D23). At the former pin 082f7915, `npm run check` failed on three files and `npm test` could not run. Chameleonkit does not document a fixed success transcript; if the outcome is unclear, confirm the expected behaviour for your revision with the maintainer. Passing these checks does not certify the machine as safe for real wallet generation.
 
 Keep recovery material out of the checkout and installation reports. `CONTRIBUTING.md` forbids committing `.env`, `secrets/`, `seed-backup/`, mnemonics, private keys, production xpubs/zpubs or real recovery material.
 
 ### Sources
 
-- Bawa installation guidance and repository files: `package.json`, `tools/hdwallet-gen/package.json`, `requirements.txt` and `CONTRIBUTING.md`, https://github.com/Pr3eve6ti2o/bawa.git
+- Chameleonkit installation guidance and repository files: `package.json`, `tools/hdwallet-gen/package.json`, `requirements.txt` and `CONTRIBUTING.md`, https://github.com/Pr3eve6ti2o/ChameleonSI.git
 
 
 ## Dependency lockfile discipline
 
 **The lockfile release gate is met for the root and `tools/hdwallet-gen`.** A root `package-lock.json` exists, and `tools/hdwallet-gen/package-lock.json` pins @trustwallet/wallet-core to 4.11.2; no Android-app lockfile is evidenced. The 4.8.4 pin at e3b65fb832db287fdc8d54794980dd0b3456cc12 is the historical record for the Android AAR — the current web/tools pin is 4.11.2.
 
-A lockfile records the resolved dependency tree: exact package versions, including dependencies of dependencies, and integrity hashes. Version ranges in `package.json` alone can resolve differently on later installs. Without a lockfile, unchanged Bawa code can receive packages that were never part of the tested build.
+A lockfile records the resolved dependency tree: exact package versions, including dependencies of dependencies, and integrity hashes. Version ranges in `package.json` alone can resolve differently on later installs. Without a lockfile, unchanged Chameleonkit code can receive packages that were never part of the tested build.
 
 CI in `.github/workflows/ci.yml` now runs `npm ci --ignore-scripts --no-audit --no-fund` in `tools/hdwallet-gen` (switched from `npm install` in the 2026-11-12 OI-075 repair); `tools/hdwallet-gen/package-lock.json` exists at e3b65fb832db287fdc8d54794980dd0b3456cc12.
 
 ### Generate, review and test
 
-Bawa does not document a lockfile-specific validation procedure. Confirm the Node.js/npm versions and required checks with the maintainer before proceeding.
+Chameleonkit does not document a lockfile-specific validation procedure. Confirm the Node.js/npm versions and required checks with the maintainer before proceeding.
 
 1. **Generate from a clean install.** Use a fresh checkout of the revision to be tested, with no existing `node_modules` in `tools/hdwallet-gen`. From the repository root, use CI’s current install options:
 
@@ -1098,7 +1098,7 @@ Run the maintainer-confirmed checks after that install. Once they pass, commit t
 
 Keep Trust Wallet Core generation on a trusted interactive machine, with mnemonics and seeds retained there. Send only account-level public roots (xpub/zpub) or public addresses to online tracking services. Those services derive addresses from public roots and use RPC, node or indexer data for tracking and reconciliation. `derive.js` rejects private extended keys with exit status 2. `compare.js` rejects a private extended key: it validates every env xpub via `validateAccountKey` (`compare.js:126`), which rejects private keys (`extended-key.js:257-262`), throws, and exits 1. Never supply private extended keys to online tools.
 
-These checks are guidance for your own setup, not Bawa monitoring features. Bawa does not document freshness thresholds, payment-confirmation rules or recovery procedures. Confirm those with the maintainer.
+These checks are guidance for your own setup, not Chameleonkit monitoring features. Chameleonkit does not document freshness thresholds, payment-confirmation rules or recovery procedures. Confirm those with the maintainer.
 
 ### Personal, $0, no server
 
@@ -1149,11 +1149,11 @@ These checks are guidance for your own setup, not Bawa monitoring features. Bawa
 
 ## Monitoring signals, alerts and investigating a missed payment
 
-These checks belong to your monitoring setup, not Bawa monitoring features. Bawa does not document monitoring tools, thresholds or recovery commands; confirm tooling, timeout/retry limits, gap policy, finality rules and storage budgets with the maintainer.
+These checks belong to your monitoring setup, not Chameleonkit monitoring features. Chameleonkit does not document monitoring tools, thresholds or recovery commands; confirm tooling, timeout/retry limits, gap policy, finality rules and storage budgets with the maintainer.
 
 Use Trust Wallet Core interactively on a trusted machine; keep mnemonic and seed material there. Only account-level public roots (`xpub`/`zpub`) or public addresses belong online. `derive.js` rejects private extended keys with exit status 2. `compare.js` rejects a private extended key: it validates every env xpub via `validateAccountKey` (`compare.js:126`), which rejects private keys (`extended-key.js:257-262`), throws, and exits 1. Never supply private extended keys to online tools. `tools/hdwallet-gen/derive-daemon.js` performs repeated public derivation over JSON lines, not monitoring.
 
-`compare.js` reads its `.env` path from `process.env.BAWA_ENV_FILE` first, with `NOVA_ENV` as a deprecated fallback. Check this setting and verify the selected `.env` file before running the tool: an inherited Nova Shop value in `NOVA_ENV` can silently redirect Bawa's env-file lookup.
+`compare.js` reads its `.env` path from `process.env.CHAMELEONKIT_ENV_FILE` first, with `NOVA_ENV` as a deprecated fallback. Check this setting and verify the selected `.env` file before running the tool: an inherited Nova Shop value in `NOVA_ENV` can silently redirect Chameleonkit's env-file lookup.
 
 Never log mnemonics, private keys, seed material, data keys, passwords or credentials. Use placeholders in diagnostic examples.
 
@@ -1220,7 +1220,7 @@ Use the allocation table as your reference; keep this order.
 9. **Network:** compare allocation, transaction and provider networks. 
  **Expected result:** matching chain/network identifiers.
 
-Bawa does not document replay or gap-expansion procedures. Any recovery action needs confirmation from the maintainer before tracking is changed.
+Chameleonkit does not document replay or gap-expansion procedures. Any recovery action needs confirmation from the maintainer before tracking is changed.
 
 ### Sources
 
@@ -1230,7 +1230,7 @@ Bawa does not document replay or gap-expansion procedures. Any recovery action n
 
 ## What to back up and how to rotate it
 
-Back up the complete recovery set, not only the wallet’s working files. Bawa does not document backup file locations, export or encryption procedures, restore checks or retention counts. Confirm these with the maintainer before relying on your backups.
+Back up the complete recovery set, not only the wallet’s working files. Chameleonkit does not document backup file locations, export or encryption procedures, restore checks or retention counts. Confirm these with the maintainer before relying on your backups.
 
 ### 1. Keep a complete recovery set
 
@@ -1267,7 +1267,7 @@ Keep one copy away from the operating site. Keep it offline where possible: stor
 
 Use daily generations for recent history. Retain a selected daily generation each week after ordinary daily copies expire, then preserve a selected weekly generation each month for longer retention.
 
-Agree how many generations to keep in each tier with the maintainer and record the limits. Do not assume Bawa performs this rotation automatically.
+Agree how many generations to keep in each tier with the maintainer and record the limits. Do not assume Chameleonkit performs this rotation automatically.
 
 Update affected backups whenever recovery material changes. Remove expired copies only once their replacement has been tested. Keep any encryption key still required by a retained generation, and assign responsibility for refreshing the off-site copy.
 
@@ -1302,7 +1302,7 @@ Keep funding on hold until the encrypted backup has passed a restore check. Repe
 3. **Test the backup itself.** A fixture pass does not validate your wallet backup. Under the same controlled conditions, use the confirmed recovery method to restore a copy of `<ENCRYPTED_BACKUP>` from its intended storage into a fresh scratch location. Preserve the original. Verify the restored wallet using the public identity check agreed with the maintainer; do not use a funds transfer as the test. 
  **Expected result:** the expected public identity matches; successful decryption alone is insufficient.
 
-4. **If anything fails, stop.** A missing file, decryption error or verification mismatch means the drill has not passed. Pause new funding, preserve existing copies and keep any working wallet intact. Ask the maintainer to investigate using non-secret diagnostics only. Test another independent copy if available, then repeat the complete drill after any correction. Bawa does not document repair steps; confirm them rather than guessing. 
+4. **If anything fails, stop.** A missing file, decryption error or verification mismatch means the drill has not passed. Pause new funding, preserve existing copies and keep any working wallet intact. Ask the maintainer to investigate using non-secret diagnostics only. Test another independent copy if available, then repeat the complete drill after any correction. Chameleonkit does not document repair steps; confirm them rather than guessing. 
  **Expected result:** recovery recorded as unverified until a complete repeat passes.
 
 5. **Close and schedule.** Record the backup revision, date and outcome without secrets. Follow the confirmed cleanup method for scratch data. Set the next drill date; repeat sooner whenever the backup, its encryption or its storage changes. 
@@ -1310,9 +1310,9 @@ Keep funding on hold until the encrypted backup has passed a restore check. Repe
 
 ### What changes the recovery picture?
 
-- **Backup failure:** that copy offers no demonstrated recovery. An independent copy may still work, but must pass its own drill. Bawa does not document replacement from a working wallet; confirm whether and how that route is supported.
+- **Backup failure:** that copy offers no demonstrated recovery. An independent copy may still work, but must pass its own drill. Chameleonkit does not document replacement from a working wallet; confirm whether and how that route is supported.
 - **Media loss:** recovery now depends on an accessible, tested independent copy or another supported route. Two copies on the missing device do not help. Confirm any alternative route with the maintainer.
-- **Lost passphrase:** if decryption requires the missing passphrase, extra copies do not solve the problem. Bawa does not document a bypass; confirm whether an independent recovery route exists with the maintainer. Without one, recovery may be impossible.
+- **Lost passphrase:** if decryption requires the missing passphrase, extra copies do not solve the problem. Chameleonkit does not document a bypass; confirm whether an independent recovery route exists with the maintainer. Without one, recovery may be impossible.
 
 For suspected or confirmed seed compromise, see **Incident response**. A backup is not a substitute for a new wallet.
 
@@ -1325,7 +1325,7 @@ For suspected or confirmed seed compromise, see **Incident response**. A backup 
 
 Secret scanning belongs in everyday development as well as release preparation.
 
-Bawa does not document a scanner configuration, a reproducibility procedure, review acceptance criteria or passing reports for its release gates. It also does not publish a signing key in the repository. **Keep every gate without its own evidence marked BLOCKED.** Installation success or the differential test alone must never pass a gate.
+Chameleonkit does not document a scanner configuration, a reproducibility procedure, review acceptance criteria or passing reports for its release gates. It also does not publish a signing key in the repository. **Keep every gate without its own evidence marked BLOCKED.** Installation success or the differential test alone must never pass a gate.
 
 Confirm the missing procedures, criteria and gate-specific evidence with the maintainer, including where public verification material can be obtained and authenticated. Never request private signing material.
 
@@ -1333,7 +1333,7 @@ Confirm the missing procedures, criteria and gate-specific evidence with the mai
 
 Gitleaks and TruffleHog are free local scanning options that can examine Git history. For public GitHub repositories, use GitHub secret scanning and push protection as another layer.
 
-Agree the following routine with the maintainer. Confirm the chosen scanner, version, rules, documented invocations and failure handling rather than guessing Bawa-specific commands.
+Agree the following routine with the maintainer. Confirm the chosen scanner, version, rules, documented invocations and failure handling rather than guessing Chameleonkit-specific commands.
 
 - **Pre-commit:** use the scanner’s documented integration to check staged changes before accepting a commit. Stop on unresolved findings. Confirm that the integration actually examines staged content; do not assume a working-tree scan covers it.
 - **CI:** repeat scanning on pull requests, pushes and release candidates. Include both proposed changes and Git history. The checkout must contain the history for the agreed branches and tags; a shallow checkout cannot support a full-history claim. Findings, scanner errors and incomplete scans must block the check.
@@ -1371,7 +1371,7 @@ Coordinate a history purge where possible, using a method confirmed with the mai
 
 ### Verify the tag or commit signature
 
-Bawa currently has no published maintainer signing key and no signed commits; tags do exist (`save/mobile-*` and `archive/*`, verified 2026-11-28 — the "no tags" wording below is the 2026-11-08 record). The required signature-verification gate is blocked. Do not install dependencies under this gate until the maintainer provides a signed tag or commit for the intended revision, you authenticate the corresponding public signing key through a separate trusted channel and the signature check succeeds.
+Chameleonkit currently has no published maintainer signing key and no signed commits; tags do exist (`save/mobile-*` and `archive/*`, verified 2026-11-28 — the "no tags" wording below is the 2026-11-08 record). The required signature-verification gate is blocked. Do not install dependencies under this gate until the maintainer provides a signed tag or commit for the intended revision, you authenticate the corresponding public signing key through a separate trusted channel and the signature check succeeds.
 
 For the intended tag:
 
@@ -1389,9 +1389,9 @@ Do not treat a tag as verified without both trusted-key confirmation and a succe
 
 ### Make dependency scanning routine
 
-Bawa does not document scanner configuration. Confirm dependency inputs, tool setup, cadence and blocking criteria with the maintainer.
+Chameleonkit does not document scanner configuration. Confirm dependency inputs, tool setup, cadence and blocking criteria with the maintainer.
 
-These are generic checks, not an established Bawa configuration. For applicable Node dependencies, run the audit in their package directory with the agreed lockfile:
+These are generic checks, not an established Chameleonkit configuration. For applicable Node dependencies, run the audit in their package directory with the agreed lockfile:
 
 ```sh
 npm audit
@@ -1407,11 +1407,11 @@ Run applicable scans after dependency changes, on an agreed schedule and before 
 
 Ask a repository administrator to enable GitHub’s dependency graph, Dependabot alerts and Dependabot security updates. Review update pull requests rather than automatically merging them. Use dependency review on pull requests where supported.
 
-An SBOM inventories components; it does not certify security. Syft can generate CycloneDX SBOMs for component tracking. Bawa does not document an SBOM workflow: confirm its scope, generation and publication with the maintainer.
+An SBOM inventories components; it does not certify security. Syft can generate CycloneDX SBOMs for component tracking. Chameleonkit does not document an SBOM workflow: confirm its scope, generation and publication with the maintainer.
 
 ### Release checklist
 
-Bawa does not document a reproducibility procedure, external-review acceptance criteria or passing gate reports. Confirm missing requirements with the maintainer. Keep every gate **BLOCKED** until its own evidence is recorded.
+Chameleonkit does not document a reproducibility procedure, external-review acceptance criteria or passing gate reports. Confirm missing requirements with the maintainer. Keep every gate **BLOCKED** until its own evidence is recorded.
 
 | Gate | Evidence required | Status |
 | --- | --- | --- |
@@ -1511,7 +1511,7 @@ Follow each scenario in order: contain first, choose trusted-device recovery or 
 
 7. **Preserve evidence.** Retain relevant logs, dependency versions and lockfiles without running suspect code again. Keep incident material separate from the clean installation. Escalate affected account or service access through its issuer, and record maintainer-dependent data-key or dependency questions under the requirements below.
 
-8. **Review before resuming.** Apply the leaked-data-key and malicious-dependency acceptance requirements below where relevant. Keep recovery open until required expectations have been agreed and met. Obtain the required dependency confirmations before running Bawa again.
+8. **Review before resuming.** Apply the leaked-data-key and malicious-dependency acceptance requirements below where relevant. Keep recovery open until required expectations have been agreed and met. Obtain the required dependency confirmations before running Chameleonkit again.
 
 > **Expected result:** Establish the scope of exposure, complete the appropriate recovery or migration route, and verify affected approval, session and credential changes. Keep any data-key recovery or dependency clean-state question unresolved until the required maintainer confirmations and acceptance checks are satisfied.
 
@@ -1557,15 +1557,15 @@ Follow each scenario in order: contain first, choose trusted-device recovery or 
 
 ### Escalation and acceptance requirements
 
-Keep maintainer-dependent escalation pending while no handling/escalation instructions or ownership exist (the disclosure channel itself is now documented in root `SECURITY.md` — GitHub private vulnerability reporting). Retain the redacted incident record and track the required maintainer decisions alongside the maintainer-owned disclosure open item. Do not treat an assumed private disclosure path as available. Use the relevant issuers for affected account and service access, and confirm session-revocation support and results rather than assuming a Bawa-specific revocation procedure.
+Keep maintainer-dependent escalation pending while no handling/escalation instructions or ownership exist (the disclosure channel itself is now documented in root `SECURITY.md` — GitHub private vulnerability reporting). Retain the redacted incident record and track the required maintainer decisions alongside the maintainer-owned disclosure open item. Do not treat an assumed private disclosure path as available. Use the relevant issuers for affected account and service access, and confirm session-revocation support and results rather than assuming a Chameleonkit-specific revocation procedure.
 
 > **Warning:** Sharing incident records containing secrets can extend the exposure. Keep incident material separate from the clean installation and redact secrets from anything shared with a maintainer. Never send a seed, private key, data key or unredacted `.env`. Check each item for secrets before sharing it.
 
 Apply these additional operational acceptance requirements where relevant:
 
-- **Leaked data key:** Bawa does not document an exact recovery response. Require maintainer confirmation of what the key controls, whether and how replacement is supported, what happens to existing data, and which result demonstrates recovery. Keep those questions open until confirmation is available, and record no pass until the expectations are agreed and met.
-- **Missed payment:** Bawa does not document an exact missed-payment recovery response. Independently check transaction status on the intended chain. Require maintainer confirmation of safe reconciliation, duplicate-prevention behaviour and the expected tracker record before treating recovery as a pass.
-- **Malicious dependency:** Bawa does not document a definitive clean-state check or expected recovery output. Require maintainer confirmation of trusted dependency versions, restoration steps and acceptance checks before running Bawa again.
+- **Leaked data key:** Chameleonkit does not document an exact recovery response. Require maintainer confirmation of what the key controls, whether and how replacement is supported, what happens to existing data, and which result demonstrates recovery. Keep those questions open until confirmation is available, and record no pass until the expectations are agreed and met.
+- **Missed payment:** Chameleonkit does not document an exact missed-payment recovery response. Independently check transaction status on the intended chain. Require maintainer confirmation of safe reconciliation, duplicate-prevention behaviour and the expected tracker record before treating recovery as a pass.
+- **Malicious dependency:** Chameleonkit does not document a definitive clean-state check or expected recovery output. Require maintainer confirmation of trusted dependency versions, restoration steps and acceptance checks before running Chameleonkit again.
 
 > **Warning:** A quiet dashboard or an error-free restart is not proof of recovery. Establish what was exposed, close the original access path and keep every wallet with exposed signing secrets permanently retired. Check the applicable expected results and agreed acceptance requirements before recording a recovery pass or resuming ordinary use.
 

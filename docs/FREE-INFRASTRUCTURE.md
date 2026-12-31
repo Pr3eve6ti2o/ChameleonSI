@@ -1,7 +1,7 @@
 # Free Infrastructure for a Wallet Builder
 
 > **Scope.** This guide lists free infrastructure a builder needs to run a
-> multi-chain wallet like Bawa: RPC providers, price and market-data APIs,
+> multi-chain wallet like Chameleonkit: RPC providers, price and market-data APIs,
 > explorers and indexers, testnet faucets, and file storage. Every row was
 > checked against the provider's own pricing or documentation page on
 > **2026-12-07**. Prices and limits change; before you budget, open the
@@ -14,7 +14,7 @@
 > §6, not in the free tables.
 >
 > **What this guide is not.** It does not list an endpoint for every one of
-> the 95 chains Bawa supports; the chain registry (`registry/chains.json`)
+> the 95 chains Chameleonkit supports; the chain registry (`registry/chains.json`)
 > holds those. It does not repeat the BSC and Base history lesson in full;
 > that lives in `docs/FREE-PAID-GUIDE.md` §5. It lists no provider that was
 > not verified on its own page. Providers that could not be verified are
@@ -644,7 +644,7 @@ The rest are verified options a builder can add.
 - **Next step:** Pro API $300/month or $3,000/year (1,000 req/min, 1M
  calls/month). The $49/month Pro dashboard plan does **not** include
  API access.
-- **Full treatment:** free versus paid, pricing, methodology, and how Bawa uses it — see [docs/DEFILLAMA.md](DEFILLAMA.md).
+- **Full treatment:** free versus paid, pricing, methodology, and how Chameleonkit uses it — see [docs/DEFILLAMA.md](DEFILLAMA.md).
 
 ### CoinStats API
 

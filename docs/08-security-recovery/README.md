@@ -19,7 +19,7 @@
 - [13. Free multisig and descriptor backups](#13-free-multisig-and-descriptor-backups)
 - [14. Free tools: encrypted offline backups](#14-free-tools-encrypted-offline-backups)
 - [15. Free everyday defences: token approval hygiene](#15-free-everyday-defences-token-approval-hygiene)
-- [16. Free audit tools, before release + free-security checklist for Bawa](#16-free-audit-tools-before-release--free-security-checklist-for-bawa)
+- [16. Free audit tools, before release + free-security checklist for Chameleonkit](#16-free-audit-tools-before-release--free-security-checklist-for-chameleonkit)
 - [17. Paid security: qualified custody](#17-paid-security-qualified-custody)
 - [18. Paid security: HSM-based signing](#18-paid-security-hsm-based-signing)
 - [19. Paid security: institutional MPC platforms](#19-paid-security-institutional-mpc-platforms)
@@ -31,7 +31,7 @@
 
 ## Who this chapter is for
 
-This chapter is for a reader who holds real funds in a Bawa wallet, or who is responsible for the security of someone who does, and needs the honest picture: what the guide promises and what it does not, how to back up and recover, what to do when something is compromised, and how to choose between free and paid defences. After reading it you will be able to build a backup that actually restores, run a recovery drill before funding, respond to a lost device, a compromised vault or a disclosed phrase, and choose a security setup by threat and budget — including the exit checks that matter more than the onboarding pitch.
+This chapter is for a reader who holds real funds in a Chameleonkit wallet, or who is responsible for the security of someone who does, and needs the honest picture: what the guide promises and what it does not, how to back up and recover, what to do when something is compromised, and how to choose between free and paid defences. After reading it you will be able to build a backup that actually restores, run a recovery drill before funding, respond to a lost device, a compromised vault or a disclosed phrase, and choose a security setup by threat and budget — including the exit checks that matter more than the onboarding pitch.
 
 **Prerequisites.** Read docs/01 (entropy, mnemonic, seed, derivation, the leak rule) and docs/04 (generation, seed bundle, backup acceptance) first: this chapter assumes those foundations and does not re-teach them. The recovery procedure itself lives in [RECOVERY.md](../RECOVERY.md); this chapter is the security reasoning around it.
 
@@ -70,7 +70,7 @@ These limitations are not weaknesses of the guide — they are part of being hon
 
 Read "audited" as "reviewed against the ownership contract, with the scope, reviewer and date stated". For schemas, read "verified" as "source-verified against the Trust Wallet Core 4.9.3 tag".
 
-Bawa has offline unsigned native-asset transaction builders (`tools/mainnet-tx/unsigned-tx.mjs`), local signing (`tools/mainnet-signing/local-signing.mjs`) and web offline signing for BTC/ETH/TRX/TON/SOL (`apps/web/src/wallet/send.ts`). Both starters are in the repository: `apps/web` builds, passed 4,463 tests + 5 skipped across 172 test files (main `d436dfe3`, 2026-12-04, fix-remainders merge, CI web job run 47204035334 attempt 2; was 4,393 + 5 skipped across 171 files, merged fix-audit-3 tip `9a8c5477`, 2026-12-03, final re-pin pass; was 4,182 + 5 skipped across 164 files, fix-audit-3-b tip, 2026-12-02, fix-audit-3 Lane B; was 3,960 + 5 skipped across 149 files, Phase 11 gates, main `41091d58`, 2026-12-01 — corrected 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1G-F10) and has screenshot-checked live previews; a debug APK from `apps/android` was built, installed and launched on an emulator, with welcome and import screens visually verified, and Android Step 4 is done — the Trust Wallet Core 4.8.4 AAR is built from source and in-tree (`f9f312b`, `ENGINE_BINDING_AVAILABLE` is `true`; on-device derivation execution verified — Phase 1C ran the fixture gate on-device, PASSED). Broadcast is implemented for EVM chains via the single Send tap (DECISIONS.md §73); the non-EVM Send adapters do not broadcast (STON.fi swap orders broadcast to TON mainnet when the unverified paths are enabled). The first live mainnet send succeeded 2026-11-29 (OP Mainnet, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250). (Devnet TON test sends have run on `panel-rebuild/devnet-temp`.) Clean-install disposable recovery rehearsal executed 2026-12-25 (8/8 addresses reproduced, sanitised record in docs/RECOVERY-REHEARSAL-RECORD.md); testnet signing check remains unexecuted.
+Chameleonkit has offline unsigned native-asset transaction builders (`tools/mainnet-tx/unsigned-tx.mjs`), local signing (`tools/mainnet-signing/local-signing.mjs`) and web offline signing for BTC/ETH/TRX/TON/SOL (`apps/web/src/wallet/send.ts`). Both starters are in the repository: `apps/web` builds, passed 4,463 tests + 5 skipped across 172 test files (main `d436dfe3`, 2026-12-04, fix-remainders merge, CI web job run 47204035334 attempt 2; was 4,393 + 5 skipped across 171 files, merged fix-audit-3 tip `9a8c5477`, 2026-12-03, final re-pin pass; was 4,182 + 5 skipped across 164 files, fix-audit-3-b tip, 2026-12-02, fix-audit-3 Lane B; was 3,960 + 5 skipped across 149 files, Phase 11 gates, main `41091d58`, 2026-12-01 — corrected 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1G-F10) and has screenshot-checked live previews; a debug APK from `apps/android` was built, installed and launched on an emulator, with welcome and import screens visually verified, and Android Step 4 is done — the Trust Wallet Core 4.8.4 AAR is built from source and in-tree (`f9f312b`, `ENGINE_BINDING_AVAILABLE` is `true`; on-device derivation execution verified — Phase 1C ran the fixture gate on-device, PASSED). Broadcast is implemented for EVM chains via the single Send tap (DECISIONS.md §73); the non-EVM Send adapters do not broadcast (STON.fi swap orders broadcast to TON mainnet when the unverified paths are enabled). The first live mainnet send succeeded 2026-11-29 (OP Mainnet, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250). (Devnet TON test sends have run on `panel-rebuild/devnet-temp`.) Clean-install disposable recovery rehearsal executed 2026-12-25 (8/8 addresses reproduced, sanitised record in docs/RECOVERY-REHEARSAL-RECORD.md); testnet signing check remains unexecuted.
 
 Verified on 8 November 2026: the EIP-1559 construction/signing demonstration was re-run in a work copy upgraded to `@trustwallet/wallet-core@4.9.2`. With `txMode: 1`, it produced a `0x02` envelope, and independent Python verification recovered the published fixture sender. Remaining limitations: browser send/sign has not been exercised, nothing has been broadcast, and validation is limited to Node v24.
 
@@ -82,7 +82,7 @@ For the documented watch-only import workflow, see `docs/05-watch-only` and the 
 
 Vault locking is provided. Auto-lock is implemented (see the policy below). Any optional restoration must follow this policy.
 
-The vault unlocks by password only, and the password itself is optional (owner order 2026-11-28, `a606beb`): a password vault boots locked and unlocks with the password; a passwordless vault derives its envelope key from the empty password, so it is effectively unprotected and the UI says so plainly. Auto-lock is an optional setting on the /security page: a toggle plus a duration — Immediately / 1 minute / 5 minutes / 15 minutes / 1 hour / 1 day. When enabled on a password vault, the vault locks after the chosen period and unlocking needs the password; on a passwordless vault auto-lock is inert — there is nothing to lock. Key-storage invariant: the derived key is never stored — no `bawa-vault-key`, no `autoUnlock()`; any legacy entry is deleted on boot, never read (`removeLegacyStoredKey()`, `vault.ts:374`). The derived key lives in memory only while the vault is open.
+The vault unlocks by password only, and the password itself is optional (owner order 2026-11-28, `a606beb`): a password vault boots locked and unlocks with the password; a passwordless vault derives its envelope key from the empty password, so it is effectively unprotected and the UI says so plainly. Auto-lock is an optional setting on the /security page: a toggle plus a duration — Immediately / 1 minute / 5 minutes / 15 minutes / 1 hour / 1 day. When enabled on a password vault, the vault locks after the chosen period and unlocking needs the password; on a passwordless vault auto-lock is inert — there is nothing to lock. Key-storage invariant: the derived key is never stored — no `chameleonkit-vault-key`, no `autoUnlock()`; any legacy entry is deleted on boot, never read (`removeLegacyStoredKey()`, `vault.ts:374`). The derived key lives in memory only while the vault is open.
 
 Current implementation (token-gaps `8a1d681`, 2026-11-27): auto-lock is implemented (`apps/web/src/wallet/auto-lock.ts`, owner order 2026-11-20); the vault stays unlocked by default and the optional auto-lock follows the policy above. Correction 2026-11-29 (`bcf180e`, docs-currency Lane B): the stored-key mechanism in the policy above was removed by owner order 2026-11-28 (`a606beb`, DECISIONS §54) — the `8a1d681` sentence is the pre-removal record; the current policy is password-only unlock with the key in memory only.
 
@@ -95,7 +95,7 @@ An xpub does not normally let an attacker spend, but its holder can derive many 
 - Do not paste them into public issue trackers, untrusted analytics dashboards, random "xpub checkers", unreviewed browser extensions or unnecessary chat messages.
 - For a multi-account application, consider whether each subsystem really needs the account-level xpub or a narrower public node suffices.
 - An xpub or zpub CANNOT recover the wallet: it reproduces only public descendants below the exported account node ([docs/RECOVERY.md](../RECOVERY.md)).
-- Bawa documents an xpub-only import workflow in docs/05-watch-only, and the `apps/web` import-wallet screen implements it (xpub import for BTC/ETH/TRX; public-address import for TON).
+- Chameleonkit documents an xpub-only import workflow in docs/05-watch-only, and the `apps/web` import-wallet screen implements it (xpub import for BTC/ETH/TRX; public-address import for TON).
 
 ## 3. Backup and recovery
 
@@ -125,7 +125,7 @@ Use the offline recovery set for wallet recreation and a sensitive xpub for watc
 
 Plan for each backup boundary:
 
-- **Fire/flood:** keep 2–3 offline copies in separate places that do not share one fire or flood risk. Bawa does not prescribe backup media or protective storage; choose these for the risks at each location.
+- **Fire/flood:** keep 2–3 offline copies in separate places that do not share one fire or flood risk. Chameleonkit does not prescribe backup media or protective storage; choose these for the risks at each location.
 - **Theft:** choose and record physical access controls for each copy, including how its storage protects against theft.
 - **Loss:** use separated copies to provide alternatives. Test independent recovery before relying on them.
 
@@ -143,9 +143,9 @@ Plan for each backup boundary:
 ### Decryption-handling checklist (unresolved gaps)
 
 - **BIP-39 passphrase custody and re-entry:** preserve the exact policy: currently empty. Use the same policy when restoring and verify it with the mnemonic before funding.
-- **Encrypted xpub/backup format and tooling:** Bawa documents recovery from `seed.enc.json` using `tools/decrypt_seed.py`. It does not document an encrypted-xpub format or associated tooling. Consult your chosen watch-only tool's documentation.
+- **Encrypted xpub/backup format and tooling:** Chameleonkit documents recovery from `seed.enc.json` using `tools/decrypt_seed.py`. It does not document an encrypted-xpub format or associated tooling. Consult your chosen watch-only tool's documentation.
 - **Decryption-key custody and recovery:** preserve `seed.enc.json` and its separate 32-byte data key. Check that you can access both when testing recovery.
-- **Plaintext, memory and clean-up handling:** choose how the mnemonic will be displayed/written before decrypting. Bawa does not document memory clearing or a full clean-up procedure. Review your trusted machine and recovery tool's plaintext handling before use.
+- **Plaintext, memory and clean-up handling:** choose how the mnemonic will be displayed/written before decrypting. Chameleonkit does not document memory clearing or a full clean-up procedure. Review your trusted machine and recovery tool's plaintext handling before use.
 
 On a trusted machine, run:
 
@@ -161,7 +161,7 @@ This encrypted-seed recovery route is for an existing backup, not permission to 
 
 2. **Proposed first-address check:** compare the restored first receiving address with `[RECORDED_TESTNET_FIRST_ADDRESS]`, using the recorded chain, derivation paths, address policy, account and network.
 
- Bawa's drill stops at `fresh`: seed decryption is documented, but Bawa does not document a complete restore tool/UI workflow or a first-address selection procedure for this drill. Follow your recovery tool's documentation to reproduce the recorded settings. Use a reference address recorded from your original testnet wallet before the restore.
+ Chameleonkit's drill stops at `fresh`: seed decryption is documented, but Chameleonkit does not document a complete restore tool/UI workflow or a first-address selection procedure for this drill. Follow your recovery tool's documentation to reproduce the recorded settings. Use a reference address recorded from your original testnet wallet before the restore.
 
  The first-address comparison is a check, not a standalone restore procedure or a fixed address output; it does not make xpub-only recovery possible.
 
@@ -180,7 +180,7 @@ Record the recovery set offline, including the exact BIP-39 passphrase policy.
 | Wallet selection | Record the wallet, chain, network, account, derivation paths and address policy. |
 | TON if applicable | Record any applicable TON wallet and chain settings needed to reproduce the same addresses. |
 
-Use the recorded passphrase policy exactly during recovery. Verify the mnemonic/passphrase before funding. Bawa does not document non-empty passphrase setup or lost-passphrase handling. If you cannot verify the mnemonic and exact passphrase policy, mark recovery incomplete and **do not fund**.
+Use the recorded passphrase policy exactly during recovery. Verify the mnemonic/passphrase before funding. Chameleonkit does not document non-empty passphrase setup or lost-passphrase handling. If you cannot verify the mnemonic and exact passphrase policy, mark recovery incomplete and **do not fund**.
 
 Keep **2–3 separated offline copies** in places that do not share one fire or flood risk. Choose and record physical access controls. Never digitise the mnemonic or share it with "support".
 
@@ -193,9 +193,9 @@ Before using an existing encrypted backup, complete its decryption-handling chec
 
 If any of these remain undocumented, recovery is blocked.
 
-Bawa's [docs/RECOVERY.md](../RECOVERY.md) documents an alternative to the mnemonic backup: encrypted `seed.enc.json` plus its separate **32-byte data key**. Keep the exact passphrase policy and applicable wallet/chain configuration too. Follow the recovery procedure in that document; do not substitute this checklist for it.
+Chameleonkit's [docs/RECOVERY.md](../RECOVERY.md) documents an alternative to the mnemonic backup: encrypted `seed.enc.json` plus its separate **32-byte data key**. Keep the exact passphrase policy and applicable wallet/chain configuration too. Follow the recovery procedure in that document; do not substitute this checklist for it.
 
-Bawa does not document memory handling or encrypted-xpub backup handling. Obtain a verified procedure for any applicable handling requirements before decrypting. If those requirements remain unresolved, recovery is blocked.
+Chameleonkit does not document memory handling or encrypted-xpub backup handling. Obtain a verified procedure for any applicable handling requirements before decrypting. If those requirements remain unresolved, recovery is blocked.
 
 Treat xpubs and zpubs as **sensitive public material**. An encrypted xpub still cannot replace the wallet recovery set.
 
@@ -203,20 +203,20 @@ Treat xpubs and zpubs as **sensitive public material**. An encrypted xpub still 
 
 Complete recovery on a clean trusted machine before funding, as required by [docs/RECOVERY.md](../RECOVERY.md). Verify the mnemonic/passphrase, derive known public addresses and compare them with the recorded originals. Do not fund until the public outputs match.
 
-1. **Record the first-address reference.** Record the unfunded testnet wallet's first-address reference and network/account/derivation context, including address policy and any applicable TON settings. Use a recorded public address from your own wallet, not an example address. Bawa does not document a first-address generation procedure — check the relevant wallet and chain documentation for that procedure before relying on the reference.
+1. **Record the first-address reference.** Record the unfunded testnet wallet's first-address reference and network/account/derivation context, including address policy and any applicable TON settings. Use a recorded public address from your own wallet, not an example address. Chameleonkit does not document a first-address generation procedure — check the relevant wallet and chain documentation for that procedure before relying on the reference.
 
-2. **Restore and compare.** Bawa does not document chain-specific restore steps — obtain a verified, documented restore procedure for the recorded wallet and chain before continuing. Without a verified procedure, the drill is incomplete.
+2. **Restore and compare.** Chameleonkit does not document chain-specific restore steps — obtain a verified, documented restore procedure for the recorded wallet and chain before continuing. Without a verified procedure, the drill is incomplete.
 
  Restore on a clean trusted machine using the complete recovery set and the documented restore procedure for your wallet. Use the derivation paths, address policy and network configuration in your recovery record. Verify the mnemonic and exact passphrase policy, then derive the first address in the recorded context and compare it with the reference. Compare any other recorded known public addresses as well. Do not fund until the public outputs match.
 
-3. **Repeat quarterly.** Use a tiny testnet amount only, or keep the drill conceptual. Bawa does not document a signing procedure — use verified signing instructions for the relevant testnet to check spending recovery; otherwise mark spending recovery **untested**. Use no real funds in this drill. A conceptual drill does not replace the required pre-funding recovery check.
+3. **Repeat quarterly.** Use a tiny testnet amount only, or keep the drill conceptual. Chameleonkit does not document a signing procedure — use verified signing instructions for the relevant testnet to check spending recovery; otherwise mark spending recovery **untested**. Use no real funds in this drill. A conceptual drill does not replace the required pre-funding recovery check.
 
 ### Compromised seed (conceptual only)
 
 A seed cannot be "changed". [docs/RECOVERY.md](../RECOVERY.md) requires:
 
-1. **Generate a NEW wallet on a fresh trusted device.** Bawa does not document device-trust checks or wallet-generation procedures — use a verified device-setup process and the wallet's documented generation procedure.
-2. **Move EVERY asset/token to the replacement wallet.** Bawa does not document asset discovery, transfer or confirmation procedures — use the relevant wallet and chain documentation to identify every holding, transfer it and verify receipt before retiring the old wallet.
+1. **Generate a NEW wallet on a fresh trusted device.** Chameleonkit does not document device-trust checks or wallet-generation procedures — use a verified device-setup process and the wallet's documented generation procedure.
+2. **Move EVERY asset/token to the replacement wallet.** Chameleonkit does not document asset discovery, transfer or confirmation procedures — use the relevant wallet and chain documentation to identify every holding, transfer it and verify receipt before retiring the old wallet.
 3. **Retire the old wallet PERMANENTLY.**
 
 ### Recovery rehearsal procedure
@@ -236,7 +236,7 @@ Require every check to pass before marking the rehearsal complete.
 
 ### Legitimate recovery techniques adopted from external tools
 
-Legitimate recovery has a fixed boundary. It is own-wallet only, for a partial phrase where most of the secret is already known, with a known target address and either a known derivation path or a bounded search over the catalogue's known paths, run fully offline on a clean air-gapped machine, checksum-pruning candidates before any expensive work. Refuse above 2–3 missing words: the search space past that point is not recovery, it is guessing. Scanning random phrases for balances is theft scanning, not recovery, and is never legitimate. No code from any tool below is vendored into Bawa, and Bawa adds no wallet-cracking feature.
+Legitimate recovery has a fixed boundary. It is own-wallet only, for a partial phrase where most of the secret is already known, with a known target address and either a known derivation path or a bounded search over the catalogue's known paths, run fully offline on a clean air-gapped machine, checksum-pruning candidates before any expensive work. Refuse above 2–3 missing words: the search space past that point is not recovery, it is guessing. Scanning random phrases for balances is theft scanning, not recovery, and is never legitimate. No code from any tool below is vendored into Chameleonkit, and Chameleonkit adds no wallet-cracking feature.
 
 #### FinderOuter recovery rules
 
@@ -248,7 +248,7 @@ FinderOuter checks candidate mnemonics for a valid checksum before expensive key
 
 It can also search for a missing BIP-32 derivation path from a mnemonic or extended key against a list of popular paths. This is a limited search, not a promise to find every possible path.
 
-No FinderOuter code is vendored into Bawa; this is a guide reference only.
+No FinderOuter code is vendored into Chameleonkit; this is a guide reference only.
 
 #### Finding funds across derivation paths
 
@@ -260,7 +260,7 @@ The same mnemonic can produce different addresses in different wallets: derivati
 - Scan receiving-chain addresses in order. Stop only after 20 consecutive unused addresses: BIP-44’s default address gap limit. indy’s address-gap setting defaults to 20; its account-gap setting defaults to 0.
 - If funds were received beyond a gap, raise the gap and scan deeper. Stopping at the default can wrongly show an empty balance.
 
-Do not adopt indy itself: it queries Electrum servers and can build and broadcast sweep transactions. Bawa adopts only the path-matrix and gap-limit checklist as guidance, and keeps no broadcast path.
+Do not adopt indy itself: it queries Electrum servers and can build and broadcast sweep transactions. Chameleonkit adopts only the path-matrix and gap-limit checklist as guidance, and keeps no broadcast path.
 
 #### BTCRecover recovery techniques
 
@@ -272,7 +272,7 @@ Do not adopt indy itself: it queries Electrum servers and can build and broadcas
 - **Autosave and resume:** Long searches automatically save progress, allowing interrupted runs to continue without starting over.
 - **Offline mode:** Use the extract scripts to provide only necessary recovery data, so the tool never sees wallet addresses or private keys.
 
-**Do NOT vendor BTCRecover code into Bawa:** its GPL-2.0 copyleft would apply. This is a guide reference only; Bawa itself must not run recovery against a live wallet.
+**Do NOT vendor BTCRecover code into Chameleonkit:** its GPL-2.0 copyleft would apply. This is a guide reference only; Chameleonkit itself must not run recovery against a live wallet.
 
 
 ## 4. Dependency and supply-chain discipline
@@ -289,7 +289,7 @@ Use the pinned Trust Wallet Core runtime for the production wallet path. Use `bi
 
 **Production = Trust Wallet Core; verification = bip_utils + official vectors.**
 
-Do not share the same Bawa adapter logic between the two paths. Before a real-money release, commit the dependency lockfile from a clean install and add secret scanning, dependency scanning, reproducible release metadata and an external security review.
+Do not share the same Chameleonkit adapter logic between the two paths. Before a real-money release, commit the dependency lockfile from a clean install and add secret scanning, dependency scanning, reproducible release metadata and an external security review.
 
 ### Release blocker
 
@@ -399,7 +399,7 @@ Keep the gate marked **FAIL** until the scope is defined and the review executed
 
 ## 8. Air-gapped signing with PSBTs
 
-A PSBT lets an online wallet prepare a payment without holding the keys needed to authorise it. In Bawa, give the watch-only coordinator the account's public derivation root so it can discover coins through RPC or an indexer. Treat xpubs as **sensitive public material**. Keep the mnemonic, seed and private keys on the trusted offline signer.
+A PSBT lets an online wallet prepare a payment without holding the keys needed to authorise it. In Chameleonkit, give the watch-only coordinator the account's public derivation root so it can discover coins through RPC or an indexer. Treat xpubs as **sensitive public material**. Keep the mnemonic, seed and private keys on the trusted offline signer.
 
 **Flow:** online watch-only coordinator prepares payment → unsigned PSBT by QR code or removable media → offline signer verifies details, then signs → signed PSBT by QR code or removable media → online coordinator finalises and broadcasts.
 
@@ -457,7 +457,7 @@ An exposed recovery backup may let someone spend without the device.
 
 SeedSigner- and Krux-class projects show the pattern — a commodity board, screen, controls and camera. These names describe an approach, not current device recommendations. Check public advisories for the exact hardware and firmware before choosing a build. An unresolved public seed-generation advisory rules it out. Use hardware with NO Wi-Fi and NO Bluetooth, rather than merely disabling radios. Run with NO persistent key storage: no saved seed files, even encrypted ones. Enter the seed afresh each session, keep it only in RAM, remove power afterwards. Communication with a compatible wallet is QR-only; use a power-only connection, not a data cable. Flow: online watch-only wallet, into unsigned transaction QR, into offline stateless signer, into signed transaction QR, into online wallet broadcasts. Depending on firmware, seed-generation options include dice rolls or camera-derived entropy; follow a documented, reviewed procedure and meet its collection requirements; too few rolls, predictable input or faulty entropy processing can produce guessable seeds; camera entropy is not a reason to photograph your mnemonic. Keep a protected offline recovery backup, such as paper or metal.
 
-What it helps against: during signing, the networked wallet need not hold the seed or private keys, reducing direct key theft by malware on that computer; removing radios removes those wireless entry points; not saving keys reduces what a thief can extract from a powered-off device's storage. What it does not cover: malicious firmware, tampered components, memory extraction, QR-parser vulnerabilities, stolen backups, or approving a substituted transaction — check destination, amount and fee on the signer itself; power interruptions, failed storage media, unreadable QR codes can stop a session; losing the only recovery backup can mean losing access altogether. Nor does this repair an earlier leak: Bawa's controlling-terminal route keeps the mnemonic and data key out of ordinary subprocess stdout/stderr capture; it does not isolate them from the host; a hostile OS or terminal, debuggers, crash dumps, swap and memory snapshots can still expose them; loading an exposed seed into another device does not make it secret again.
+What it helps against: during signing, the networked wallet need not hold the seed or private keys, reducing direct key theft by malware on that computer; removing radios removes those wireless entry points; not saving keys reduces what a thief can extract from a powered-off device's storage. What it does not cover: malicious firmware, tampered components, memory extraction, QR-parser vulnerabilities, stolen backups, or approving a substituted transaction — check destination, amount and fee on the signer itself; power interruptions, failed storage media, unreadable QR codes can stop a session; losing the only recovery backup can mean losing access altogether. Nor does this repair an earlier leak: Chameleonkit's controlling-terminal route keeps the mnemonic and data key out of ordinary subprocess stdout/stderr capture; it does not isolate them from the host; a hostile OS or terminal, debuggers, crash dumps, swap and memory snapshots can still expose them; loading an exposed seed into another device does not make it secret again.
 
 The software is free to use, inspect and modify; parts and replacements cost money; assembly, firmware verification and recovery testing take time. Choose this route over a paid option if you are comfortable taking on that maintenance. A maintained, supported paid signer may suit you better if you want less assembly and troubleshooting; payment alone is no security guarantee.
 
@@ -561,17 +561,17 @@ Set up and rehearse (5 steps): (1) check compatibility first — choose a free c
 
 Cost and when to choose it: the free route has no software licence or subscription charge; hardware signers, durable backup media and separate storage can cost money; setup and periodic recovery rehearsals cost time. Choose it over a paid managed service when you can maintain the records, separate the signing secrets and repeat the recovery test yourself. Paid help can be worthwhile for supported setup or succession planning. Payment does not replace missing keys or an incomplete policy. If a provider co-signs, check how you recover during an outage and how you leave the service.
 
-Multisig backup list: complete public descriptors (receive and change, checksums, script type, threshold, ordering rule, every cosigner's extended public key, origin fingerprint, full paths); Bawa recovery settings (explicit network, account and branch selections, plus any chain-specific configuration; Bitcoin descriptors do not replace other chains' recovery records); independent secret backups (each signer's offline mnemonic backup; whether its BIP-39 passphrase is empty or used; a separately protected way to recover the exact passphrase when used); discovery records (earliest-use date or block height, issued ranges or next indexes for both branches, trusted reference addresses); recovery instructions (tested importer and version, backup locations, steps an authorised successor can follow; export labels and notes separately if you need them — descriptors do not preserve those).
+Multisig backup list: complete public descriptors (receive and change, checksums, script type, threshold, ordering rule, every cosigner's extended public key, origin fingerprint, full paths); Chameleonkit recovery settings (explicit network, account and branch selections, plus any chain-specific configuration; Bitcoin descriptors do not replace other chains' recovery records); independent secret backups (each signer's offline mnemonic backup; whether its BIP-39 passphrase is empty or used; a separately protected way to recover the exact passphrase when used); discovery records (earliest-use date or block height, issued ranges or next indexes for both branches, trusted reference addresses); recovery instructions (tested importer and version, backup locations, steps an authorised successor can follow; export labels and notes separately if you need them — descriptors do not preserve those).
 ### Shamir sharing with SLIP-39
 
 Shamir sharing with SLIP-39: SLIP-39 divides a compatible wallet's backup secret into word-based shares; with a single 2-of-3 group, any two distinct shares reconstruct it; one reveals nothing about the shared secret (that guarantee depends on correct implementation and sound randomness; format metadata, such as thresholds, is not confidential). These shares use SLIP-39, not BIP-39: an individual share cannot be converted into a BIP-39 mnemonic or restored through a BIP-39-only import screen; cutting an existing mnemonic into sections is NOT Shamir sharing. What it protects: sharing limits the damage from theft of fewer than the required shares, while redundancy allows recovery after some shares are lost or destroyed; a missing envelope need not mean a missing wallet. It does NOT protect against compromised generation or recovery software, exposure of the complete seed, or attackers assembling a qualifying set; any SLIP-39 passphrase remains a separate requirement; this is not multisignature — after recovery, one wallet can sign transactions without consulting the share holders.
 
-Set-up and recovery drill (6 steps): (1) check compatibility first — confirm that your chosen wallet and Bawa's recovery path support the required SLIP-39 features, including grouped shares and passphrases; accepting "recovery words" does not establish compatibility; if support is absent, choose another backup method rather than improvising a conversion; use maintained software from verified releases; practise with published SLIP-39 test fixtures, whose wallets must never hold funds. (2) choose and record the thresholds, one 2-of-3 group is easier to manage than a hierarchy and tolerates one unavailable share; grouped sharing has two levels: the GROUP threshold specifies how many groups must qualify; each group's MEMBER threshold specifies how many distinct shares qualify that group; for example require 2 of 3 groups, each needing 2 of 3 shares (two shares from A and two from B work; three from A and one from B do not, the total count alone is insufficient). (3) generate and verify offline — use a trusted device and its supported SLIP-39 backup workflow; enter the recorded thresholds and let the implementation generate the shares; do not invent share words or randomness; transcribe each share onto paper or durable media, then complete its verification checks; label the backup set, group and member; do not mix shares from different sets, photograph them, upload them or enter them into a website. (4) handle the passphrase deliberately — if enabled, preserve its exact text in a separate offline recovery location; shares cannot recover a forgotten passphrase; the wrong one can produce a different, valid-looking wallet rather than an error; a weak passphrase may be guessed after a threshold is stolen; record that a passphrase is required, document the exact derivation policy (network, path, account, address type) and record an expected address for comparison. (5) separate access as well as storage, for the simple 2-of-3 arrangement, use three offline locations that do not share a fire or flood risk; record physical access controls and who can reach each share; do not leave a qualifying set at one site or with one backup custodian; duplicate copies of one share still count as only one share, protect their locations too; continue keeping seed.enc.json, its data key and any complete mnemonic in separate locations, with the mnemonic offline; an intact full-secret backup bypasses the sharing layer. (6) test before funding — on a fresh trusted recovery device with clean, verified software, recover without using the original wallet; use exactly a qualifying threshold, apply the exact passphrase and derivation policy, derive the expected address and compare it with your earlier record; for 2-of-3, test all three pairs; for grouped sharing, test the recovery routes you intend to rely on; passing share checksums is not proof of wallet recovery; reset the test device afterwards and retain no secret-bearing logs.
+Set-up and recovery drill (6 steps): (1) check compatibility first — confirm that your chosen wallet and Chameleonkit's recovery path support the required SLIP-39 features, including grouped shares and passphrases; accepting "recovery words" does not establish compatibility; if support is absent, choose another backup method rather than improvising a conversion; use maintained software from verified releases; practise with published SLIP-39 test fixtures, whose wallets must never hold funds. (2) choose and record the thresholds, one 2-of-3 group is easier to manage than a hierarchy and tolerates one unavailable share; grouped sharing has two levels: the GROUP threshold specifies how many groups must qualify; each group's MEMBER threshold specifies how many distinct shares qualify that group; for example require 2 of 3 groups, each needing 2 of 3 shares (two shares from A and two from B work; three from A and one from B do not, the total count alone is insufficient). (3) generate and verify offline — use a trusted device and its supported SLIP-39 backup workflow; enter the recorded thresholds and let the implementation generate the shares; do not invent share words or randomness; transcribe each share onto paper or durable media, then complete its verification checks; label the backup set, group and member; do not mix shares from different sets, photograph them, upload them or enter them into a website. (4) handle the passphrase deliberately — if enabled, preserve its exact text in a separate offline recovery location; shares cannot recover a forgotten passphrase; the wrong one can produce a different, valid-looking wallet rather than an error; a weak passphrase may be guessed after a threshold is stolen; record that a passphrase is required, document the exact derivation policy (network, path, account, address type) and record an expected address for comparison. (5) separate access as well as storage, for the simple 2-of-3 arrangement, use three offline locations that do not share a fire or flood risk; record physical access controls and who can reach each share; do not leave a qualifying set at one site or with one backup custodian; duplicate copies of one share still count as only one share, protect their locations too; continue keeping seed.enc.json, its data key and any complete mnemonic in separate locations, with the mnemonic offline; an intact full-secret backup bypasses the sharing layer. (6) test before funding — on a fresh trusted recovery device with clean, verified software, recover without using the original wallet; use exactly a qualifying threshold, apply the exact passphrase and derivation policy, derive the expected address and compare it with your earlier record; for 2-of-3, test all three pairs; for grouped sharing, test the recovery routes you intend to rely on; passing share checksums is not proof of wallet recovery; reset the test device afterwards and retain no secret-bearing logs.
 
 Cost and when to choose it: free implementations mean no software licence fee or required recovery subscription; paper costs little; hardware, durable media, secure off-site storage and travel may cost money; the continuing expense is your time (maintaining records, checking access, repeating recovery drills). Choose DIY sharing over a paid option when you have genuinely independent locations, can maintain compatible recovery tools, and can arrange recovery if you are unavailable. Paying may be worthwhile for supported hardware, storage or recovery assistance; check whether the provider could assemble a threshold, what help its fee actually buys, and what happens if it closes. Unreadable words, unavailable holders, mixed backup sets and losses beyond the configured tolerance can make recovery impossible. Review arrangements when people move, relationships change or software support ends. Once the complete seed has leaked, new shares cannot make it secret again: set up a new wallet on a fresh, trusted device, transfer every asset and token, and retire the previous wallet for good.
-### Bawa recovery phrase backup
+### Chameleonkit recovery phrase backup
 
-Bawa's backup is the recovery phrase itself, shown on the Recovery phrase screen (`/mnemonic-backup`; the `/backup-shares` route redirects there). Revealing the phrase asks for the vault password again (a plain confirm step on a passwordless vault), and the words are the restore path on a new device: import the same phrase and the same wallet comes back. Keep the words offline, in order, and never split them into sections — that is not Shamir sharing (see the SLIP-39 section above for how real share schemes work). See `docs/CREATE-THIS-SPEC.md` §13.
+Chameleonkit's backup is the recovery phrase itself, shown on the Recovery phrase screen (`/mnemonic-backup`; the `/backup-shares` route redirects there). Revealing the phrase asks for the vault password again (a plain confirm step on a passwordless vault), and the words are the restore path on a new device: import the same phrase and the same wallet comes back. Keep the words offline, in order, and never split them into sections — that is not Shamir sharing (see the SLIP-39 section above for how real share schemes work). See `docs/CREATE-THIS-SPEC.md` §13.
 
 ### BIP-39 passphrase, a second recovery secret
 
@@ -599,7 +599,7 @@ It does not protect against theft of both secrets, malware capturing them during
 
 3. **Back up the secrets separately.** Keep 2–3 offline copies of the mnemonic and 2–3 of the passphrase, without storing the two together. Choose sites that would not all be affected by the same fire or flood. For each copy, choose and record physical controls: the locked container, authorised key-holders and retrieval arrangements.
 
- Preserve separate locations for Bawa's `seed.enc.json`, its data key and the offline mnemonic. The passphrase does not replace that separation.
+ Preserve separate locations for Chameleonkit's `seed.enc.json`, its data key and the offline mnemonic. The passphrase does not replace that separation.
 
 4. **Record a recovery reference.** Use the wallet's explicit BIP-39 passphrase facility. Record an expected receiving address and the exact derivation policy: coin and network, derivation path, account, receive branch, address index, and script/address type where applicable. Keep this metadata available offline. The words and passphrase do not tell every recovery tool which account layout to search.
 
@@ -635,13 +635,13 @@ Use encrypted files as a SECONDARY recovery route, not the main backup. Keep the
 
 ### Set it up (age workflow)
 
-1. **Plan storage first.** Keep Bawa's `seed.enc.json`, its data key and the offline mnemonic in separate locations. An age-encrypted recovery file does not replace Bawa's data key or change its file format. Record the physical access arrangements for every copy: its safe or locked cabinet, who controls access, and how an authorised person retrieves it. Two drives in one drawer share one disaster risk.
+1. **Plan storage first.** Keep Chameleonkit's `seed.enc.json`, its data key and the offline mnemonic in separate locations. An age-encrypted recovery file does not replace Chameleonkit's data key or change its file format. Record the physical access arrangements for every copy: its safe or locked cabinet, who controls access, and how an authorised person retrieves it. Two drives in one drawer share one disaster risk.
 
 2. **Prepare a clean offline session.** Obtain and verify the encryption software before disconnecting. Use trusted equipment, keep networking disconnected and work away from cameras. Prepare a RAM-backed workspace with swap, hibernation and editor autosave disabled. Ordinary deletion, particularly on an SSD or USB drive, is not dependable removal of plaintext.
 
-3. **Create the recovery record.** In that workspace, make `recovery.txt` containing the mnemonic and the information needed to interpret it: mnemonic scheme, network and complete derivation settings. Do not include the wallet derivation passphrase or Bawa data key. Keep non-secret recovery instructions with the primary copies too. Independently record a known wallet address for the later comparison.
+3. **Create the recovery record.** In that workspace, make `recovery.txt` containing the mnemonic and the information needed to interpret it: mnemonic scheme, network and complete derivation settings. Do not include the wallet derivation passphrase or Chameleonkit data key. Keep non-secret recovery instructions with the primary copies too. Independently record a known wallet address for the later comparison.
 
-4. **Generate a separate file-encryption passphrase.** Use substantial randomness, not a memorable quotation—for example, seven words independently selected with dice from a 7,776-entry word list. Record the result accurately on paper and store it offline, apart from every ciphertext copy. Do not reuse a wallet derivation passphrase or Bawa data key. Record any wallet derivation passphrase separately from the mnemonic backups.
+4. **Generate a separate file-encryption passphrase.** Use substantial randomness, not a memorable quotation—for example, seven words independently selected with dice from a 7,776-entry word list. Record the result accurately on paper and store it offline, apart from every ciphertext copy. Do not reuse a wallet derivation passphrase or Chameleonkit data key. Record any wallet derivation passphrase separately from the mnemonic backups.
 
 5. **Encrypt locally.** With the working directory on the RAM-backed volume, run:
 
@@ -759,7 +759,7 @@ An off-chain simulation uses no network gas. Broadcasting the real transaction c
 - Accept no unexplained transfers, approvals or signature requests.
 - Give no secrets, payments or remote access to an unsolicited recovery helper.
 
-## 16. Free audit tools, before release + free-security checklist for Bawa
+## 16. Free audit tools, before release + free-security checklist for Chameleonkit
 
 Public source can be inspected; that does not mean it has been audited. An audit has a scope and date, and mistakes can survive it. Install pinned scanners from verified releases; check available checksums or provenance; document exact runtimes, commit lockfiles and pin rule revisions. In CI, fetch full Git history and refs, then run these checks on pull requests and release commits without signing or deployment secrets. Require tests and dependency review too. Block findings and tool errors; exceptions need a reason, owner and expiry. Keep these gates even when paying for an audit.
 
@@ -769,7 +769,7 @@ Public source can be inspected; that does not mean it has been audited. An audit
 
 **Pattern scanners with free rules:** Create `.semgrep/` at the repository root, then add and commit reviewed, freely licensed rules there; run `semgrep scan --config .semgrep/ --error --strict .` with Semgrep Community Edition; covered patterns can flag unsafe evaluation or weak randomness, not prove derivation, transaction intent or cryptographic correctness; check supported languages, skipped files and broad suppressions; test coverage with published fixtures. There is no licence fee, but rule upkeep and false positives cost time. Choose free for a supported stack you can maintain. For wallet-specific logic, commission specialist review rather than expecting another scanner to certify it.
 
-**Free-security checklist for Bawa** (needs no subscription, but paper, secure storage and an offline device may cost money; if you lack trustworthy spare hardware, consider a reputable hardware signer).
+**Free-security checklist for Chameleonkit** (needs no subscription, but paper, secure storage and an offline device may cost money; if you lack trustworthy spare hardware, consider a reputable hardware signer).
 
 - **Generate offline** (use a verified build from the canonical repository on a clean dedicated device; disable networking and radios, then generate using the wallet's secure randomness; keep it offline; isolation limits remote theft, not malicious software or physical access; encryption does not protect secrets while decrypted in memory).
 - **Separate watching from signing** (keep spending secrets off the tracker; import only public descriptors or account addresses; keep exports private, never in example files; label networks explicitly; verify receive addresses and each transaction's network, destination, amount, fees and contract actions on the trusted signer — an online tracker can lie).
@@ -785,9 +785,9 @@ These figures are a dated guide, not current quotations. Recheck all pricing, mi
 
 INDICATIVE COST GUIDANCE — CHECK DATES APPLY ONLY TO THE FIGURES EXPLICITLY MARKED. RECHECK BEFORE PURCHASE.
 
-Use sections 17–22 as the single costs reference for the whole Bawa professional guide set.
+Use sections 17–22 as the single costs reference for the whole Chameleonkit professional guide set.
 
-Bawa is a wallet reference project, not a custodian. Bawa holds no users' keys. Make any custody agreement with an external provider, not Bawa. Treat all providers named here as examples, not Bawa recommendations.
+Chameleonkit is a wallet reference project, not a custodian. Chameleonkit holds no users' keys. Make any custody agreement with an external provider, not Chameleonkit. Treat all providers named here as examples, not Chameleonkit recommendations.
 
 ### Confirm what “qualified” means
 
@@ -826,9 +826,9 @@ Do not assume a retail exchange account is the same service, even where the same
 
 These figures are a dated guide, not current quotations. Recheck all pricing, minimums and insurance terms before relying on them.
 
-Use sections 17–22 as the single costs reference for the whole Bawa professional guide set. Treat any providers named as examples, NOT Bawa recommendations.
+Use sections 17–22 as the single costs reference for the whole Chameleonkit professional guide set. Treat any providers named as examples, NOT Chameleonkit recommendations.
 
-Bawa is a wallet reference project, not a custodian. Bawa holds no users' keys. Any custody agreement is with an external provider, not Bawa.
+Chameleonkit is a wallet reference project, not a custodian. Chameleonkit holds no users' keys. Any custody agreement is with an external provider, not Chameleonkit.
 
 ### Figures
 
@@ -858,15 +858,15 @@ Keep the initial process deliberate:
 1. **Check the service and contract.** Confirm the contracting entity, supported assets and networks, reporting, liability terms, asset treatment and withdrawal rights.
 2. **Complete identity checks securely.** Expect identity, beneficial-ownership, authorised-signatory and source-of-funds checks.
 3. **Set operating controls.** Set up strong authentication, separate approval roles, permitted destinations and a recovery process for lost operator access.
-4. **Test before the main transfer.** Agree a small deposit and withdrawal test. An ordinary deposit should move assets to a confirmed address, not require handing over your existing Bawa recovery words.
+4. **Test before the main transfer.** Agree a small deposit and withdrawal test. An ordinary deposit should move assets to a confirmed address, not require handing over your existing Chameleonkit recovery words.
 
 Plan departure before funding. Check notice periods, withdrawal limits, approval delays, termination charges and how statements can be exported. Make sure every asset can leave on a network supported by your intended destination.
 
-Exit will normally mean an on-chain transfer to a fresh self-custody wallet or another custodian, not receiving the provider's private keys. Test that route while the service is operating normally. Once assets sit at provider-controlled addresses, an old Bawa backup cannot bypass the provider's withdrawal process.
+Exit will normally mean an on-chain transfer to a fresh self-custody wallet or another custodian, not receiving the provider's private keys. Test that route while the service is operating normally. Once assets sit at provider-controlled addresses, an old Chameleonkit backup cannot bypass the provider's withdrawal process.
 
 ### Keep recovery material private
 
-Using a custodian does not make Bawa recovery work less sensitive. Keep seed words, private signing keys and their extended forms out of public commits, issues, screenshots and support logs. Apply the same rule to keys used to decrypt recovery data, `.env` files used in production, wallet-backup artefacts and account/service credentials.
+Using a custodian does not make Chameleonkit recovery work less sensitive. Keep seed words, private signing keys and their extended forms out of public commits, issues, screenshots and support logs. Apply the same rule to keys used to decrypt recovery data, `.env` files used in production, wallet-backup artefacts and account/service credentials.
 
 Use placeholders in examples and redact diagnostic material. Send vulnerability reports to the repository maintainers through the private reporting route documented in root `SECURITY.md` (GitHub private vulnerability reporting). Keep exploit-enabling details out of public issues.
 
@@ -876,11 +876,11 @@ Use placeholders in examples and redact diagnostic material. Send vulnerability 
 
 These figures are a dated guide, not current quotations. Recheck all pricing, minimums and insurance terms before relying on them.
 
-An HSM can make signing keys harder to steal; it cannot make a compromised application trustworthy or turn a mistaken payment into a safe one. Bawa is reference software, not a custody service; the project does not take possession of users' keys. Treat HSM signing as one possible security architecture to assess, not as assurance that a deployment is ready to hold production funds.
+An HSM can make signing keys harder to steal; it cannot make a compromised application trustworthy or turn a mistaken payment into a safe one. Chameleonkit is reference software, not a custody service; the project does not take possession of users' keys. Treat HSM signing as one possible security architecture to assess, not as assurance that a deployment is ready to hold production funds.
 
 ### Keep the offline/watch-only boundary
 
-Bawa's trusted, offline side creates the mnemonic, seed, private material and account-level public roots. The online RPC and indexer receive only the public information needed to watch accounts. Treat that online environment as something an attacker might inspect, collect logs from, repeatedly restart or take over. It must not receive seed material, whether or not an HSM is involved.
+Chameleonkit's trusted, offline side creates the mnemonic, seed, private material and account-level public roots. The online RPC and indexer receive only the public information needed to watch accounts. Treat that online environment as something an attacker might inspect, collect logs from, repeatedly restart or take over. It must not receive seed material, whether or not an HSM is involved.
 
 The generator sends the mnemonic and data-encryption key to its controlling terminal rather than ordinary subprocess stdout/stderr. This reduces incidental logging; it does not defeat a hostile OS or terminal, a debugger, crash dumps, swap or memory snapshots. JavaScript and WebAssembly cannot promise that every secret copy has been securely erased. Encrypting saved material also leaves plaintext exposed while a mnemonic is created or recovered.
 
@@ -912,7 +912,7 @@ Anchorage describes its custody service as combining HSMs, biometric checks and 
 
 Coinbase Custody-style offerings are described around HSM-backed cold storage, geographically separated vaults, biometric controls and recurring SOC 1 and SOC 2 audits. Require advertised controls to be substantiated for the particular service and contract. Audit reports have a defined scope and are not a promise that every withdrawal will be safe or available.
 
-Treat the named providers as examples, not Bawa recommendations. Bawa endorses neither provider, and naming them does not imply Bawa compatibility.
+Treat the named providers as examples, not Chameleonkit recommendations. Chameleonkit endorses neither provider, and naming them does not imply Chameleonkit compatibility.
 
 ### Decide whether the overhead fits
 
@@ -922,11 +922,11 @@ You can still choose institutional custody as an individual, but recognise that 
 
 These figures are a dated guide, not current quotations. Recheck all pricing, minimums and insurance terms before relying on them.
 
-This section is part of THE SINGLE COSTS REFERENCE for the whole guide set. Providers named are examples, NOT Bawa recommendations.
+This section is part of THE SINGLE COSTS REFERENCE for the whole guide set. Providers named are examples, NOT Chameleonkit recommendations.
 
 ### Setup and onboarding, in outline
 
-1. **Choose the control model first** — establish the custody relationship, jurisdiction, identity and company checks, withdrawal timetable and recovery terms. Verify support for the required chains, signing algorithms, HD derivation and account-public-root output. Do not assume an HSM service plugs directly into Bawa.
+1. **Choose the control model first** — establish the custody relationship, jurisdiction, identity and company checks, withdrawal timetable and recovery terms. Verify support for the required chains, signing algorithms, HD derivation and account-public-root output. Do not assume an HSM service plugs directly into Chameleonkit.
 
 2. **Hold a documented key ceremony** — a witnessed process for establishing the signer: checking equipment and firmware, assigning responsibilities, creating keys inside hardware where supported, recording public identifiers, setting up protected backups. Rehearse recovery. If keys are imported, account for their exposure before import.
 
@@ -968,7 +968,7 @@ Supported wrapped-key migration may be useful, but reusing a key can preserve de
 
 ### Required security review and signing flow
 
-An external security review of the complete design is required before treating a Bawa-based deployment as production custody infrastructure; buying certified hardware does not replace that review.
+An external security review of the complete design is required before treating a Chameleonkit-based deployment as production custody infrastructure; buying certified hardware does not replace that review.
 
 Flow: signing request, into quorum approval, into HSM signature, into broadcast.
 
@@ -976,7 +976,7 @@ Flow: signing request, into quorum approval, into HSM signature, into broadcast.
 
 INDICATIVE COST GUIDANCE — CHECK DATES APPLY ONLY TO THE FIGURES EXPLICITLY MARKED. RECHECK BEFORE PURCHASE.
 
-Providers named are examples, NOT Bawa recommendations. Bawa provides no custody service and keeps none of your keys.
+Providers named are examples, NOT Chameleonkit recommendations. Chameleonkit provides no custody service and keeps none of your keys.
 
 Institutional MPC platforms suit teams that need shared control over funds, approval records and spending rules; they can make sense for business treasuries, funds and exchanges; for an individual, the expense and operational work are often difficult to justify against a well-managed hardware wallet and tested backups.
 
@@ -996,7 +996,7 @@ For any platform, obtain a written share-and-control map: who holds each share, 
 
 If the provider controls a signing quorum, it can authorise movement without your shares; if it controls less than a quorum, it may still be essential to availability; neither "MPC" nor "non-custodial" proves an independent exit. Legal custody is separate: check asset ownership, segregation, withdrawal restrictions and your insolvency rights.
 
-This section is part of **THE SINGLE COSTS REFERENCE** for the whole guide set. Treat named providers as examples, **NOT Bawa recommendations**. Bawa provides no custody service and keeps none of your keys.
+This section is part of **THE SINGLE COSTS REFERENCE** for the whole guide set. Treat named providers as examples, **NOT Chameleonkit recommendations**. Chameleonkit provides no custody service and keeps none of your keys.
 
 ### Setup and onboarding
 
@@ -1008,7 +1008,7 @@ Expect business identity checks, contractual due diligence and a technical revie
 4. Configure payment policies and test both permitted and rejected requests.
 5. Exercise recovery with a small balance before increasing exposure.
 
-A platform's share backup is not necessarily a BIP-39 mnemonic or something Bawa can import — establish compatibility rather than assuming that all wallet backups are interchangeable.
+A platform's share backup is not necessarily a BIP-39 mnemonic or something Chameleonkit can import — establish compatibility rather than assuming that all wallet backups are interchangeable.
 
 ### Figures
 
@@ -1083,7 +1083,7 @@ Provider outages, compliance freezes, insolvency and changed terms can interrupt
 
 ### Check the figures for the particular service
 
-**BitGo is a commercial example, not a Bawa recommendation.** It markets multisig and MPC wallets, qualified-custody services, and products for settlement and staking. Check the agreement for the particular service — these are not interchangeable arrangements.
+**BitGo is a commercial example, not a Chameleonkit recommendation.** It markets multisig and MPC wallets, qualified-custody services, and products for settlement and staking. Check the agreement for the particular service — these are not interchangeable arrangements.
 
 INDICATIVE COST GUIDANCE — CHECK DATES APPLY ONLY TO THE FIGURES EXPLICITLY MARKED. RECHECK BEFORE PURCHASE.
 
@@ -1106,7 +1106,7 @@ Watch for lost recovery keys, stale configurations, incompatible recovery softwa
 
 These figures are a dated guide, not current quotations. Recheck all pricing, minimums and insurance terms before relying on them.
 
-Household holdings and inheritance planning sit beyond Bawa's own scope: Bawa covers generation, derivation, comparison and recovery for a reference wallet; it does not provide inheritance, estate administration or managed multisig services. This section describes paid options and the questions to ask before buying them; the named providers are examples, not Bawa recommendations.
+Household holdings and inheritance planning sit beyond Chameleonkit's own scope: Chameleonkit covers generation, derivation, comparison and recovery for a reference wallet; it does not provide inheritance, estate administration or managed multisig services. This section describes paid options and the questions to ask before buying them; the named providers are examples, not Chameleonkit recommendations.
 
 ### Why consider them
 
@@ -1194,7 +1194,7 @@ Asset-based charges are quoted individually and subject to negotiation. These ba
 
 These figures are a dated guide, not current quotations. Recheck all pricing, minimums and insurance terms before relying on them.
 
-Providers named are examples, NOT Bawa recommendations.
+Providers named are examples, NOT Chameleonkit recommendations.
 
 Before you buy or trust a paid service, answer these seven questions privately — do not post the answers in a public issue, forum or support thread. Each question is a test of the service; a service that cannot answer it in writing is not ready for your funds.
 
@@ -1218,9 +1218,9 @@ Seed-free letter of instruction: keep the letter of instruction separate from th
 
 These figures are a dated guide, not current quotations. Recheck all pricing, minimums and insurance terms before relying on them.
 
-Providers named are examples, NOT Bawa recommendations.
+Providers named are examples, NOT Chameleonkit recommendations.
 
-Insurance does not make a wallet safe; it may pay for some losses after the fact, under defined terms. Read the policy before funding, not after a loss. Bawa is a wallet reference project; it holds no users' keys and sells no insurance.
+Insurance does not make a wallet safe; it may pay for some losses after the fact, under defined terms. Read the policy before funding, not after a loss. Chameleonkit is a wallet reference project; it holds no users' keys and sells no insurance.
 
 What insurance can cover: crime and specie cover (theft of physical assets, including precious metals and, in some policies, digital assets held in specified custody); a policy may cover losses from external compromise of a specified cold-storage system, employee dishonesty, and physical theft during transit or storage. Coincover-style offerings are described as protecting against specified theft and loss events for wallets and exchanges, with recovery services attached — check the policy wording for the particular product, not the marketing summary.
 
@@ -1255,9 +1255,9 @@ Before you buy: get the policy wording, not a summary; confirm the insured entit
 
 These figures are a dated guide, not current quotations. Recheck all pricing, minimums and insurance terms before relying on them.
 
-Providers named are examples, NOT Bawa recommendations.
+Providers named are examples, NOT Chameleonkit recommendations.
 
-A cloud key management service can hold and use keys without exposing them to your application servers; it cannot make a compromised application trustworthy or turn a mistaken payment into a safe one. Bawa is reference software, not a custody service; the project does not take possession of users' keys.
+A cloud key management service can hold and use keys without exposing them to your application servers; it cannot make a compromised application trustworthy or turn a mistaken payment into a safe one. Chameleonkit is reference software, not a custody service; the project does not take possession of users' keys.
 
 **What a cloud KMS buys:** keys are created and used inside the provider's managed hardware boundary; the application receives signatures or decrypted data, not readable key material; access policies can restrict which identities and services may use a key, and when; usage is logged, which helps audit and incident response. Check the exact module, firmware and operating configuration covered by any validation claim; a validated component does not certify the complete wallet, approval service or custody arrangement.
 
@@ -1269,13 +1269,13 @@ Generic price and fee bands are not provided here. For AWS KMS charges, consult 
 
 **First-quarter acceptance gate:** before relying on a cloud KMS or HSM service for production signing, complete a first-quarter acceptance gate — (1) a small-value signing test through the full approval path; (2) a recovery test using only the documented backup route, without the provider's support team; (3) a test of the exit route (fresh keys under a new boundary, verified receiving addresses, on-chain transfer); (4) a review of the policy wording, access controls and audit logs. If any step fails, do not increase exposure until it passes.
 
-**On-premises HSM:** buying an appliance keeps the hardware under your control, but you take on firmware updates, physical security, backups, redundancy and staff access. A single appliance is a single point of failure; budget for a redundant pair and for tested recovery. An appliance does not remove the need for an external security review of the complete design before treating a Bawa-based deployment as production custody infrastructure.
+**On-premises HSM:** buying an appliance keeps the hardware under your control, but you take on firmware updates, physical security, backups, redundancy and staff access. A single appliance is a single point of failure; budget for a redundant pair and for tested recovery. An appliance does not remove the need for an external security review of the complete design before treating a Chameleonkit-based deployment as production custody infrastructure.
 
-Providers named are examples, NOT Bawa recommendations.
+Providers named are examples, NOT Chameleonkit recommendations.
 
 ### Paid audits
 
-An external security review of the complete design is required before treating a Bawa-based deployment as production custody infrastructure; buying certified hardware does not replace that review. A paid audit examines the code, configuration and procedures in scope at a stated revision; it is not a promise that the system is safe.
+An external security review of the complete design is required before treating a Chameleonkit-based deployment as production custody infrastructure; buying certified hardware does not replace that review. A paid audit examines the code, configuration and procedures in scope at a stated revision; it is not a promise that the system is safe.
 
 Define the scope before commissioning: seed handling, derivation paths, signing, recovery, dependencies; name the components and the revision reviewed; record exclusions; and commission a follow-up review of the fixes — an audit report that lists findings without verified fixes is unfinished work.
 
@@ -1312,7 +1312,7 @@ Buy in this order: hardware signing and offline backups first; then alerts and p
 
 These figures are a dated guide, not current quotations. Recheck all pricing, minimums and insurance terms before relying on them.
 
-Providers named are examples, NOT Bawa recommendations.
+Providers named are examples, NOT Chameleonkit recommendations.
 
 Choose by threat — match the control to the risk, not to the price tag:
 

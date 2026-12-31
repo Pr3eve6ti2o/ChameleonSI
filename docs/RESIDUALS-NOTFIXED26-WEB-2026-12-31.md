@@ -53,8 +53,8 @@ claimed fixed beyond the evidence named.
   automatically today.
 - **W-07 — Framing by script only, no Trusted Types or
   service-worker kill switch, broad connect-src.** A service-worker
-  kill switch now exists: posting `{type:'BAWA_SW_KILL'}` makes
-  the worker unregister and drop every `bawa-*` cache
+  kill switch now exists: posting `{type:'CHAMELEONKIT_SW_KILL'}` makes
+  the worker unregister and drop every `chameleonkit-*` cache
   (`apps/web/scripts/sw-template.mjs`), with
   `requestServiceWorkerKill` in `service-worker.ts` + tests. No UI
   sends it. Framing still rests on the frame-buster script on

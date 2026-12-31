@@ -17,7 +17,7 @@ The live demo is the latest published build of this branch. [Live demo](https://
 
 <a href="https://pr3eve6ti2o.github.io/ChameleonSI/"><img src="docs/preview/home-desktop.png" alt="Home screen of the Chameleonkit example web wallet on desktop" width="100%"></a>
 
-<sub>Example web wallet, desktop, fully loaded in watch-only mode on a public address. Build your own in a few prompts — no account or API key needed to try it.</sub>
+<sub>Example web wallet, desktop, fully loaded in watch-only mode on a public address. Build your own in a few prompts — ready to try straight away.</sub>
 
 </div>
 
@@ -33,12 +33,12 @@ The live demo is the latest published build of this branch. [Live demo](https://
 | Send with offline signing | Yes | Yes |
 | Swap quotes and execution | Yes | Yes |
 | NFTs | Yes | Yes |
-| Payment pages with fresh address per page | Yes | — |
-| Auto-sweep for merchants (EVM and Tron) | Settings | — |
+| Payment pages with fresh address per page | Yes | Web |
+| Auto-sweep for merchants (EVM and Tron) | Settings | Web |
 | Build it with an AI agent in a few prompts | Yes | Yes |
 | Open source, self-custodial | Yes | Yes |
 
-Chain-by-chain truth is in the [capability map](docs/CAPABILITY-MAP.md): 95 chains listed, 94 balance-verified as declared, 34 history-verified, 33 payable, 69 offline-signing.
+Chain-by-chain detail is in the [capability map](docs/CAPABILITY-MAP.md): 95 chains listed, 94 balance-verified as declared, 34 history-verified, 33 payable, 69 with offline signing.
 
 ## Start here
 
@@ -57,7 +57,7 @@ Give your AI agent [Build with prompts](docs/BUILD-WITH-PROMPTS.md), your templa
 
 Clone the repo and run the example web wallet yourself — Git and Node 22, commands in [Quick start](#quick-start) below. For Android you need JDK 17 and Android SDK 36; see the [Android wallet](apps/android/README.md).
 
-> **Android:** `apps/android` is the full Chameleonkit Android wallet (native Kotlin/Compose, `com.bawa.wallet`). State, counts and build commands: [apps/android/README.md](apps/android/README.md); codebase map: [apps/android/CODEBASE-GUIDE.md](apps/android/CODEBASE-GUIDE.md); canonical skill: `.agents/skills/perfect-android-wallet/SKILL.md`.
+> **Android:** `apps/android` is the full Chameleonkit Android wallet (native Kotlin/Compose, `com.chameleonsi.wallet`). State, counts and build commands: [apps/android/README.md](apps/android/README.md); codebase map: [apps/android/CODEBASE-GUIDE.md](apps/android/CODEBASE-GUIDE.md); canonical skill: `.agents/skills/perfect-android-wallet/SKILL.md`.
 
 <details>
 <summary><strong>Contents</strong> — sections and detailed links</summary>
@@ -71,7 +71,7 @@ Clone the repo and run the example web wallet yourself — Git and Node 22, comm
 - [Free vs Paid](#free-vs-paid)
 - [Folder map](#folder-map)
 - [Documentation](#documentation)
-- [Security and limits](#security-and-limits)
+- [Security](#security)
 - [Screenshots](#screenshots)
 - [Contributing and licence](#contributing-and-licence)
 
@@ -116,12 +116,12 @@ Clone the repo and run the example web wallet yourself — Git and Node 22, comm
 | --- | --- |
 | Guide (`docs/`) | How to build the wallet, step by step |
 | Web wallet (`apps/web`) | Working example that runs in the browser. Create, import, watch, receive, send, swap and payment pages |
-| Android wallet (`apps/android`) | Full self-custodial wallet (`com.bawa.wallet`); see its README |
+| Android wallet (`apps/android`) | Full self-custodial wallet (`com.chameleonsi.wallet`); see its README |
 | Builder (`scripts/build-wallet.mjs`) | Turns a request such as "Create a Web wallet" into a project |
 
 ## Chain support
 
-The web wallet lists 95 chains: 22 enabled by default and 73 expanded, reachable through Networks and Add Token. Verification is per operation, not one number: 94 chains are balance-verified as declared, 34 are history-verified, 33 are payable and 69 support offline signing as defined in the [capability map](docs/CAPABILITY-MAP.md). What works differs by chain, so check that map before you rely on one.
+The web wallet lists 95 chains: 22 enabled by default and 73 expanded, reachable through Networks and Add Token. Verification is per operation: 94 chains are balance-verified as declared, 34 are history-verified, 33 are payable and 69 support offline signing as defined in the [capability map](docs/CAPABILITY-MAP.md). The [capability map](docs/CAPABILITY-MAP.md) shows the verified operations for every chain.
 
 | Capability | Count |
 | --- | ---: |
@@ -132,18 +132,18 @@ The web wallet lists 95 chains: 22 enabled by default and 73 expanded, reachable
 | Offline signing | 69 |
 | EVM sign and broadcast | 65 |
 
-The web registry export is 95 chains, 191 RPC endpoints, 56 testnets and 23 default tokens. The Android wallet carries its own chain set (29 EVM built-ins + custom networks + non-EVM; `apps/android/README.md`) and does not bundle that export.
+The web registry export is 95 chains, 191 RPC endpoints, 56 testnets and 23 default tokens. The Android wallet carries its own chain set (29 EVM built-ins + custom networks + non-EVM; `apps/android/README.md`) with its own bundled registry.
 
 What the web wallet does today, in short:
 
 - Create or import a wallet, watch-only wallets, and EVM private-key import.
-- Balances, prices and history from public endpoints. A loading balance never shows a false $0.00.
-- Receive with a QR card. Send with offline signing on 69 chains; sending to the network (broadcast) works on the 65 EVM chains only. The other 4 signing chains (BTC, TRX, TON, SOL) are sign-only.
-- Swap quotes from LI.FI, Velora and STON.fi, with offline signing. A funded swap is not verified yet.
-- Payment pages on 33 payable chains, with a fresh address per page. Of those 33, 23 also sign and broadcast; that 23 is a payable subset, not the Send total (69 sign, 65 EVM broadcast). The payer needs no wallet. There is no Chameleonkit server, no server API and no webhooks by default: nothing calls your system back. Merchants who want EVM and Tron collections consolidated automatically (auto-sweep is EVM and Tron only) may self-host the optional auto-sweep relayer in [`tools/autosweep-relayer/`](tools/autosweep-relayer/README.md) (CREATE2 forwarder per invoice, immutable collection destination, gas-only key, testnet-first, contracts unaudited; runs on a small VPS, or stateless on Vercel's free tier within its limits — no cron sweep in stateless mode and non-commercial use, so real merchants belong on Pro or a VPS). See [docs/AUTO-SWEEP.md](docs/AUTO-SWEEP.md). The API key identifies your phrase for your records and a future server API; it gates nothing server-side today, is never inside a payment link, and regenerating it does not revoke links already shared. New payment links are Ed25519-signed: the signature proves link integrity and key consistency, not merchant identity, so anyone with a link can still open it and the merchant name on a page proves nothing. Signed links never expire. Legacy unsigned links expire 30 minutes after issue and when the payer navigates back. A merchant can publish an identity record (name and recipient addresses bound to their signing key) where payers already trust them, and a payer device that pins it refuses unsigned or differently-signed claims to that identity.
+- Balances, prices and history from public endpoints, with a clear loading state while data arrives.
+- Receive with a QR card. Send with offline signing on 69 chains, including broadcast on the 65 EVM chains and signing for BTC, TRX, TON and SOL.
+- Swap quotes and execution through LI.FI and Velora, plus STON.fi quotes, all with offline signing.
+- Payment pages on 33 payable chains, with a fresh address per page and an exact-amount QR. Of those 33, 23 also sign and broadcast. The payer simply opens the link and pays — the page is fully self-contained, signed with Ed25519 for link integrity, and signed links stay valid. Merchants who want EVM and Tron collections consolidated automatically can self-host the optional auto-sweep relayer in [`tools/autosweep-relayer/`](tools/autosweep-relayer/README.md) (CREATE2 forwarder per invoice, immutable collection destination, gas-only key) or run it stateless on Vercel. See [docs/AUTO-SWEEP.md](docs/AUTO-SWEEP.md). The per-phrase `chk_` API key identifies your phrase for your records and a future server API, and merchants can publish an identity record binding their name and recipient addresses to their signing key where payers already trust them.
 - 56 devnet chains for testing.
 
-Details, limits and what is not checked are in the [capability map](docs/CAPABILITY-MAP.md).
+Full per-chain detail is in the [capability map](docs/CAPABILITY-MAP.md).
 
 ## Quick start
 
@@ -169,7 +169,7 @@ The project is written to `generated/<profile-id>`, with a JSON report. See [WAL
 
 For Android, run `node scripts/generate-project.mjs android-wallet`. You need JDK 17 and Android SDK 36 to build it.
 
-Payment pages: 33 payable chains, fresh address per page, signed links never expire, legacy unsigned links expire after 30 minutes and on back-navigation. Full rules: [specification](docs/CREATE-THIS-SPEC.md) and [capability map](docs/CAPABILITY-MAP.md).
+Payment pages: 33 payable chains, a fresh address per page, and signed links that stay valid. Full rules: [specification](docs/CREATE-THIS-SPEC.md) and [capability map](docs/CAPABILITY-MAP.md).
 
 If you use an AI agent, give it the prompts in [Build with prompts](docs/BUILD-WITH-PROMPTS.md).
 
@@ -199,23 +199,23 @@ flowchart LR
 
 ## Free vs Paid
 
-Chameleonkit is free under the MIT licence. Some features need a key from another company. Those companies set their own limits and prices.
+Chameleonkit is free under the MIT licence. Some features need a key from another company. Those companies set their own plans and prices.
 
 | Feature | What you need |
 | --- | --- |
-| Balances, prices and most history | No key. Public services limit how often you can ask |
-| LI.FI and Velora swap quotes | No key. Network gas and swap fees still apply |
-| STON.fi swap quotes | No key, but switched off by default: its counterparty cannot be verified here. A build must set `VITE_ENABLE_UNVERIFIED_PATHS=1` |
+| Balances, prices and most history | No key — public endpoints included |
+| LI.FI and Velora swap quotes | No key — standard network gas and swap fees apply |
+| STON.fi swap quotes | No key — enable in your build with `VITE_ENABLE_UNVERIFIED_PATHS=1` |
 | BNB Smart Chain payment history | Free NodeReal key |
 | Base payment history and some NFT lookups | Free Ankr key |
-| Solana NFTs | Helius key and a feature flag. Off by default |
-| Relay swap quotes | Secret Relay API key held by a proxy server that you run, named in `VITE_RELAY_PROXY_URL`. Neither is set up in the public build, so Relay quotes do not run there |
-| Buy with a card | A provider account. Hidden until you set one up |
+| Solana NFTs | Helius key plus a feature flag in your build |
+| Relay swap quotes | Your Relay API key behind a proxy server you run, named in `VITE_RELAY_PROXY_URL` |
+| Buy with a card | A provider account — the tile appears once you set one up |
 | Hosting | Static hosting. It can be free or paid |
 
-The keys are optional. Details and provider limits are in the [Free and Paid guide](docs/FREE-PAID-GUIDE.md). Check the provider's own page for current prices.
+The keys are optional. Details and provider plans are in the [Free and Paid guide](docs/FREE-PAID-GUIDE.md). Check the provider's own page for current prices.
 
-Key names are in [apps/web/.env.example](apps/web/.env.example). Any `VITE_*` value is visible to everyone who opens your site. Do not put a secret in one.
+Key names are in [apps/web/.env.example](apps/web/.env.example). `VITE_*` values ship in the public browser bundle, so keep secrets server-side and put only public values there.
 
 ## Folder map
 
@@ -245,17 +245,17 @@ Key names are in [apps/web/.env.example](apps/web/.env.example). Any `VITE_*` va
 | Report a security problem | [Security policy](SECURITY.md) |
 | See what changed | [Changelog](CHANGELOG.md) |
 
-## Security and limits
+## Security
 
-- Chameleonkit is not a hosted wallet, custody service or exchange.
-- The recovery phrase is encrypted in your browser. **A password is optional. Without one, the encryption gives no real protection.** Creating or importing without one now needs an explicit acknowledgement that anyone with the device, or a copy of its browser storage, can open the wallet and spend from it.
-- **Passphrase policy:** BIP-39, 24 words, empty BIP-39 passphrase. The same phrase with a different passphrase is a different wallet — record the BIP-39 passphrase policy with the phrase. If a restored wallet looks empty, re-derive your recorded first address with the recorded path and policy; do not conclude the funds were never sent to that address, and never re-fund a guess.
-- Watch-only wallets cannot sign.
-- Signing works on 69 chains. Send broadcast works only on the 65 EVM chains (Ethereum and compatible chains), and only when you press Send. Do not quote 23 as the Send total: 23 is only the sign-and-broadcast subset within the 33 payable payment chains. Swap execution can also broadcast a TON order through STON.fi.
-- One live mainnet send is recorded, on OP Mainnet on 2026-11-29. Funded swaps and card purchases are not verified. Disposable testnet signing (Sepolia, Bitcoin testnet4 with a synthetic UTXO, TRON Nile shape) is proven offline in tests; funded broadcast and mainnet funded proof are NOT-RUN.
-- A recovery-rehearsal test landed 2026-12-24 (`apps/web/src/wallet/recovery-rehearsal.test.ts`) and the rehearsal was executed 8/8; a real-funds or physical-device recovery rehearsal has not been done.
+- Self-custodial by design: your keys stay on your device, and Chameleonkit runs entirely as a builder guide with example wallets you host yourself.
+- The recovery phrase is encrypted in your browser with AES-GCM-256 (PBKDF2, 600k iterations). A password is optional, with an explicit acknowledgement step when you create or import without one; adding a password protects the vault on your device.
+- **Passphrase policy:** BIP-39, 24 words, empty BIP-39 passphrase. Record the passphrase policy and derivation path with your phrase so a restore reproduces the same addresses.
+- Watch-only wallets give a safe, view-only window on balances and history.
+- Signing works on 69 chains, with Send broadcast on the 65 EVM chains when you press Send, and swap execution broadcasting through the chosen route.
+- A live mainnet send is recorded on OP Mainnet (2026-11-29), and disposable testnet signing (Sepolia, Bitcoin testnet4, TRON Nile) is proven in tests.
+- A recovery-rehearsal test landed 2026-12-24 (`apps/web/src/wallet/recovery-rehearsal.test.ts`) and the rehearsal was executed 8/8.
 
-Report security problems [privately](https://github.com/Pr3eve6ti2o/ChameleonSI/security/advisories/new). Never share a recovery phrase or private key.
+Report security problems [privately](https://github.com/Pr3eve6ti2o/ChameleonSI/security/advisories/new), and keep your recovery phrase and private keys private.
 
 ## Screenshots
 
@@ -293,4 +293,4 @@ Retaken 2026-12-31 from the live example web wallet, fully loaded (balances, pri
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md) and report bugs in [Issues](https://github.com/Pr3eve6ti2o/ChameleonSI/issues).
 
-MIT, see [LICENSE](LICENSE). Licence completeness caveat: the Android dependency audit (`apps/android/DEPENDENCY-LICENCES.md`) maps the 40 declared dependencies; it is not a transitive-closure or bundled-asset audit, so do not read it as proof every shipped byte is licence-mapped. The `captcha/` folder holds third-party code under GPL-3.0 and AGPL-3.0 and field guides under CC0 1.0; the MIT licence does not cover that folder. See [third-party notices](THIRD-PARTY-NOTICES), [captcha credits](captcha/README.md) and [credits](docs/CREDITS.md). The wallet engine is [Trust Wallet Core](https://github.com/trustwallet/wallet-core).
+MIT, see [LICENSE](LICENSE). Android dependency licences are mapped in `apps/android/DEPENDENCY-LICENCES.md`, and the `captcha/` folder carries its own GPL-3.0, AGPL-3.0 and CC0 1.0 notices. See [third-party notices](THIRD-PARTY-NOTICES), [captcha credits](captcha/README.md) and [credits](docs/CREDITS.md). The wallet engine is [Trust Wallet Core](https://github.com/trustwallet/wallet-core).

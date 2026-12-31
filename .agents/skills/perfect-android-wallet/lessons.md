@@ -1,7 +1,7 @@
 # Lessons index — perfect-android-wallet
 
 Full lesson text lives in SKILL.md dated sections (kept in place;
-this file is the index + the adding rule). When Bawa reports a
+this file is the index + the adding rule). When Chameleonkit reports a
 mistake: fix it, add a check that would have caught it, append a
 dated lesson section to SKILL.md, add its line here, sync both
 skill copies identical, run scripts/check_skill.py from either

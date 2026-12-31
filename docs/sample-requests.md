@@ -34,7 +34,7 @@ The line-number history in brackets is there because `send.ts` moves: the same f
 
 ## 2. Create an Android wallet
 
-The Android wallet is the full Bawa Android wallet (`apps/android`, `com.bawa.wallet`, self-custodial create/import/restore, vault, send, swap, history, prices, NFTs, approvals, watch-only), merged 2026-12-24. The one-prompt workflow accepts Android `create` since that merge; the starter-era planner rejection is retired history.
+The Android wallet is the full Chameleonkit Android wallet (`apps/android`, `com.chameleonsi.wallet`, self-custodial create/import/restore, vault, send, swap, history, prices, NFTs, approvals, watch-only), merged 2026-12-24. The one-prompt workflow accepts Android `create` since that merge; the starter-era planner rejection is retired history.
 
 Listing 2: Creating an Android wallet from one prompt.
 

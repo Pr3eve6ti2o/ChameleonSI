@@ -2,7 +2,7 @@
 
 ## What this document is, and what you will be able to do after reading it
 
-This document states the security release gates for the Bawa AI
+This document states the security release gates for the Chameleonkit AI
 Wallet Builder: the checks every release must pass at the candidate
 commit, the transaction procedure a complete send path must follow,
 the confirmation policy per chain, and the real-value blockers that
@@ -11,7 +11,7 @@ able to run the gates, explain what each gate requires as evidence,
 state what passing the gates does and does not authorise, and list
 which real-value blockers are open and what unblocks each one.
 
-Every release of the Bawa AI Wallet Builder must pass the release gates below at the candidate commit. Real-value use has additional blockers; passing release checks does not authorise funding or mainnet activation. That last sentence is the most important one in this document: the release gates are about the quality of a release, and real-value use is a separate decision with separate gates. A release that passes every gate is still not authorised to touch real funds.
+Every release of the Chameleonkit AI Wallet Builder must pass the release gates below at the candidate commit. Real-value use has additional blockers; passing release checks does not authorise funding or mainnet activation. That last sentence is the most important one in this document: the release gates are about the quality of a release, and real-value use is a separate decision with separate gates. A release that passes every gate is still not authorised to touch real funds.
 
 This page is policy, not a test-run report. A gate that did not run is **NOT-RUN**, never a pass. Any **FAIL** or **NOT-RUN** blocks release, even if a wrapper command exits successfully. The NOT-RUN rule exists because a gate that did not run cannot have passed, and a wrapper that exits 0 while skipping a check is the most dangerous kind of green: it looks like a pass and it is not one. (The secret-scan correction in `docs/SECURITY.md` is the worked example: a scanner with no CLI entry point exited 0 having scanned nothing.)
 
@@ -130,7 +130,7 @@ Mainnet activation requires a **separate explicit approval**, plus all applicabl
 
 ### CLOSED — D06 F8 environment-name collision
 
-The `NOVA_*` collision required a rename to **`BAWA_*` with guarded migration** — done: `apps/web/src` has 0 `NOVA_` refs and 11 `BAWA_` refs; `tools/hdwallet-gen` uses `BAWA_ENV_FILE`/`BAWA_SECRETS_DIR`/`BAWA_BACKUP_DIR` as canonical names with the `NOVA_` names as deprecated aliases that warn and refuse on conflict (`generate.js:134,149,154,159,172`; `compare.js:3,16,23,27,29`). (Correction 2026-12-01, Phase 4 Lane 4E.) The collision was between Bawa's environment variables and Nova Shop's: both used the `NOVA_*` prefix, so a machine with both installed could silently read the other application's settings. The fix renames Bawa's to `BAWA_*` and keeps the old names only as deprecated aliases that warn — and refuse outright if both old and new are set to conflicting values, because a silent choice between two conflicting settings would be a guess.
+The `NOVA_*` collision required a rename to **`CHAMELEONKIT_*` with guarded migration** — done: `apps/web/src` has 0 `NOVA_` refs and 11 `CHAMELEONKIT_` refs; `tools/hdwallet-gen` uses `CHAMELEONKIT_ENV_FILE`/`CHAMELEONKIT_SECRETS_DIR`/`CHAMELEONKIT_BACKUP_DIR` as canonical names with the `NOVA_` names as deprecated aliases that warn and refuse on conflict (`generate.js:134,149,154,159,172`; `compare.js:3,16,23,27,29`). (Correction 2026-12-01, Phase 4 Lane 4E.) The collision was between Chameleonkit's environment variables and Nova Shop's: both used the `NOVA_*` prefix, so a machine with both installed could silently read the other application's settings. The fix renames Chameleonkit's to `CHAMELEONKIT_*` and keeps the old names only as deprecated aliases that warn — and refuse outright if both old and new are set to conflicting values, because a silent choice between two conflicting settings would be a guess.
 
 **Unblocks when:** consumers, configuration, documentation and tests use the new namespace, and the migration is implemented and tested. Guard legacy-variable use explicitly, reject conflicting or ambiguous old/new values, and prevent silent reuse of another application's `NOVA_*` settings. Migration diagnostics must not print secret values.
 
@@ -138,7 +138,7 @@ The `NOVA_*` collision required a rename to **`BAWA_*` with guarded migration** 
 
 Recorded 2026-12-11. This is the app-level procedure that was previously missing — it closes the "no documented update, migration or rollback procedure exists" gap in `docs/wallet-build-skill/status.md` for the update and rollback parts.
 
-- **Update.** Merge the change to `main` on one short-lived branch, then republish per WALLET-BUILD-SKILL.md Workflow 3: Node 22 first, `npm ci` at root and `apps/web`, build in `apps/web`, load keys from `.bawa-payment-keys` (never print a key value), rsync `dist`, copy `index.html` to `404.html` where the published tree is staged, push HEAD to `gh-pages`, then verify the live root serves the new bundle and the old bundle count is zero. A republish without the verify step is not a completed update.
+- **Update.** Merge the change to `main` on one short-lived branch, then republish per WALLET-BUILD-SKILL.md Workflow 3: Node 22 first, `npm ci` at root and `apps/web`, build in `apps/web`, load keys from `.chameleonkit-payment-keys` (never print a key value), rsync `dist`, copy `index.html` to `404.html` where the published tree is staged, push HEAD to `gh-pages`, then verify the live root serves the new bundle and the old bundle count is zero. A republish without the verify step is not a completed update.
 - **Rollback.** Republish the previous main build: rebuild from the previous main commit, push to `gh-pages`, and run the same verify step as a republish (live root serves the previous bundle, the broken bundle count is zero). The rollback target is the previous main commit, not a hand-edited live tree — never patch the published tree directly.
 - **Migration.** None documented for local vault / cache data. Vault and cache keys are versioned; a format change needs its own owner decision and its own migration step, recorded here before it ships.
 - **Still open.** Signed-release verification, release checksums and provenance are not recorded in the repository. Recording the commit is the minimum check, not proof of authenticity.

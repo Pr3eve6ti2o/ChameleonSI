@@ -1,6 +1,6 @@
 # Canonical References
 
-> **Scope:** these are the primary specifications and upstream projects Bawa relies on. This page is a link index with one line of context per entry — what the specification or project is, and which part of Bawa depends on it. It is not a tutorial: the explanations live in the guides that cite these references. **Do not add a link here without a consumer** — every entry below is referenced by code or by a guide, and a link nobody uses is a link nobody maintains.
+> **Scope:** these are the primary specifications and upstream projects Chameleonkit relies on. This page is a link index with one line of context per entry — what the specification or project is, and which part of Chameleonkit depends on it. It is not a tutorial: the explanations live in the guides that cite these references. **Do not add a link here without a consumer** — every entry below is referenced by code or by a guide, and a link nobody uses is a link nobody maintains.
 >
 > **What you will be able to do after reading this page:** find the specification behind any BIP, EIP, or SLIP number a guide mentions, find the upstream project behind any library the wallet uses, and find the live service behind any provider the app calls.
 >

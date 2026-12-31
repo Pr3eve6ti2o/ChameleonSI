@@ -2,7 +2,7 @@
 
 ## What this document is, and what you will be able to do after reading it
 
-This document states the design of Bawa's web wallet vault: the
+This document states the design of Chameleonkit's web wallet vault: the
 envelope format, the threat boundary, the plaintext lifetime, the
 backup and migration rules, the key-derivation-function (KDF)
 evaluation, and the error codes. After reading it you will be able to
@@ -20,9 +20,9 @@ round.
 
 ## The vault in one paragraph
 
-Bawa's web wallet keeps one encrypted vault in the browser. A password
+Chameleonkit's web wallet keeps one encrypted vault in the browser. A password
 is optional. A *vault* here is a single encrypted envelope stored in
-`localStorage` under the key `bawa-vault`: it holds the wallet's
+`localStorage` under the key `chameleonkit-vault`: it holds the wallet's
 mnemonic (the 24 words that are the root of every key the wallet
 derives) encrypted under a key derived from the user's password. The
 vault is locked by default; unlocking it decrypts the mnemonic into
@@ -33,7 +33,7 @@ the only way back is to restore from the 24 words.
 ## Envelope
 
 The vault is one JSON envelope in `localStorage` under the key
-`bawa-vault`:
+`chameleonkit-vault`:
 
 ```json
 {
@@ -41,7 +41,7 @@ The vault is one JSON envelope in `localStorage` under the key
   "kdf": { "name": "PBKDF2", "hash": "SHA-256", "iterations": 600000, "saltB64": "..." },
   "ivB64": "...",
   "ciphertextB64": "...",
-  "profileIds": ["bawa-evm-bip44-v1", "bawa-btc-bip84-v1"],
+  "profileIds": ["chameleonkit-evm-bip44-v1", "chameleonkit-btc-bip84-v1"],
   "provenance": { "source": "created", "isTesting": false }
 }
 ```
@@ -63,8 +63,8 @@ Each field has a job, and the envelope holds nothing else:
  the ciphertext.
 - `ciphertextB64` is the encrypted mnemonic (base64).
 - `profileIds` lists the recovery profiles the vault covers (the
- derivation-path profiles, such as `bawa-evm-bip44-v1` for Ethereum
- and `bawa-btc-bip84-v1` for Bitcoin). These are needed at restore
+ derivation-path profiles, such as `chameleonkit-evm-bip44-v1` for Ethereum
+ and `chameleonkit-btc-bip84-v1` for Bitcoin). These are needed at restore
  time so the wallet knows which derivation paths to use; they are
  recovery metadata, not secrets.
 - `provenance` records where the vault's key came from. `source` is
@@ -163,7 +163,7 @@ was removed 2026-11-28.)
 
 ## Backup and restore
 
-- The backup key is `bawa-vault-backup` and holds a verbatim copy of
+- The backup key is `chameleonkit-vault-backup` and holds a verbatim copy of
  the primary envelope string — the same encrypted envelope, never
  plaintext. The backup is a copy of the *ciphertext*, so it is no
  more useful to an attacker than the primary: it still needs the
@@ -263,7 +263,7 @@ Decision: **keep PBKDF2-600,000 / AES-GCM-256; do not switch.**
 - The `StoredKey` Default preset maps to Weak scrypt, which measured
  faster than the current PBKDF2 — adopting it would weaken the vault.
  The wallet-core default is tuned for a different trade-off (fast
- unlock on mobile) and is not a security upgrade for Bawa.
+ unlock on mobile) and is not a security upgrade for Chameleonkit.
 - Standard scrypt is genuinely stronger (~9x CPU, memory-hard), but
  at +261 MB per unlock it risks tab out-of-memory failures and
  multi-second unlocks on low-memory phones, and it was measured in
@@ -280,7 +280,7 @@ Decision: **keep PBKDF2-600,000 / AES-GCM-256; do not switch.**
  best-practice KDF, but adopting it means adding and auditing a new
  dependency, and that work has not been done.
 
-The `StoredKey` format is not adopted either: Bawa's authenticated
+The `StoredKey` format is not adopted either: Chameleonkit's authenticated
 AES-GCM envelope is the better cipher choice, and the vault keeps its
 own format. Revisit the KDF only with in-browser measurements on real
 devices, or if a reviewed argon2/scrypt implementation lands in the

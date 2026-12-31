@@ -1,6 +1,6 @@
 # Supply chain and dependency qualification
 
-How a builder keeps Bawa's dependencies trustworthy: pinned
+How a builder keeps Chameleonkit's dependencies trustworthy: pinned
 versions, a release-age cooldown before updates are proposed,
 signature checks, a bill of materials, and a qualification
 gate for the crypto libraries. The checks named here run in

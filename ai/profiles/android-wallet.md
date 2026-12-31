@@ -1,7 +1,7 @@
 # android-wallet
 
 - Platform: android
-- Status: IMPLEMENTED_AND_VERIFIED — full Bawa Android wallet merged 2026-12-24 (`apps/android`, `com.bawa.wallet`, Bawa wallet, 0.10.88/versionCode 110); limits in Missing below stand.
+- Status: IMPLEMENTED_AND_VERIFIED — full Chameleonkit Android wallet merged 2026-12-24 (`apps/android`, `com.chameleonsi.wallet`, Chameleonkit wallet, 0.10.88/versionCode 110); limits in Missing below stand.
 - Chains: btc, eth, trx, ton (planner core set; the app itself carries 29 EVM built-ins plus custom networks and the non-EVM set in `apps/android/README.md`)
 - Engine: trust-wallet-core 4.11.2 — IMPLEMENTED_AND_VERIFIED
 - UI: custom-compose / and-04-custom-compose — IMPLEMENTED_AND_VERIFIED
@@ -39,7 +39,7 @@ Operations map (from `registry/profiles.json`): create I&V · derive I&V · rest
 
 ## Security notes
 
-- Merged 2026-12-24 and updated to 0.10.88/code110 on 2026-12-29: `apps/android` is the full Bawa Android wallet (Kotlin 2.0.21, AGP 8.9.3, Gradle 8.11.1, compile/target SDK 36, minSdk 26), replacing the watch-only starter. Starter-era records (13/14 screens, 381 tests, `:core` module, wdk-starter UI, create NOT_SUPPORTED) are history.
+- Merged 2026-12-24 and updated to 0.10.88/code110 on 2026-12-29: `apps/android` is the full Chameleonkit Android wallet (Kotlin 2.0.21, AGP 8.9.3, Gradle 8.11.1, compile/target SDK 36, minSdk 26), replacing the watch-only starter. Starter-era records (13/14 screens, 381 tests, `:core` module, wdk-starter UI, create NOT_SUPPORTED) are history.
 - Trust Wallet Core 4.11.2 AAR + proto JAR in `apps/android/app/libs/` (SHA-256 pinned in `app/libs/PROVENANCE.md`), aligned with web 4.11.2 (W-05).
 - Vault: Argon2id KDF, Keystore AES-GCM envelope, StrongBox when available, biometric CryptoObject unlock, auto-lock. No backend, no analytics, no embedded API keys; keyless public endpoints only.
 - Evidence: the supplied 0.10.88 programme record (`apps/android/CODEBASE-GUIDE.md`) states gate PASS with unit 4,217; the 0.11.0-era run (3,863 `@Test` / 0 failed / 13 skipped, lint and assembleDebug green) is history. Gate results for this tree are recorded in the 2026-12-29 update lane. Full gate: `apps/android/scripts/verify.sh`. Canonical skill: `.agents/skills/perfect-android-wallet/SKILL.md`; state/stack: `apps/android/README.md`.

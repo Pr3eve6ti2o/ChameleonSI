@@ -1,4 +1,4 @@
-# CREATE-THIS-SPEC — the single "create this" specification for Bawa
+# CREATE-THIS-SPEC — the single "create this" specification for Chameleonkit
 
 **Status:** canonical guide entry point.
 **Read this first, with `WALLET_BUILDER.md` and `AGENTS.md`.** If this
@@ -20,8 +20,8 @@ everywhere, automatic payment pages with invoice and per-phrase
 API key, one-page Swap, optional auto-lock in Security (off by
 default), private-key import with send wired, price-feed streaming
 default-on with keyless legs, and wallet-core 4.11.1 on web. The
-Android wallet merged 2026-12-24 is the full Bawa Android wallet
-(`apps/android`, `com.bawa.wallet`, 0.10.88/versionCode 110,
+Android wallet merged 2026-12-24 is the full Chameleonkit Android wallet
+(`apps/android`, `com.chameleonsi.wallet`, 0.10.88/versionCode 110,
 wallet-core AAR 4.8.4) with its own chain set — 29 EVM built-ins
 plus custom networks and its non-EVM set — and does not bundle the
 registry export; the export above is the web wallet's source. Buy stays hidden until a provider is
@@ -43,7 +43,7 @@ guide states what each step costs.
 - [Terminology — defined before first use](#terminology--defined-before-first-use)
 - [Part A status — all six lanes landed](#part-a-status--all-six-lanes-landed-re-checked-2026-11-26)
 - [§0. Hard constraints — these are not negotiable](#0-hard-constraints--these-are-not-negotiable)
-- [§1. What Bawa is — build this](#1-what-bawa-is--build-this)
+- [§1. What Chameleonkit is — build this](#1-what-chameleonkit-is--build-this)
 - [§2. Chains — 95, not 13, not 22, not 84, not 87](#2-chains--95-not-13-not-22-not-84-not-87)
 - [§2.1 Derivation paths — fixed, do not invent alternates](#21-derivation-paths--fixed-do-not-invent-alternates)
 - [§2.2 Chain data sources (only these)](#22-chain-data-sources-only-these)
@@ -102,13 +102,13 @@ guide states what each step costs.
 ## How to read this guide
 
 **Who this guide is for.** One reader, one task per section: an AI
-agent (or a developer) building Bawa, the self-custodial multi-chain
+agent (or a developer) building Chameleonkit, the self-custodial multi-chain
 HD wallet described in §1. Follow the sections in order. Do not skip
 a section because a capability sounds familiar. Every section names
 the real files, real function names, real numbers and real
 constraints. Only resources that actually exist are cited.
 
-**Prerequisites.** Before §1, you need: a checkout of the Bawa repo
+**Prerequisites.** Before §1, you need: a checkout of the ChameleonSI repo
 at main `5937f5d4` or later; Node.js 22 (the only supported major
 version — Node range `>=22 <23`, §3); npm, for `npm ci` in
 `apps/web/`; and a passing familiarity with the command line and with
@@ -183,7 +183,7 @@ failure mode and what it costs. Nothing else is called out.
 | Recovery phrase backup | The 24 words are the backup (§13): reveal them on the Recovery phrase screen, keep them offline, import them on a new device to restore the same wallet. |
 | Payment page | A merchant-created, self-contained link (`/pay?...`) that asks a payer for a fixed amount on a fixed chain to a fresh address (§32.2). |
 | Payer page | The public `/pay` page a payer opens: amount, QR, address, countdown, live status (§32.3). |
-| Per-phrase API key | One key per seed phrase (`bwk_…`), derived by HKDF-SHA256 from the seed (§32.1). It identifies the phrase for a future server API; it is not in any payment link. |
+| Per-phrase API key | One key per seed phrase (`chk_…`), derived by HKDF-SHA256 from the seed (§32.1). It identifies the phrase for a future server API; it is not in any payment link. |
 | Lazy chunk | A JavaScript chunk loaded by dynamic import only when its screen is opened, not on the cold load. The bundle gate counts lazy chunks anyway (§0.2). |
 | Bundle budget | The binding size limit on the built web app: total JS in `dist/assets` ≤ 6,000,000 bytes, largest single chunk ≤ 3,050,000 bytes (§0.2). |
 | Evidence label | One of the seven labels above, stating how strongly a claim is backed. `NOT-RUN` is never a pass (§16). |
@@ -332,7 +332,7 @@ owner order at `f5a5f19` (2026-11-26); see §0.2 for why.
  The WalletConnect lazy chunk (348,194 B) was removed with the feature
  in the providers programme (2026-11-26, §11). The P0 verification (2026-11-27, token-gaps `33f1ff1`) re-measured the total on the current tree: 4,473,583 bytes total JS, passing by **1,526,417 bytes (25.4% margin)**; largest chunk 2,906,489 bytes (under the 3,050,000 cap). Re-measured at `7f24ef1` (2026-11-28, Lanes A+B merged, Lane D audit gates): 4,509,097 bytes total JS, passing by 1,490,903 bytes; largest chunk 2,906,616 bytes. Re-measured at `bcf180e` (2026-11-29, fix-all programme merge, coordinator gates): 4,536,948 bytes total JS, passing by 1,463,052 bytes; largest chunk 2,906,616 bytes (re-measured at `bcf180e`, unchanged). Re-measured at `0b787f8` (2026-11-29, polish programme merge, bughunt fix-phase Lane D): 4,565,386 bytes total JS, passing by 1,434,614 bytes; largest chunk 2,906,616 bytes (re-measured at `0b787f8`, unchanged). Re-measured at `75429bb9` (2026-11-29, bug-hunt fix-phase tip, bughunt fix-phase Lane D (docs)): 4,578,155 bytes total JS, passing by 1,421,845 bytes; largest chunk 2,906,616 bytes (re-measured at `75429bb9`, unchanged). Re-measured at `2675504a` (2026-11-30, swap/refuel/token programme merge, internal VM): 4,687,695 bytes total JS, passing by 1,312,305 bytes. Re-measured at `23ed9952` (2026-12-01, Phase 11 merged tip, the build VM): 4,752,338 bytes total JS, passing by 1,247,662 bytes (entry `index-BS8f8g4v.js`). Re-measured at `d436dfe3` (2026-12-04, fix-remainders merge, CI): 4,928,590 bytes total JS, passing by 1,071,410 bytes; largest chunk 2,906,626 bytes (entry `index-CIFdVPkO.js`). Re-measured at `a3a9a246` (2026-12-04, follow-ups merge, the build VM, first-hand, docs-refresh-2): 4,997,569 bytes total JS, passing by 1,002,431 bytes; largest chunk 2,906,626 bytes (entry `index-C9wBy08H.js`, 410,877 B — the live site served this build, gh-pages `e6c59778`). Re-measured at `1ba17bac` (2026-12-04, Starknet payer-page poll 3s to 10s, live republish, the build VM, first-hand, docs-refresh-2): 5,008,658 bytes total JS, passing by 991,342 bytes; largest chunk 2,906,626 bytes (entry `index-3mGo74Ci.js`, 410,860 B — the live site serves this build, gh-pages `a66b816d`). Re-measured at `cafe6cf0` (2026-12-04, BSC + Base payment-chain allowlist merge, live republish, the build VM, first-hand, docs-refresh-2): 5,008,587 bytes total JS, passing by 991,413 bytes; largest chunk 2,906,626 bytes (entry `index-CUfsEb2B.js`, 410,860 B — the live site served this build, gh-pages `d83dc134`). Re-measured at `1f8bcb64` (2026-12-05, registry regeneration + G-02 pre-send simulation, live republish, the build VM, first-hand, docs-refresh-3): 5,022,560 bytes total JS, passing by 977,440 bytes; largest chunk 2,906,626 bytes (entry `index-CePS6jUg.js`, 410,860 B — the live site serves this build, gh-pages `b3956e10`; merge-tip build 5,021,850, entry `index-Ch5RetSg.js`). Re-measured at `e3b89f10` (2026-12-06, Deep Audit 2, live republish, the build VM, first-hand): 5,049,194 bytes total JS, passing by 950,806 bytes; largest chunk 2,906,626 bytes (entry `index-C4hFKQHl.js`, gh-pages `3c60b1af`). Re-measured at `5937f5d4` (2026-12-07, Receive-fit, live republish, the build VM, first-hand): 5,073,206 bytes total JS, passing by 926,794 bytes (entry `index-BXoaQnSf.js` — the live site serves this build). Whether the gate should exclude lazy
  chunks is an open owner question, not a lane decision.
-3. **Visual direction: style B (owner pick, 2026-11-27).** Polished financial style everywhere, flat, hairline, tabular, real semantic colour, with illustration kept only for brand moments, plus a tiny bounded fraction of the paper/comic theme (the Welcome illustration, at most one small brand touch per screen, the QR card templates were paper/comic until Lane B flattened them to style B on 2026-11-28, §8). This supersedes the 2026-11-20 drawing-illustration order and its four-colour cap: the cap no longer governs new work. Transition state, stated honestly: the current tree still carries the four `--bawa-*` tokens in `apps/web/src/ui/styles/globals.css:75-77` (`--bawa-paper #FFFDF7`, `--bawa-ink #2B2B2B`, `--bawa-coral #FF6B4A`) and `:109` (`--bawa-sun #FFD93B`) while the P1 style lane migrates screens — do not cite the cap as the current rule, and do not re-impose it on migrated screens. The single confined exception that STANDS is the QR card: exactly seven named `--qr-*` tokens
+3. **Visual direction: style B (owner pick, 2026-11-27).** Polished financial style everywhere, flat, hairline, tabular, real semantic colour, with illustration kept only for brand moments, plus a tiny bounded fraction of the paper/comic theme (the Welcome illustration, at most one small brand touch per screen, the QR card templates were paper/comic until Lane B flattened them to style B on 2026-11-28, §8). This supersedes the 2026-11-20 drawing-illustration order and its four-colour cap: the cap no longer governs new work. Transition state, stated honestly: the current tree still carries the four `--chameleonkit-*` tokens in `apps/web/src/ui/styles/globals.css:75-77` (`--chameleonkit-paper #FFFDF7`, `--chameleonkit-ink #2B2B2B`, `--chameleonkit-coral #FF6B4A`) and `:109` (`--chameleonkit-sun #FFD93B`) while the P1 style lane migrates screens — do not cite the cap as the current rule, and do not re-impose it on migrated screens. The single confined exception that STANDS is the QR card: exactly seven named `--qr-*` tokens
  (`--qr-teal`, `--qr-teal-deep`, `--qr-hairline-teal`, `--qr-muted`,
  `--qr-grey`, `--qr-faint`, `--qr-nearblack`) in
  `apps/web/src/ui/styles/globals.css`, used ONLY by the QR card and its
@@ -363,17 +363,17 @@ owner order at `f5a5f19` (2026-11-26); see §0.2 for why.
  key management). Never store a mnemonic, password, or key outside the
  encrypted vault (§4).
 
-*Next: §1 says what Bawa is and what the builder must produce.*
+*Next: §1 says what Chameleonkit is and what the builder must produce.*
 
-## §1. What Bawa is — build this
+## §1. What Chameleonkit is — build this
 
-- What Bawa is: an AI Wallet Builder plus a self-custodial multi-chain HD wallet.
+- What Chameleonkit is: an AI Wallet Builder plus a self-custodial multi-chain HD wallet.
 - The two entry commands and what each produces.
 - The 12 profiles, what each covers, and why you must not invent a thirteenth.
 - The route every request follows, and why inspection precedes scaffolding.
 - Where the counted state of the live wallet lives ([`docs/WALLET-INVENTORY.md`](WALLET-INVENTORY.md)).
 
-Bawa is an AI Wallet Builder plus a self-custodial multi-chain HD wallet.
+Chameleonkit is an AI Wallet Builder plus a self-custodial multi-chain HD wallet.
 One plain request must produce a real, buildable project from only
 resources that actually exist. The web starter is `apps/web/`; the Android
 starter is `apps/android/`; the engine is `tools/hdwallet-gen/` (Trust
@@ -523,7 +523,7 @@ deviation must be a recorded decision, never a convenience.
 - The three allowed data sources for chain facts, and the one excluded-chain rule.
 - Where the 95 chain icons live and what shows when an icon fails to load.
 
-- Trust Wallet Core registry (168 coins — 168 entries re-counted at the 4.9.3 tag, 2026-12-02, fix-audit-2 Lane B) for derivation paths. The 168 is the upstream Trust Wallet Core `registry.json` entry count at tag 4.9.3, not a Bawa count — no file in this repo holds 168 chains: `registry/chains.json` holds 95. Trust
+- Trust Wallet Core registry (168 coins — 168 entries re-counted at the 4.9.3 tag, 2026-12-02, fix-audit-2 Lane B) for derivation paths. The 168 is the upstream Trust Wallet Core `registry.json` entry count at tag 4.9.3, not a Chameleonkit count — no file in this repo holds 168 chains: `registry/chains.json` holds 95. Trust
  Wallet Assets pinned at commit
  `e8f61783ac6451fa8b7b1b4f72bf4a9607f6872e`
  (`chains-expanded.ts: TRUST_WALLET_ASSETS_PIN`).
@@ -634,7 +634,7 @@ above) while send has no adapter.
  derivation/address logic was studied from the OKX `js-wallet-sdk`
  (MIT, `coin-cardano` / `coin-kaspa` / `coin-starknet` +
  `crypto-lib`, in `~/workspace/wallet-repos/
- js-wallet-sdk/`) and written into Bawa's own code; the SDK's test
+ js-wallet-sdk/`) and written into Chameleonkit's own code; the SDK's test
  vectors were used as the oracle. RPCs called live 2026-11-25:
  Koios tip + blocks, api.kaspa.org blockdag + network, dRPC
  Starknet chainId SN_MAIN on two hosts. Cardanoscan tx pattern NOT
@@ -661,13 +661,13 @@ passing on every core upgrade.
 - What the Step 1 export (`registry/chains.json` + `registry/tokens.json`) contains, how it is generated, and the rule that no Android lane may hand-write chain data.
 - The Android toolchain, the data layer, on-device derivation, and the test counts — plus the one policy tension still unresolved.
 
-**Update (2026-12-27, counts re-read 2026-12-30, superseding the 2026-12-24 merge note):** the live export in `registry/` is 95 chains, 191 RPC endpoints, 56 testnets, 23 tokens (`registry/chains.json` coverage; `registry/tokens.json` 23), and it is the web wallet's source. The Android app does not bundle that export: since the 2026-12-24 merge `apps/android` is the full Bawa Android wallet with its own chain set (29 EVM built-ins plus custom networks and its non-EVM set; `apps/android/README.md`). The stale bundled copy the earlier note described (87 chains, 174 RPCs, 4 testnets, 22 tokens, in `apps/android/app/src/main/assets/registry/`) was starter-era state and is history now; there is no bundled copy to sync, and every "95 / 191 / 56 / 23" claim in this section describes `registry/` and the web wallet, not Android app data.
+**Update (2026-12-27, counts re-read 2026-12-30, superseding the 2026-12-24 merge note):** the live export in `registry/` is 95 chains, 191 RPC endpoints, 56 testnets, 23 tokens (`registry/chains.json` coverage; `registry/tokens.json` 23), and it is the web wallet's source. The Android app does not bundle that export: since the 2026-12-24 merge `apps/android` is the full Chameleonkit Android wallet with its own chain set (29 EVM built-ins plus custom networks and its non-EVM set; `apps/android/README.md`). The stale bundled copy the earlier note described (87 chains, 174 RPCs, 4 testnets, 22 tokens, in `apps/android/app/src/main/assets/registry/`) was starter-era state and is history now; there is no bundled copy to sync, and every "95 / 191 / 56 / 23" claim in this section describes `registry/` and the web wallet, not Android app data.
 
 **The registry exists; it is incomplete, not absent.** `registry/
 capabilities.json` (v4) already enumerates all 95 chain ids in
 `chainSupport`, and its `coins` table already holds 57 entries with
 real fields (derivationTemplate, decimals, curve, networkId, assetId,
-rpcEndpoints) — but 53 of the 57 are prospective stubs with empty `rpcEndpoints` (re-counted 2026-12-11; `bawaChainId` is null on 18 of the 57, not on all 53 — the earlier conjunction was wrong); only btc/eth/trx/ton are supported with real RPCs. 60 of the 95 `chainSupport` keys have no coin entry at all (only 35 of the 57 coin keys match a `chainSupport` key — the rest use Trust Wallet Assets naming: `bitcoin`, `ethereum`, `arbitrum`, `avalanchec`, …); there are no icons, explorers, or CoinGecko ids anywhere in the JSON. (Re-counted 2026-12-11; the earlier figures — 52 of 87, stubs with `bawaChainId` null — were the v4 state as recorded 2026-11-26.) An agent told "there is no JSON
+rpcEndpoints) — but 53 of the 57 are prospective stubs with empty `rpcEndpoints` (re-counted 2026-12-11; `chameleonkitChainId` is null on 18 of the 57, not on all 53 — the earlier conjunction was wrong); only btc/eth/trx/ton are supported with real RPCs. 60 of the 95 `chainSupport` keys have no coin entry at all (only 35 of the 57 coin keys match a `chainSupport` key — the rest use Trust Wallet Assets naming: `bitcoin`, `ethereum`, `arbitrum`, `avalanchec`, …); there are no icons, explorers, or CoinGecko ids anywhere in the JSON. (Re-counted 2026-12-11; the earlier figures — 52 of 87, stubs with `chameleonkitChainId` null — were the v4 state as recorded 2026-11-26.) An agent told "there is no JSON
 registry" would rebuild what already exists; the work is completion, not creation.
 
 **Registry v4 event (2026-11-26, commit `2a0fa75`):** the validator was upgraded from v3 to v4 (87-chain vocabulary from the schema enum; the v4 profiles rule), history I&V went from 10 to 17 chains, and the schema enum went from 84 to 87 (+cardano, kaspa, starknet). The validator exits 0 with 0 errors; `docs/index.md` records the re-earned IMPLEMENTED_AND_VERIFIED status.
@@ -675,8 +675,8 @@ registry" would rebuild what already exists; the work is completion, not creatio
 **Implemented (Android Step 1, 2026-11-27, commit `58d85c5`):** the web wallet's data is exported as generated, versioned JSON — `registry/chains.json` (95 chains, 191 RPC endpoints, 56 testnets, `sourceCommit`, `coverage`) + `registry/tokens.json` (the 23 default tokens, the 23rd is Starknet ETH, payment-picker only, not a dashboard row, `tokens.ts:416`) — generated by `apps/web/scripts/generate-android-registry.mjs` from `apps/web/src/wallet/*.ts` and `registry/capabilities.json` (current files generated from `06e5d7de`, generated 2026-12-09 — re-read from the export's `sourceCommit` 2026-12-11; the `c4302cc1` stamp this sentence previously stated as current was the 2026-12-04 fix-remainders R2 regeneration (stamp-only, data byte-identical; R2 regen `57e7534c`); was `9a8c5477` — regenerated 2026-12-03, fix-audit-3 merge (data: Litecoin gains the M-prefix pattern, Filecoin pattern corrected to [a-z2-7]; chainsWithAddressFormat was 81 then and is 86 in the current export, re-read 2026-12-11; counts unchanged); fix-audit-2 Lane A set `5d11eca3`, 2026-12-02, stamp-only, data byte-identical; DA programme set `4619c09c`, Phase 11 Lane A set `a52e126d`; stamp re-pinned 2026-12-02, fix-audit-3 C-M25, from `2b8b1bf3` (also recorded as corrected by fix-audit-3 Lane F, audit-redo finding 1F-F54)). (Counts corrected 2026-12-11: 87 → 95 chains, 174 → 191 RPCs, 4 → 56 testnets, verified first-hand against the export at main `5efcbc67`.) This was the step that unblocked the Android programme: data export first, toolchain in parallel, then the data layer. Lanes must read chain/token data from the export; no Android lane may hand-write chain data from the TypeScript files.
 
 **Android today — no bundled registry export.** `apps/android`
-is the full Bawa Android wallet merged 2026-12-24
-(`com.bawa.wallet`, self-custodial create/import/restore, vault,
+is the full Chameleonkit Android wallet merged 2026-12-24
+(`com.chameleonsi.wallet`, self-custodial create/import/restore, vault,
 send, swap, history, prices, NFTs, approvals, watch-only). It
 does not bundle the web registry export and carries its own
 chain set: 29 EVM built-ins plus custom networks and its
@@ -898,20 +898,20 @@ implemented (owner order 2026-11-20). Implement and describe it as follows.
  duration (5 minutes unless changed) — Immediately / 1 minute / 5 minutes
  / 15 minutes / 1 hour / 1 day (`apps/web/src/wallet/auto-lock.ts`:
  `AUTO_LOCK_OPTIONS = [0, 1, 5, 15, 60, 1440]`, `AUTO_LOCK_LABELS`,
- keys `bawa-auto-lock-enabled` / `bawa-auto-lock-minutes`). It applies
+ keys `chameleonkit-auto-lock-enabled` / `chameleonkit-auto-lock-minutes`). It applies
  to password vaults only: with no password set there is nothing to lock,
  so the setting is inert. OFF no longer means the vault opens on its
  own — a password vault boots locked and needs the password; OFF means
  it stays unlocked until reload or a manual lock.
 - **Key-storage invariant (absolute):** no derived key is EVER written to
- storage. There is no `bawa-vault-key`, no `autoUnlock()`, and no code
+ storage. There is no `chameleonkit-vault-key`, no `autoUnlock()`, and no code
  path reads a stored key. The vault unlocks by password only
  (`unlock()`, `wallet/vault.ts:675`); the derived key lives in memory
  only while the vault is open and is dropped by `lock()` and by the
  auto-lock timer. The only prompt-free open is
  `openVaultIfPasswordless()` (`vault.ts:704`), which works solely for a
  vault with no password set. Never silently change these boundaries.
-- **RISK - auto-unlock key in localStorage: REMOVED, not hardened (owner decision, 2026-11-28 ~22:25 IST, reversing the KEEP decision of 2026-11-28 ~14:05 IST recorded in `DECISIONS.md` §45/§46):** while auto-lock was OFF (the default), the raw derived key was stored under `bawa-vault-key` in `localStorage` as a base64 string, and `autoUnlock()` (`apps/web/src/wallet/vault.ts:624` at `d9732a6`) imported it extractable. That is the pattern OWASP warns against: `localStorage` is readable by any JavaScript on the page, and "a single Cross Site Scripting can be used to steal all the data in these objects" (OWASP HTML5 Security Cheat Sheet). One XSS, one compromised dependency, or one malicious extension read the key and decrypted the vault. The owner ordered the mechanism REMOVED instead of fixed in place: `autoUnlock()`, the stored-key helpers and `VAULT_KEY_STORAGE_KEY` are deleted, and `removeLegacyStoredKey()` (`vault.ts:374`) deletes any `bawa-vault-key` entry a pre-change install left behind on boot — it only ever deletes, never reads. The residual risk is the passwordless vault (see the FIX bullet): its envelope key derives from the empty password, so the seed is effectively unprotected and the UI says so plainly.
+- **RISK - auto-unlock key in localStorage: REMOVED, not hardened (owner decision, 2026-11-28 ~22:25 IST, reversing the KEEP decision of 2026-11-28 ~14:05 IST recorded in `DECISIONS.md` §45/§46):** while auto-lock was OFF (the default), the raw derived key was stored under `chameleonkit-vault-key` in `localStorage` as a base64 string, and `autoUnlock()` (`apps/web/src/wallet/vault.ts:624` at `d9732a6`) imported it extractable. That is the pattern OWASP warns against: `localStorage` is readable by any JavaScript on the page, and "a single Cross Site Scripting can be used to steal all the data in these objects" (OWASP HTML5 Security Cheat Sheet). One XSS, one compromised dependency, or one malicious extension read the key and decrypted the vault. The owner ordered the mechanism REMOVED instead of fixed in place: `autoUnlock()`, the stored-key helpers and `VAULT_KEY_STORAGE_KEY` are deleted, and `removeLegacyStoredKey()` (`vault.ts:374`) deletes any `chameleonkit-vault-key` entry a pre-change install left behind on boot — it only ever deletes, never reads. The residual risk is the passwordless vault (see the FIX bullet): its envelope key derives from the empty password, so the seed is effectively unprotected and the UI says so plainly.
 - **FIX - password-only unlock, password optional (owner order 2026-11-28 ~22:25 IST; build `a606beb`):** the vault unlocks by password ONLY, and the password itself is OPTIONAL. With a password: the envelope is AES-GCM-256 under PBKDF2(password, salt, 600k); the vault boots locked and `unlock()` with the password is the only way in; the derived key lives in memory only while the vault is open. Without a password: the envelope keeps the same format, but the key is derived from the EMPTY password (PBKDF2('', salt, 600k)) — anyone with access to this origin can re-derive that key from the stored salt, so the seed is effectively unprotected: no lock, no password prompt, the vault opens at boot. No device key or obfuscation is invented to pretend otherwise; the UI says plainly that anyone with the device can open the wallet (create/import, /security, /lock, phrase reveal). Password vaults keep the duration/never-lock auto-lock choice; passwordless vaults: auto-lock is inert, nothing to lock. /security offers set/change/remove-password; changing or removing the password re-encrypts under a new key; the recovery phrase is unchanged and keeps restoring the same wallet (§13). The open vault's key stays extractable IN MEMORY only, never persisted. Phrase reveal with no password is an explicit confirm stage with no password field, and the UI says anyone with the device can see the words. The non-extractable CryptoKey in IndexedDB rework previously specified here (the Mauvely "Trust this device" model) is SUPERSEDED by this owner order — it was never implemented and must not be implemented.
 - **Optional BIP-39 passphrase (25th word) — both apps, documented not removed (audit W-07, 2026-11-30; Android shape recorded with the A005 normalisation work).** The web create and import screens offer an optional BIP-39 passphrase ("BIP-39 passphrase (optional)"); the lock screen asks for it again when one is in use. The Android import screen offers the same extra word (create stays empty-passphrase). It is a real BIP-39 passphrase, not a recovery aid: it changes the seed, so the same 24 words with a different passphrase, or none, derive different addresses on every chain (Cardano excepted: Cardano addresses do not change with the passphrase; Kaspa and Starknet DO change). Storage differs by platform, derivation does not: on web it is never stored, not in the envelope, not anywhere, it lives only in the unlocked session (`vault.ts` `unlockedPassphrase`, `getSessionPassphrase()`), so a reload locks a passphrase wallet until the passphrase is typed again; on Android it lives inside the encrypted vault payload beside the phrase, so unlock restores it with the wallet. Both apps NFKD-normalise the passphrase before derivation (and, on Android, before storage), as BIP-39 requires, so composed and decomposed spellings of the same passphrase open the same wallet on either app; WalletCore itself takes the passphrase byte-exact, so the normalisation is the app's job at every derivation site. A wallet stored on Android before that normalisation can hold a composed-form passphrase: the app detects the stored form at unlock, warns, keeps deriving the stored bytes so known addresses do not move, and rewrites it to NFKD only with the user's explicit consent. A wrong passphrase silently derives another valid wallet (verify by address comparison, never by whether the restore "worked"). It is distinct from the vault password, which only encrypts the stored envelope. The reference derivation policy stays the EMPTY passphrase (§2.1, `docs/RECOVERY.md`, the CLI tools and the fixture gate): restoring the same 24 words there gives a DIFFERENT wallet from a passphrase wallet. A forgotten passphrase loses the funds as surely as a lost phrase. The UI says so on the create/import screens, the lock screen and the backup screen (which states the 24 words alone are not the whole backup when a passphrase is in use). Do not remove the feature — it is owner-gated behaviour; do not rename it back to "Recovery passphrase".
 
@@ -1200,10 +1200,10 @@ PEPE 0.3807), so the script normalises (0, 1] x100 to the docs'
 non-zero sample and is normalised like its sibling fields — that
 inference is stated in the code, not hidden. Usage:
 `node scripts/verify-token-bitget.mjs --chain eth --contract 0x...`.
-Swap/transfer scripts in those repos are reference only: Bawa
+Swap/transfer scripts in those repos are reference only: Chameleonkit
 forbids mainnet broadcast (§0.1). The TS SDK
 `@bitget-wallet/api` (`tob-api-sdk-ts`) is NOT the route: it needs an API
-key + HMAC secret (never in the browser — backend proxy only, which Bawa
+key + HMAC secret (never in the browser — backend proxy only, which Chameleonkit
 has none) and its dist JS is 182,504 B unminified (~34× the headroom).
 
 *Next: §6.7 names the two sources that are deliberately NOT verifiers.*
@@ -1324,7 +1324,7 @@ each with its verified free limit — see
 - What the `okx-cex-market` agent skill does, which commands cross-check CoinGecko, and what it must never be used for.
 - Why `okx-dex-market` is NOT-BUILT (9 live probes, 0 successes) despite the keyless claim proving true on paper.
 
-**This is an agent skill. It does NOT go in the Bawa app. Record it as
+**This is an agent skill. It does NOT go in the Chameleonkit app. Record it as
 such and never bundle it.**
 
 - Skill: `okx-cex-market`, MIT v1.5.2, installed at
@@ -1418,7 +1418,7 @@ Implementation: `apps/web/src/screens/qr-card.tsx`,
 - **QR animation shell (2026-12-13, DECISIONS §122):** the renderer
   is `qrcode.react` (`QRCodeSVG`, zpao/qrcode.react) — plain square
   modules, no styling knobs. Animation lives only around the plate
-  (`apps/web/src/screens/qr-frame.tsx` + `.bawa-qr-frame` in
+  (`apps/web/src/screens/qr-frame.tsx` + `.chameleonkit-qr-frame` in
   globals.css): a 350 ms entrance fade/rise of the whole frame and a
   slow 2.4 s corner-bracket pulse 9 px outside the plate, on Receive
   (all templates + plain card) and on the payment pages. The modules
@@ -1433,9 +1433,9 @@ Implementation: `apps/web/src/screens/qr-card.tsx`,
   half scale. Do not adopt a styled-QR library (rounded/dot modules,
   gradients, logos) for address or payment codes.
 
-- **Seven templates, original Bawa designs** informed by Bitget/OKX
+- **Seven templates, original Chameleonkit designs** informed by Bitget/OKX
  patterns only — no competitor logo, colour-as-brand, cyan arrow, or
- "Deposit from Bitget Exchange" link is copied; the brand bar is Bawa's
+ "Deposit from Bitget Exchange" link is copied; the brand bar is Chameleonkit's
  own wordmark. `QR_CARD_TEMPLATES` (`payment-links.ts:932`):
  A "Dark Teal" (showcase variant, closest to the Bitget bar — since the
  2026-11-29 QR-colour fix, `docs/DECISIONS.md` §57: ONE flat teal field
@@ -1495,8 +1495,8 @@ Implementation: `apps/web/src/screens/qr-card.tsx`,
  canvas twin in `payment-links.ts:2592`.
 - **Starknet receive-only warning (2026-11-28, `77e4473`):** Starknet QR cards carry the shared `STARKNET_RECEIVE_ONLY_WARNING` (`payment-links.ts:997`) in every template, after the subtitle and before the QR tile — in-app (`qr-card.tsx:281`, `StarknetWarning`, rendered once per template at `qr-card.tsx:955`, `qr-card.tsx:1070`, `qr-card.tsx:1142`, `qr-card.tsx:1221`, `qr-card.tsx:1280`, `qr-card.tsx:1367`, `qr-card.tsx:1478`) and in the PNG exporter — never paraphrased or shortened. Ethereum negative control: 0 warnings.
 - **In-app/PNG band (deep re-fix, 2026-11-29, DECISIONS §61):** template A's band is SINGLE-ROW in-app and in the PNG — label + two address lines left, copy pill on the right. The first fix stacked the in-app band because CDP measurement proved the single-row band gave the address column only 136 px while a 21-char line needs 168 px at 14 px bold, so the tail ran under the copy circle (`qr-card.tsx:909`, "Single-row band (D2)"). The deep re-fix removed the identicon from A, freeing the column, and a DOM Range re-proof measured the 21-char line at 168 px inside the 220 px column @390 (52 px slack) — the single row fits. Q1 (DECISIONS §69) re-proved it with the wider pill: the column is 190 px @390 (22 px slack), 212 px @412, the pill clear of the address by 12 px. The PNG export keeps its measured single-row band (canvas `measureText` proves 17 px fits its 252 px band). Do not re-stack the band, shrink the address font below design size, or widen the card past the locked layout.
-- **Template A restructure (deep re-fix, 2026-11-29, DECISIONS §61):** header, title, subtitle and footer live on the Receive page, not in the card (Q1, DECISIONS §69: the link line is gone, "Open the Bawa link ›" was plain text, not a link, and the share link is already shown below the card with a working Copy link button), the card is QR + amount + hairline + single-row address band + 53 px brand row with a 1 px `#2A4A52` divider. Card 324×428 @390, 346×442 @412, 434×472 @1280 (was 324×921 / 346×921 / 434×899); address and brand row visible at scroll-top at all three widths. QR is `w-[63%] max-w-[218px]` in-app (174 px @390, 188 px @412, 218 px @1280); the PNG exporter stays 218 design px. Exactly ONE coral accent on A in-app (the copy pill, dark `#011F29` glyph 6.06:1); the PNG has no coral accent. Centre disc and brand mark are white with dark marks, in-app and PNG alike. The identicon is gone from A only (kept on B–G).
-- **QR re-check (Q1, 2026-11-29, DECISIONS §69):** a native coin's header mark IS its chain's mark, so the header shows ONE logo, no chain badge when the two images are the same, in-app (`showChainBadge`, `qr-card.tsx:471`) and in the PNG exporter (the chain image is dropped when both srcs match, `payment-links.ts:2662`); a token keeps its badge. The header alt names the network for a native coin. Copy is ONE labelled pill in every template in-app (shared `CardCopyButton`, `qr-card.tsx:488` — coral on A, white elsewhere); the D/E/F address strips are two rows (address row, then the pill right-aligned, `qr-card.tsx:1105/1154/1214`) because the pill beside the address clipped it at 390. NO Copy is drawn in any PNG — A/C/G cards are shorter (A −34, C −42, G −34 design px). "Open the Bawa link ›" is gone in-app and in the PNG (reversing §61). QR-type labels are one line, never wrapped (SegmentedControl, `receive.tsx:742`), and the segments are real `<button>`s (the S2 survey's "aren't `<button>`s" was wrong). The address line reads "Receiving address N." (`receive.tsx:691`). QR-type payloads verified by jsQR decode of the exported PNGs: address = bare address, payment = EIP-681, link = send URL.
+- **Template A restructure (deep re-fix, 2026-11-29, DECISIONS §61):** header, title, subtitle and footer live on the Receive page, not in the card (Q1, DECISIONS §69: the link line is gone, "Open the Chameleonkit link ›" was plain text, not a link, and the share link is already shown below the card with a working Copy link button), the card is QR + amount + hairline + single-row address band + 53 px brand row with a 1 px `#2A4A52` divider. Card 324×428 @390, 346×442 @412, 434×472 @1280 (was 324×921 / 346×921 / 434×899); address and brand row visible at scroll-top at all three widths. QR is `w-[63%] max-w-[218px]` in-app (174 px @390, 188 px @412, 218 px @1280); the PNG exporter stays 218 design px. Exactly ONE coral accent on A in-app (the copy pill, dark `#011F29` glyph 6.06:1); the PNG has no coral accent. Centre disc and brand mark are white with dark marks, in-app and PNG alike. The identicon is gone from A only (kept on B–G).
+- **QR re-check (Q1, 2026-11-29, DECISIONS §69):** a native coin's header mark IS its chain's mark, so the header shows ONE logo, no chain badge when the two images are the same, in-app (`showChainBadge`, `qr-card.tsx:471`) and in the PNG exporter (the chain image is dropped when both srcs match, `payment-links.ts:2662`); a token keeps its badge. The header alt names the network for a native coin. Copy is ONE labelled pill in every template in-app (shared `CardCopyButton`, `qr-card.tsx:488` — coral on A, white elsewhere); the D/E/F address strips are two rows (address row, then the pill right-aligned, `qr-card.tsx:1105/1154/1214`) because the pill beside the address clipped it at 390. NO Copy is drawn in any PNG — A/C/G cards are shorter (A −34, C −42, G −34 design px). "Open the Chameleonkit link ›" is gone in-app and in the PNG (reversing §61). QR-type labels are one line, never wrapped (SegmentedControl, `receive.tsx:742`), and the segments are real `<button>`s (the S2 survey's "aren't `<button>`s" was wrong). The address line reads "Receiving address N." (`receive.tsx:691`). QR-type payloads verified by jsQR decode of the exported PNGs: address = bare address, payment = EIP-681, link = send URL.
 - **Palette:** the eight `--qr-*` tokens (§0.3) are used ONLY by the QR
  card and its PNG exporter. E2E: `apps/web/e2e/qr-card-templates.spec.ts`
  (every template shares a PNG decoding to the payment URI; viewports
@@ -1512,7 +1512,7 @@ Implementation: `apps/web/src/screens/qr-card.tsx`,
  phone-camera scan of each template is recorded.
 - **No QR/share-card code exists in the Bitget or OKX orgs** (survey):
  the only QR file found is a deprecated WalletConnect v1 QR modal in a
- demo. The seven templates are Bawa-original; there is nothing to import.
+ demo. The seven templates are Chameleonkit-original; there is nothing to import.
 - **The Receive screen flow** (`screens/receive.tsx`, Batch 3 remake)
  is one screen, network first. (1) **Pick a network** in the
  searchable picker at the top — the screen opens on the last-used
@@ -1840,7 +1840,7 @@ Implementation: `apps/web/src/screens/qr-card.tsx`,
  2026-11-22), clearly marked, removable without touching mainnet, and
  **never merged** into mainnet behaviour. Implementation:
  `apps/web/src/wallet/devnet.ts` (`DEVNET_ENABLED_KEY =
- 'bawa-devnet-enabled'`), `apps/web/src/wallet/devnet-endpoints.ts`.
+ 'chameleonkit-devnet-enabled'`), `apps/web/src/wallet/devnet-endpoints.ts`.
 - It exists to test send and receive on every chain with valueless test
  tokens and report per chain with transaction hashes. The owner extended
  it to cover ALL tokens, not just the four main chains. The picker offers
@@ -1974,7 +1974,7 @@ must share one relay and every public dApp uses the official one.
 What replaces it — a short honest status row where the screen was, in
 Security settings (`apps/web/src/screens/security-settings.tsx:244`):
 "WalletConnect — Not set up". (The longer restoration note quoted here
-in earlier versions of this section, "connecting Bawa to dApps, is
+in earlier versions of this section, "connecting Chameleonkit to dApps, is
 not available in this build. It needs a free Reown Cloud project ID,
 which has not been set up. No keys or funds are affected." — does not
 exist in the UI; the screen shows only the status row.)
@@ -2004,7 +2004,7 @@ History kept, because it still binds a future restoration
  §2(b) all use must connect to Reown's proprietary gateway unless
  explicitly approved otherwise; §3 commercial licence above 500 MAU/month
  or 2.5M RPC/month; §1(c) Reown owns all modifications/derivative works
- of the SDK; §10 binding arbitration, Delaware law. Bawa does not accept
+ of the SDK; §10 binding arbitration, Delaware law. Chameleonkit does not accept
  those terms by default. **Do not install 2.22.0 or later without an
  owner decision recorded in `docs/DECISIONS.md`.** Restoring at 2.21.0
  needs the same owner decision for the projectId itself.
@@ -2020,21 +2020,21 @@ History kept, because it still binds a future restoration
 - **Measured cost of the removed code (Lane C tree, history).**
  Minimal `import { SignClient }`, esbuild bundle + minify: **2.21.0 =
  396,013 B minified / 121,377 B gzip**; 2.26.0 = 455,831 B / 137,742 B
- gzip. In Bawa's build: total JS 4,577,447 (+397,262 over its 4,180,185
+ gzip. In Chameleonkit's build: total JS 4,577,447 (+397,262 over its 4,180,185
  base); lazy `walletconnect-client` chunk 348,194 B; main-bundle delta
  +49,068 B; 0 occurrences of the relay URL in the main chunk. All of
  it is gone with the removal — do not quote these figures as current
  costs.
 - **A WalletConnect Cloud projectId is required** for sign-client, on
- any restoration. Bawa has none. Obtaining one is an owner step; never
+ any restoration. Chameleonkit has none. Obtaining one is an owner step; never
  invent or hardcode one.
 - **Wallet-side API only (for any future restoration).** The verified wallet-side surface is
  `approve` / `reject` / `respond` and session authenticate
  (in `walletconnect-monorepo`, `~/workspace/wallet-repos/
- walletconnect-monorepo/`). Bawa IS a wallet: dApp-side libraries are
+ walletconnect-monorepo/`). Chameleonkit IS a wallet: dApp-side libraries are
  the wrong side. **ConnectKit is dApp-side** ("a React component library
  for connecting a wallet to your dApp", BSD-2-Clause) — not usable for
- Bawa, not installed. `web3modal`/AppKit is dApp-side under the Reown
+ Chameleonkit, not installed. `web3modal`/AppKit is dApp-side under the Reown
  licence — same exclusion.
 - **Android route (alternative, not this lane):** `WalletConnectKotlinV2`
  (Apache-2.0, `com.walletconnect:web3wallet`) — the Android-first option,
@@ -2115,25 +2115,25 @@ The survey's verified facts, which Lane D implemented from:
 - **Lazy-load only.** Measured via Bundlephobia: **7,473 B minified /
  2,841 B gzip** — 7,473 B alone exceeds the ~5,304 B headroom at survey
  time (1.4× over; headroom is now 1,002,431 B under the 6,000,000 budget — see §0.2, 2026-12-04, follow-ups merge at `a3a9a246` (total JS 4,997,569)). It is loaded by dynamic import on the Buy screen
- only, by design. The Bundlephobia figure is not a build inside Bawa's Vite
- bundle — Lane D must measure the real cost in Bawa's build and record it.
+ only, by design. The Bundlephobia figure is not a build inside Chameleonkit's Vite
+ bundle — Lane D must measure the real cost in Chameleonkit's build and record it.
 - **The SDK is NOT bundled.** `@coinbase/cbpay-js` 2.4.0 (MIT) is not
  a dependency: its whole 7,282 B survives the build (no
  `sideEffects: false`; a treeshake rule and a `resolveId` plugin both
  failed across three builds). The URL builder in `onramp.ts` is a
  faithful port of the SDK's `generateOnRampURL`, with parity tests
- mirroring the SDK's own URL vectors. Measured cost in Bawa's build:
+ mirroring the SDK's own URL vectors. Measured cost in Chameleonkit's build:
  +4,447 B. A separate `/buy` route was cut for the same budget
  reason — the Buy UI lives in Receive, reusing its components.
 - **Requires Coinbase Onramp onboarding + the public project ID** as
- `VITE_COINBASE_ONRAMP_APP_ID` at build time. Bawa has no Coinbase
+ `VITE_COINBASE_ONRAMP_APP_ID` at build time. Chameleonkit has no Coinbase
  account. Onboarding and keys are owner steps; never invent
  credentials. Without the project ID the Buy panel says so plainly
  and offers no purchase. **A live purchase has not been verified**
  (no onboarding/keys exist yet). This is a new "Buy" feature, not a
  core need.
 - **Wrong-side exclusion:** `coinbase-wallet-sdk` and
- `wallet-mobile-sdk` let dApps connect *to* Coinbase Wallet — Bawa *is*
+ `wallet-mobile-sdk` let dApps connect *to* Coinbase Wallet — Chameleonkit *is*
  a wallet, so they do not apply. `onchainkit` is deprecated ("do not use
  them for new projects"). Nothing in the Coinbase org is a self-custodial
  HD-wallet library, BIP-39/32 code, or a QR/share component.
@@ -2147,7 +2147,7 @@ The survey's verified facts, which Lane D implemented from:
 ### §12.1 Buy provider picker — seven on-ramps (providers programme, 2026-11-26)
 
 - The seven providers in integration order, which key each needs, and which secret each needs server-side.
-- The deciding constraint: Bawa is a static site with no backend, so any provider needing a server-side secret waits on a backend.
+- The deciding constraint: Chameleonkit is a static site with no backend, so any provider needing a server-side secret waits on a backend.
 - The honest states each row shows today ("not set up yet") and what the owner must provide for each.
 
 **Status: IMPLEMENTED.** The Buy panel is now a provider picker, not
@@ -2159,7 +2159,7 @@ in `apps/web/src/wallet/onramp.ts`. No SDK is bundled for any provider
 Providers are integrated in this order, and each row states plainly
 which keys it needs and where they live (source of truth: the rows below, which state each provider’s keys).
 
-**The deciding constraint:** Bawa is a static site with no backend
+**The deciding constraint:** Chameleonkit is a static site with no backend
 (GitHub Pages). Any provider whose flow needs a server-side secret
 cannot work as-is — it needs a signing backend/proxy first. That is
 why Ramp (on-ramps) is the only one that can work from a static page
@@ -2208,13 +2208,13 @@ same constraint decides the swaps providers (§12A).
 - **Region gating (Ramp).** EU/EEA users cannot buy USDT/USDT0/DAI/AUSD;
  eight US states + Puerto Rico unserved (Louisiana, Minnesota, Nevada,
  New Jersey, New York, Pennsylvania, Vermont, Washington, Puerto
- Rico); Texas no stablecoins. Bawa does not know the user's region,
+ Rico); Texas no stablecoins. Chameleonkit does not know the user's region,
  so the restrictions are stated on the Ramp row and enforced by pure
  helpers for callers that do know it; the default pre-fill buys the
  chain's NATIVE asset, which no regional rule blocks.
 - **Per-chain availability is gated in the Buy UI, not one global list.**
  `rampAssetFor`, `moonpayCurrencyFor`, `banxaCoinFor` and
- `onramperSupportsChain` map each Bawa chain to the provider's live
+ `onramperSupportsChain` map each Chameleonkit chain to the provider's live
  asset list. **TON, previously unconfirmed for every provider, is now
  confirmed live** (Buy lane, 2026-11-26, against the providers' own
  live lists): Ramp — TON chain, `TON_GRAM` native (enabled) +
@@ -2323,7 +2323,7 @@ honest limits: Velora execution is unit-tested but not
 browser-verified in this sandbox; gas.zip liquidity at merge time is
 unverified). Nothing auto-sends; the user taps once to send.
 
-**The deciding constraint** is the same as for Buy (§12.1): Bawa is a
+**The deciding constraint** is the same as for Buy (§12.1): Chameleonkit is a
 static site with no backend. Any provider whose flow needs a
 server-side secret cannot work as-is — it needs a signing
 backend/proxy first. That is why gas.zip and STON.fi work today and
@@ -2387,7 +2387,7 @@ Relay waits on a proxy.
  Solana is tokenSupport All. (The docs say 69+ networks — the live
  `/chains` count of 58 is the authority.)
 3. **STON.fi Omniston (+ TON DEX) — third, as the TON leg.** The only
- route that gives Bawa TON↔EVM swaps at all, with no key, MIT SDKs,
+ route that gives Chameleonkit TON↔EVM swaps at all, with no key, MIT SDKs,
  and a clean client-side flow. Omniston (RFQ + HTLC atomic swaps, API
  v1beta8, `wss://omni-ws.ston.fi`) covers 15 chains, **stablecoins
  only** (USDT/USDC/USDT0/pUSD/USDg + TON GRAM); Solana is NOT covered;
@@ -2398,22 +2398,22 @@ Relay waits on a proxy.
  been seen — TRON pairs are flagged live-unverified and are NOT
  offered until one is. **TON signing is wired (signed BoC, broadcast through TonCenter):** `signStonfiOrderTonOffline` in `stonfi-signing.ts` signs an order's messages TON Connect-style with the existing Trust Wallet Core engine (V4R2, mode 3, `m/44'/607'/0'` for account 0) and returns the signed BoC — verified 2026-11-27 against a real live orderTx (quoteId `7fc458a6…59e`), 15 tests. Quotes need no signature; execution is implemented — the owner approved swap execution on 2026-11-27 and the path is built (DECISIONS §74): the signed BoC is broadcast through TonCenter (`broadcastStonfiOrderTon`). Owner must still provide: destination-chain integrator address(es) and the fee choice (`integratorFeePips` / `referralValue` bps); nothing else.
 4. **LI.FI — stays as the fallback.** Already integrated and proven live
- in Bawa (0.1 ETH → POL). Apache-2.0, no key for basic use. Live
+ in Chameleonkit (0.1 ETH → POL). Apache-2.0, no key for basic use. Live
  `GET https://li.quest/v1/chains` 2026-11-26 returns **64 chains**,
  all EVM type in that response (including 3 Sepolia testnets); Solana
  is supported via the separate chain id already in the tree
- (1151111081099710). There is NO `@lifi/sdk` in this tree — Bawa
+ (1151111081099710). There is NO `@lifi/sdk` in this tree — Chameleonkit
  quotes LI.FI over raw REST (`li.quest`), not the SDK, so there is no
  4.x version to pin (the research said pin the exact 4.x version if
  the SDK is ever adopted). Sui, Stellar and Zcash coverage is per
- LI.FI's docs (SDK providers) and is NOT verified through Bawa's REST
+ LI.FI's docs (SDK providers) and is NOT verified through Chameleonkit's REST
  path — do not claim it from the app's chain list. 0.25% service fee
  per transaction — the highest headline fee of the four, the price of
  that breadth. Route selection prefers Relay / STON.fi where they
  cover the pair and are cheaper, and falls back to LI.FI otherwise.
 
 **Coverage honesty:** no provider covers the Cosmos-family / Cardano /
-Starknet slice of Bawa's 95 chains, nor LTC, DOGE, Stellar or Filecoin
+Starknet slice of Chameleonkit's 95 chains, nor LTC, DOGE, Stellar or Filecoin
 — the exact uncovered set is computed in code (`UNCOVERED_CHAINS` in
 `swap-providers.ts`; a chain is offered in the pickers when at least
 one provider covers it, the rest are listed as uncovered with the
@@ -2447,7 +2447,7 @@ protects the stored copy on this device while the words are the
 wallet.
 
 **Backup-completion flag (P1 item 8, S3-A).** One flag,
-`bawa-backup-done` in `localStorage`
+`chameleonkit-backup-done` in `localStorage`
 (`apps/web/src/wallet/backup-state.ts` — stores the flag only, never
 a mnemonic, password or key). It is set when the user reveals the
 phrase on the Recovery phrase screen (`RecoveryPhrasePanel`
@@ -2521,7 +2521,7 @@ The survey's verified facts, which Lane F implemented from:
  and PDA derivation — a dev tool for verifying Solana behaviour
  off-device, never shipped in the app. **Lane H note (2026-11-26):**
  licence re-verified first-hand (LICENSE: "The MIT License (MIT)",
- Copyright (c) 2022-2026 OKX labs). Concrete use for Bawa: simulate
+ Copyright (c) 2022-2026 OKX labs). Concrete use for Chameleonkit: simulate
  a Solana send construction locally before it is ever signed —
  `sonar simulate <BASE58_OR_BASE64_TX> --rpc-url
  https://api.mainnet-beta.solana.com`, or synthesise from instruction
@@ -2531,7 +2531,7 @@ The survey's verified facts, which Lane F implemented from:
  **Not build-verified:** there is no cargo/rustc on loud-stone, so
  the release build (`cargo build --release`) has not been run here;
  the first build is a follow-up on a machine with a Rust toolchain.
-- **Measured cost in Bawa's build:** +4,404 B. EIP-712 is not wired
+- **Measured cost in Chameleonkit's build:** +4,404 B. EIP-712 is not wired
  (no signing surface); Safe `execTransaction` and 1inch `unoswap`
  were cut for bundle.
 - Re-checked against Lane F's committed code by the coordinator's
@@ -2553,7 +2553,7 @@ The survey's verified facts, which Lane F implemented from:
 - The design system is `docs/DESIGN-SYSTEM.md` (moved into the repo
  2026-11-26 from the redesign programme; this answers the old open
  question that the core cited "DESIGN-SYSTEM §2.5" with no such file
- in-tree). It records, not assumes: the four `--bawa-*` tokens (§2.1)
+ in-tree). It records, not assumes: the four `--chameleonkit-*` tokens (§2.1)
  and their contrast ratios (§2.1, 13.92/10.28/5.03:1 with two FAIL
  pairs), the 44 px touch rule and the known `Button` gap (§2.5),
  breakpoints (980 px shell, 480 px task cap; viewports 390/820/1440/
@@ -2584,10 +2584,10 @@ The survey's verified facts, which Lane F implemented from:
 - Default visual direction: **style B** (owner pick, 2026-11-27 —
  polished financial style everywhere, illustration only for brand
  moments, plus a tiny bounded paper/comic fraction; §0.3). The
- "Bawa Balanced" default is superseded. Web foundation: **token-ui**
+ "Chameleonkit Balanced" default is superseded. Web foundation: **token-ui**
  (`consenlabs/token-ui`), **MIT**, vendored in `apps/web/src/ui/`.
  Android foundation (starter-era, superseded 2026-12-24 by the full
- Bawa Android wallet in `apps/android` — see the current-state
+ Chameleonkit Android wallet in `apps/android` — see the current-state
  paragraph at the top): **Tether WDK Starter Kotlin**, **UI layer
  only**, **Apache-2.0**, in `apps/android`. The Android starter was a
  watch-only
@@ -2699,18 +2699,18 @@ Cake details step.
 
 ### §15.3 Price alerts / notifications — the 24th UX-standard point (owner-named; V1 FOREGROUND implemented)
 
-- What V1 does (foreground alerts, re-arming once per crossing, 50-alert cap) and the one honest limit that must stay in the UI: V1 fires only while Bawa is open.
+- What V1 does (foreground alerts, re-arming once per crossing, 50-alert cap) and the one honest limit that must stay in the UI: V1 fires only while Chameleonkit is open.
 - Where alerts live, how they are stored, and what true push would need.
 
 The owner's wallet UX standard has 24 points; the 24th, named by the owner on 2026-11-28, is **price alerts / notifications** — the wallet lets the owner set a price alert on a held token and be notified when it crosses the threshold.
 
-**V1 is implemented — as FOREGROUND alerts** (repo-survey follow-through, Lane 3, 2026-11-29, branch `survey-l3-alerts`; the survey found no production-grade open-source price-alert implementation to adopt, so Bawa builds it). What exists: an alert-setting UI on the Price alerts screen (`/alerts`, reached from the sidebar, the Assets filter bar, and the asset detail screen's "Set alert" button, which prefills the asset); stored alerts in localStorage only (`bawa:price-alerts:v1`, versioned, one alert per asset + direction, cap 50); a checker that evaluates the alerts against the prices the wallet already fetches (CoinGecko, ~60 s refresh — no extra network call, no new key, no background job); notification in-app (a toast that stays until dismissed) and via the Notification API where the user allowed it (permission is asked only from the button on the screen, never on load). Firing is re-arming, once per crossing: an alert fires when the live price moves onto its trigger side, stays quiet while it stays there, and re-arms when the price moves back. Only a fresh quote fires — an expired or missing quote never triggers.
+**V1 is implemented — as FOREGROUND alerts** (repo-survey follow-through, Lane 3, 2026-11-29, branch `survey-l3-alerts`; the survey found no production-grade open-source price-alert implementation to adopt, so Chameleonkit builds it). What exists: an alert-setting UI on the Price alerts screen (`/alerts`, reached from the sidebar, the Assets filter bar, and the asset detail screen's "Set alert" button, which prefills the asset); stored alerts in localStorage only (`chameleonkit:price-alerts:v1`, versioned, one alert per asset + direction, cap 50); a checker that evaluates the alerts against the prices the wallet already fetches (CoinGecko, ~60 s refresh — no extra network call, no new key, no background job); notification in-app (a toast that stays until dismissed) and via the Notification API where the user allowed it (permission is asked only from the button on the screen, never on load). Firing is re-arming, once per crossing: an alert fires when the live price moves onto its trigger side, stays quiet while it stays there, and re-arms when the price moves back. Only a fresh quote fires — an expired or missing quote never triggers.
 
-**The honest limit, stated in the UI and here: V1 fires only while Bawa is open.** There is no server to deliver a push while the app is closed, so background push is not available. Do not describe V1 as push notifications, and do not cite this section as evidence of background delivery. True push needs a server Bawa does not have (the `ntfy` delivery half exists in the survey's Lane D; the alert engine is this V1).
+**The honest limit, stated in the UI and here: V1 fires only while Chameleonkit is open.** There is no server to deliver a push while the app is closed, so background push is not available. Do not describe V1 as push notifications, and do not cite this section as evidence of background delivery. True push needs a server Chameleonkit does not have (the `ntfy` delivery half exists in the survey's Lane D; the alert engine is this V1).
 
 (Recorded 2026-11-29, bughunt fix-phase Lane D; implemented 2026-11-29, survey follow-through Lane 3. DECISIONS.md §52 is the programme record — its earlier citation of this section predated the section's existence and is corrected there.)
 
-**The Price alerts screen — how to use it.** The screen itself (`/alerts`, `screens/price-alerts.tsx`) is the whole foreground loop in one place: set an alert on any priced token (not only a held one — the asset detail screen's "Set alert" button prefills the asset, and the screen is also reached from the sidebar and the Assets filter bar), list the alerts, and remove them. One alert per asset + direction; the list caps at 50. The checker runs against the prices the wallet already fetches (CoinGecko, ~60 s refresh — no extra network call, no new key, no background job), so setting an alert costs nothing extra. When an alert fires, the toast stays until dismissed; the Notification API path fires only where the user allowed it, and permission is asked only from the button on the screen, never on load. Removing an alert is a list action, not a settings change — the alert stops being evaluated at once. The failure mode is the honest limit above: close the app and no alert fires. Do not add a background path here; true push needs a server Bawa does not have.
+**The Price alerts screen — how to use it.** The screen itself (`/alerts`, `screens/price-alerts.tsx`) is the whole foreground loop in one place: set an alert on any priced token (not only a held one — the asset detail screen's "Set alert" button prefills the asset, and the screen is also reached from the sidebar and the Assets filter bar), list the alerts, and remove them. One alert per asset + direction; the list caps at 50. The checker runs against the prices the wallet already fetches (CoinGecko, ~60 s refresh — no extra network call, no new key, no background job), so setting an alert costs nothing extra. When an alert fires, the toast stays until dismissed; the Notification API path fires only where the user allowed it, and permission is asked only from the button on the screen, never on load. Removing an alert is a list action, not a settings change — the alert stops being evaluated at once. The failure mode is the honest limit above: close the app and no alert fires. Do not add a background path here; true push needs a server Chameleonkit does not have.
 
 *Next: §15.4 is the Receive-fit layout behaviour — the newest shipped UI behaviour, fitted to one viewport on phones.*
 
@@ -2799,7 +2799,7 @@ The **asset detail** page (`/assets/:chain` and `/assets/:chain/:token`, `screen
 
 These rules are requirements on the wallet's behaviour. Where the wallet does not meet one yet, the status is stated — a rule recorded in the guide is not a claim the wallet already meets it. The maturity ladder these rules sit on, and the optional features behind them, are §33.
 
-- **Scam warnings warn, never block.** Blocking a transaction would remove sovereignty, so the wallet warns and lets the user decide. Warn in Bawa's defined set of seven scenarios (the source rubric's text says "four scenarios" and then lists seven — the discrepancy is recorded here rather than inherited; Bawa's set is the seven below, defined explicitly): sending to an address never transacted with; sending to a lookalike ("poisoned") address resembling one in history; interacting with a known-scam contract; interacting with a never-before-seen contract; interacting with a recently-deployed contract; connecting to a known-scam app; granting an unlimited approval. The warnings must themselves be privacy-preserving: address-history lookups from a local set, scam-contract checks from a local frequently-updated cache or a domain-hash-prefix lookup, unlimited-approval detection from the transaction data itself — never by sending sender, recipient and IP to an external provider. A payments-only wallet (one that only sends to addresses, never interacts with contracts or apps) needs only the address scenarios — unknown address, poisoned address, unlimited approval where approvals exist — and may record the contract/app scenarios as not applicable, with the reason stated. Status: rule recorded; the build is pending wallet work — the wallet has no scam warnings of this set today (the lookalike warning for addresses in §26.2 is the existing piece, not the set).
+- **Scam warnings warn, never block.** Blocking a transaction would remove sovereignty, so the wallet warns and lets the user decide. Warn in Chameleonkit's defined set of seven scenarios (the source rubric's text says "four scenarios" and then lists seven — the discrepancy is recorded here rather than inherited; Chameleonkit's set is the seven below, defined explicitly): sending to an address never transacted with; sending to a lookalike ("poisoned") address resembling one in history; interacting with a known-scam contract; interacting with a never-before-seen contract; interacting with a recently-deployed contract; connecting to a known-scam app; granting an unlimited approval. The warnings must themselves be privacy-preserving: address-history lookups from a local set, scam-contract checks from a local frequently-updated cache or a domain-hash-prefix lookup, unlimited-approval detection from the transaction data itself — never by sending sender, recipient and IP to an external provider. A payments-only wallet (one that only sends to addresses, never interacts with contracts or apps) needs only the address scenarios — unknown address, poisoned address, unlimited approval where approvals exist — and may record the contract/app scenarios as not applicable, with the reason stated. Status: rule recorded; the build is pending wallet work — the wallet has no scam warnings of this set today (the lookalike warning for addresses in §26.2 is the existing piece, not the set).
 - **Signing screens explain the outcome.** Every signing screen shows gas, nonce, sender, recipient, chain and amount, plus a plain-language explanation of the outcome — for approvals: which token, which contract, how many. It warns on transactions that would revert, and on nondeterministic outcomes. The acceptance test is the clear-signing benchmark set in `docs/TESTING.md` (ten named benchmarks, from a plain ERC-20 transfer to a nested multisend and a nondeterministic outcome) — a signing screen that cannot render a benchmark legibly fails this rule, whatever its other screens do. Status: rule recorded; the outcome explanation and the revert / nondeterministic warnings are pending wallet work.
 - **Approvals: inspect and revoke.** The wallet has an approvals screen that inspects and revokes ERC-20, ERC-721 and ERC-1155 approvals. The wallet's own swap/bridge requests only the approval actually needed by default — about the amount, allowing a slippage buffer — never unlimited: a default of unlimited fails this rule outright, regardless of disclosure or editability. Status: pending wallet work — no approvals screen exists today.
 - **Recovery drills.** The wallet periodically prompts the user to verify they can still access their seed phrase (and private keys, for imported keys). The prompt is never permanently dismissed after one confirmation. Status: pending wallet work.
@@ -2813,7 +2813,7 @@ These rules are requirements on the wallet's behaviour. Where the wallet does no
 - **Portfolio details in the balance-card corner.** Portfolio details sits in the right corner of the balance card, one instance only, as it was first shipped. It does not move below the card or into a separate card.
 - **Clickable text looks clickable.** Anything that acts on tap carries an affordance a first-time user can see: underline, chevron, chip or button shape, a 44 px target, and a visible focus ring. Plain body text never secretly acts.
 - **Broken images resolve, never show broken.** Token, chain and NFT artwork goes through one resolver: pinned hosts only, one fallback source tried once, then a designed placeholder tile. A broken-image icon or an empty hole in the layout is a defect.
-- **The API key has no expiry.** The per-phrase `bwk_` key carries no expiration validity; it stays valid until regenerated. Do not add an expires-after control.
+- **The API key has no expiry.** The per-phrase `chk_` key carries no expiration validity; it stays valid until regenerated. Do not add an expires-after control.
 - **Swap fits one page.** Swap is one compact page that fits one screen at phone width: From, To, recipient, visual route, one primary button, no explanatory filler. Sections that zoom past one page get compacted the same way.
 - **Motion and testing floor.** Motion uses Material 3 motion tokens as CSS variables and stops under `prefers-reduced-motion`; monetary digits never animate. Route checks run in Chromium, Firefox and WebKit with axe, because a Chromium-only pass misses real defects.
 - **Total honesty.** The loaded total stands on its own; while data loads the line reads Loading…, a funded holding without a price reads No price, a figure with nothing to show reads —, and chain names/counts live behind Details. A missing fact is OPEN, not a number — the same honesty rule as prices. (owner, 2026-12-27)
@@ -2873,7 +2873,7 @@ were re-measured from that tree (see the rows below). **Per-row re-trace (2026-1
 | --- | --- | --- | --- |
 | §0.1 broadcast | `apps/web/src/wallet/send.ts:2103` (`broadcastSigned`, EVM broadcast live); `send.ts:2120-2126` (non-EVM `unsupported`) | Correct in `AGENTS.md` §4/§8, `WALLET_BUILDER.md`; this spec wrongly said "throws unconditionally" | Fixed in place (Phase 4 Lane 4E, 2026-12-01 — EVM broadcast implemented and live since 2026-11-29; swap execution implemented, §74). Citation re-traced 2026-12-02 at main `0a1963f2` (fix-audit-2 Lane A): `:1980` → `:2009`; re-traced 2026-12-07 at `be1b3419`: `:2093`. |
 | §0.2 bundle 6,000,000 | `CONSTRAINTS.md:42` (re-baselined by owner order 2026-11-26, commit `f5a5f19`; citation corrected 2026-12-07 at `be1b3419`: was `:40`, the bundle rule is at `:42`); CI `.github/workflows/ci.yml:340-343` | Was 4,185,000 at Lane G writing; re-baselined with the redesign to 4,215,000, then to 4,650,000 by owner order at `7a170f4`, then to 6,000,000 by owner order at `f5a5f19` | Fixed in place (guide-update pass, 2026-11-26; budget updated in the Phase 7 merge) |
-| §0.3 style B + `--qr-*` | Owner pick 2026-11-27 (style B, polished financial style; tiny paper/comic fraction kept); the eight `--qr-*` tokens in `apps/web/src/ui/styles/globals.css` (`--qr-teal`, `--qr-teal-deep`, `--qr-hairline-teal`, `--qr-muted`, `--qr-grey`, `--qr-faint`, `--qr-nearblack`, `--qr-white-dim`; `docs/DECISIONS.md` §57, 2026-11-29 — the set is eight, not ten) | Was the 4-colour cap (2026-11-20 drawing-illustration order) | Fixed in place (docs-currency Lane 2, 2026-11-27; the cap is superseded as the governing rule, the `--qr-*` exception stands, the current tree still carries the `--bawa-*` tokens while P1 migrates screens). Trace corrected 2026-12-02, fix-audit-3 C-M26: this row previously cited "the ten `--qr-*` tokens" from the dated §24 record, superseded by §57. |
+| §0.3 style B + `--qr-*` | Owner pick 2026-11-27 (style B, polished financial style; tiny paper/comic fraction kept); the eight `--qr-*` tokens in `apps/web/src/ui/styles/globals.css` (`--qr-teal`, `--qr-teal-deep`, `--qr-hairline-teal`, `--qr-muted`, `--qr-grey`, `--qr-faint`, `--qr-nearblack`, `--qr-white-dim`; `docs/DECISIONS.md` §57, 2026-11-29 — the set is eight, not ten) | Was the 4-colour cap (2026-11-20 drawing-illustration order) | Fixed in place (docs-currency Lane 2, 2026-11-27; the cap is superseded as the governing rule, the `--qr-*` exception stands, the current tree still carries the `--chameleonkit-*` tokens while P1 migrates screens). Trace corrected 2026-12-02, fix-audit-3 C-M26: this row previously cited "the ten `--qr-*` tokens" from the dated §24 record, superseded by §57. |
 | §0.4 no fake data | `apps/web/src/wallet/price-fallbacks.ts` header; `chains.ts` `availableFor` | Correct | Verified |
 | §1 profiles (12) | `registry/profiles.json`; `WALLET_BUILDER.md` | `multichain-extended-wallet` 13-chain registry scope vs 87-chain app — noted as OPEN, not silently widened | Fixed (note updated 84 → 87) |
 | §2 95 chains | `apps/web/src/wallet/chains.ts` (`SUPPORTED_CHAINS`, 95 entries); `chains-expanded.ts:169` (`EXPANDED_CHAINS`, 73 entries), `:2146` (`EXPANDED_CHAIN_COUNT = 73` — 49 EVM + 21 non-EVM (9 Cosmos + 12 other) + 3 OKX-reference in the same file); §2.5 (Cardano `:1836`, Kaspa `:1863`, Starknet `:1890`) | `WALLET_BUILDER.md` said "Chains: 13" and its generated table covered only 22; `docs/02-chains/README.md` §2 said SOL reference-only | Fixed in place (84 → 87; 62 → 65, guide-update pass; line numbers re-traced 2026-12-04 at `a3a9a246`, docs-refresh-2: `chains-expanded.ts:157`, `:1918`; §2.5 `:1836`/`:1863`/`:1890`; line numbers corrected 2026-12-11: the constant is at `:2146`, the array at `:169` — `:157` is a logo-path comment and `:1918` is a `coingeckoId` line) |
@@ -2903,7 +2903,7 @@ were re-measured from that tree (see the rows below). **Per-row re-trace (2026-1
 | §14 ERC-7730 | `apps/web/src/wallet/clear-signing.ts`; `clear-signing-snapshot.json` (1,548 B); `apps/web/src/wallet/caip.ts`; `send-review.tsx` | Not in the guide before | Implemented (Lane F) |
 | §14 sonar (Lane H) | guide §14 (`sonar`, okxlabs, MIT, Rust CLI; `sonar simulate` commands) and the §18 mining record (citation corrected 2026-12-07 at `be1b3419`: `sonar/LICENSE` is not in this tree and has no repo history; the upstream licence file lives outside it) | Mentioned only as "dev tool" | Added (concrete use; build NOT verified — no cargo on loud-stone) |
 | §18 Lane H mining | Wallet-repos survey + agent-repos dirs (sandbox, read-only) + FEC skills (MIT) | Not in the guide before | Added |
-| §15 UI contract | `WALLET_BUILDER.md` "UI foundations and contract"; Doc 14 §5.1; owner style-B pick 2026-11-27 | Said "Bawa Balanced" + four-colour cap; /assets showed zero rows with no wallet | Fixed in place (docs-currency Lane 2, 2026-11-27: style B, /assets no-wallet list hidden per P0 `33f1ff1`) |
+| §15 UI contract | `WALLET_BUILDER.md` "UI foundations and contract"; Doc 14 §5.1; owner style-B pick 2026-11-27 | Said "Chameleonkit Balanced" + four-colour cap; /assets showed zero rows with no wallet | Fixed in place (docs-currency Lane 2, 2026-11-27: style B, /assets no-wallet list hidden per P0 `33f1ff1`) |
 | §16 verify/report | `AGENTS.md` §5/§6 | Correct | Verified |
 | §2 history 30/5 + Gnosis + Blockscout v2 nine + Aptos/Starknet + BSC/Base | `chains.ts:366` (`HISTORY_EVIDENCE_2026_12_01_V2`, the nine Blockscout v2 chains, used at `chains.ts:1368-1777`), `chains.ts:425` (Gnosis history evidence, `HISTORY_EVIDENCE_2026_11_28_GNOSIS`), `chains.ts:1096` (Gnosis `historyBaseUrl`), `chains.ts:1097` (`historyExplorerBase`); `adapters/evm.ts:777` (gnosisscan branch; citation corrected 2026-12-07 at `be1b3419`: was `:670-671`, now a pinning comment); `chains.test.ts:453` (`availableFor('history')`, 30 entries; citation corrected 2026-12-07 at `be1b3419`: was `:452`, off by one); `chains.ts:444` (`HISTORY_EVIDENCE_2026_12_04_BSC`), `chains.ts:462` (`HISTORY_EVIDENCE_2026_12_04_BASE`) | Said 18 verified / 4 blocked | Fixed in place (Lane D audit, 2026-11-28; Gnosis wired `d06a224`; citations re-traced 2026-11-29, bughunt fix-phase Lane D (docs); 26-chain set recorded Phase 4 (2026-12-01, Blockscout v2 nine; blocked set is seven: BSC, Base, opBNB, Metis, Fantom, Mode, Hemi) — Phase 4 Lanes 4D + 4E, 2026-12-01; 28-chain set recorded 2026-12-04, payment-chain allowlist expansion (Aptos + Starknet); citations re-traced 2026-12-04 at `a3a9a246`, docs-refresh-2; 30-chain set recorded 2026-12-04, BSC + Base payment-chain allowlist (NodeReal + Ankr; blocked set is five: opBNB, Metis, Fantom, Mode, Hemi); citations re-traced 2026-12-04 at `cafe6cf0`, docs-refresh-2) |
 | §2.7 history indexers | `chains.ts:168` (`capabilitiesForAdapterChain`; the history-blocked entries carry `status: 'blocked'` in the generic entry at `chains.ts:245`, `capabilitiesForExtendedChain`), `adapters/index.ts:52` (`EVM_HISTORY_SOURCES`) | Not in the guide before | Added (Lane D audit, 2026-11-28; citations re-traced 2026-12-04 at `a3a9a246`, docs-refresh-2; re-traced 2026-12-04 at `cafe6cf0`, docs-refresh-2 — citations unchanged) |
@@ -2975,19 +2975,19 @@ not the current budget.**
 | Front-End-Checklist `performance-budget` | MIT | Guide + wallet: budgets enforced in CI | Verified, no code change: the bundle-size gate IS the budget (CI `ci.yml:194`, total + largest chunk). Lighthouse CI and production RUM are not wired — flagged, not added | This section |
 | Front-End-Checklist `code-splitting` | MIT | Wallet: heavy Part A modules behind dynamic import | Verified in the built `dist/`: heavy modules ship as separate lazy chunks, not in the main chunk (see the lane's bundle measurement) | This section |
 | Front-End-Checklist `leaked-secrets` | MIT | Wallet: secret hygiene | Ran `node scripts/secret-scan.mjs` on the worktree: exit 0, no findings. The new script carries no secrets or keys | This section |
-| Front-End-Checklist `token-storage-security` | MIT | Wallet: vault-key storage | Verified in code, no change: the skill's httpOnly-cookie prescription does not apply — Bawa has no server and no session tokens. The mitigation is the auto-lock key-storage invariant (§4): the derived key is stored under `bawa-vault-key` only while auto-lock is OFF, never while it is ON. Correction 2026-11-28 (password-only vault `a606beb`): that invariant is SUPERSEDED — no derived key is ever stored (`bawa-vault-key` removed; any legacy entry is deleted on boot, never read). The mitigation is now password-only unlock with the key in memory only while the vault is open; a passwordless vault is unprotected by design and the UI says so | This section |
-| `planning-with-files` (three-file method) + `ponytail` (lazy senior dev) | MIT, MIT | Guide: agent-workflow method for the AI Wallet Builder | None in the app | Recorded here as the standing method this lane followed: user-owned plan/design files agents never edit, findings + progress in files, smallest complete change, fix in place, one small test for non-trivial logic. Bawa already works this way (lane files, PROGRAMME.md); these two sources name the discipline, they do not change it |
+| Front-End-Checklist `token-storage-security` | MIT | Wallet: vault-key storage | Verified in code, no change: the skill's httpOnly-cookie prescription does not apply — Chameleonkit has no server and no session tokens. The mitigation is the auto-lock key-storage invariant (§4): the derived key is stored under `chameleonkit-vault-key` only while auto-lock is OFF, never while it is ON. Correction 2026-11-28 (password-only vault `a606beb`): that invariant is SUPERSEDED — no derived key is ever stored (`chameleonkit-vault-key` removed; any legacy entry is deleted on boot, never read). The mitigation is now password-only unlock with the key in memory only while the vault is open; a passwordless vault is unprotected by design and the UI says so | This section |
+| `planning-with-files` (three-file method) + `ponytail` (lazy senior dev) | MIT, MIT | Guide: agent-workflow method for the AI Wallet Builder | None in the app | Recorded here as the standing method this lane followed: user-owned plan/design files agents never edit, findings + progress in files, smallest complete change, fix in place, one small test for non-trivial logic. Chameleonkit already works this way (lane files, PROGRAMME.md); these two sources name the discipline, they do not change it |
 
 ### §18.2 Finds read and rejected (with reason)
 
 | Find | Licence | Reason rejected |
 | --- | --- | --- |
 | `okx-dex-market` (onchainos-skills) as a CoinGecko alternative | MIT | Source proves anonymous auth (`cli/src/client.rs:213`, "anonymous" ×41) — keyless read-only DEX data is the strongest candidate; live end-to-end still unverified, free-quota size unstated, UK geo-restriction, WebSocket needs login, native SOL needs the wSOL address. Live keyless run recorded 2026-11-28 (M9, the M9 not-built record (removed 2026-12-14)): 9 probes, 0 successes — NOT-BUILT (verdict corrected 2026-11-26; §7.1). |
-| Multi-AI-Workflow (multi-model orchestration: Claude + Codex + Gemini) | MIT | Conflicts with the standing Astra-only / Sol-only model rule for Bawa. Not adopted. |
-| `yn`, Firecrawl | AGPL-3.0, AGPL-3.0 | Copyleft: no code copied into Bawa. Firecrawl noted only as a possible self-hosted research tool (needs API key / self-host); not adopted. |
-| Wanwu (multi-agent platform), QwenPaw (Qwen desktop agent app) | Apache-2.0, Apache-2.0 | Heavy agent platforms / a different product, not wallet inputs. No Bawa application. |
+| Multi-AI-Workflow (multi-model orchestration: Claude + Codex + Gemini) | MIT | Conflicts with the standing Astra-only / Sol-only model rule for Chameleonkit. Not adopted. |
+| `yn`, Firecrawl | AGPL-3.0, AGPL-3.0 | Copyleft: no code copied into Chameleonkit. Firecrawl noted only as a possible self-hosted research tool (needs API key / self-host); not adopted. |
+| Wanwu (multi-agent platform), QwenPaw (Qwen desktop agent app) | Apache-2.0, Apache-2.0 | Heavy agent platforms / a different product, not wallet inputs. No Chameleonkit application. |
 | DeepSeek Harness | MIT | Developer preview with stated compatibility-breaking changes. Not pinned for the guide. |
-| ECC (agent harness conventions: coding-style, git-workflow, TDD, patterns) | MIT | Reference only. Bawa already has its own conventions (`AGENTS.md`); nothing imported. |
+| ECC (agent harness conventions: coding-style, git-workflow, TDD, patterns) | MIT | Reference only. Chameleonkit already has its own conventions (`AGENTS.md`); nothing imported. |
 | `agent-skills` (90 single-word agents) | MIT | Name-scanned only; no agent read in depth and none applied this lane. A deeper pass may find a review/security agent worth adopting — OPEN, not claimed. |
 | Bitget `bitget-wallet-developer-skill` / `bitget-wallet-partner-skill` | MIT (subdirs only for developer-skill; root has no LICENSE) | Reference only. Developer-skill teaches DApps to connect *to* Bitget Wallet (direction inverted); partner-skill needs a partner key + IP whitelist. Nothing applied. |
 | OKX `go-wallet-sdk` | MIT | Go signing SDK; cannot run in the TS web app. Reference only (Lane B owns the chain-reference work). |
@@ -3045,13 +3045,13 @@ run was needed.
 ### §18.5 Second survey (REVERIFY, 2026-11-26) — 47 skills the first survey missed + `mcp-interviewer`
 
 The guided-repo re-verification survey (`~/workspace/
-bawa-guided-repo-survey/REVERIFY.md` §2.1) read 47 further SKILL.md
+chameleonkit-guided-repo-survey/REVERIFY.md` §2.1) read 47 further SKILL.md
 files in full that the first survey never read. None of the 47 is
 named anywhere in this spec (checked by grep); the rows below record
 them in three groups so a later lane can apply them without
 re-surveying. **Licence caveat (applies to all three groups): most
 state no licence — read and apply them; do not copy their text
-verbatim into Bawa without a licence check.** The REVERIFY lane read
+verbatim into Chameleonkit without a licence check.** The REVERIFY lane read
 the SKILL.md files in full; the guide-update lane did not re-read
 them — the "new to the guide" verdict rests on REVERIFY §2.1 plus
 spec greps. Two per-rule siblings were read in full but are NOT
@@ -3060,13 +3060,13 @@ counted among the 47: `viewport-zoom` (never `user-scalable=no`;
 
 | Group | Skills | Licence | What it adds |
 | --- | --- | --- | --- |
-| Method — guide truth + verification (15) | `attest`, `constraint-driven-development`, `spec-driven-development`, `chisel`, `zero-hallucination-coder`, `docs-grounding-verifier`, `docs-corpus-audit`, `docs-sync`, `harness-audit`, `parallel-execution-optimizer`, `order-traceability-checklist`, `repo-hygiene-scan`, `test-collaboration`, `production-audit`, `sentinel` | `harness-audit` MIT; `parallel-execution-optimizer` MIT; rest none stated | The working methods for the guide's own standing requirements: `attest` (spec-compliance verdicts CERTIFIED/CONDITIONAL/REJECTED, evidence ladder E0–E6; a value read off the implementation is PARTIAL, never PASS); `chisel` (Numeric Licensing Cascade — never invent a number); the docs-truth family (`docs-grounding-verifier` per-claim, `docs-sync` per-PR, `docs-corpus-audit` per-corpus — the method behind §17's "checked section-by-section" claim; the APM substrate caveat applies — the method transfers, the tooling needs Bawa equivalents); `constraint-driven-development` (CONSTRAINTS.md as a contract that does not get weakened to pass); `spec-driven-development` (spec-before-code); `zero-hallucination-coder` (no invented APIs); `sentinel` (secret-scan + MASVS); `harness-audit` (agent-harness audit; maps onto `scripts/quality-gates.mjs`); `parallel-execution-optimizer` (lane programmes); `order-traceability-checklist` (owner-order reconstruction); `repo-hygiene-scan` (dead code, import cycles); `test-collaboration` (TEST-ID evidence); `production-audit` (pre-launch audit) |
-| Android — wallet/crypto (11) | `evm-token-decimals`, `nodejs-keccak256`, `crypt`, `port`, `native`, `compose-multiplatform-patterns`, `kotlin-coroutines-flows`, `senior-mobile`, `hexagonal-architecture`, `llm-trading-agent-security`, `security-review` | `senior-mobile` MIT + Commons Clause; `security-review` MIT; rest none stated | `port` (web→Android porting method — the single most relevant find for the §2.6 gap; data-layer porting localStorage → Room/DataStore/Tink-encrypted DataStore); `native` (Kotlin/Compose/Room/DataStore — baselines newer than Bawa's stack, do not apply blindly); `crypt` (Android Keystore + StrongBox, Tink-encrypted DataStore); `kotlin-coroutines-flows` (Flow data layer); `compose-multiplatform-patterns` (Compose patterns; KMP parts do not apply); `hexagonal-architecture` (per-chain adapters as outbound ports); `evm-token-decimals`; `nodejs-keccak256` (Node `sha3-256` ≠ Ethereum Keccak-256); `senior-mobile` (API 36 target); `llm-trading-agent-security` and `security-review` are partial/marginal (trading-agent and generic-web scoped) |
+| Method — guide truth + verification (15) | `attest`, `constraint-driven-development`, `spec-driven-development`, `chisel`, `zero-hallucination-coder`, `docs-grounding-verifier`, `docs-corpus-audit`, `docs-sync`, `harness-audit`, `parallel-execution-optimizer`, `order-traceability-checklist`, `repo-hygiene-scan`, `test-collaboration`, `production-audit`, `sentinel` | `harness-audit` MIT; `parallel-execution-optimizer` MIT; rest none stated | The working methods for the guide's own standing requirements: `attest` (spec-compliance verdicts CERTIFIED/CONDITIONAL/REJECTED, evidence ladder E0–E6; a value read off the implementation is PARTIAL, never PASS); `chisel` (Numeric Licensing Cascade — never invent a number); the docs-truth family (`docs-grounding-verifier` per-claim, `docs-sync` per-PR, `docs-corpus-audit` per-corpus — the method behind §17's "checked section-by-section" claim; the APM substrate caveat applies — the method transfers, the tooling needs Chameleonkit equivalents); `constraint-driven-development` (CONSTRAINTS.md as a contract that does not get weakened to pass); `spec-driven-development` (spec-before-code); `zero-hallucination-coder` (no invented APIs); `sentinel` (secret-scan + MASVS); `harness-audit` (agent-harness audit; maps onto `scripts/quality-gates.mjs`); `parallel-execution-optimizer` (lane programmes); `order-traceability-checklist` (owner-order reconstruction); `repo-hygiene-scan` (dead code, import cycles); `test-collaboration` (TEST-ID evidence); `production-audit` (pre-launch audit) |
+| Android — wallet/crypto (11) | `evm-token-decimals`, `nodejs-keccak256`, `crypt`, `port`, `native`, `compose-multiplatform-patterns`, `kotlin-coroutines-flows`, `senior-mobile`, `hexagonal-architecture`, `llm-trading-agent-security`, `security-review` | `senior-mobile` MIT + Commons Clause; `security-review` MIT; rest none stated | `port` (web→Android porting method — the single most relevant find for the §2.6 gap; data-layer porting localStorage → Room/DataStore/Tink-encrypted DataStore); `native` (Kotlin/Compose/Room/DataStore — baselines newer than Chameleonkit's stack, do not apply blindly); `crypt` (Android Keystore + StrongBox, Tink-encrypted DataStore); `kotlin-coroutines-flows` (Flow data layer); `compose-multiplatform-patterns` (Compose patterns; KMP parts do not apply); `hexagonal-architecture` (per-chain adapters as outbound ports); `evm-token-decimals`; `nodejs-keccak256` (Node `sha3-256` ≠ Ethereum Keccak-256); `senior-mobile` (API 36 target); `llm-trading-agent-security` and `security-review` are partial/marginal (trading-agent and generic-web scoped) |
 | Preview — build, verification, CI (21) | `vite-patterns`, `browser-qa`, `browser-use`, `browser-screenshot-diff`, `e2e-testing`, `voyager`, `playwright-uitest`, `webapp-testing`, `playwright-trace`, `fix`, `generate`, `pw-init`, `skill-visual-feedback`, `break-ui`, `mobile-native`, `ui-ux-pro-max`, `impeccable`, `performance-optimization`, `gear`, `devops-workflow-engineer`, `ci-cd-and-automation` | `e2e-testing` MIT; `impeccable` Apache 2.0; `devops-workflow-engineer` MIT + Commons Clause; `webapp-testing` LICENSE.txt present; `playwright-uitest` AgenticX, no licence stated; `browser-use` no licence stated; rest none stated | Preview-loop method: `vite-patterns` (Vite 8+; `vite build` does not type-check — confirms the separate tsc gate); `e2e-testing` + `voyager` + `playwright-trace`/`fix`/`generate`/`pw-init`/`playwright-uitest`/`webapp-testing` (E2E authoring, debugging, flake budgets); `browser-qa` + `skill-visual-feedback` + `break-ui` + `mobile-native` (the owner's phone-screenshot correction workflow; worst-case data; 16 px inputs; safe areas); `browser-use` (CDP driver alternative — needs its CLI/daemon); `browser-screenshot-diff` (needs ruvector, not installed); `ui-ux-pro-max` + `impeccable` (design review); `performance-optimization` + `gear` + `devops-workflow-engineer` + `ci-cd-and-automation` (perf targets, CI, bundle gate) |
 
 | Find | Licence | Useful for |
 | --- | --- | --- |
-| `mcp-interviewer` (Python CLI) | MIT | Verification tooling: constraint + functional testing of MCP servers. Bawa's agent tooling depends on MCP servers; RAMPART covers safety testing and SkillSpector covers skill scanning, but neither tests the MCP servers themselves. Small, single-purpose, agent-side QA for the guide's own execution tooling. |
+| `mcp-interviewer` (Python CLI) | MIT | Verification tooling: constraint + functional testing of MCP servers. Chameleonkit's agent tooling depends on MCP servers; RAMPART covers safety testing and SkillSpector covers skill scanning, but neither tests the MCP servers themselves. Small, single-purpose, agent-side QA for the guide's own execution tooling. |
 
 ### §18.6 Main-only reference material — `captcha/` (Lane B, 2026-11-26)
 
@@ -3078,7 +3078,7 @@ field guides plus a read-only captcha runner. The runner requires
 recorded here so a later lane knows it exists and where it lives, and
 does not mistake its absence from token-gaps for a gap.
 
-**Fixed on main (2026-12-01, Phase 11 Lane D, branch `p11d-captcha-main` at `3d91364d`, merged to main at `41091d58`, 2026-12-01 ~19:50 IST):** the three false sentences in the captcha READMEs — `captcha/README.md` "Bawa `main` has no Android app" (F6), "39 CAPTCHA types" for 37 guides (F93), and "the vendored files keep their original licence headers" (F94) — are corrected in place (2 files, +8/−8, docs only). The M-12 removal recommendation is SETTLED (owner correction 2026-12-02 ~01:20 IST): the folder stays; `captcha/README.md:163` carries the 'Authorised use only' guardrail instead of removal — do not re-raise removal. (fix-audit-3 Lane G, 2026-12-02.)
+**Fixed on main (2026-12-01, Phase 11 Lane D, branch `p11d-captcha-main` at `3d91364d`, merged to main at `41091d58`, 2026-12-01 ~19:50 IST):** the three false sentences in the captcha READMEs — `captcha/README.md` "Chameleonkit `main` has no Android app" (F6), "39 CAPTCHA types" for 37 guides (F93), and "the vendored files keep their original licence headers" (F94) — are corrected in place (2 files, +8/−8, docs only). The M-12 removal recommendation is SETTLED (owner correction 2026-12-02 ~01:20 IST): the folder stays; `captcha/README.md:163` carries the 'Authorised use only' guardrail instead of removal — do not re-raise removal. (fix-audit-3 Lane G, 2026-12-02.)
 
 **Owner decision owed (Phase 4 Lane 4E, 2026-12-01; external audit M-12 — the audit file lives outside this repo, in the programme workspace, so no file:line citation is given for it here (an earlier outside-repo path citation was removed 2026-12-11 because it resolves for nobody reading this guide)):** the external audit records that `captcha/` is a Turnstile challenge-bypass toolkit with AGPL/GPL material in an MIT repo, and recommends removing it from the repo. No `docs/` file records that recommendation, and no owner decision on it exists. `captcha/README.md` itself discloses the copyleft licences and that the material is included on the owner’s explicit instruction. Whether the removal recommendation is accepted is an owner decision — this note records the question, it does not advocate removal.
 
@@ -3099,7 +3099,7 @@ switcher; `65edc90` /wallets rename+delete; `ae519f0` chart retry;
 `e6a2727` watch balances + TRON fallback; `4adbd30` watch-only-only
 Home) and the Lane A (`aea4b58`) and Lane B (`fec71be`) commits,
 plus the five fix-programme verification reports in
-`bawa-verify/lanes/lane-a.md` `lane-e.md`. Gaps were added in
+`chameleonkit-verify/lanes/lane-a.md` `lane-e.md`. Gaps were added in
 place in their sections (§2.7, §4, §6.8, §7.2, §8, §9, §13,
 §15.1, §15.2); stale claims were corrected in place (§2 history
 count, §8 QR sizes, §0.3 QR-card style note, §3/Part A gate
@@ -3293,7 +3293,7 @@ Base: `panel-rebuild/token-gaps` at `bcf180e` (fix-all merge, DECISIONS.md §55)
 - **Stale-figure discrepancy found, not hidden:** §19 records that the docs-audit merge updated this guide's figures to the `1a85258` gates (vitest 3,437, total JS 4,509,960, headroom 1,490,040) — but the text at `bcf180e` still carried the older `7f24ef1` figures (3,416 / 4,509,097 / 1,517,378) in Part A, §0.2, §3 and §12. That claimed update never landed in the text. The §19 record itself is a dated record and is left as written; the figures are now correct at `bcf180e`, with the intermediate gates (3,429 @ `1253bf6`, 3,437 @ `1a85258`, 3,459 @ `65daa64`, 3,477 @ `658937d`) added to the history chains.
 - **Line citations re-traced and fixed:** §2 `SUPPORTED_CHAINS` (`chains.ts:2218` → `:1737`); §9 (body and §17 rows: dashboard hero `:410-421` → `:855`, asset-list banner `:177` → `:195`, HomeScreen `:136` → `:134`, Activity switcher `:398` → `:446`, counted progress `:485` → `:529`, /track retry `:262` → `:331`, token history `evm.ts:392-402` → `:719-729`, asset-detail errors `:640-644` → `:635-644`, `:934` → `:946`, `:1005` → `:1017`, import-wallet `:899-904` → `:920`, `:938` → `:957`, balance stamps `:1133, :1414` → `:1169, :1450`, `FailedBalancesRetry` `:675` → `:1188`, asset-rows errors `:401, :536` → `:421, :570`, `change24hForEntry` `:58` → `:73`, `noWalletBalance` `:222` → `:226`); §17 vault rows (`verifyVaultPassword` `:592` → `:620`, `changePassword` `:771` → `:748`, extractable-key note `:431-433` → `:40`, `auto-lock.ts:13-15` → `:17-19`); Gnosis history (`chains.ts:812-815` → `:839`, `evm.ts:172-181` → `:350-359`); remove-token (`wallet-context.tsx:1411` → `:1599`, `asset-detail.tsx:950` → `:1118`); shares-cancelled (`vault.ts:771` → `:748`, backup.tsx (historical citation) → `:550`); /wallets manage (`wallet-management.tsx:312` → `:339`, `vault.ts:1066, :969` → `:1031, :934`); overflow pattern (`dialog.tsx` → `ui/components/dialog.tsx`); QR sizes (`payment-links.ts:756` → `:757`, canvas twin `:2439` → `:2457`, `qr-card.tsx:704` → `:707`); /wallets disclosure (`wallet-management.tsx:1080` → `:481`); backup-shares redirect (`app.tsx:496` → `:514`).
 - **Fix-all content recorded:** §9 notes import is purely local (`358675b`); §11 notes both deleted branches (`usable-lane-b-okx-chains`, `usable-lane-c-walletconnect` — DECISIONS.md §55; the WalletConnect commit survives via `usable-lane-h-mining`). Guide §4 (password-only vault) re-verified against `vault.ts` at `bcf180e` — all cited lines hold (`:97`, `:138`, `:353`, `:620`, `:649`, `:672`, `:748`); no change needed. DECISIONS.md §53–§55 re-verified against the code — accurate, no corrections needed.
-- **Docs gates at this pass:** `python tools/check-links.py` OK (183 files); `node tests/diagram-references.test.mjs` 4 pass / 1 fail — the single failure is pre-existing at the base commit (the validation-draft test flags apps/android/core/src/main/java/com/bawa/wallet/core/EthSendComposer.kt, tracked since `f9f312b`, untouched by this lane).
+- **Docs gates at this pass:** `python tools/check-links.py` OK (183 files); `node tests/diagram-references.test.mjs` 4 pass / 1 fail — the single failure is pre-existing at the base commit (the validation-draft test flags apps/android/core/src/main/java/com/chameleonsi/wallet/core/EthSendComposer.kt, tracked since `f9f312b`, untouched by this lane).
 
 *Next: §22 is the send-flow fix programme — the research, the pre-fix reference, and the live-send record that superseded it.*
 
@@ -3320,7 +3320,7 @@ DECISIONS.md §58–§60 as it lands.
  scan throttle, torch, zoom, denied-permission screen with all four exits). Licence
  MIT, verified first-hand from the clone's `LICENSE` file; no key, account or backend
  needed; patterns re-implement with zero new bundle cost. Honest limit: Bitcoin-only
- — no EIP-1559 contribution; Bawa's EVM tiers stay on viem's `estimateFeesPerGas`.
+ — no EIP-1559 contribution; Chameleonkit's EVM tiers stay on viem's `estimateFeesPerGas`.
  Supporting reference: Electrum (`spesmilo/electrum`, MIT) for fee methodology.
  Rejected: MetaMask extension (proprietary ConsenSys non-commercial licence — no
  copying), Rainbow (GPL-3.0), Cake Wallet (Dart/Flutter), Taho (not locatable).
@@ -3390,24 +3390,24 @@ Base: `panel-rebuild/token-gaps` at `75429bb9` (bug-hunt fix-phase tip: Lane B w
 
 ## §26. Repo-survey follow-through, Lane 2 — Unstoppable patterns, Kenning poisoning defence, VeloraDEX quote (2026-11-29, hands-on, 0 Sol calls)
 
-- The six Unstoppable patterns worth copying (and which two behaviours Bawa should adopt in the fee preview).
+- The six Unstoppable patterns worth copying (and which two behaviours Chameleonkit should adopt in the fee preview).
 - The Kenning lookalike rule in full — thresholds, precedence, what the user sees, and the poisoning-dust extension.
 - The live VeloraDEX quote that proved it as a no-key second source, and the spread against LI.FI.
 
-Base: `panel-rebuild/token-gaps` at `6d60fb53`. Survey: `~/workspace/bawa-repo-survey-2026-11-29/REPORT.md` (§4, §5, §8, §10) + `lane-a/REPORT.md` §4.9 (Kenning) and §6.1 (VeloraDEX) + `lane-b/REPORT.md` §1 (Unstoppable). All three licences were read from the repos' LICENSE files first: MIT in each case (Unstoppable, Kenning, VeloraDEX). Nothing was copied without that check; the Kenning rules were re-implemented in TypeScript against Bawa's own types, not copied.
+Base: `panel-rebuild/token-gaps` at `6d60fb53`. Survey: `~/workspace/chameleonkit-repo-survey-2026-11-29/REPORT.md` (§4, §5, §8, §10) + `lane-a/REPORT.md` §4.9 (Kenning) and §6.1 (VeloraDEX) + `lane-b/REPORT.md` §1 (Unstoppable). All three licences were read from the repos' LICENSE files first: MIT in each case (Unstoppable, Kenning, VeloraDEX). Nothing was copied without that check; the Kenning rules were re-implemented in TypeScript against Chameleonkit's own types, not copied.
 
 ### §26.1 Unstoppable Wallet Android — the kit architecture to copy (patterns, not code)
 
-- The six patterns (one module per chain family, three-way fee services, BTC fees as a pure function, `DataState<T>`, prices as a flow, per-chain send composition) and the Bawa fit for each.
+- The six patterns (one module per chain family, three-way fee services, BTC fees as a pure function, `DataState<T>`, prices as a flow, per-chain send composition) and the Chameleonkit fit for each.
 
-Source (study clone, outside the Bawa repo): `horizontalsystems/unstoppable-wallet-android` (MIT, 1,278★, last push 2026-11-27) — the only production Kotlin wallet with Bawa's full chain shape (BTC/ETH/BSC/SOL/TON). Read first-hand: `walletkit/` (shared core) + one Gradle module per chain family (`walletkit-chain-evm`, `-bitcoin`, `-solana`, `-ton`, `-tron`, …). The patterns, and what each means for Bawa:
+Source (study clone, outside the ChameleonSI repo): `horizontalsystems/unstoppable-wallet-android` (MIT, 1,278★, last push 2026-11-27) — the only production Kotlin wallet with Chameleonkit's full chain shape (BTC/ETH/BSC/SOL/TON). Read first-hand: `walletkit/` (shared core) + one Gradle module per chain family (`walletkit-chain-evm`, `-bitcoin`, `-solana`, `-ton`, `-tron`, …). The patterns, and what each means for Chameleonkit:
 
-1. **One module per chain family, one plugin per chain.** Each chain module holds `core/adapters/` (the chain adapter), `core/managers/` (the kit lifecycle: `EvmKitManager`, `SolanaKitManager`, `TonKitManager`, `TronKitManager` — owning sync-source mapping and restore settings) and `modules/` (per-chain UI services). One plugin class per chain (`chain/evm/EvmChainPlugin.kt`) is registered per chain type and contributes, as a bundle: the adapter factory, the address validator/handler (`EvmAddressValidator`, `BitcoinAddressHandlers`), the add-token service (`AddEvmTokenBlockchainService`), the send settings, the WalletConnect handler, the swap provider and the transaction converter. Family-wide hooks are contributed once, by the anchor chain only. **Bawa fit:** Bawa's `apps/web/src/wallet/adapters/` + `chains.ts` already mirror this loosely — the formalisation to do is a per-chain registry entry that bundles adapter + address validator + fee service + history converter together, so a chain cannot be added with a missing leg (the class of bug the token-gaps programme kept finding). No code was ported here: Bawa is TypeScript/React, the pattern is the deliverable. (Recorded 2026-12-11: OPTIONAL design suggestion, not a gap — the bundled-entry design would forbid the intentional derive-only state, and 24 chains are derive-only by design.)
-2. **Fee services split three ways (EVM).** `EvmFeeService` combines a gas-price service (`IEvmGasPriceService` — recommended/default tiers plus warnings/errors) and a gas-data service (`EvmCommonGasDataService`, `EvmRollupGasDataService` for L2s), and emits `DataState<Transaction>` on a flow. Two details worth copying: the estimate is **balance-gated**, a transfer that already exceeds the loaded balance is refused before the RPC call (whose refusal wording would otherwise leak a raw node message), and a missing balance is never treated as zero (the check stands down while it is null). For a max-send it estimates with a stub value of 1, because the node refuses to estimate a transfer of the whole balance, and the caller reduces the amount by the fee and asks again. **Bawa fit:** Bawa's fee tiers (`wallet/fee-tiers.ts`) already carry tiers; the balance-gate is adopted. The max-send stub is NOT adopted: the implemented equivalent is reserve-subtraction — Max uses a flat native fee estimate plus the `maxSendReserveWei` safety reserve (`wallet/fee-tiers.ts:272`; `screens/send.tsx:2452–2484`), and disables Max with an honest reason when the balance is not loaded or zero. Do not present the stub as an open "to adopt" item. (Recorded 2026-12-11.)
-3. **Bitcoin fees are a pure function of (amount, fee rate, address, memo, UTXO selection).** `SendBitcoinFeeService` recomputes `BitcoinFeeInfo` on every input change via `ISendBitcoinAdapter.bitcoinFeeInfo(...)`, including custom unspent outputs and UTXO filters. Fee rates come from `FeeRateProviderFactory` — one provider per UTXO coin family (Bitcoin, Litecoin, Bitcoin Cash, eCash, Dash). **Bawa fit:** keep the BTC fee path as a recompute-on-input function, not a cached value; the per-coin-family rate provider is the shape to follow when Bawa's UTXO fee code grows a second coin.
-4. **`DataState<T>` — one state type for every async load.** `walletkit/.../entities/DataState.kt`: sealed `Loading` / `Success(data)` / `Error(error)` with `dataOrNull`, `errorOrNull`, `loading`. Every fee, balance and price flow speaks the same three states instead of ad-hoc null + error strings. **Bawa fit:** OPTIONAL — a shape suggestion, not a behaviour gap. Fee estimates work on per-call status strings today (zero matches for `DataState` in `apps/web/src`); adopting the three-state shape for fee-estimate results is a future change, not an open defect. (Recorded 2026-12-11.)
-5. **Prices are a flow, not a fetch.** `XRateService` is a thin ViewModel over `MarketKitWrapper`: `getRate(coinUid)` and `getRateFlow(coinUid)` per coin id + currency. **Bawa fit:** already the shape of `wallet/token-prices.ts` (polling) — no change; recorded so a future price-layer rewrite does not regress to one-shot fetches.
-6. **Send is composed per chain.** Per-chain send settings services (`SendEvmSettingsService` — nonce, gas; `SendBitcoinFeeService` — UTXO), per-chain address validators, and per-chain transaction converters (`EvmTransactionConverter`, `SolanaTransactionConverter`, `TonTransactionConverter`, `TronTransactionConverter`) that turn raw chain transactions into display rows. **Bawa fit:** the per-family split is the adopted middle ground — `wallet/tracker.ts` has per-family parsers (`parseBtcTx`, `parseEthTx`, `parseTrxTx`, `parseTonTxEntry`, `parseDogeTx`, `parseBlockcypherDogeTx`); all EVM chains share `parseEthTx`, and there are no parsers for SOL / APTOS / STARKNET / etc. Full per-chain converters are a future lane, not a defect. (Recorded 2026-12-11.)
+1. **One module per chain family, one plugin per chain.** Each chain module holds `core/adapters/` (the chain adapter), `core/managers/` (the kit lifecycle: `EvmKitManager`, `SolanaKitManager`, `TonKitManager`, `TronKitManager` — owning sync-source mapping and restore settings) and `modules/` (per-chain UI services). One plugin class per chain (`chain/evm/EvmChainPlugin.kt`) is registered per chain type and contributes, as a bundle: the adapter factory, the address validator/handler (`EvmAddressValidator`, `BitcoinAddressHandlers`), the add-token service (`AddEvmTokenBlockchainService`), the send settings, the WalletConnect handler, the swap provider and the transaction converter. Family-wide hooks are contributed once, by the anchor chain only. **Chameleonkit fit:** Chameleonkit's `apps/web/src/wallet/adapters/` + `chains.ts` already mirror this loosely — the formalisation to do is a per-chain registry entry that bundles adapter + address validator + fee service + history converter together, so a chain cannot be added with a missing leg (the class of bug the token-gaps programme kept finding). No code was ported here: Chameleonkit is TypeScript/React, the pattern is the deliverable. (Recorded 2026-12-11: OPTIONAL design suggestion, not a gap — the bundled-entry design would forbid the intentional derive-only state, and 24 chains are derive-only by design.)
+2. **Fee services split three ways (EVM).** `EvmFeeService` combines a gas-price service (`IEvmGasPriceService` — recommended/default tiers plus warnings/errors) and a gas-data service (`EvmCommonGasDataService`, `EvmRollupGasDataService` for L2s), and emits `DataState<Transaction>` on a flow. Two details worth copying: the estimate is **balance-gated**, a transfer that already exceeds the loaded balance is refused before the RPC call (whose refusal wording would otherwise leak a raw node message), and a missing balance is never treated as zero (the check stands down while it is null). For a max-send it estimates with a stub value of 1, because the node refuses to estimate a transfer of the whole balance, and the caller reduces the amount by the fee and asks again. **Chameleonkit fit:** Chameleonkit's fee tiers (`wallet/fee-tiers.ts`) already carry tiers; the balance-gate is adopted. The max-send stub is NOT adopted: the implemented equivalent is reserve-subtraction — Max uses a flat native fee estimate plus the `maxSendReserveWei` safety reserve (`wallet/fee-tiers.ts:272`; `screens/send.tsx:2452–2484`), and disables Max with an honest reason when the balance is not loaded or zero. Do not present the stub as an open "to adopt" item. (Recorded 2026-12-11.)
+3. **Bitcoin fees are a pure function of (amount, fee rate, address, memo, UTXO selection).** `SendBitcoinFeeService` recomputes `BitcoinFeeInfo` on every input change via `ISendBitcoinAdapter.bitcoinFeeInfo(...)`, including custom unspent outputs and UTXO filters. Fee rates come from `FeeRateProviderFactory` — one provider per UTXO coin family (Bitcoin, Litecoin, Bitcoin Cash, eCash, Dash). **Chameleonkit fit:** keep the BTC fee path as a recompute-on-input function, not a cached value; the per-coin-family rate provider is the shape to follow when Chameleonkit's UTXO fee code grows a second coin.
+4. **`DataState<T>` — one state type for every async load.** `walletkit/.../entities/DataState.kt`: sealed `Loading` / `Success(data)` / `Error(error)` with `dataOrNull`, `errorOrNull`, `loading`. Every fee, balance and price flow speaks the same three states instead of ad-hoc null + error strings. **Chameleonkit fit:** OPTIONAL — a shape suggestion, not a behaviour gap. Fee estimates work on per-call status strings today (zero matches for `DataState` in `apps/web/src`); adopting the three-state shape for fee-estimate results is a future change, not an open defect. (Recorded 2026-12-11.)
+5. **Prices are a flow, not a fetch.** `XRateService` is a thin ViewModel over `MarketKitWrapper`: `getRate(coinUid)` and `getRateFlow(coinUid)` per coin id + currency. **Chameleonkit fit:** already the shape of `wallet/token-prices.ts` (polling) — no change; recorded so a future price-layer rewrite does not regress to one-shot fetches.
+6. **Send is composed per chain.** Per-chain send settings services (`SendEvmSettingsService` — nonce, gas; `SendBitcoinFeeService` — UTXO), per-chain address validators, and per-chain transaction converters (`EvmTransactionConverter`, `SolanaTransactionConverter`, `TonTransactionConverter`, `TronTransactionConverter`) that turn raw chain transactions into display rows. **Chameleonkit fit:** the per-family split is the adopted middle ground — `wallet/tracker.ts` has per-family parsers (`parseBtcTx`, `parseEthTx`, `parseTrxTx`, `parseTonTxEntry`, `parseDogeTx`, `parseBlockcypherDogeTx`); all EVM chains share `parseEthTx`, and there are no parsers for SOL / APTOS / STARKNET / etc. Full per-chain converters are a future lane, not a defect. (Recorded 2026-12-11.)
 
 *Next: §26.2 is Kenning — the address-poisoning defence, ported into Send.*
 
@@ -3423,11 +3423,11 @@ Source: `getkenning/kenning` (MIT, 47★) — "Stop sending crypto to the wrong 
 
 **Precedence (Kenning's classify.rs).** (1) Exact match in a book (mine / team / contact) or a public label — book entries win over public labels, and an exact book match also wins over lookalike detection ("This is mine" is remembered forever). (2) Lookalike of anything known (book, public label, history). (3) Seen before (exact match in history, no label). (4) New.
 
-**What the user sees.** On the Send details step, a lookalike shows a warning panel under the recipient field: "This is not your {label}" + "Matches N + M characters, K differ." + the full entered address and the full known address with every differing character marked + the poisoning-dust line when it applies + three actions: "Use {label} instead" (one click restores the known address), "This is mine — remember it" (persisted locally under `bawa:lookalike-dismissed:v1`, public data only, so the exact match wins from then on), "I checked — continue anyway" (one-send acknowledgement, resets when the recipient or chain changes). The warning never says "malicious" — the address might be a harmless coincidence or the user's own vanity address. **Review is gated:** `handleDetailsNext` refuses to enter Review with an unacknowledged lookalike (the check runs on the resolved address, so an ENS-resolved lookalike is caught too), and the Review screen shows the warning again as its own alert ("Check the recipient — lookalike address"), because Review is the last gate before signing.
+**What the user sees.** On the Send details step, a lookalike shows a warning panel under the recipient field: "This is not your {label}" + "Matches N + M characters, K differ." + the full entered address and the full known address with every differing character marked + the poisoning-dust line when it applies + three actions: "Use {label} instead" (one click restores the known address), "This is mine — remember it" (persisted locally under `chameleonkit:lookalike-dismissed:v1`, public data only, so the exact match wins from then on), "I checked — continue anyway" (one-send acknowledgement, resets when the recipient or chain changes). The warning never says "malicious" — the address might be a harmless coincidence or the user's own vanity address. **Review is gated:** `handleDetailsNext` refuses to enter Review with an unacknowledged lookalike (the check runs on the resolved address, so an ENS-resolved lookalike is caught too), and the Review screen shows the warning again as its own alert ("Check the recipient — lookalike address"), because Review is the last gate before signing.
 
-**Poisoning dust (Bawa extension, Kenning's desktop app knows when a lookalike sent you something; here it is a check against the loaded history).** An incoming transaction counts as dust when its amount is zero, or below one millionth of a whole unit (10^(decimals−6) base units), far below any genuine payment, and the shape poisoning transfers take (usually exactly zero). `findPoisoningDust` flags dust from the entered address itself, and dust from any address that is a lookalike of a known address. The check runs against the wallet's loaded history only; nothing is fetched for it.
+**Poisoning dust (Chameleonkit extension, Kenning's desktop app knows when a lookalike sent you something; here it is a check against the loaded history).** An incoming transaction counts as dust when its amount is zero, or below one millionth of a whole unit (10^(decimals−6) base units), far below any genuine payment, and the shape poisoning transfers take (usually exactly zero). `findPoisoningDust` flags dust from the entered address itself, and dust from any address that is a lookalike of a known address. The check runs against the wallet's loaded history only; nothing is fetched for it.
 
-**TON (Bawa extension).** Kenning has no TON rule; TON addresses (EQ/UQ base64) are treated like Solana: no fixed prefix, case-insensitive comparison.
+**TON (Chameleonkit extension).** Kenning has no TON rule; TON addresses (EQ/UQ base64) are treated like Solana: no fixed prefix, case-insensitive comparison.
 
 **Tests.** `apps/web/src/wallet/lookalike.test.ts`: all 17 Kenning corpus cases (Kenning's upstream corpus, ported into `apps/web/src/wallet/lookalike.test.ts`) ported verbatim, EVM 6+6 / 4+4 / 3+4 personal, 3+4-not-enough vs public USDT, 4+4 vs public USDT, end-only, lowercase-own, marked-as-mine, team book, Bitcoin bech32 5+4, Solana 5+5 / case-flipped 4+4 / 5+4 vs USDC mint / 3+3 coincidence / the USDC mint itself, Tron USDT itself / own-label-wins, plus Kenning's five `lookalike.rs` unit tests, span/grouping tests, the dust tests and the dismissal tests (34 tests). `apps/web/src/screens/send.test.tsx` gains three component tests: the warning blocks Review, "Use My wallet instead" restores the known address, and acknowledging lets Review through with the warning shown again. `apps/web/e2e/lookalike-warning.spec.ts` verifies it live (see §26.4).
 
@@ -3460,14 +3460,14 @@ Gates re-run first-hand on loud-stone, Node v22.23.4, branch `survey-l2-kenning`
 - What was deliberately not adopted, the key register, the licences, and what Phase 2 proved — with the honest limits.
 
 Base: `panel-rebuild/token-gaps` at `6d60fb53`, branch `swap-guide`,
-worktree `~/workspace/bawa-swap-guide`. Four lanes: Lane 2
+worktree `~/workspace/chameleonkit-swap-guide`. Four lanes: Lane 2
 swap execution, Lane 3 refuel + token balance, Lane 4 Add Token,
 Lane 5 (this section) guide + merge + verify. Ground truth:
-Lane 1 diagnosis `~/workspace/bawa-swap-diag/REPORT.md`
+Lane 1 diagnosis `~/workspace/chameleonkit-swap-diag/REPORT.md`
 (fresh `npm ci` + build, `vite preview`:4251, Playwright Chromium,
 disposable unfunded test vaults + watch-only vitalik.eth, 0 Sol calls)
 and the repo survey consolidated report
-`~/workspace/bawa-repo-survey-2026-11-29/REPORT.md` +
+`~/workspace/chameleonkit-repo-survey-2026-11-29/REPORT.md` +
 `lane-a/REPORT.md` §5–§6 (VeloraDEX, LI.FI, STON.fi, Relay,
 gas.zip, 1inch, Jupiter, Uniswap token-lists). Licences in §27.14
 were verified first-hand 2026-11-29 via the GitHub API licence
@@ -3475,7 +3475,7 @@ endpoint, except where stated otherwise.
 
 **Status: MERGED (Phase 2, 2026-11-30).** All four code lanes landed
 on `panel-rebuild/token-gaps` (Phase 2 worktree
-`~/workspace/bawa-swap-phase2` on the internal VM — loud-stone is
+`~/workspace/chameleonkit-swap-phase2` on the internal VM — loud-stone is
 stopped, its worktrees unreachable): Lane 2 swap execution
 (`3116dde4`), Lane 3 refuel + token balance (reconstructed from the
 loud-stone file dump as `09a4b11b`, merged `bb7d0320`), Lane 4 Add
@@ -3493,12 +3493,12 @@ the CSP frame-buster error Lane 1 saw on every page load.
 
 | # | Problem | Symptom (observed live) | Root cause |
 |---|---|---|---|
-| A1 | Swap has no execution step — quote is the dead end | ETH → USDC: after a quote the screen offers only "Refresh quote". No Swap / Execute / Review / Confirm / Sign / Broadcast button exists anywhere (full button inventory taken live). The "What happens next" card states it: "Swaps aren't executed yet — quotes only." A live LI.FI quote for the same pair answers fine (tool `paraswap`/Velora, quote id `63324120-…`), so the provider is healthy — the dead end is in Bawa. | `swap.tsx:26-40`, `:1211`, `:1336`, `:1784,1797-1800`; `swap-quotes.ts:19-25`, `parseQuote` `:156-166` — the LI.FI `transactionRequest` is never read. |
+| A1 | Swap has no execution step — quote is the dead end | ETH → USDC: after a quote the screen offers only "Refresh quote". No Swap / Execute / Review / Confirm / Sign / Broadcast button exists anywhere (full button inventory taken live). The "What happens next" card states it: "Swaps aren't executed yet — quotes only." A live LI.FI quote for the same pair answers fine (tool `paraswap`/Velora, quote id `63324120-…`), so the provider is healthy — the dead end is in Chameleonkit. | `swap.tsx:26-40`, `:1211`, `:1336`, `:1784,1797-1800`; `swap-quotes.ts:19-25`, `parseQuote` `:156-166` — the LI.FI `transactionRequest` is never read. |
 | A2 | No approval step exists either | No token-approval UI, no allowance check, no approval transaction anywhere in the swap flow. A token→token swap could never get past approval even if execution were added. | No `approve`/`allowance` outside comments in `swap.tsx` (1,817 lines) or `swap-quotes.ts`; the only signing code on the screen is the STON.fi TON path (A4). |
 | A3 | Relay never quotes (not configured) — LI.FI is the only live EVM source | "Compare providers" can only ever show LI.FI live. Relay always reports not-configured; STON.fi only covers the TON corridor. Every EVM swap is LI.FI's route, with no second opinion. | `relay-quotes.ts:12-13` (proxy URL from `VITE_RELAY_PROXY_URL`, EMPTY by default), `:105`, `:302-314`; `swap-providers.ts:18-24`. |
 | A4 | TON / STON.fi: signing exists, broadcast does not — and a quote is unreachable with a 0 TON balance | From=TON, 1 TON: "Amount exceeds available balance. Balance: 0 TON", Get quote disabled; the Compare section never renders, so "Sign order" never appears. The sign path builds the order tx, signs offline and returns a signed BoC only — nothing is sent, registered or broadcast. | `swap.tsx:1370-1539` (`handleSignStonfiOrder` ends at `setStonfiSignState({status:'signed', …})`), `:1463`, `:542-554, 583-584` (exceeds-balance guard). |
 | B1 | Refuel (gas.zip) is quotes-only — no deposit/send step | Refuel ETH → Base, 0.005 ETH: form works, chain list loads live ("About $8.28 at gas.zip's live price"), but after a quote the only action is "Refresh refuel quote". The quote card says the deposit step "is not switched on yet". | `swap.tsx:1710-1770` (only Refresh, `:1765-1768`); `gaszip-refuel.ts:49` ("QUOTES ONLY"). The quote *does* return the deposit calldata — `gaszip-refuel.ts:491-493` (`depositTo`, `depositData`, `depositValue`) — but `swap.tsx` never references `depositData`; only `depositTo` is displayed (`:1740-1742`). |
-| B2 | gas.zip cannot quote any ETH-deposit route right now (provider-side, not a Bawa bug) | 0.005 ETH → Base: "gas.zip could not quote this refuel: Insufficient Liquidity". Direct curl from loud-stone returns the same error from gas.zip itself for Base, Arbitrum, Optimism and Polygon at 0.001–0.02 ETH. | Provider-side. Bawa relays the error faithfully (`gaszip-refuel.ts:373-385,451-456`, which also fixes their "Insufficent" typo). Lane 3 must not "fix" this in Bawa code — re-check live at fix time (§27.9). |
+| B2 | gas.zip cannot quote any ETH-deposit route right now (provider-side, not a Chameleonkit bug) | 0.005 ETH → Base: "gas.zip could not quote this refuel: Insufficient Liquidity". Direct curl from loud-stone returns the same error from gas.zip itself for Base, Arbitrum, Optimism and Polygon at 0.001–0.02 ETH. | Provider-side. Chameleonkit relays the error faithfully (`gaszip-refuel.ts:373-385,451-456`, which also fixes their "Insufficent" typo). Lane 3 must not "fix" this in Chameleonkit code — re-check live at fix time (§27.9). |
 | C1 | Swap does not recognise a watch-only wallet — "No wallet yet" while the dashboard shows its exact ETH balance | Watch-only vitalik.eth: dashboard shows **5.80108 ETH** on Ethereum (verified against two independent RPCs, `ethereum-rpc.publicnode.com` and `eth.drpc.org`, both `0x508193c7c4b36ddc`), plus per-chain ETH balances. The same session's Swap screen says: "No wallet yet. Create or import a wallet first — a swap quote needs your address on the network you swap from." No form, no balance, no quote. | `swap.tsx:1777-1783` (`vaultState === 'no-vault'` → the "No wallet yet" screen; a watch-only-only session has no vault), `:698` (`fromAddress` from vault addresses only), `:584` (only vault state destructured from `useWallet`). Contrast `add-token.tsx:100-119` `ownerAddressFor`, which *does* fall back to the watch-only address. |
 | C2 | Swapping FROM a token shows "Balance unavailable" until the asset list has loaded it | Fresh vault, straight to /swap: From=ETH loads; switch From to USDC → "Balance: Balance unavailable" — still unavailable 21 s later (settled). The quote is not blocked, but the user cannot see what they hold. | `swap.tsx:1091-1105` (token `fromBalanceEntry` comes from `tokenBalances`; a missing entry is *unknown, not loading*). `wallet-context.tsx:2115` (`refreshTokenBalances` runs on demand from AssetRows, not from Swap — called from `asset-rows.tsx:2049`, `:1772`). |
 | C3 | Locked vault shows no ETH balance anywhere | On every full page load the vault locks (auto-unlock was removed). Locked dashboard: "Locked. Unlock to see balances." Locked Swap: "Your wallet is locked. Unlock it to get a swap quote." — no form, no balance. | `swap.tsx:1798-1803` (locked gate); `vault.ts:8` (no `autoUnlock()` bypass) and `wallet-context.tsx:2769` (comment describing the old autoUnlock order). By design — see §27.10 for what Lane 3 may change (presentation, not the lock). |
@@ -3560,7 +3560,7 @@ sign → broadcast → confirmation, all on the Swap screen.
  tell the user it cannot.
 
 **LI.FI — what it is, when to use it:** the broad fallback
-aggregator, already integrated and proven live in Bawa (0.1 ETH →
+aggregator, already integrated and proven live in Chameleonkit (0.1 ETH →
 POL). **Licence:** Apache-2.0. **Key:** none for basic use. **Fee:**
 0.25% service fee per transaction — the highest headline fee of the
 four providers in §12A, the price of that breadth. **Coverage:**
@@ -3568,7 +3568,7 @@ live `GET https://li.quest/v1/chains` 2026-11-26 returns 64 chains
 (all EVM in that response, including 3 Sepolia testnets); Solana via
 the separate chain id already in the tree (`1151111081099710`).
 Sui / Stellar / Zcash coverage is per LI.FI's docs and is NOT
-verified through Bawa's REST path — do not claim it from the app's
+verified through Chameleonkit's REST path — do not claim it from the app's
 chain list. Route selection prefers Relay / STON.fi where they cover
 the pair and are cheaper, and falls back to LI.FI otherwise; only
 LIVE quotes compete.
@@ -3642,7 +3642,7 @@ browser flows use mocked quotes built from real captured responses
 
 **What it is:** STON.fi Omniston (RFQ + HTLC atomic swaps, API
 v1beta8, `wss://omni-ws.ston.fi`) + TON DEX — the only route that
-gives Bawa TON↔EVM swaps at all. Omniston covers 15 chains,
+gives Chameleonkit TON↔EVM swaps at all. Omniston covers 15 chains,
 **stablecoins only** (USDT / USDC / USDT0 / pUSD / USDg + TON GRAM);
 Solana is NOT covered. DEX pool fee default 0.3%. **Licence:** MIT
 SDKs. **Key:** none — but the owner must still provide
@@ -3739,7 +3739,7 @@ gasless options (`1inch/fusion-sdk`, MIT, 79 stars, last push
 2026-11-25) — and 1inch cross-chain swaps
 (`1inch/cross-chain-sdk`, MIT, 24 stars, last push 2026-11-25).
 Both licences verified first-hand 2026-11-29 via the GitHub API
-licence endpoint. Bawa's swaps have no MEV protection, and Fusion is
+licence endpoint. Chameleonkit's swaps have no MEV protection, and Fusion is
 the MEV-protected swap path; the cross-chain SDK is the second
 cross-chain route for corridor coverage and quote comparison.
 
@@ -3752,7 +3752,7 @@ supplied. Until then, 1inch is not wired and no 1inch quote is shown.
 **`1inch/spot-price-aggregator` (MIT, 308 stars)** — the
 liquidity-weighted DEX price oracle for offchain price discovery —
 is also NOT adopted in this programme. It is a price-source question,
-not a swap-execution question: Bawa's prices depend on CoinGecko
+not a swap-execution question: Chameleonkit's prices depend on CoinGecko
 (with OKX CEX as the keyless second source), and for tokens CoinGecko
 doesn't cover, memecoins, new listings, a DEX-derived spot price is
 the third source. Evaluate it separately as an agent-side /
@@ -3765,7 +3765,7 @@ not the oracle contract itself.
 
 - Why Jupiter is the native Solana swap path, why it is a follow-up and not this programme, and the hard rule on its client code.
 
-**What it is:** Jupiter — THE Solana swap aggregator. Bawa's Solana
+**What it is:** Jupiter — THE Solana swap aggregator. Chameleonkit's Solana
 swaps have no dedicated aggregator: LI.FI covers SOL only as a
 corridor. A SOL swap that goes through Jupiter instead of LI.FI is
 the native path. The Jupiter swap API itself is keyless on its free
@@ -3825,7 +3825,7 @@ same stop-on-refusal rule as §27.2. The quote's own destination
 **Before Lane 3 starts it re-checks the provider-side liquidity
 (B2) live** — Base / Arbitrum / Optimism / Polygon at 0.001–0.02
 ETH, direct REST, not through the app: if gas.zip still answers
-"Insufficient Liquidity", Lane 3 does not invent a Bawa-side fix; it
+"Insufficient Liquidity", Lane 3 does not invent a Chameleonkit-side fix; it
 records the provider state, wires the deposit leg so it works the
 moment the provider recovers, and says so in its report. The
 "what happens next" card (`swap.tsx:1777-1810`) is updated in place
@@ -4008,9 +4008,9 @@ key is ever shipped in the app; Relay's key is server-side only
 last push 2026-11-18) — the standard schema for token lists:
 `name`, `timestamp`, `version`, `logoURI`, `keywords`, and a `tokens`
 array of `{chainId, address, name, symbol, decimals, logoURI,
-extensions}`. **When to use it:** as the schema for Bawa's own token
+extensions}`. **When to use it:** as the schema for Chameleonkit's own token
 lists — the Add Token flow should validate and display tokens in
-this shape, and any Bawa-published list should conform to it.
+this shape, and any Chameleonkit-published list should conform to it.
 **Licence:** MIT — verified first-hand 2026-11-29 via the GitHub API
 licence endpoint.
 
@@ -4020,7 +4020,7 @@ CoinGecko's token list (`uniswap/default` list source,
 hourly) and the Uniswap default list
 (`tokens.uniswap.org`, 500+ tokens, updated hourly) — both are the
 reference implementations of the schema above, and both are the
-sources to compare Bawa's own list against before publishing one.
+sources to compare Chameleonkit's own list against before publishing one.
 
 *Next: §27.15 is the merged verification — Phase 2 gates, the live browser pass, and the honest limits.*
 
@@ -4035,9 +4035,9 @@ Lane 3 refuel + token balance (reconstructed `09a4b11b`, merged
 DECISIONS §74 (`5ffbe04a` — note: the merge commit `c215d3ea`
 itself is also the Lane 4 fix; `5ffbe04a` is the Lane 5 merge commit
 that carries DECISIONS §74 and the section). Phase 2 worktree
-`~/workspace/bawa-swap-phase2` on the internal VM — loud-stone is
+`~/workspace/chameleonkit-swap-phase2` on the internal VM — loud-stone is
 stopped, its worktrees unreachable. Phase 2 report:
-`~/workspace/bawa-swap-phase2/REPORT.md` (parent-verified
+`~/workspace/chameleonkit-swap-phase2/REPORT.md` (parent-verified
 first-hand).
 
 **Gates at the merged tip (re-run first-hand on the internal VM,
@@ -4131,7 +4131,7 @@ Base: `panel-rebuild/token-gaps` at the Phase 11 Lane B tip (send-flow fix progr
 
 - The findings the fix programme closed, the gates at the merged tip, and the residual gaps it left open.
 
-Base: `panel-rebuild/token-gaps` at the Phase 11 fix-programme tip. The programme closed the findings from the Phase 11 audit (the audit's finding list is in docs/PHASE-11-AUDIT.md — read it for the per-finding detail; this section records the closure, not the audit). Every finding the programme fixed is listed in the programme's report (`~/workspace/bawa-phase11-fix/REPORT.md` — parent-verified first-hand); the closures below are the summary, not a re-audit.
+Base: `panel-rebuild/token-gaps` at the Phase 11 fix-programme tip. The programme closed the findings from the Phase 11 audit (the audit's finding list is in docs/PHASE-11-AUDIT.md — read it for the per-finding detail; this section records the closure, not the audit). Every finding the programme fixed is listed in the programme's report (`~/workspace/chameleonkit-phase11-fix/REPORT.md` — parent-verified first-hand); the closures below are the summary, not a re-audit.
 
 **Findings closed (merged):** the send-flow broadcast path (§22, DECISIONS §73) — the fix that moved `broadcastSigned` (`send.ts:1452`, see §30); the swap execution path (§27.2, DECISIONS §74) — the fix that completed quote → approval → Review → sign → broadcast → confirmation; the refuel deposit leg (§27.9); the watch-only Swap screen (§27.10, C1); the token-balance "Balance unavailable" fix (§27.10, C2); the Add Token no-match message fix (§27.11, D3). Each closure was verified live in the browser at 390px and 1280px with disposable unfunded test vaults (screenshots in the programme report).
 
@@ -4162,7 +4162,7 @@ Base: `panel-rebuild/token-gaps` at the Phase 11 fix-programme tip. The programm
 Each recovery phrase has one API key, derived from the phrase
 itself — **HKDF-SHA256, one key per phrase**. Honest limit (batch
 13 wording, shown where the key is shown and again at share time):
-there is no Bawa server, so the key gates nothing server-side
+there is no Chameleonkit server, so the key gates nothing server-side
 today — anyone with a payment-page link can open it. It identifies
 the phrase for the merchant's records and a future server API;
 payment-page creation does not depend on it, the key is never
@@ -4385,8 +4385,8 @@ unlocked, and offers a one-click demo purchase on the same path.
 Merchant options carried in both link kinds, validated at build
 and parse: reference/order id, merchant name (bounded branding —
 name and initial avatar only), https return URL (payer returned
-after confirmed payment with `bawa_id`/`bawa_ref`/`bawa_tx`/
-`bawa_status` appended, labelled unverified, cancellable 10 s
+after confirmed payment with `chameleonkit_id`/`chameleonkit_ref`/`chameleonkit_tx`/
+`chameleonkit_status` appended, labelled unverified, cancellable 10 s
 countdown), support contact shown when partial/expired/overpaid,
 and underpayment tolerance (0/0.5/1/2%, parse cap 5%; completion
 through tolerance is named and still waits for confirmation).
@@ -4406,52 +4406,52 @@ links, which expire 30 minutes after issue and on
 back-navigation. Not
 offered: webhooks, server verification, single-use links,
 automatic refunds, fiat settlement, escrow, subscriptions, tax.
-The `bwk_` key gates nothing server-side; the merchant verifies
+The `chk_` key gates nothing server-side; the merchant verifies
 amount and address on-chain before fulfilling. DECISIONS §124.
 
 ## §33. Maturity ladder, hard rules and optional features (guide integration, 2026-12-11, hands-on, 0 Sol calls)
 
-- The maturity ladder (Stages 0 / 0.5 / 1 / 2, multi-chain adapted) as a real table — 1 + 4 + 15 + 19 criteria, grouped, with Bawa's status and an acceptance test per rung.
+- The maturity ladder (Stages 0 / 0.5 / 1 / 2, multi-chain adapted) as a real table — 1 + 4 + 15 + 19 criteria, grouped, with Chameleonkit's status and an acceptance test per rung.
 - The hard rules a builder must meet, each tagged with its provenance, and where each one lives in the guide.
 - The optional features, each marked OPTIONAL (or required-build, where a hard rule already demands it) with a cost range, its needs and its dependencies — nothing here is a build order.
 - The standards table: which EIPs to implement, track or ignore, and why.
 - What the live deep check proved on the current bundle, what wallet work is still pending from it, and what was deliberately left out.
 - The price-loading fix status: landed 2026-12-11 (§33.6).
 
-This section folds the external wallet-evaluation rubric (2026-12-11) into the guide. The source material is synthesised here — the source site is never named or linked anywhere in the guide or any user-visible doc. Nothing in this section is copied text; the substance is restated in Bawa's own words, adapted to a multi-chain wallet. Deepened 2026-12-11 after a full re-inventory of the source and a file-by-file verification of this guide: the ladder is now a table a builder can self-assess from, the record is corrected where the first integration was wrong (interoperability is a scored attribute in the source rubric; Stage 0.5 is live and scored; the source lists 39 wallets at the 2026-12-11 re-check (28 software + 11 hardware; the first integration's 32 was already stale), not the 12 its summary page shows; its standards tracker lists 13 standards (ERC-4361 added, §33.8) and its security-news log 23 incidents at the 2026-12-11 production re-check (§33.8); its scam text says "four scenarios" and lists seven — §15.8 defines Bawa's set explicitly), and the fold-ins the first run missed (standards table, dependency supply-chain rules, evidence discipline, clear-signing benchmarks, incident practice, provider disclosure) are in §33.2, §33.3, §33.8 and `docs/TESTING.md`.
+This section folds the external wallet-evaluation rubric (2026-12-11) into the guide. The source material is synthesised here — the source site is never named or linked anywhere in the guide or any user-visible doc. Nothing in this section is copied text; the substance is restated in Chameleonkit's own words, adapted to a multi-chain wallet. Deepened 2026-12-11 after a full re-inventory of the source and a file-by-file verification of this guide: the ladder is now a table a builder can self-assess from, the record is corrected where the first integration was wrong (interoperability is a scored attribute in the source rubric; Stage 0.5 is live and scored; the source lists 39 wallets at the 2026-12-11 re-check (28 software + 11 hardware; the first integration's 32 was already stale), not the 12 its summary page shows; its standards tracker lists 13 standards (ERC-4361 added, §33.8) and its security-news log 23 incidents at the 2026-12-11 production re-check (§33.8); its scam text says "four scenarios" and lists seven — §15.8 defines Chameleonkit's set explicitly), and the fold-ins the first run missed (standards table, dependency supply-chain rules, evidence discipline, clear-signing benchmarks, incident practice, provider disclosure) are in §33.2, §33.3, §33.8 and `docs/TESTING.md`.
 
 ### §33.1 The maturity ladder (multi-chain adapted)
 
 The ladder is the guide's roadmap and its self-assessment scale. Each stage builds on the last, and a stage is met only when every rung in it is met. A rung passes only if both web and Android pass — the worst-across-versions rule, matching the standing bar that a desktop pass is never proof for mobile. External milestones (audit, bounty) stay milestones, not build gates.
 
-**Read the ladder as aspirational.** In the source evaluation, no evaluated wallet passes Stage 0.5 — the best reach 2 of its 4 criteria. Stage 1 is therefore not a near-term gate for Bawa or for anyone; it is the direction of travel. A builder who treats Stage 1 as a release checklist will stall; a builder who ignores it will rebuild later. Use it to order work, not to block it.
+**Read the ladder as aspirational.** In the source evaluation, no evaluated wallet passes Stage 0.5 — the best reach 2 of its 4 criteria. Stage 1 is therefore not a near-term gate for Chameleonkit or for anyone; it is the direction of travel. A builder who treats Stage 1 as a release checklist will stall; a builder who ignores it will rebuild later. Use it to order work, not to block it.
 
-**How to read the tables.** "Bawa form" is the multi-chain reading of the rung. "Exemption" records where a web or Android wallet cannot meet the rung as written and the rubric exempts it, or where Bawa's form differs. "Bawa status" is PASS, PARTIAL, FAIL or UNRATED (unverified — never guess a status), assessed 2026-12-11 from code and guide evidence, worst across web and Android. "Acceptance test" is the cheapest check that proves the rung; where the full test lives elsewhere, it points there.
+**How to read the tables.** "Chameleonkit form" is the multi-chain reading of the rung. "Exemption" records where a web or Android wallet cannot meet the rung as written and the rubric exempts it, or where Chameleonkit's form differs. "Chameleonkit status" is PASS, PARTIAL, FAIL or UNRATED (unverified — never guess a status), assessed 2026-12-11 from code and guide evidence, worst across web and Android. "Acceptance test" is the cheapest check that proves the rung; where the full test lives elsewhere, it points there.
 
 **Multi-chain adaptation rule.** The ladder was written for one chain family. Every Ethereum-specific rung reads in its multi-chain form: own node means own node / RPC per chain; human-readable names means the naming system of each chain family, where one exists — do not invent one; force-withdrawal applies only where the mechanism exists; privacy rules apply per provider and per chain, not once globally.
 
 #### Stage 0 — Verifiable (1 criterion)
 
-| # | Criterion | Group | Bawa form | Exemption | Bawa status | Acceptance test |
+| # | Criterion | Group | Chameleonkit form | Exemption | Chameleonkit status | Acceptance test |
 | --- | --- | --- | --- | --- | --- | --- |
 | 0.1 | Public source code | Transparency | The whole wallet — web, Android, guide — is public | None. The failure mode has a name in the source rubric: **No Stage** — a closed-source wallet fails Stage 0 outright and is still rated on the other attributes, so "closed source" is never a reason to skip the rest of the ladder | PASS — the repo is public on GitHub, licence MIT (`LICENSE`, verified 2026-12-11) | A stranger can clone the repo and read every line that handles keys |
 
 #### Stage 0.5 — Foundational (4 criteria)
 
-| # | Criterion | Group | Bawa form | Exemption | Bawa status | Acceptance test |
+| # | Criterion | Group | Chameleonkit form | Exemption | Chameleonkit status | Acceptance test |
 | --- | --- | --- | --- | --- | --- | --- |
-| 0.5.1 | Support at least one hardware wallet | Security | One vendor, signing on at least the EVM chains; other families as the vendor allows | None — web uses WebUSB / QR, Android USB / QR | FAIL — no hardware-wallet support exists | Sign a disposable test transaction on the device; the seed never enters Bawa |
+| 0.5.1 | Support at least one hardware wallet | Security | One vendor, signing on at least the EVM chains; other families as the vendor allows | None — web uses WebUSB / QR, Android USB / QR | FAIL — no hardware-wallet support exists | Sign a disposable test transaction on the device; the seed never enters Chameleonkit |
 | 0.5.2 | Transaction legibility: amount, recipient, chain and fees shown before signing | Security | Every signing screen on every signing chain (69) shows all four, plus the outcome explanation §15.8 requires | Derive-only chains have no signing screen and are out of scope | PARTIAL — ERC-7730 clear signing is implemented (§14); the outcome explanation and revert / nondeterministic warnings are pending (§15.8) | The ten-benchmark set in `docs/TESTING.md`, rendered legibly at 390 / 412 / 1280 |
 | 0.5.3 | PIN, password or biometric unlock | Security | Web: vault password. Android: device credential or biometrics once it holds keys | Android is watch-only today and holds no keys, so the rung binds it only when it signs | PARTIAL — web unlock is password-only by owner order (2026-11-28); no PIN or biometric path. Auto-lock settability is settled (Lane G, 2026-12-11): the switch and duration select work on a password vault, and on a vault with no password the control is disabled with its explanation ("No password is set, so there is nothing to lock") — the earlier "no control" probe had used a password-less vault (§33.4 item 13) | Lock, reload, and prove no address or balance renders before unlock |
 | 0.5.4 | Periodic recovery check-up, unless guardian recovery exists | Security | A recurring prompt to verify the seed phrase (and imported keys) still works | Waived only if guardian recovery (1.5) exists — it does not | FAIL — recovery drills are pending wallet work (§15.8) | The prompt recurs after dismissal and is never permanently dismissed after one confirmation |
 
 #### Stage 1 — Standard (15 criteria)
 
-| # | Criterion | Group | Bawa form | Exemption | Bawa status | Acceptance test |
+| # | Criterion | Group | Chameleonkit form | Exemption | Chameleonkit status | Acceptance test |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1.1 | Security audit within the last year, medium-or-higher findings fixed | Security | One audit covering web vault, signing and payment pages; Android when it signs | External milestone, not a build gate | PARTIAL — an external review ran 2026-11-30 (`docs/DECISIONS.md` §81); the threat-model gate stays open and no release gate has passed (`docs/SECURITY.md`) | The dated report is in the repo with every medium-or-higher finding fixed or accepted in writing |
 | 1.2 | Hardware support for 3+ vendors | Security | Three vendors across the signing chains | None | FAIL — see 0.5.1 | As 0.5.1, per vendor |
-| 1.3 | Scam alerting | Security | Bawa's seven scenarios (§15.8), warn-never-block, privacy-preserving lookups | A payments-only surface may scope to the address scenarios (§15.8) | PARTIAL — the lookalike-address warning exists (§26.2); the set does not | Each scenario fires its warning on a fixture and never blocks the send |
+| 1.3 | Scam alerting | Security | Chameleonkit's seven scenarios (§15.8), warn-never-block, privacy-preserving lookups | A payments-only surface may scope to the address scenarios (§15.8) | PARTIAL — the lookalike-address warning exists (§26.2); the set does not | Each scenario fires its warning on a fixture and never blocks the send |
 | 1.4 | Standard security practices | Security | The §33.2 hard rules plus `docs/SECURITY.md`, applied as a set | None | PARTIAL (rated 2026-12-11, was UNRATED) — much is code-proven: MIT licence, `ignore-scripts=true` in both `.npmrc` files, lockfiles committed, no analytics or telemetry code in `apps/web/src` (grep 0), loading and partial-total honesty test-pinned, auto-lock live-proven. It cannot PASS as a set: release signing and provenance are PARTIAL by rung 2.13, orderflow disclosure is not in the swap UI (rung 2.15), and the provider-disclosure record is an unbuilt OPTIONAL (§33.3). PASS needs the dated per-rule checklist run plus those three builds | A checklist run against §33.2 with evidence per rule, dated |
 | 1.5 | Guardian recovery, with check-ups | Security | Guardians can help recover without holding the seed | EOA core stays seed-based; this needs smart-account work | FAIL — not built; OPTIONAL, very high cost (§33.3) | Recover a disposable wallet with guardians alone, seed never reconstructed in one place |
 | 1.6 | Private transfers by default | Privacy | Stealth addresses or Privacy Pools on the chains that support them | Only where the mechanism exists; never a sanctioned mixer | FAIL — not built; OPTIONAL, very high cost, owner word and legal consideration first | A transfer's recipient cannot be linked from public data alone |
@@ -4459,15 +4459,15 @@ The ladder is the guide's roadmap and its self-assessment scale. Each stage buil
 | 1.8 | Multi-address privacy | Privacy | Never send multiple addresses in one request; no shared correlatable identifier | None | FAIL — batched price/balance fetches (DexScreener at 30 addresses per call) are still the pattern (§15.8) | The traffic audit shows no request carrying two of the user's addresses |
 | 1.9 | Account unruggability | Self-sovereignty | On-device key control only; no provider-side custody or seed backup | Android watch-only holds no keys and cannot be rugged | PARTIAL — web is seed-only on-device; the Android signing form is unbuilt | No provider, developer included, can move funds or reconstruct the seed |
 | 1.10 | Account portability | Self-sovereignty | Standards-compliant BIP-39 / BIP-32 / BIP-44, exportable seed or key | The Cardano passphrase caveat (§2.5) is a recorded exception, pinned by test | PARTIAL — derivation is standard and exportable; the Cardano caveat keeps this from PASS | Import the phrase into another wallet and get the same addresses, Cardano caveat aside |
-| 1.11 | Own L1 node | Self-sovereignty | The user's own RPC endpoint for the L1 chains, configurable before the first sensitive request | Per-chain custom RPC is the Bawa form; a literal node is the user's choice | PARTIAL — per-chain custom RPC overrides exist (§2.3); configuration before the first request and the walk-away run are unverified | The walk-away test in `docs/TESTING.md` |
+| 1.11 | Own L1 node | Self-sovereignty | The user's own RPC endpoint for the L1 chains, configurable before the first sensitive request | Per-chain custom RPC is the Chameleonkit form; a literal node is the user's choice | PARTIAL — per-chain custom RPC overrides exist (§2.3); configuration before the first request and the walk-away run are unverified | The walk-away test in `docs/TESTING.md` |
 | 1.12 | Approvals inspection | Self-sovereignty | Inspect ERC-20 approvals (revoke is Stage 2) | EVM chains only; other families have no approval concept | FAIL — no approvals screen exists | List a fixture wallet's approvals per chain from RPC / indexer data |
 | 1.13 | FOSS licence | Transparency | MIT, stated in the repo | None | PASS — `LICENSE` in the repo root | The licence file is present and matches the README claim |
 | 1.14 | Human-readable name resolution | Ecosystem | ENS-style resolution per chain family, where a naming system exists | Do not invent a naming system for a chain that has none | PARTIAL — ENS resolution exists in code for Ethereum; per-family coverage is not built or verified | Resolve a name and a reverse name on each family that has a system |
-| 1.15 | Browser-integration standards | Ecosystem | Injected-provider standards (EIP-1193 / 2700 / 6963) | EXEMPT for Bawa web and Android — neither can inject into other pages; the rubric exempts web wallets itself (§33.5, §33.8) | EXEMPT | None — record the exemption, do not build an injector |
+| 1.15 | Browser-integration standards | Ecosystem | Injected-provider standards (EIP-1193 / 2700 / 6963) | EXEMPT for Chameleonkit web and Android — neither can inject into other pages; the rubric exempts web wallets itself (§33.5, §33.8) | EXEMPT | None — record the exemption, do not build an injector |
 
 #### Stage 2 — Trust-minimised (19 criteria)
 
-| # | Criterion | Group | Bawa form | Exemption | Bawa status | Acceptance test |
+| # | Criterion | Group | Chameleonkit form | Exemption | Chameleonkit status | Acceptance test |
 | --- | --- | --- | --- | --- | --- | --- |
 | 2.1 | Chain verification | Security | The wallet verifies chain data instead of trusting the provider (light client or equivalent) | Per chain family; the lying-provider test is the cheap stand-in | FAIL — provider answers are trusted today | The lying-provider test in `docs/TESTING.md` is caught, not displayed |
 | 2.2 | Funded bug bounty | Security | A funded bounty with Safe Harbour and an upgrade path | External milestone; needs owner word and funding | FAIL — no bounty exists | The bounty terms and funding are public and dated |
@@ -4476,7 +4476,7 @@ The ladder is the guide's roadmap and its self-assessment scale. Each stage buil
 | 2.5 | Minimal data collection | Privacy | Analytics and crash reporting opt-in only; no connected-domains or history data by default | None | PARTIAL — the privacy-hygiene rule is recorded (`docs/SECURITY.md`); the traffic audit that proves it is pending | The traffic audit shows no analytics payload by default |
 | 2.6 | Full address privacy, including IP | Privacy | Every address-carrying request proxied or decoupled, so IP and address never meet | Needs a relay / proxy, an open owner decision | FAIL — unproxied requests reveal IP and address together | The traffic audit from an external vantage point cannot pair IP with address |
 | 2.7 | Per-app accounts by default | Privacy | A separate account per connected app | Binds only when a dapp connection exists; WalletConnect was removed 2026-11-26 | FAIL — no dapp connection, so no per-app accounts | Two connected apps see different addresses by default |
-| 2.8 | L2 force-withdrawal | Self-sovereignty | Force-inclusion / force-withdrawal on the EVM L2s Bawa lists | Only where the mechanism exists | FAIL — not built | Withdraw from a fixture L2 with the sequencer path denied |
+| 2.8 | L2 force-withdrawal | Self-sovereignty | Force-inclusion / force-withdrawal on the EVM L2s Chameleonkit lists | Only where the mechanism exists | FAIL — not built | Withdraw from a fixture L2 with the sequencer path denied |
 | 2.9 | Own node on any chain | Self-sovereignty | User endpoint for every chain, not only L1 | Dogecoin is excluded from custom RPC today (§2.3), which alone keeps this from PASS | PARTIAL — per-chain overrides exist with recorded exclusions | The walk-away test generalised: only the user's configured endpoints reachable, per chain |
 | 2.10 | L1 provider independence | Self-sovereignty | Basic operations work through the user's endpoint alone, configured before the first sensitive request (§15.8 defines sensitive) | None | PARTIAL — overrides exist; the startup-traffic audit is pending | The walk-away test, including account creation before and after configuration |
 | 2.11 | Full approvals inspect and revoke (ERC-20 / 721 / 1155) | Self-sovereignty | Inspect and revoke all three standards; exact-amount swap approvals by default, never unlimited | EVM chains only | FAIL — no approvals screen; the exact-amount default is a rule (§15.8), not yet verified on every swap path | Revoke a fixture approval of each standard; a swap never requests unlimited by default |
@@ -4489,9 +4489,9 @@ The ladder is the guide's roadmap and its self-assessment scale. Each stage buil
 | 2.18 | Account abstraction | Ecosystem | EIP-7702 delegation or ERC-4337 smart accounts | An account-model change; EOA core stays seed-based until then | FAIL — not implemented (§33.8) | A disposable smart account sends with sponsored or batched execution, seed still sovereign |
 | 2.19 | Atomic transaction batching | Ecosystem | EIP-5792 `wallet_sendCalls` style atomic batches | Depends on 2.18 | FAIL — not implemented; depends on account abstraction | A multi-call batch lands atomically or not at all |
 
-**Scoring method.** Self-assess each requirement as PASS / PARTIAL / FAIL / EXEMPT / UNRATED, with the worst-version rule above. FAIL scores below UNRATED in the source rubric, and an unverified claim is not a requirement — which is why UNRATED is a status here, not a shrug: it names the verification still owed. The test for adding any new guide requirement is the rule-selection bar: objectively measurable, technology-neutral, immediately feasible, pragmatic, and raising the bar over time. The numeric score itself is not a Bawa target — a score is a measurement, not a feature, and chasing a number would distort priorities (for example by over-weighting items Bawa can never score on).
+**Scoring method.** Self-assess each requirement as PASS / PARTIAL / FAIL / EXEMPT / UNRATED, with the worst-version rule above. FAIL scores below UNRATED in the source rubric, and an unverified claim is not a requirement — which is why UNRATED is a status here, not a shrug: it names the verification still owed. The test for adding any new guide requirement is the rule-selection bar: objectively measurable, technology-neutral, immediately feasible, pragmatic, and raising the bar over time. The numeric score itself is not a Chameleonkit target — a score is a measurement, not a feature, and chasing a number would distort priorities (for example by over-weighting items Chameleonkit can never score on).
 
-**Three attribute names, defined** (the source rubric scores 38 attributes in 6 groups; these three names were missing from this guide, and their substance is only partly covered by the rungs above, so they are defined here rather than assumed): **app-isolation** — one connected app cannot see or act through another app's account, permissions or data; Bawa's nearest form is per-app accounts (rung 2.7), which binds only when a dapp connection exists, and there is none today. **Permissions management** — the user can inspect and revoke what they have granted: token approvals (rungs 1.12 and 2.11), connected apps, and signing permissions, in one place with the grant's scope stated; Bawa has no approvals screen today, so this is FAIL by absence, not exempt. **Transaction inclusion** — a valid transaction the user signed actually gets included, even if an intermediary would rather it did not; Bawa's nearest form is L2 force-withdrawal (rung 2.8) plus broadcast through the user's own endpoint (rung 2.10), neither of which is a general inclusion guarantee.
+**Three attribute names, defined** (the source rubric scores 38 attributes in 6 groups; these three names were missing from this guide, and their substance is only partly covered by the rungs above, so they are defined here rather than assumed): **app-isolation** — one connected app cannot see or act through another app's account, permissions or data; Chameleonkit's nearest form is per-app accounts (rung 2.7), which binds only when a dapp connection exists, and there is none today. **Permissions management** — the user can inspect and revoke what they have granted: token approvals (rungs 1.12 and 2.11), connected apps, and signing permissions, in one place with the grant's scope stated; Chameleonkit has no approvals screen today, so this is FAIL by absence, not exempt. **Transaction inclusion** — a valid transaction the user signed actually gets included, even if an intermediary would rather it did not; Chameleonkit's nearest form is L2 force-withdrawal (rung 2.8) plus broadcast through the user's own endpoint (rung 2.10), neither of which is a general inclusion guarantee.
 
 ### §33.2 Hard rules (where each lives)
 
@@ -4501,7 +4501,7 @@ Every item below is required. Anything optional lives in §33.3 and is marked OP
 | --- | --- | --- |
 | Account portability: standards-compliant BIP-39 + BIP-32 + BIP-44 derivation, with exportable seed phrase or private key; no non-standard derivation without an owner decision | rubric | `docs/SECURITY.md` |
 | Account unruggability: on-device key control only; no provider-side key custody; no unencrypted seed backup on any provider platform | rubric | `docs/SECURITY.md` |
-| Scam warnings warn, never block (Bawa's seven scenarios, §15.8) | rubric | §15.8 |
+| Scam warnings warn, never block (Chameleonkit's seven scenarios, §15.8) | rubric | §15.8 |
 | Signing screens explain the outcome (tier 1 legibility), proven against the benchmark set | rubric | §15.8; benchmarks in `docs/TESTING.md` |
 | Approvals: inspect and revoke ERC-20 / 721 / 1155; exact-amount swap approvals by default, never unlimited | rubric | §15.8 |
 | Recovery drills; never permanently dismiss after one confirmation | rubric | §15.8 |
@@ -4510,7 +4510,7 @@ Every item below is required. Anything optional lives in §33.3 and is marked OP
 | Provider independence: custom RPC before the first sensitive request; basic operations work through the user's endpoint alone | rubric | §15.8; the walk-away test is in `docs/TESTING.md` |
 | Fee transparency (within one click, least-clear form decides) + orderflow disclosure | rubric | §15.8 |
 | Release-process safety: public changelog, lockfile, artifact signing + provenance attestation, reproducible-build goal | rubric | `docs/wallet-build-skill/process.md`; `docs/SECURITY-RELEASE-GATES.md` |
-| Dependency supply-chain discipline: routine dependency updates wait out a minimum release age (age gate) before adoption, so a compromised release is caught by others first; no install scripts run (`ignore-scripts=true`, with build steps explicit — §2 and `WALLET_BUILDER.md` record why); lockfiles are committed and installs are frozen (`npm ci`); provenance and signatures are checked where the registry offers them — named properly: Sigstore signatures and SLSA provenance attestations are the forms to check for, on dependencies and on Bawa's own release artifacts (rung 2.13); neither is wired into Bawa's release process today, which is why 2.13 is PARTIAL. A security fix may jump the age gate, with the reason recorded. Provenance note (2026-12-11): the age gate is tagged rubric here, but it could not be re-verified on the source's fetched wallet pages (sandboxing and SLSA appear there; a minimum-age rule does not), so treat the age gate as Bawa's own rule with rubric-adjacent provenance — unverified as a rubric item, kept because it is sound, not because the rubric is known to demand it | rubric, age gate unverified (see rule text) | This section; the pin and WASM-hash rules are in `WALLET_BUILDER.md` |
+| Dependency supply-chain discipline: routine dependency updates wait out a minimum release age (age gate) before adoption, so a compromised release is caught by others first; no install scripts run (`ignore-scripts=true`, with build steps explicit — §2 and `WALLET_BUILDER.md` record why); lockfiles are committed and installs are frozen (`npm ci`); provenance and signatures are checked where the registry offers them — named properly: Sigstore signatures and SLSA provenance attestations are the forms to check for, on dependencies and on Chameleonkit's own release artifacts (rung 2.13); neither is wired into Chameleonkit's release process today, which is why 2.13 is PARTIAL. A security fix may jump the age gate, with the reason recorded. Provenance note (2026-12-11): the age gate is tagged rubric here, but it could not be re-verified on the source's fetched wallet pages (sandboxing and SLSA appear there; a minimum-age rule does not), so treat the age gate as Chameleonkit's own rule with rubric-adjacent provenance — unverified as a rubric item, kept because it is sound, not because the rubric is known to demand it | rubric, age gate unverified (see rule text) | This section; the pin and WASM-hash rules are in `WALLET_BUILDER.md` |
 | Evidence discipline for guide claims: every capability claim is in one of three states — unknown (not researched), checked-none (researched, not present), or known (present, with a dated reference: file, commit, screenshot or live probe). Unknown and checked-none are never written as each other, and a claim without a date is treated as unknown | rubric | This section; statuses in §33.1 follow it |
 | Funding transparency: state the funding / revenue model (currently none — no fees charged); any future fee revenue disclosed with its proportions | rubric | `docs/DECISIONS.md` (guide-integration entry, 2026-12-11) |
 | FOSS licence stated: MIT (`LICENSE` in the repo root) | rubric | `README.md`; `docs/WALLET-BUILD-SKILL.md` |
@@ -4565,8 +4565,8 @@ Three OPTIONAL rows sit beside hard rules and must not be misread as making the 
 | Treasury + communications disclosure practice (named accounts and controllers, a disclosure policy and channel list) | OPTIONAL | Low (days, then ongoing) | Needs the owner's word; feeds rung 2.12, whose current state is "no treasury practice exists" — this row is the model that would change that |
 | Impact and maintenance log (dated record of changes the project caused and releases it shipped) | OPTIONAL | Low (days, then ongoing) | Makes the maintenance-signals row above explicit and checkable; a log nobody updates is worse than none, so the cadence is the dependency |
 | Self-assessment questionnaire for builders (the §33.1 ladder as an intake form: account types, recovery, chain verification, each answer dated) | OPTIONAL | Low (days, writing from the ladder) | The ladder tables already carry the substance; the questionnaire is the form a builder fills in before claiming a stage. Answers follow the §33.2 evidence discipline |
-| D2 history for the five blocked chains (Robinhood Chain, Plasma, Stable, Pharos, Hyperliquid) | OPTIONAL, shells built 2026-12-12, gated OFF, never live; Sui, Arc (testnet history), Velas and Provenance graduated live 2026-12-13 (DECISIONS §121/§126/§127) | Low builder time (days) to wire and live-verify each chain once its blocker clears, plus external costs: a paid Etherscan tier (Robinhood Chain), an Etherscan key and licence (Plasma, Stable), or a CORS proxy/indexer (Pharos) | Code: `apps/web/src/wallet/adapters/d2-history.ts` — request shaping and strict parsers per chain, not imported by the app or registry. Sui is no longer part of this row: its live adapter is `apps/web/src/wallet/adapters/sui.ts` (keyless public GraphQL, native-only payable), taking history-verified/payable to 31 and balance-verified to 72. Arc graduated 2026-12-13 too (DECISIONS §126): history live via explorer.testnet.arc.io Blockscout v2 in the EVM adapter, history-verified 32, payable still 31 because Arc is a testnet. Velas (explorer API back, CORS-open) and Provenance (Polkachu public LCD, CORS-open, native HASH only) graduated later the same day (DECISIONS §127): balance-verified 73, history-verified 34, payable 33. Enable a remaining chain only by setting `VITE_BAWA_D2_HISTORY=1` plus the chain env the module names (`VITE_ETHERSCAN_API_KEY` or `VITE_D2_HISTORY_PROXY`), then live-verifying history before any chain may join the payable set. Exact blockers, re-probed 2026-12-13: Robinhood Chain history answers server-side with the existing Blockscout key but sends no CORS headers, and Etherscan V2 covers it only on a paid tier — a browser page cannot read either route today; Arc's earlier blocker was superseded the same day by the CORS-open explorer.testnet.arc.io Blockscout v2 route (DECISIONS §126); Plasma and Stable explorers refuse keyless V2 ("Missing/Invalid API Key") and need a key plus a licence permitting this use; Pharos has no public history API with browser CORS (explorer API 404, no api host), so a key alone cannot fix it; Provenance's own LCD sends no CORS headers, but the Polkachu public LCD is CORS-open and now serves its history (DECISIONS §127); Hyperliquid info API is an exchange ledger, not chain history, and its rows must never confirm a payment or be shown as on-chain transfers. Risks: a shared key in a static bundle is visible to anyone (scope it narrowly or proxy it); enabling a chain without live verification would break payment-page honesty; ledger or zero-amount rows must never be treated as received funds. Alternatives re-probed 2026-12-15 (owner order: find alternatives or websockets): Plasma and Stable are covered by ONE free Etherscan V2 key (free tier includes both chains, CORS `*` probe-verified, 3 calls/s, 100k/day) — no keyless route; Robinhood Chain has no keyless route (instance API 403, Etherscan paid-only) but a free Blockscout Pro key (5 RPS, 100K credits/day) gives full history, and its sequencer feed `wss://feed.mainnet.chain.robinhood.com` is a live-only firehose, not history; Pharos still has no route (explorer API 404, no Etherscan/Blockscout Pro/Routescan listing) — only a bounded recent-window `eth_getLogs` scan via public RPC, which would have to be labelled partial; Hyperliquid fills/ledger are keyless and CORS-open (`POST https://api.hyperliquid.xyz/info` userFills/userNonFundingLedgerUpdates, plus `wss://api.hyperliquid.xyz/ws` user subscriptions for live append, probe-verified 2026-12-15) but remain an exchange ledger, not chain history, so they must stay labelled as such and never confirm a payment. No account or key was created: the free keys above need an account identity the builder must supply (or a bring-your-own-key field), so the shipped build stays gated OFF until then |
-| Solana NFT lookup via a DAS indexer (Helius or equivalent) | OPTIONAL, shell built 2026-12-12 and wired into the NFT lookup 2026-12-13, still key-gated OFF in the shipped build (no DAS key; see blocker evidence in DECISIONS §120) | Low builder time (days) to wire into the NFT tab and live-verify, plus a DAS provider account and its plan cost (free tiers exist but are rate- and credit-limited; a shipped wallet needs a paid tier or a proxy — check the provider's current pricing before enabling, no account was created for this shell) | Code: `apps/web/src/wallet/nfts/solana-nfts.ts` — DAS `getAssetsByOwner` request shaping and a strict parser onto the same `NftItem` model and provenance rules as the Ankr (15 EVM chains) and TonAPI sources, wired into the lookup orchestrator with the wallet Solana address, so the live NFT tab reports the labelled not-configured reason and Solana stays named as unchecked until a key exists. Enable by setting `VITE_BAWA_SOLANA_NFT=1` plus `VITE_HELIUS_API_KEY` (or `VITE_SOLANA_DAS_ENDPOINT` for an equivalent DAS provider), wiring the shell into the lookup with Solana's address, removing Solana from the unchecked list only after live verification, and adding the DAS origin to `connect-src` in `app/security-headers.ts` and its test plus any artwork hosts to `img-src` / `ALLOWED_NFT_IMAGE_HOSTS` — those CSP origins are deliberately not shipped while the feature is off, so live headers are unchanged. Needs: a DAS key (Solana collectibles, including compressed NFTs, cannot be enumerated from a plain RPC node; there is no keyless DAS suitable for a shipped static page), provider terms that permit this use, and a quota plan for tab-open fetches. Risks: a key in a static bundle is visible to anyone (scope it narrowly, restrict its origin if the provider allows, or proxy it); indexer metadata is untrusted (sanitised, spam-flagged, artwork placeholder until its host is pinned, metadata URIs never fetched); fungible assets must stay excluded from the grid; a rate-limited key must read as a failed source, never as "none held". Re-probed 2026-12-15 (owner order: get a key, else document and find an alternative): no reliable keyless DAS exists; the keyless fallback (public RPC `getTokenAccountsByOwner` for both token programs, amount 1/decimals 0, Metaplex metadata PDA, off-chain JSON) misses compressed NFTs and MPL Core and its public endpoints refuse the indexed call (mainnet-beta 403, PublicNode blocked, probe-verified), so shipping it would risk a false "none held" and it stays unwired. Free-key routes, no card: Helius free tier (1M credits/month, DAS 10 credits/call, 2 req/s, domain-restrict the key for browser use), QuickNode DAS free (10k requests/month), Shyft free (1 API req/s), Alchemy free (30M compute units/month). Each needs an account identity, so no key was created by the builder; supply one of these keys (or a bring-your-own-key field) and set the env flags above to enable. Until then Solana stays named unchecked, honestly |
+| D2 history for the five blocked chains (Robinhood Chain, Plasma, Stable, Pharos, Hyperliquid) | OPTIONAL, shells built 2026-12-12, gated OFF, never live; Sui, Arc (testnet history), Velas and Provenance graduated live 2026-12-13 (DECISIONS §121/§126/§127) | Low builder time (days) to wire and live-verify each chain once its blocker clears, plus external costs: a paid Etherscan tier (Robinhood Chain), an Etherscan key and licence (Plasma, Stable), or a CORS proxy/indexer (Pharos) | Code: `apps/web/src/wallet/adapters/d2-history.ts` — request shaping and strict parsers per chain, not imported by the app or registry. Sui is no longer part of this row: its live adapter is `apps/web/src/wallet/adapters/sui.ts` (keyless public GraphQL, native-only payable), taking history-verified/payable to 31 and balance-verified to 72. Arc graduated 2026-12-13 too (DECISIONS §126): history live via explorer.testnet.arc.io Blockscout v2 in the EVM adapter, history-verified 32, payable still 31 because Arc is a testnet. Velas (explorer API back, CORS-open) and Provenance (Polkachu public LCD, CORS-open, native HASH only) graduated later the same day (DECISIONS §127): balance-verified 73, history-verified 34, payable 33. Enable a remaining chain only by setting `VITE_CHAMELEONKIT_D2_HISTORY=1` plus the chain env the module names (`VITE_ETHERSCAN_API_KEY` or `VITE_D2_HISTORY_PROXY`), then live-verifying history before any chain may join the payable set. Exact blockers, re-probed 2026-12-13: Robinhood Chain history answers server-side with the existing Blockscout key but sends no CORS headers, and Etherscan V2 covers it only on a paid tier — a browser page cannot read either route today; Arc's earlier blocker was superseded the same day by the CORS-open explorer.testnet.arc.io Blockscout v2 route (DECISIONS §126); Plasma and Stable explorers refuse keyless V2 ("Missing/Invalid API Key") and need a key plus a licence permitting this use; Pharos has no public history API with browser CORS (explorer API 404, no api host), so a key alone cannot fix it; Provenance's own LCD sends no CORS headers, but the Polkachu public LCD is CORS-open and now serves its history (DECISIONS §127); Hyperliquid info API is an exchange ledger, not chain history, and its rows must never confirm a payment or be shown as on-chain transfers. Risks: a shared key in a static bundle is visible to anyone (scope it narrowly or proxy it); enabling a chain without live verification would break payment-page honesty; ledger or zero-amount rows must never be treated as received funds. Alternatives re-probed 2026-12-15 (owner order: find alternatives or websockets): Plasma and Stable are covered by ONE free Etherscan V2 key (free tier includes both chains, CORS `*` probe-verified, 3 calls/s, 100k/day) — no keyless route; Robinhood Chain has no keyless route (instance API 403, Etherscan paid-only) but a free Blockscout Pro key (5 RPS, 100K credits/day) gives full history, and its sequencer feed `wss://feed.mainnet.chain.robinhood.com` is a live-only firehose, not history; Pharos still has no route (explorer API 404, no Etherscan/Blockscout Pro/Routescan listing) — only a bounded recent-window `eth_getLogs` scan via public RPC, which would have to be labelled partial; Hyperliquid fills/ledger are keyless and CORS-open (`POST https://api.hyperliquid.xyz/info` userFills/userNonFundingLedgerUpdates, plus `wss://api.hyperliquid.xyz/ws` user subscriptions for live append, probe-verified 2026-12-15) but remain an exchange ledger, not chain history, so they must stay labelled as such and never confirm a payment. No account or key was created: the free keys above need an account identity the builder must supply (or a bring-your-own-key field), so the shipped build stays gated OFF until then |
+| Solana NFT lookup via a DAS indexer (Helius or equivalent) | OPTIONAL, shell built 2026-12-12 and wired into the NFT lookup 2026-12-13, still key-gated OFF in the shipped build (no DAS key; see blocker evidence in DECISIONS §120) | Low builder time (days) to wire into the NFT tab and live-verify, plus a DAS provider account and its plan cost (free tiers exist but are rate- and credit-limited; a shipped wallet needs a paid tier or a proxy — check the provider's current pricing before enabling, no account was created for this shell) | Code: `apps/web/src/wallet/nfts/solana-nfts.ts` — DAS `getAssetsByOwner` request shaping and a strict parser onto the same `NftItem` model and provenance rules as the Ankr (15 EVM chains) and TonAPI sources, wired into the lookup orchestrator with the wallet Solana address, so the live NFT tab reports the labelled not-configured reason and Solana stays named as unchecked until a key exists. Enable by setting `VITE_CHAMELEONKIT_SOLANA_NFT=1` plus `VITE_HELIUS_API_KEY` (or `VITE_SOLANA_DAS_ENDPOINT` for an equivalent DAS provider), wiring the shell into the lookup with Solana's address, removing Solana from the unchecked list only after live verification, and adding the DAS origin to `connect-src` in `app/security-headers.ts` and its test plus any artwork hosts to `img-src` / `ALLOWED_NFT_IMAGE_HOSTS` — those CSP origins are deliberately not shipped while the feature is off, so live headers are unchanged. Needs: a DAS key (Solana collectibles, including compressed NFTs, cannot be enumerated from a plain RPC node; there is no keyless DAS suitable for a shipped static page), provider terms that permit this use, and a quota plan for tab-open fetches. Risks: a key in a static bundle is visible to anyone (scope it narrowly, restrict its origin if the provider allows, or proxy it); indexer metadata is untrusted (sanitised, spam-flagged, artwork placeholder until its host is pinned, metadata URIs never fetched); fungible assets must stay excluded from the grid; a rate-limited key must read as a failed source, never as "none held". Re-probed 2026-12-15 (owner order: get a key, else document and find an alternative): no reliable keyless DAS exists; the keyless fallback (public RPC `getTokenAccountsByOwner` for both token programs, amount 1/decimals 0, Metaplex metadata PDA, off-chain JSON) misses compressed NFTs and MPL Core and its public endpoints refuse the indexed call (mainnet-beta 403, PublicNode blocked, probe-verified), so shipping it would risk a false "none held" and it stays unwired. Free-key routes, no card: Helius free tier (1M credits/month, DAS 10 credits/call, 2 req/s, domain-restrict the key for browser use), QuickNode DAS free (10k requests/month), Shyft free (1 API req/s), Alchemy free (30M compute units/month). Each needs an account identity, so no key was created by the builder; supply one of these keys (or a bring-your-own-key field) and set the env flags above to enable. Until then Solana stays named unchecked, honestly |
 
 ### §33.4 What the live deep check proved, and what is still pending (Lane C, 2026-12-11)
 
@@ -4599,24 +4599,24 @@ Pending wallet work — the ranked complications, highest user impact first, wit
 17. Cold start with an expired price cache showed "Price expired" during the first fetch. FIXED 2026-12-11 (Fix 1, G10): rows show a loading state until the feed first settles; "Price expired" returns only after a settled fetch returns an expired quote (§33.6). The settled-expired return is now live-proven too (Batch 5b, 2026-12-11, 1280 / 390 / 412): funded watched wallet settled, price cache aged 11 minutes (236 timestamps), price hosts parked 9 s then failed — during the first fetch 18/18 samples at every width showed Loading… with 0 "Price expired" and 0 false $0.00 (hero Unavailable, never a fabricated total); after the fetch settled with the still-expired quotes, "Price expired" returned on 16 rows including the funded Ethereum row ("No price · Price expired"); releasing interception and reloading restored fresh figures with 0 expired labels. 0 page errors.
 18. Root lint was 17 errors outside `apps/web`, so "ESLint 0" needed a scope caveat. FIXED 2026-12-11 (Fix 1): root `npm run lint` is 0 errors, no rule weakened.
 
-Unchecked by the live checks, named plainly: swap quote content, Send review + signing on mainnet, Buy purchase (need a funded vault / provider onboarding — correctly blocked, not attempted); H1 split line on a funded OWN wallet (proven on a watched wallet only); Track rows against an address with recent activity. Menu and split totals are now closed both-sides (Batch 5b, 2026-12-11, live at 1280 / 390 / 412, disposable empty vault + funded watched address): the context rule is that the split line ("Your wallets $X · Watched $Y") renders only on the All-wallets view when both a vault side and a watched side exist and devnet is off — in a watch-only-only context there is one side, the hero figure is the watched total, and no split line is the correct rendering, not a missing one. During load the switcher menu read "All wallets Updating…" and the watched option "Updating…" while the settled empty vault honestly read $0.00; after settle the menu read the real combined and watched figures; the split line held across samples with 0 false $0.00 hero samples, and hide-balance masked both sides ("Your wallets •••••• · Watched ••••••"). 0 page errors, 0 overflow at every width. Devnet funded path (Batch 5b, 2026-12-11, fresh disposable vault, no mainnet funds): devnet mode offers 56 test networks with live balances and receive, sending on the four broadcast chains only (Bitcoin testnet4, Ethereum Sepolia, TRON Nile, TON testnet); the Send screen names the test network it broadcasts to, swap quotes refuse in devnet ("Quotes are for mainnet"), and pay-create in devnet lists only the four native coins with a test-mode warning, and a devnet payment page was created end to end live (0.01 ETH, net=devnet link) whose payer page opens labelled as a test page, shows the Sepolia address and amount, and waits for payment with a live expiry countdown. A funded send could not be completed because every faucet for the four broadcast chains is gated: the TRON Nile faucet requires human-machine authentication (Turnstile) before Obtain, the mempool testnet4 faucet presents a captcha, the Sepolia proof-of-work faucet requires a captcha plus browser mining, the QuickNode Sepolia faucet requires connecting a wallet, the testnet4.dev faucet domain is parked, and TON testnet coins come from a chat bot. No captcha was solved or bypassed. Signing and broadcast preparation therefore remain unit-proven (devnet endpoint and broadcast tests) plus live-simulated at the surfaces above; the funded devnet send itself stays open until a faucet drip is obtained through a human-completed gate. Rubric playground and scores (Batch 5b, 2026-12-11): the playground pages were fetched headlessly on both surfaces (HTTP 200) — the tab set is Transactions, Signatures, EIP Support, App-isolation, Tx Simulations, Scam Alerts and ERC-8213, with ERC-20 approve/transfer, a lending-supply call, a 7702 multi-call and custom calldata as fixtures, exactly the scope already enumerated in §33.3 and `docs/TESTING.md`; no material was missing. The interactive flows themselves need a connected injected wallet ("No connectors available" headlessly), so connect/send/sign against the playground was not exercisable from the VM and no score was chased (§33.5: the numeric score is not a target; stage filters on the summary page are presentation, not a Bawa input).
+Unchecked by the live checks, named plainly: swap quote content, Send review + signing on mainnet, Buy purchase (need a funded vault / provider onboarding — correctly blocked, not attempted); H1 split line on a funded OWN wallet (proven on a watched wallet only); Track rows against an address with recent activity. Menu and split totals are now closed both-sides (Batch 5b, 2026-12-11, live at 1280 / 390 / 412, disposable empty vault + funded watched address): the context rule is that the split line ("Your wallets $X · Watched $Y") renders only on the All-wallets view when both a vault side and a watched side exist and devnet is off — in a watch-only-only context there is one side, the hero figure is the watched total, and no split line is the correct rendering, not a missing one. During load the switcher menu read "All wallets Updating…" and the watched option "Updating…" while the settled empty vault honestly read $0.00; after settle the menu read the real combined and watched figures; the split line held across samples with 0 false $0.00 hero samples, and hide-balance masked both sides ("Your wallets •••••• · Watched ••••••"). 0 page errors, 0 overflow at every width. Devnet funded path (Batch 5b, 2026-12-11, fresh disposable vault, no mainnet funds): devnet mode offers 56 test networks with live balances and receive, sending on the four broadcast chains only (Bitcoin testnet4, Ethereum Sepolia, TRON Nile, TON testnet); the Send screen names the test network it broadcasts to, swap quotes refuse in devnet ("Quotes are for mainnet"), and pay-create in devnet lists only the four native coins with a test-mode warning, and a devnet payment page was created end to end live (0.01 ETH, net=devnet link) whose payer page opens labelled as a test page, shows the Sepolia address and amount, and waits for payment with a live expiry countdown. A funded send could not be completed because every faucet for the four broadcast chains is gated: the TRON Nile faucet requires human-machine authentication (Turnstile) before Obtain, the mempool testnet4 faucet presents a captcha, the Sepolia proof-of-work faucet requires a captcha plus browser mining, the QuickNode Sepolia faucet requires connecting a wallet, the testnet4.dev faucet domain is parked, and TON testnet coins come from a chat bot. No captcha was solved or bypassed. Signing and broadcast preparation therefore remain unit-proven (devnet endpoint and broadcast tests) plus live-simulated at the surfaces above; the funded devnet send itself stays open until a faucet drip is obtained through a human-completed gate. Rubric playground and scores (Batch 5b, 2026-12-11): the playground pages were fetched headlessly on both surfaces (HTTP 200) — the tab set is Transactions, Signatures, EIP Support, App-isolation, Tx Simulations, Scam Alerts and ERC-8213, with ERC-20 approve/transfer, a lending-supply call, a 7702 multi-call and custom calldata as fixtures, exactly the scope already enumerated in §33.3 and `docs/TESTING.md`; no material was missing. The interactive flows themselves need a connected injected wallet ("No connectors available" headlessly), so connect/send/sign against the playground was not exercisable from the VM and no score was chased (§33.5: the numeric score is not a target; stage filters on the summary page are presentation, not a Chameleonkit input).
 
 ### §33.5 Deliberately left out (NOT useful, with reasons)
 
 | Item | Reason |
 | --- | --- |
-| Cloud backup of keys | Conflicts with unruggability: a provider-held seed copy is a takeover path. Bawa is seed-only by design. Rejected |
+| Cloud backup of keys | Conflicts with unruggability: a provider-held seed copy is a takeover path. Chameleonkit is seed-only by design. Rejected |
 | Modularity / plugins | Directly conflicts with the standing no-bloat bar. Rejected |
-| Browser-integration standards (EIP-1193 / 2700 / 6963) | The source rubric itself exempts web wallets (a web wallet cannot inject into other pages). Not applicable to Bawa web or Android; recorded as EXEMPT in §33.1 and §33.8, not silently dropped |
+| Browser-integration standards (EIP-1193 / 2700 / 6963) | The source rubric itself exempts web wallets (a web wallet cannot inject into other pages). Not applicable to Chameleonkit web or Android; recorded as EXEMPT in §33.1 and §33.8, not silently dropped |
 | Hardware-only scored attributes (firmware, hardware privacy, user safety as a score, orderflow for hardware) | Exempt for software wallets by the rubric's own rules. Corrected 2026-12-11: the blanket dismissal in the first integration was too broad — the software analogues are real work and are covered where they belong: dependency supply-chain rules and optional sandboxing (§33.2, §33.3), incident history as reputation (§33.3), maintenance signals (§33.3), and interoperability, which is a scored attribute, not an unused import (§33.3) |
 | Reputation as a scored attribute | Self-described as inherently unverifiable as a score; the verifiable part — a dated incident and disclosure history — is OPTIONAL in §33.3 |
-| Autoswitch (auto chain switching) | No dapp injection to switch for; Bawa chain switching is user-driven |
-| Injected provider / in-app dapp browser | Bawa is a web app, not an extension or a dapp browser. WalletConnect is the correct analogue (OPTIONAL, §33.3) |
+| Autoswitch (auto chain switching) | No dapp injection to switch for; Chameleonkit chain switching is user-driven |
+| Injected provider / in-app dapp browser | Chameleonkit is a web app, not an extension or a dapp browser. WalletConnect is the correct analogue (OPTIONAL, §33.3) |
 | Multisig / MPC as core account types | Out of the EOA-core scope; OPTIONAL future only. Guardian recovery and wallet-contract tracking are taken seriously in §33.1 and §33.3 — the reasoning is scope, not dismissal |
 | Private transfers via Tornado Cash Nova | Sanctions / legal exposure. Stealth addresses / Privacy Pools are the compliant routes if ever pursued |
 | Testnets as a feature gap | Already covered — devnet serves 56 test networks |
 | Audits / bug bounty as immediate build gates | External milestones (money + process), not code |
-| The numeric score as a Bawa target | A score is a measurement, not a feature; chasing a number would distort priorities |
+| The numeric score as a Chameleonkit target | A score is a measurement, not a feature; chasing a number would distort priorities |
 
 ### §33.6 Price-loading fix status (Lane D diagnosis, Lane E fix landed 2026-12-11)
 
@@ -4639,7 +4639,7 @@ Unchecked by the live checks, named plainly: swap quote content, Send review + s
 
 ### §33.8 Standards table, provider disclosure and incident practice
 
-**Standards.** The shortlist a wallet builder should have a position on. "Implement" means build it when the surface it serves exists; "track" means watch adoption and revisit on a dated trigger; "ignore" means a recorded reason, not an oversight. Positions are Bawa's, stated 2026-12-11; changing one is a decision, recorded in `docs/DECISIONS.md`.
+**Standards.** The shortlist a wallet builder should have a position on. "Implement" means build it when the surface it serves exists; "track" means watch adoption and revisit on a dated trigger; "ignore" means a recorded reason, not an oversight. Positions are Chameleonkit's, stated 2026-12-11; changing one is a decision, recorded in `docs/DECISIONS.md`.
 
 | Standard | Position | Why |
 | --- | --- | --- |
@@ -4659,7 +4659,7 @@ Unchecked by the live checks, named plainly: swap quote content, Send review + s
 
 **Provider and entity disclosure.** Every external entity the wallet talks to gets a record with the same fields, kept where a builder can check it before adding another: entity name; role (RPC, price, simulation, swap quote, indexer, on-ramp); jurisdiction; privacy policy link; exactly what data a request carries (address? IP? amounts? orderflow?); whether the data is shared pre-inclusion; key requirement and whose key; fallback if it dies; date last verified. A provider with no record is unknown under the §33.2 evidence discipline, and adding one without a record fails the fee, orderflow and privacy rules it feeds. Filling the schema for the current providers is the OPTIONAL build in §33.3.
 
-**Incident practice and design-against list.** The source security-news log held 23 incidents at the 2026-12-11 re-check of its production surface (corrected and dated 2026-12-11: the earlier 16 matched neither surface — 15 on the beta log, 23 on production, including three dated after 2026-10-24; the count is provenance, not a target). The newest incidents are now assessed, and the list is seven classes. The failure modes a wallet must design against, from real incidents in the field: extension and dependency supply-chain compromise (the §33.2 age gate, no-install-scripts and sandboxing rules exist because of this class); seed material leaking into analytics or crash reporting (privacy hygiene, §33.2); reduced-entropy key generation (derivation is pinned and fixture-tested, §3); shipping-data and support-channel phishing that turns a customer list into a target list (collect as little personal data as the product allows — Bawa collects none by default); bridge and aggregator drains (swap and bridge paths disclose recipients and never request unlimited approvals, §15.8); secrets in logs and over-powerful sessions — session tokens, viewing keys and personal data must never reach logs, a server must not be able to queue approvals or raise limits that a later unlock silently completes, signing binds to user-visible intent at signing time, and self-hosted observability tools are part of the attack surface, patched and access-controlled like production; and key-derivation and signing implementation leaks — a bug can expose one address type's private keys while the seed stays safe, so derivation and signing paths are pinned with per-address-type fixtures, known-bad firmware or app versions get a hard warning, and recovery guidance says which funds must move and which need not. Bawa publishes its own incident log at `docs/INCIDENTS.md` (2026-12-11, DECISIONS §89) with the disclosure practice and an honest empty state; the design-against list binds regardless.
+**Incident practice and design-against list.** The source security-news log held 23 incidents at the 2026-12-11 re-check of its production surface (corrected and dated 2026-12-11: the earlier 16 matched neither surface — 15 on the beta log, 23 on production, including three dated after 2026-10-24; the count is provenance, not a target). The newest incidents are now assessed, and the list is seven classes. The failure modes a wallet must design against, from real incidents in the field: extension and dependency supply-chain compromise (the §33.2 age gate, no-install-scripts and sandboxing rules exist because of this class); seed material leaking into analytics or crash reporting (privacy hygiene, §33.2); reduced-entropy key generation (derivation is pinned and fixture-tested, §3); shipping-data and support-channel phishing that turns a customer list into a target list (collect as little personal data as the product allows — Chameleonkit collects none by default); bridge and aggregator drains (swap and bridge paths disclose recipients and never request unlimited approvals, §15.8); secrets in logs and over-powerful sessions — session tokens, viewing keys and personal data must never reach logs, a server must not be able to queue approvals or raise limits that a later unlock silently completes, signing binds to user-visible intent at signing time, and self-hosted observability tools are part of the attack surface, patched and access-controlled like production; and key-derivation and signing implementation leaks — a bug can expose one address type's private keys while the seed stays safe, so derivation and signing paths are pinned with per-address-type fixtures, known-bad firmware or app versions get a hard warning, and recovery guidance says which funds must move and which need not. Chameleonkit publishes its own incident log at `docs/INCIDENTS.md` (2026-12-11, DECISIONS §89) with the disclosure practice and an honest empty state; the design-against list binds regardless.
 
 **Web completeness addendum.** The web build includes address book, asset detail and price chart, transaction detail, recovery profiles, lookalike-address warning, recent-chain shortcuts and service worker/PWA manifest. Supporting modules cover NFT display/source/image handling with HTTPS artwork, ordered IPFS fallback and progressive rendering; swap calldata and LI.FI diamond checks; issued-address registry; Solana derivation/import scan; TON BoC parsing; provenance, balance, broadcast, BTC-prevout and fresh-address checks; lock signal; storage persistence; and hide-balance/small, wake-lock, armed-disarm and hide-on-leave hooks. Visual surfaces use soft cards and pill controls, amount-first forms, wrapping Swap token chips, a bounded scrolling chain list, Receive QR/Copy/Share only, Settings Recovery phrase without Backup pill/shares, and silent balance retry with no Partial/Unavailable/Not checked/Retry text.
 

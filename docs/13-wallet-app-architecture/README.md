@@ -19,7 +19,7 @@ How-to guide.
 
 ## Who this chapter is for
 
-This chapter is for a reader who builds or audits the Bawa wallet app and needs its architecture: the layers, their boundaries, and where private material may and may not go. After reading it you will be able to name the three roles (key manager, viewer, signer) and the environment each belongs in, explain the key-management layer from entropy to deletion, state the signing, watch-only and network boundaries, list the live services the app is built from with the rate limits it enforces on itself, and follow the canonical UI flows from creation to send.
+This chapter is for a reader who builds or audits the Chameleonkit wallet app and needs its architecture: the layers, their boundaries, and where private material may and may not go. After reading it you will be able to name the three roles (key manager, viewer, signer) and the environment each belongs in, explain the key-management layer from entropy to deletion, state the signing, watch-only and network boundaries, list the live services the app is built from with the rate limits it enforces on itself, and follow the canonical UI flows from creation to send.
 
 **Prerequisites.** Read docs/01 (derivation), docs/02 (per-chain paths), docs/05 (watch-only derivation) and docs/09 (signing trust domains) first: this chapter arranges those pieces into an app, and does not re-teach them. The implementation detail lives in docs/14.
 
@@ -40,7 +40,7 @@ This chapter is for a reader who builds or audits the Bawa wallet app and needs 
 
 A wallet app combines three roles: **key manager, viewer and signer**. It manages access to keys, presents chain activity and authorises transactions. It is neither a custodian nor a node: the key holder retains signing authority, while nodes provide chain state. Assets are recorded on-chain, not held inside the app’s interface or database.
 
-For Bawa’s watch-only deployment, these roles belong in separate environments. Key generation and signing stay on the trusted side; the online application handles public addresses, chain observations and payment records.
+For Chameleonkit’s watch-only deployment, these roles belong in separate environments. Key generation and signing stay on the trusted side; the online application handles public addresses, chain observations and payment records.
 
 The conceptual stack separates responsibilities, rather than describing a single process:
 
@@ -89,7 +89,7 @@ the UI/UX next-phase programme (S1–S6).
 
 ```mermaid
 flowchart TB
-  accTitle: Bawa web wallet components and data flow (apps/web/src/app/app.tsx)
+  accTitle: Chameleonkit web wallet components and data flow (apps/web/src/app/app.tsx)
   accDescr: Screens and WalletContext coordinate the wallet lifecycle. The dashed secret boundary encloses the transient mnemonic closure in apps/web/src/wallet/vault.ts, Core operations, and local send signing. Public addresses and balance results flow through read-only apps/web/src/wallet/balance-providers.ts and adapters. Missing adapters report no-adapter; broadcast is implemented for EVM only (first live mainnet send 2026-11-29), disabled on other chains.
 
   subgraph SCREENS["Screens — apps/web/src/screens/"]
@@ -109,7 +109,7 @@ flowchart TB
 
     subgraph SECRET["Secret trust boundary: vault closure + Core<br/>apps/web/src/wallet/vault.ts + apps/web/src/wallet/core.ts"]
       direction TB
-      VAULT["apps/web/src/wallet/vault.ts<br/>PBKDF2: 600,000 iterations, SHA-256; AES-GCM-256<br/>localStorage key: bawa-vault<br/>Envelope only: version, KDF params, salt, IV, ciphertext<br/>Password-only unlock (owner order 2026-11-28, a606beb): derived key never stored — no bawa-vault-key, no autoUnlock(); legacy entries deleted on boot, never read<br/>Password optional: passwordless vaults derive from the empty password and are unprotected by design; auto-lock inert there<br/>Decrypted mnemonic: transient module closure, only while unlocked<br/>Never in React state, refs, localStorage or logs"]
+      VAULT["apps/web/src/wallet/vault.ts<br/>PBKDF2: 600,000 iterations, SHA-256; AES-GCM-256<br/>localStorage key: chameleonkit-vault<br/>Envelope only: version, KDF params, salt, IV, ciphertext<br/>Password-only unlock (owner order 2026-11-28, a606beb): derived key never stored — no chameleonkit-vault-key, no autoUnlock(); legacy entries deleted on boot, never read<br/>Password optional: passwordless vaults derive from the empty password and are unprotected by design; auto-lock inert there<br/>Decrypted mnemonic: transient module closure, only while unlocked<br/>Never in React state, refs, localStorage or logs"]
       CORE["apps/web/src/wallet/core.ts<br/>loaded via apps/web/src/engine/boundary.ts<br/>Trust Wallet Core 4.11.1 WASM<br/>Generates 24-word BIP-39 mnemonic; empty passphrase<br/>Derives addresses with default paths:<br/>BTC m/84'/0'/0'/0/0<br/>ETH m/44'/60'/0'/0/0<br/>TRX m/44'/195'/0'/0/0<br/>TON m/44'/607'/0' — one address"]
       SEND["apps/web/src/wallet/send.ts<br/>Offline transaction construction and local signing<br/>Uses real vault keys<br/>broadcastSigned broadcasts EVM only (first live mainnet send 2026-11-29)<br/>No broadcast path on other chains"]
     end
@@ -220,11 +220,11 @@ Recognise branch 0 as external receiving and branch 1 as internal change. For ac
 
 Keep hardened purpose, coin-type and account derivation inside key management. Never attempt to cross a hardened step with public-only derivation. Use an exported account public key to derive only non-hardened children below it. Restrict non-hardened child indices to 0 through 2³¹ minus 1.
 
-Apply the fixed `bawa-derivation-policy-v1` policy. This policy covers Bawa-generated wallets; external hardware-signer exports follow the signer's own origin.
+Apply the fixed `chameleonkit-derivation-policy-v1` policy. This policy covers Chameleonkit-generated wallets; external hardware-signer exports follow the signer's own origin.
 
 Use account 0 and receiving branch 0 only for BTC, ETH and TRX, with `i` denoting the address index:
 
-Apply the fixed `bawa-derivation-policy-v1` policy. For BTC, use account origin `m/84'/0'/0'` and address path `m/84'/0'/0'/0/i`; require testnet4 for the BTC adapter. Bawa retains coin type `0'` on testnet4. This differs from SLIP-0044's testnet coin type `1` and SLIP-0132's association of `vpub` with `m/84'/1'`. The testnet derivation taught in docs/09 is therefore not the Bawa derivation used here. A standard testnet wallet using `m/84'/1'` will derive a different account from the same mnemonic and must not be assumed to reproduce Bawa's account or addresses.
+Apply the fixed `chameleonkit-derivation-policy-v1` policy. For BTC, use account origin `m/84'/0'/0'` and address path `m/84'/0'/0'/0/i`; require testnet4 for the BTC adapter. Chameleonkit retains coin type `0'` on testnet4. This differs from SLIP-0044's testnet coin type `1` and SLIP-0132's association of `vpub` with `m/84'/1'`. The testnet derivation taught in docs/09 is therefore not the Chameleonkit derivation used here. A standard testnet wallet using `m/84'/1'` will derive a different account from the same mnemonic and must not be assumed to reproduce Chameleonkit's account or addresses.
 - For ETH, use `m/44'/60'/0'/0/i`.
 - For TRX, use `m/44'/195'/0'/0/i`.
 
@@ -299,7 +299,7 @@ A mismatch or interrupted input must abort without publishing the seed file, and
 
 #### Storage
 
-The encrypted payload is the mnemonic itself. Bawa encrypts it in-process using AES-256-GCM, a fresh 32-byte random data key and a 12-byte nonce. The key is not derived from a password: there is no password KDF or password-reset route.
+The encrypted payload is the mnemonic itself. Chameleonkit encrypts it in-process using AES-256-GCM, a fresh 32-byte random data key and a 12-byte nonce. The key is not derived from a password: there is no password KDF or password-reset route.
 
 The JSON envelope retains the nonce, encryption metadata and ciphertext followed by its authentication tag. Preserve the whole envelope. In particular, the AAD value `nova-shop-seed-v1` is an authentication input, not a display label that can be renamed during documentation or branding changes. Recovery must authenticate the payload before using any plaintext; see the [Node.js Crypto documentation](https://nodejs.org/api/crypto.html) for GCM API behaviour.
 
@@ -364,7 +364,7 @@ Keep address derivation, transaction preparation, signing and chain access as se
 
 ### Watch-only boundary
 
-Restrict the watch-only runtime to public material only (xpubs, zpubs and addresses). Use it to derive and watch addresses; it cannot spend. Use watch-only derivation in Bawa’s `tools/hdwallet-gen` for its 20 supported chains (`btc`, `eth`, `trx`, `ltc`, `doge` and 15 EVM chains: `bsc`, `matic`, `arb`, `op`, `base`, `avax`, `gnosis`, `celo`, `linea`, `mantle`, `scroll`, `opbnb`, `metis`, `aurora`, `fantom`; `derive-daemon.js:60-64`). Treat TON as generation-only in the CLI tools (one deposit address, no xpub); the web app also has TON balance and history adapters and offline signing — see the scoping note in the derivation section above.
+Restrict the watch-only runtime to public material only (xpubs, zpubs and addresses). Use it to derive and watch addresses; it cannot spend. Use watch-only derivation in Chameleonkit’s `tools/hdwallet-gen` for its 20 supported chains (`btc`, `eth`, `trx`, `ltc`, `doge` and 15 EVM chains: `bsc`, `matic`, `arb`, `op`, `base`, `avax`, `gnosis`, `celo`, `linea`, `mantle`, `scroll`, `opbnb`, `metis`, `aurora`, `fantom`; `derive-daemon.js:60-64`). Treat TON as generation-only in the CLI tools (one deposit address, no xpub); the web app also has TON balance and history adapters and offline signing — see the scoping note in the derivation section above.
 
 Treat xpubs and zpubs as **sensitive public material**: an xpub cannot sign, but exposing it discloses an ongoing address catalogue, balances, payment history and relationships. Never upload an extended public key to a remote service. Treat fallback providers and multi-provider comparisons as additional disclosures.
 
@@ -399,7 +399,7 @@ Keep keys and approval within the chosen signing trust boundary. Use [Cryptograp
 
 Derive addresses locally. Treat an address as a lookup target, not a balance. Build wallet state from discovered addresses and chain observations, rather than from derivation results alone.
 
-For external hardware-signer exports, whose origin follows the signer's own policy, inspect both receiving and change branches for Bitcoin and apply a documented gap policy. For Bawa-generated wallets, which use receiving branch 0 only, there is no change branch to inspect. Do not treat a completed bounded scan as proof that nothing exists beyond it.
+For external hardware-signer exports, whose origin follows the signer's own policy, inspect both receiving and change branches for Bitcoin and apply a documented gap policy. For Chameleonkit-generated wallets, which use receiving branch 0 only, there is no change branch to inspect. Do not treat a completed bounded scan as proof that nothing exists beyond it.
 
 Track confirmations and chain reorganisations (reorgs). Account for the possibility that a transaction which looked confirmed can drop out.
 

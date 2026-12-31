@@ -1,10 +1,10 @@
 ---
-title: Bawa Web wallet guide
-seoTitle: Bawa Web wallet guide for four testnets
-description: Build a non-custodial Web wallet from the Bawa repository for Bitcoin testnet4, Ethereum Sepolia, TRON Nile and TON testnet.
+title: Chameleonkit Web wallet guide
+seoTitle: Chameleonkit Web wallet guide for four testnets
+description: Build a non-custodial Web wallet from the ChameleonSI repository for Bitcoin testnet4, Ethereum Sepolia, TRON Nile and TON testnet.
 ---
 
-# Bawa Web wallet guide
+# Chameleonkit Web wallet guide
 
 **Contents**
 
@@ -38,7 +38,7 @@ description: Build a non-custodial Web wallet from the Bawa repository for Bitco
 > - **Verification status:** verified against the sources below, with the open items listed in each section
 > - **Verified on:** 2026-11-08
 > - **Verification scope:** Web wallet build on Trust Wallet Core, four testnets
-> - **Repository commit:** `Pr3eve6ti2o/bawa` main at `e3b65fb832db287fdc8d54794980dd0b3456cc12`
+> - **Repository commit:** `Pr3eve6ti2o/ChameleonSI` main at `e3b65fb832db287fdc8d54794980dd0b3456cc12`
 > - **Tool versions observed:** Node v24.22.2 (outside the declared `>=22 <23` range), Trust Wallet Core 4.9.2, esbuild 0.25.5, Python 3.12.3 with bip-utils 2.12.2 and cryptography 50.0.2
 > - **Environment:** Ubuntu 24.04 on the research VM
 > - **Actually run:** differential test (PASS), endpoint probes of all four testnets, fixture derivations
@@ -54,11 +54,11 @@ description: Build a non-custodial Web wallet from the Bawa repository for Bitco
 
 ## Who this guide is for
 
-This guide is for a reader who builds a non-custodial Web wallet for Bitcoin testnet4, Ethereum Sepolia, TRON Nile and TON testnet from the Bawa repo. After reading it you will be able to pick a starting point, set up the prerequisites and toolchain, integrate the engine, build the vault and backup, wire connectivity, send and sign, meet the UI contract, test, document security, deploy, troubleshoot by symptom, and use price tracking, swap, buy/on-ramp, the address book, accounts and address rotation, and you will know the open items in each section and what is not built yet.
+This guide is for a reader who builds a non-custodial Web wallet for Bitcoin testnet4, Ethereum Sepolia, TRON Nile and TON testnet from the ChameleonSI repo. After reading it you will be able to pick a starting point, set up the prerequisites and toolchain, integrate the engine, build the vault and backup, wire connectivity, send and sign, meet the UI contract, test, document security, deploy, troubleshoot by symptom, and use price tracking, swap, buy/on-ramp, the address book, accounts and address rotation, and you will know the open items in each section and what is not built yet.
 
-**Prerequisites.** This guide assumes you can use a command line on a Unix-like system, you have Git, Node.js and Python 3 available, and you can read TypeScript well enough to follow the cited files. It does not assume you already have the Bawa repository: Section B starts with the clone. It does not teach the shared derivation contract, fixture vectors, test taxonomy, release gates, repo-level troubleshooting or FAQ; those live in the repo guide.
+**Prerequisites.** This guide assumes you can use a command line on a Unix-like system, you have Git, Node.js and Python 3 available, and you can read TypeScript well enough to follow the cited files. It does not assume you already have the ChameleonSI repository: Section B starts with the clone. It does not teach the shared derivation contract, fixture vectors, test taxonomy, release gates, repo-level troubleshooting or FAQ; those live in the repo guide.
 
-**What this guide is.** A how-to guide for the Web wallet. Bawa supplies documentation and an engine reference; it is not a hosted wallet, a custody service or an exchange. You build the app by following this guide: fourteen screens, an encrypted local vault and watch-only derivation, using Trust Wallet Core. Keep your build testnet-only. This guide does not cover mainnet. See the separate [mainnet guide](../mainnet/MAINNET-GUIDE.md).
+**What this guide is.** A how-to guide for the Web wallet. Chameleonkit supplies documentation and an engine reference; it is not a hosted wallet, a custody service or an exchange. You build the app by following this guide: fourteen screens, an encrypted local vault and watch-only derivation, using Trust Wallet Core. Keep your build testnet-only. This guide does not cover mainnet. See the separate [mainnet guide](../mainnet/MAINNET-GUIDE.md).
 
 **Verification status.** Verified against the sources below, with the open items listed in each section. Verified on 2026-11-08, repository commit `e3b65fb832db287fdc8d54794980dd0b3456cc12`, Web wallet build on Trust Wallet Core, four testnets. Actually run: differential test (PASS), endpoint probes of all four testnets, fixture derivations. Not run: live wallet creation and live restore in a real browser, Core 4.9.2 EIP-1559 re-run (both open items, sections D and F). The currency notes above state what has changed since; do not build a new wallet from the §1-era pins without reading the current tree first. This guide has not been re-checked line-by-line at the current tip.
 
@@ -83,11 +83,11 @@ This guide is for a reader who builds a non-custodial Web wallet for Bitcoin tes
 
 **Display rule (owner, 2026-12-27).** Totals and coverage use **Details / — / No price / Loading…**: a loaded total stands on its own, a funded holding without a price reads **No price**, a figure with nothing to show reads **—**, and while data loads the line reads **Loading…**. Chain names and counts live behind **Details**. NFT coverage reads **Checked n chains**, with the other chain names behind Details. NFT artwork loads from https hosts (`img-src 'self' data: https:`), with a placeholder tile when artwork is absent. Safety warnings and failed-payment states keep their explicit wording and next step.
 
-Use this guide to build a non-custodial Web wallet for Bitcoin testnet4, Ethereum Sepolia, TRON Nile and TON testnet from the Bawa repo, following the fourteen screens, the encrypted local vault and watch-only derivation, using Trust Wallet Core. Follow only Web-specific steps here; use the repo guide for the derivation contract, fixture vectors, test taxonomy, release gates, repo-level troubleshooting and FAQ. Repo guide sections **13 (troubleshooting)** and **14 (FAQ)** are the canonical home for repo-level questions; this guide's [Section K](#k-troubleshooting-by-symptom) covers only Web-specific recovery. Keep your build testnet-only; mainnet is absent from this guide set, and any mainnet work is a separate, reviewed change outside this set that passing the gates does not authorise.
+Use this guide to build a non-custodial Web wallet for Bitcoin testnet4, Ethereum Sepolia, TRON Nile and TON testnet from the ChameleonSI repo, following the fourteen screens, the encrypted local vault and watch-only derivation, using Trust Wallet Core. Follow only Web-specific steps here; use the repo guide for the derivation contract, fixture vectors, test taxonomy, release gates, repo-level troubleshooting and FAQ. Repo guide sections **13 (troubleshooting)** and **14 (FAQ)** are the canonical home for repo-level questions; this guide's [Section K](#k-troubleshooting-by-symptom) covers only Web-specific recovery. Keep your build testnet-only; mainnet is absent from this guide set, and any mainnet work is a separate, reviewed change outside this set that passing the gates does not authorise.
 
-> **Scope note (2026-11-20):** Bawa's repository direction is mainnet-first (ADR-0003). This Web wallet guide's testnet-only scope is for demonstration/testing, not the repository default.
+> **Scope note (2026-11-20):** Chameleonkit's repository direction is mainnet-first (ADR-0003). This Web wallet guide's testnet-only scope is for demonstration/testing, not the repository default.
 
-The full contents list is at the top of this file, under [Contents](#bawa-web-wallet-guide). Each entry names the section and states what it covers, so you can jump straight to the part you need.
+The full contents list is at the top of this file, under [Contents](#chameleonkit-web-wallet-guide). Each entry names the section and states what it covers, so you can jump straight to the part you need.
 
 ### Pick a starting point
 
@@ -99,7 +99,7 @@ The full contents list is at the top of this file, under [Contents](#bawa-web-wa
 
 **Node.js route.** Pair the repo's `tools/hdwallet-gen/` JavaScript engine (Trust Wallet Core) with this guide's [Section B build](#b-prerequisites-and-toolchain). You build the app from that engine reference and the Web-specific instructions. The Web validation draft (`app-web/`) is **local-only, in no repository**: treat it as validation evidence, not a shipped sample.
 
-**Python route.** Use `tools/make_wallet.py`, `tools/decrypt_seed.py` and `test/differential_test.py` in the same Bawa repo, following repo guide sections **04** and **11**. Refer there for the shared workflow, and use this guide for Web-specific app work. The recorded differential-test PASS is evidence for that test only; it is not a live browser creation or restore result.
+**Python route.** Use `tools/make_wallet.py`, `tools/decrypt_seed.py` and `test/differential_test.py` in the same ChameleonSI repo, following repo guide sections **04** and **11**. Refer there for the shared workflow, and use this guide for Web-specific app work. The recorded differential-test PASS is evidence for that test only; it is not a live browser creation or restore result.
 
 **Failure mode.** Starting on the Python route expecting a Web app leaves you with the engine and no screens; choose by what you are building, not by which language you prefer.
 
@@ -113,7 +113,7 @@ Call the words the **mnemonic**, the 64-byte value the **seed**, and the file th
 
 ### Sources
 
-- **Bawa repo:** `Pr3eve6ti2o/bawa`, branch `main` at commit `e3b65fb832db287fdc8d54794980dd0b3456cc12`. Use its repo guide for the shared material and repo-level questions.
+- **ChameleonSI repo:** `Pr3eve6ti2o/ChameleonSI`, branch `main` at commit `e3b65fb832db287fdc8d54794980dd0b3456cc12`. Use its repo guide for the shared material and repo-level questions.
 - **Trust Wallet Core repository:** <https://github.com/trustwallet/wallet-core>.
 
 All links checked: **2026-11-08**.
@@ -129,16 +129,16 @@ All links checked: **2026-11-08**.
 
 1. **Clone the repository and pin the checkout.**
 
-   Clone Bawa first; this guide does not assume that you already have the repository. Use this setup for testnet only. Pin with the canonical procedure in the repository guide (Doc 1, §4): clone, then create a separate detached worktree at the pin. Do not check the pin out in the directory you cloned into, or the corrected guide you are reading is replaced by the older text.
+   Clone Chameleonkit first; this guide does not assume that you already have the repository. Use this setup for testnet only. Pin with the canonical procedure in the repository guide (Doc 1, §4): clone, then create a separate detached worktree at the pin. Do not check the pin out in the directory you cloned into, or the corrected guide you are reading is replaced by the older text.
 
    Listing 1 shows the clone and pin commands. Run them in order: clone the repository, enter it, add a detached worktree at the pinned commit, then enter that worktree. The worktree keeps the pinned checkout separate from the directory you cloned into.
 
    ```sh
-   # Listing 1: clone Bawa and pin a detached worktree at the verified commit.
-   git clone https://github.com/Pr3eve6ti2o/bawa.git
-   cd bawa
-   git worktree add --detach ../bawa-pinned e3b65fb832db287fdc8d54794980dd0b3456cc12
-   cd ../bawa-pinned
+   # Listing 1: clone Chameleonkit and pin a detached worktree at the verified commit.
+   git clone https://github.com/Pr3eve6ti2o/ChameleonSI.git
+   cd ChameleonSI
+   git worktree add --detach ../chameleonkit-pinned e3b65fb832db287fdc8d54794980dd0b3456cc12
+   cd ../chameleonkit-pinned
    ```
 
    Every repository reference in this guide is written against `e3b65fb832db287fdc8d54794980dd0b3456cc12`. First-hand verification of this pinned checkout on 2026-11-08 included reading the files cited in the guide. Use those pinned files when following later sections rather than substituting a different checkout.
@@ -171,13 +171,13 @@ All links checked: **2026-11-08**.
 
 3. **Create the app lockfile without overstating the repository's state.**
 
-   The Bawa repository now ships a root `package-lock.json` (committed in the 2026-11-26 lockfile repair; present at token-gaps `ceade79`, 2026-11-28), so `npm ci` runs against the repository root and the former "missing root lockfile" release blocker is closed. `tools/hdwallet-gen/package-lock.json` exists at e3b65fb832db287fdc8d54794980dd0b3456cc12 (Core 4.8.4 exact); the tools lockfile is present at the documented clone pin e3b65fb832db287fdc8d54794980dd0b3456cc12. `npm ci` requires an existing lockfile and fails without one.
+   The ChameleonSI repository now ships a root `package-lock.json` (committed in the 2026-11-26 lockfile repair; present at token-gaps `ceade79`, 2026-11-28), so `npm ci` runs against the repository root and the former "missing root lockfile" release blocker is closed. `tools/hdwallet-gen/package-lock.json` exists at e3b65fb832db287fdc8d54794980dd0b3456cc12 (Core 4.8.4 exact); the tools lockfile is present at the documented clone pin e3b65fb832db287fdc8d54794980dd0b3456cc12. `npm ci` requires an existing lockfile and fails without one.
 
    For the Web app itself, generate `package-lock.json` from a clean install using the pins above. Install `http-server` as a development dependency, inspect its installed version, and record that exact value in `package.json` without `^` or `~`. This makes the version a recorded fact rather than a floating install. Pin Core and esbuild exactly as shown in the table, and keep the app's lockfile consistent with its manifest.
 
    Commit the app's `package.json` and `package-lock.json` together. Use `npm ci` only for later app installs against those committed files.
 
-   Keep the app and repository claims separate: the app's lockfile does not imply that the Bawa repository ships one. Until the repository lockfile is committed and pushed, treat every "reproducible install" statement about that repository as aspirational.
+   Keep the app and repository claims separate: the app's lockfile does not imply that the ChameleonSI repository ships one. Until the repository lockfile is committed and pushed, treat every "reproducible install" statement about that repository as aspirational.
 
    **Expected result.** After the clean install, `package-lock.json` lists Core at exactly `4.9.3` and esbuild at exactly `0.25.5`, with no `^` or `~` on either. If `npm ci` fails with "lock file does not exist", run the clean install first, then commit both files together.
 
@@ -222,7 +222,7 @@ All links checked: **2026-11-08**.
 
 All sources checked on 2026-11-08.
 
-- **Bawa repository:** `main` at `e3b65fb832db287fdc8d54794980dd0b3456cc12`, using the pinned checkout and clone URL in step 1.
+- **ChameleonSI repository:** `main` at `e3b65fb832db287fdc8d54794980dd0b3456cc12`, using the pinned checkout and clone URL in step 1.
 - **[npm registry metadata for `@trustwallet/wallet-core` 4.9.2](https://registry.npmjs.org/@trustwallet/wallet-core/4.9.2):** use this endpoint as the citable link. The npmjs website's package page returns `403` to automated checks because of bot protection, not because the package is missing.
 - **[Trust Wallet Core repository](https://github.com/trustwallet/wallet-core).**
 
@@ -261,11 +261,11 @@ The CLI tools, the fixture gate above and the recovery docs (`docs/RECOVERY.md`,
 
 ### Account-prefix and coin-type deviations
 
-**Expect `zpub`, not `vpub`.** In `generate.js`, the Bawa tools export the Bitcoin account key by explicitly requesting `HDVersion.zpub` from Trust Wallet Core, so the emitted prefix is `zpub` on testnet4 too. The prefix is a serialisation choice; it does not select the network, the endpoint does. When you paste the key into a tool that checks prefixes, expect `zpub`, not `vpub`.
+**Expect `zpub`, not `vpub`.** In `generate.js`, the Chameleonkit tools export the Bitcoin account key by explicitly requesting `HDVersion.zpub` from Trust Wallet Core, so the emitted prefix is `zpub` on testnet4 too. The prefix is a serialisation choice; it does not select the network, the endpoint does. When you paste the key into a tool that checks prefixes, expect `zpub`, not `vpub`.
 
 For the network-mismatch check, check the endpoint first: if your configured endpoint is not testnet4, the derived addresses will not match the testnet4 explorer.
 
-**Keep the pinned coin type.** Bawa uses coin type `0` on testnet4. SLIP-0044 reserves coin type `1` for testnet, and SLIP-0132 assigns testnet native-SegWit keys the `vpub` prefix. The repo's own signing document (`docs/09`) teaches testnet descriptors at `m/84'/1'/0'`; do not substitute that path here. Import a Bawa mnemonic into a standard testnet wallet and you derive a different account, which looks empty. Do not change the pinned implementation. Document the deviation and its consequence, and consult the repo guide for the policy decision.
+**Keep the pinned coin type.** Chameleonkit uses coin type `0` on testnet4. SLIP-0044 reserves coin type `1` for testnet, and SLIP-0132 assigns testnet native-SegWit keys the `vpub` prefix. The repo's own signing document (`docs/09`) teaches testnet descriptors at `m/84'/1'/0'`; do not substitute that path here. Import a Chameleonkit mnemonic into a standard testnet wallet and you derive a different account, which looks empty. Do not change the pinned implementation. Document the deviation and its consequence, and consult the repo guide for the policy decision.
 
 Offline fixtures verify derivation conformance; they do not imply mainnet connectivity. Keep runtime networks to Bitcoin testnet4, Ethereum Sepolia, TRON Nile and TON testnet only.
 
@@ -278,7 +278,7 @@ Offline fixtures verify derivation conformance; they do not imply mainnet connec
    | `ripple scissors kick mammal hire column oak again sun offer wealth tomorrow wagon turn fatal` | Empty | `m/84'/0'/0'/0/0` | `bc1qpsp72plnsqe6e2dvtsetxtww2cz36ztmfxghpd` | Repo canonical pair; mnemonic from Core's published HDWallet example. |
    | `ripple scissors kick mammal hire column oak again sun offer wealth tomorrow wagon turn fatal` | Empty | `m/44'/60'/0'/0/0` | `0xA3Dcd899C0f3832DFDFed9479a9d828c6A4EB2A7` | Repo canonical pair; mnemonic from Core's published HDWallet example. |
 
-   **Use the empty passphrase.** Core's own test table uses `TREZOR`, which gives a different seed and, by BIP-39's construction, different addresses; Bawa uses the empty passphrase.
+   **Use the empty passphrase.** Core's own test table uses `TREZOR`, which gives a different seed and, by BIP-39's construction, different addresses; Chameleonkit uses the empty passphrase.
 
    The fixture phrase is 15 words because it is a published test vector; real wallets you create with this guide are 24 words. The word count changes the seed. Never mix a 15-word test phrase into a 24-word wallet flow.
 
@@ -352,7 +352,7 @@ A bare run without the virtual environment fails with `ModuleNotFoundError: No m
 
 The repo's `derive-daemon.js` chain labels (`btc`, `eth`, `trx`) do not establish testnet compatibility. The endpoint does.
 
-Do not feed BTC testnet `vpub` or `tpub` keys to this `derive.js` workflow: with the tested Core WASM builds these inputs produce no address, only an opaque WASM-abort error. Changing only the derivation path does not fix this; a `zpub` with a testnet-looking path can instead produce a mainnet address. The path's first three levels are the caller's responsibility: Core derives from the key at the trailing change/index levels only. To re-encode a `bc1q…` P2WPKH address as `tb1q…`, keep witness version `0` and the identical 20-byte witness program, change the Bech32 HRP from `bc` to `tb` and recompute the checksum. Worked example: Bawa's `m/84'/0'` index-0 address `bc1qpsp72plnsqe6e2dvtsetxtww2cz36ztmfxghpd` (witness program `0c03e507f38033aca9ac5c32b32dce56051d097b`) re-encodes to `tb1qpsp72plnsqe6e2dvtsetxtww2cz36ztmrqny67`; the standards `m/84'/1'` program encodes to `tb1qq8p994ak933c39d2jaj8n4sg598tnkhnyk5sg5` (D31, 2026-11-08) (encoding arithmetic verified exact; fixture-seed derivation not independently re-derived here).
+Do not feed BTC testnet `vpub` or `tpub` keys to this `derive.js` workflow: with the tested Core WASM builds these inputs produce no address, only an opaque WASM-abort error. Changing only the derivation path does not fix this; a `zpub` with a testnet-looking path can instead produce a mainnet address. The path's first three levels are the caller's responsibility: Core derives from the key at the trailing change/index levels only. To re-encode a `bc1q…` P2WPKH address as `tb1q…`, keep witness version `0` and the identical 20-byte witness program, change the Bech32 HRP from `bc` to `tb` and recompute the checksum. Worked example: Chameleonkit's `m/84'/0'` index-0 address `bc1qpsp72plnsqe6e2dvtsetxtww2cz36ztmfxghpd` (witness program `0c03e507f38033aca9ac5c32b32dce56051d097b`) re-encodes to `tb1qpsp72plnsqe6e2dvtsetxtww2cz36ztmrqny67`; the standards `m/84'/1'` program encodes to `tb1qq8p994ak933c39d2jaj8n4sg598tnkhnyk5sg5` (D31, 2026-11-08) (encoding arithmetic verified exact; fixture-seed derivation not independently re-derived here).
 
 **Failure mode.** Feeding a `vpub` or `tpub` key produces an opaque WASM-abort error that reads like an engine crash; feed only `zpub` keys and check the endpoint first.
 
@@ -379,7 +379,7 @@ Use this section for testnet only.
 
 ### Vault construction and unlock policy
 
-The Web app combines PBKDF2 with 600,000 iterations and AES-256-GCM. It uses no AAD: its encrypt call (`vault.ts:375-379`) passes no `additionalData`. (Correction 2026-12-01, Phase 4 Lane 4E: the `bawa-web-vault-v1` AAD never existed in code; the repository envelope AAD is `nova-shop-seed-v1`.)
+The Web app combines PBKDF2 with 600,000 iterations and AES-256-GCM. It uses no AAD: its encrypt call (`vault.ts:375-379`) passes no `additionalData`. (Correction 2026-12-01, Phase 4 Lane 4E: the `chameleonkit-web-vault-v1` AAD never existed in code; the repository envelope AAD is `nova-shop-seed-v1`.)
 
 The Web vault uses no AAD, while the repo's envelope uses `"nova-shop-seed-v1"`. A vault file made by this Web app is not compatible with the repo's `seed.enc.json`. Do not substitute the Web vault file for that file or treat the two as interchangeable backups.
 
@@ -389,7 +389,7 @@ The 600,000-iteration count follows the OWASP 2023 password-hashing guidance cit
 
 ### Session lifetime
 
-The vault unlocks by password only, and the password itself is optional (owner decision; `docs/DECISIONS.md` §54): a password vault boots locked and unlocks with the password; a passwordless vault derives its envelope key from the empty password, so it is effectively unprotected and the UI says so plainly. Auto-lock is an optional setting on the /security page: a toggle plus a duration, Immediately, 1 minute, 5 minutes, 15 minutes, 1 hour, or 1 day. When enabled on a password vault, the vault locks after the chosen period and unlocking needs the password; on a passwordless vault auto-lock is inert, there is nothing to lock. Key-storage invariant: the derived key is never stored, no `bawa-vault-key`, no `autoUnlock()`; any legacy entry is deleted on boot, never read (`removeLegacyStoredKey()`, `vault.ts:374`). The derived key lives in memory only while the vault is open. Auto-lock is implemented (`apps/web/src/wallet/auto-lock.ts`).
+The vault unlocks by password only, and the password itself is optional (owner decision; `docs/DECISIONS.md` §54): a password vault boots locked and unlocks with the password; a passwordless vault derives its envelope key from the empty password, so it is effectively unprotected and the UI says so plainly. Auto-lock is an optional setting on the /security page: a toggle plus a duration, Immediately, 1 minute, 5 minutes, 15 minutes, 1 hour, or 1 day. When enabled on a password vault, the vault locks after the chosen period and unlocking needs the password; on a passwordless vault auto-lock is inert, there is nothing to lock. Key-storage invariant: the derived key is never stored, no `chameleonkit-vault-key`, no `autoUnlock()`; any legacy entry is deleted on boot, never read (`removeLegacyStoredKey()`, `vault.ts:374`). The derived key lives in memory only while the vault is open. Auto-lock is implemented (`apps/web/src/wallet/auto-lock.ts`).
 
 **Failure mode.** A passwordless vault has no lock to pick: anyone who copies the vault file has the phrase, so do not use one anywhere the file could leave your machine.
 
@@ -432,7 +432,7 @@ Treat this guide as vector-verified and refusal-verified for creation and restor
 
 ### Signing boundary
 
-Bawa contains no transaction construction or signing implementation in the repository tools; signing exists only in the built apps, via Trust Wallet Core 4.9.3 (the web pin).
+Chameleonkit contains no transaction construction or signing implementation in the repository tools; signing exists only in the built apps, via Trust Wallet Core 4.9.3 (the web pin).
 
 ### Sources
 
@@ -560,15 +560,15 @@ Restrict discovery to receiving-branch addresses in the validation draft. Change
 
 In this section you will learn how signing works in the built apps, how QR payment-request scanning behaves on testnet, what the signing ceremony requires, how fees and recipients are checked, what the Review step shows, how gas is estimated, which signing traps to avoid, and how confirmation tracking works.
 
-Bawa's repository tools contain no transaction construction or signing implementation. Signing exists only in the built apps, via Trust Wallet Core 4.9.3 (the web pin; the 4.9.2 testnet source-build pin belongs to the Android guide). The repo's engine derives public keys and addresses; the app builds unsigned transaction inputs, Core signs them offline, and the single Send tap broadcasts on EVM chains (signing offline, broadcast on tap, never auto-send); the non-EVM Send adapters do not broadcast (STON.fi swap orders broadcast to TON mainnet when the unverified paths are enabled). This guide's flow is specified for testnet; the live web app is mainnet-only (ADR-0003).
+Chameleonkit's repository tools contain no transaction construction or signing implementation. Signing exists only in the built apps, via Trust Wallet Core 4.9.3 (the web pin; the 4.9.2 testnet source-build pin belongs to the Android guide). The repo's engine derives public keys and addresses; the app builds unsigned transaction inputs, Core signs them offline, and the single Send tap broadcasts on EVM chains (signing offline, broadcast on tap, never auto-send); the non-EVM Send adapters do not broadcast (STON.fi swap orders broadcast to TON mainnet when the unverified paths are enabled). This guide's flow is specified for testnet; the live web app is mainnet-only (ADR-0003).
 
 ### QR payment-request scanning: testnet only
 
-Scanning is in scope (user decision, 2026-11-08). This section specifies the testnet scanning behaviour. Update 2026-11-28 (token-gaps `ceade79`, docs-audit-b): the scanner is implemented at the decode level, `apps/web/src/wallet/qr-scanner.tsx` (jsQR, lazy-loaded; camera loop plus image-file upload, wired into the Send screen), and payment-request URI parsing IS implemented in the Send flow (`parsePaymentUri` in `send.tsx`: BIP-21, EIP-681, Solana Pay, TON; Bawa send links parsed; prefills chain/recipient/amount/token). The live camera on a real phone is still unverified. The `qr-scanner@1.4.2` decoder named in step 2 below was not the one built; the built scanner uses jsQR.
+Scanning is in scope (user decision, 2026-11-08). This section specifies the testnet scanning behaviour. Update 2026-11-28 (token-gaps `ceade79`, docs-audit-b): the scanner is implemented at the decode level, `apps/web/src/wallet/qr-scanner.tsx` (jsQR, lazy-loaded; camera loop plus image-file upload, wired into the Send screen), and payment-request URI parsing IS implemented in the Send flow (`parsePaymentUri` in `send.tsx`: BIP-21, EIP-681, Solana Pay, TON; Chameleonkit send links parsed; prefills chain/recipient/amount/token). The live camera on a real phone is still unverified. The `qr-scanner@1.4.2` decoder named in step 2 below was not the one built; the built scanner uses jsQR.
 
 **Purpose.** Let a sender pay a payment request shown as a QR code, by scanning it with the device camera, without typing the address. Scanning runs on testnet only and never touches a mainnet network.
 
-**Scanning from the built app, how to use it.** From the Send details step, tap **Scan** next to the address field: the rear camera opens (`facingMode: "environment"`, front-facing camera is never used) and pointing it at a payment QR decodes the code with the phone camera (`apps/web/src/wallet/qr-scanner.tsx`, jsQR, lazy-loaded; camera loop plus image-file upload). A bare address scan advances and prefills the address field; a payment-request scan prefills chain, recipient, amount and token (`parsePaymentUri` in `send.tsx`: BIP-21, EIP-681, Solana Pay, TON; Bawa send links parsed). The parsed request is shown before it is applied, the full address, asset and amount, and is applied only after the user confirms it. If camera permission is denied or no camera is available, the failure message shows and the Send form returns with the address field unchanged. The live camera on a real phone is still unverified: the decoder is proven against the repo's own jsQR decode of exported PNGs, not against a phone-camera scan of a printed code.
+**Scanning from the built app, how to use it.** From the Send details step, tap **Scan** next to the address field: the rear camera opens (`facingMode: "environment"`, front-facing camera is never used) and pointing it at a payment QR decodes the code with the phone camera (`apps/web/src/wallet/qr-scanner.tsx`, jsQR, lazy-loaded; camera loop plus image-file upload). A bare address scan advances and prefills the address field; a payment-request scan prefills chain, recipient, amount and token (`parsePaymentUri` in `send.tsx`: BIP-21, EIP-681, Solana Pay, TON; Chameleonkit send links parsed). The parsed request is shown before it is applied, the full address, asset and amount, and is applied only after the user confirms it. If camera permission is denied or no camera is available, the failure message shows and the Send form returns with the address field unchanged. The live camera on a real phone is still unverified: the decoder is proven against the repo's own jsQR decode of exported PNGs, not against a phone-camera scan of a printed code.
 
 **Failure mode.** A decode proven against exported PNGs is not a phone-camera scan; record a phone-camera scan before claiming parity.
 
@@ -906,7 +906,7 @@ Follow Section D for the vault construction. Use the exact verified bound: "GCM 
 
 ### Separate signing from tracking
 
-Follow the signing boundary in Section F. Bawa contains no transaction construction or signing implementation in the repository tools; signing exists only in the built apps, via Trust Wallet Core 4.9.3 (the web pin). Do not attribute transaction construction, signing or broadcast to the Bawa repo.
+Follow the signing boundary in Section F. Chameleonkit contains no transaction construction or signing implementation in the repository tools; signing exists only in the built apps, via Trust Wallet Core 4.9.3 (the web pin). Do not attribute transaction construction, signing or broadcast to the ChameleonSI repo.
 
 Apply the Section F validation gates:
 
@@ -995,7 +995,7 @@ Check every line before any release claim:
 - [ ] Never "memory erased", "secure wipe" or "guaranteed erasure".
 - [ ] Never claim recovery is tested until a rehearsal has been executed and recorded.
 - [ ] Never claim TON compatibility with any specific wallet.
-- [ ] Never claim the Bawa repo signs, constructs or broadcasts transactions.
+- [ ] Never claim the ChameleonSI repo signs, constructs or broadcasts transactions.
 - [ ] Never claim a pinned dependency graph or lockfile the repo does not have.
 - [ ] Never claim live spend is verified (no testnet funds were available for a live spend).
 - [ ] Never present a value, timeout or policy as "repository-defined" unless the repo file and line are cited.
@@ -1050,7 +1050,7 @@ Do not read the validation-draft row as a list of components available in the re
 
 | Status | Scope |
 | --- | --- |
-| Implemented in the validation draft (local-only, not in any repo) | 14 screens written; vault PBKDF2-600k + AES-256-GCM with AAD `bawa-web-vault-v1`; 10-minute auto-lock (draft evidence only; the current target is optional auto-lock, OFF by default); fixture gate as a startup barrier; four testnet adapters (BTC testnet4, Sepolia, Nile, TON testnet); EIP-1559 signing with `txMode: 1` (demonstration completed on Core 4.9.2 for the construction/signing demonstration scope, D21 2026-11-08; in-browser offline signing has since been verified (SOL native + SPL in the browser; BTC exact-spend signing re-probed with the real WASM core); EVM broadcast live since 2026-11-29 (first live mainnet send OP Mainnet, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250); other chains still cannot broadcast); token-balance reading; 31 offline unit tests passing. |
+| Implemented in the validation draft (local-only, not in any repo) | 14 screens written; vault PBKDF2-600k + AES-256-GCM with AAD `chameleonkit-web-vault-v1`; 10-minute auto-lock (draft evidence only; the current target is optional auto-lock, OFF by default); fixture gate as a startup barrier; four testnet adapters (BTC testnet4, Sepolia, Nile, TON testnet); EIP-1559 signing with `txMode: 1` (demonstration completed on Core 4.9.2 for the construction/signing demonstration scope, D21 2026-11-08; in-browser offline signing has since been verified (SOL native + SPL in the browser; BTC exact-spend signing re-probed with the real WASM core); EVM broadcast live since 2026-11-29 (first live mainnet send OP Mainnet, tx `0x51fb1b71026f6e562698839a7822ec92fd14999afa86f57460fb548afa682a05`, block 160,185,250); other chains still cannot broadcast); token-balance reading; 31 offline unit tests passing. |
 | Unimplemented | the Web Worker demanded by the old guide was never built. The worker is an honest recommendation, not a built component, and main-thread boundaries are as validated; cross-tab atomicity was demanded, not implemented. Narrow it to a single-tab registry or list it here as unimplemented; no local regtest/signet stage for any chain (Section H); live spend has been exercised since (first live mainnet send 2026-11-29, OP Mainnet, EVM broadcast live via the Send tap). Implemented since the validation draft: token management (Add Token adds a whole chain or a single token by contract address) and token sends (offline signers per token standard in `apps/web/src/wallet/send.ts`; EVM broadcast live via the Send tap, the non-EVM Send adapters do not broadcast (STON.fi swap orders broadcast to TON mainnet when the unverified paths are enabled)); QR receive (receive.tsx renders the derived address as a QR code; BIP-21 amount URI for BTC, ETH value in wei, plain address for TRX/TON); QR payment-request scanning (Section F) at the decode level, qr-scanner.tsx is a camera scanner wired into the send screen, and payment-request URI parsing is implemented in the Send flow (parsePaymentUri in send.tsx; update 2026-11-28, docs-audit-b, ceade79), live camera on a real phone still unverified; live wallet creation and live restore in the browser (core.ts createWallet()/restoreWallet), not only in the V2 browser run (2026-11-08). |
 
 A successful build or testnet send does not replace the release gates below.
@@ -1250,7 +1250,7 @@ Show a 7-day price chart on the asset detail screen, drawn from Coinbase Exchang
 
 Let the user set a price alert on a held token: a threshold and a direction, stored locally only, evaluated against the prices the wallet already fetches. The honest limit is part of the feature: alerts are foreground-only. There is no server to deliver a push while the app is closed, so an alert fires only while the app is open. Do not describe alerts as push notifications, and do not build a background delivery path without a server to run it on.
 
-**How to use the Price alerts screen.** Open `/alerts` from the sidebar, from the Assets filter bar, or from an asset detail screen's "Set alert" button, which prefills the asset. Set an alert on any priced token, not only a held one, with a threshold and a direction (above or below); one alert per asset + direction, cap 50 alerts. The screen lists the alerts and removes them from the list; removing stops evaluation at once. The checker runs against the prices the wallet already fetches (CoinGecko, ~60 s refresh, no extra network call, no new key, no background job). Firing is re-arming, once per crossing: an alert fires when the live price moves onto its trigger side, stays quiet while it stays there, and re-arms when the price moves back. Only a fresh quote fires; an expired or missing quote never triggers. The full rule set, including storage (`bawa:price-alerts:v1`) and the toast/notification behaviour, is spec §15.3.
+**How to use the Price alerts screen.** Open `/alerts` from the sidebar, from the Assets filter bar, or from an asset detail screen's "Set alert" button, which prefills the asset. Set an alert on any priced token, not only a held one, with a threshold and a direction (above or below); one alert per asset + direction, cap 50 alerts. The screen lists the alerts and removes them from the list; removing stops evaluation at once. The checker runs against the prices the wallet already fetches (CoinGecko, ~60 s refresh, no extra network call, no new key, no background job). Firing is re-arming, once per crossing: an alert fires when the live price moves onto its trigger side, stays quiet while it stays there, and re-arms when the price moves back. Only a fresh quote fires; an expired or missing quote never triggers. The full rule set, including storage (`chameleonkit:price-alerts:v1`) and the toast/notification behaviour, is spec §15.3.
 
 **Failure mode.** An alert described as a push notification sets an expectation no server can meet; describe alerts as foreground-only and fire only on a fresh quote.
 
@@ -1321,7 +1321,7 @@ The picker lives on Receive (`screens/receive.tsx:1163`), listing the seven prov
 
 ### O.1. The address book
 
-Keep a short list of frequent recipients, stored locally only, never sent anywhere. The store is versioned JSON under one key (`bawa:address-book:v1` in `apps/web/src/wallet/address-book.ts`), with a hard cap of 100 entries. What is stored is public data only: a label, a chain and a public receiving address. No private key, no recovery phrase and no secret of any kind ever goes here.
+Keep a short list of frequent recipients, stored locally only, never sent anywhere. The store is versioned JSON under one key (`chameleonkit:address-book:v1` in `apps/web/src/wallet/address-book.ts`), with a hard cap of 100 entries. What is stored is public data only: a label, a chain and a public receiving address. No private key, no recovery phrase and no secret of any kind ever goes here.
 
 1. **Add entries only when the user adds them.** An entry is created only by the user typing or pasting an address on the Address book screen. Nothing is auto-added from history, balances or received payments.
 2. **Edit and delete on the same screen.** A mistyped save is the user's to fix; the screen offers edit and delete for every entry.
@@ -1351,7 +1351,7 @@ One recovery phrase holds many accounts. Account 1 is index 0; each further acco
 2. **Switch accounts from the Wallets screen.** Switching changes the active account everywhere: dashboard, balances, history, Send and Receive all follow the active account, and the active account is the one that signs. The dashboard carries the same switch as a **wallet chooser menu** (spec §15.6), so the account can be changed without opening `/wallets`.
 3. **Name accounts.** Give each account a custom display name; names are stored with the account list and are dropped when the account is removed. A name is a label only. It never affects derivation.
 4. **Delete an account to remove it from the list.** Deleting removes the account and its name from the list; the other accounts and the vault are untouched. The phrase can re-derive a deleted account, so deletion is not destruction of funds, but the wallet stops showing that account until it is created again.
-5. **Keep watch-only separate.** A watch-only wallet is added by public key only, an extended public key, or a single watched address with a label (`bawa-watch-only-xpubs` in local storage, public data only). A watch-only account shows balances and history and never signs: an xpub can never be upgraded into signing keys. Never mix a watch-only account into the signing path, and never show a watch-only balance as if it belonged to the vault.
+5. **Keep watch-only separate.** A watch-only wallet is added by public key only, an extended public key, or a single watched address with a label (`chameleonkit-watch-only-xpubs` in local storage, public data only). A watch-only account shows balances and history and never signs: an xpub can never be upgraded into signing keys. Never mix a watch-only account into the signing path, and never show a watch-only balance as if it belonged to the vault.
 
 **Failure mode.** Showing a watch-only balance as if it belonged to the vault invites the user to spend funds the wallet cannot sign for; keep watch-only separate and never mix it into the signing path.
 
@@ -1361,7 +1361,7 @@ One recovery phrase holds many accounts. Account 1 is index 0; each further acco
 Give every payment a fresh receiving address. Rotation is per chain, per account, and never moves the account address.
 
 1. **Rotate from the Receive screen.** The Receive screen shows "Receiving address N" for the current index and a "New address" button. Tapping it derives the next index for that chain and shows that address and its QR. Old addresses still work: funds sent to any earlier address are still the wallet's funds.
-2. **Persist the index per chain.** The current index for each chain is stored under `bawa-receive-index:v1` in local storage. It resets when a vault is created or deleted, and on account switch, because the indices belong to the current vault's phrase and the current account.
+2. **Persist the index per chain.** The current index for each chain is stored under `chameleonkit-receive-index:v1` in local storage. It resets when a vault is created or deleted, and on account switch, because the indices belong to the current vault's phrase and the current account.
 3. **Discovery exists, state it plainly.** Balances, history and Send aggregate across the main address and every discovered address (item 4 below): a payment to a rotated address appears in the balance and history, and the wallet can spend it from its own screens via the From-address picker in Send. The gap-20 scan runs on demand from Receive ("Check for payments to older addresses").
 4. **Discovery is built.** Rotation is complete: a bounded gap-20 scan (scan indices until a run of unused addresses), aggregation of balances and history across every found index, and Send spending from any found index (every Send signer takes an `addressIndex`; the From-address picker in Send selects it; UTXO chains spend the chosen address's inputs and return change to it). It is tested with mocked balances at rotated indices (see `docs/DECISIONS.md` §77, W-03).
 
@@ -1425,7 +1425,7 @@ No template assessed on 8 November 2026 covers Bitcoin, Ethereum, TRON and TON t
 
 - **Rank 2, Web3UIKit.** You still build all 14 screens and navigation, manage non-secret state, and supply the separate four-chain wallet core, isolated mnemonic screens and chain-specific transaction review. Before adoption, also check dependency freshness, accessibility and open issues, because maintenance is slowing.
 
-- **Rank 3, MyEtherWallet.** You separate reusable views from wallet and secret-handling logic before adapting the Ethereum views. You add Bitcoin, TRON and TON views on Bawa's own core. The existing Ethereum screens are material to study and adapt, not a replacement for your four-chain wallet.
+- **Rank 3, MyEtherWallet.** You separate reusable views from wallet and secret-handling logic before adapting the Ethereum views. You add Bitcoin, TRON and TON views on Chameleonkit's own core. The existing Ethereum screens are material to study and adapt, not a replacement for your four-chain wallet.
 
 - **Ranks 4–7, Web3-Onboard, RainbowKit, ConnectKit and thirdweb Connect.** You still build all 14 screen flows beyond any account or connect controls you reuse, including create, import, backup and lock. Those controls do not supply the rest of the wallet lifecycle. With thirdweb Connect, you also validate its extra wallet behaviour against the contract.
 
@@ -1456,7 +1456,7 @@ Keplr and Taho were checked as possible template sources on 8 November 2026 and 
 
 ## Improve this guide
 
-If a step fails as written, a link is dead, or a value has changed, report it against the Bawa repository (`Pr3eve6ti2o/bawa`, pinned at `e3b65fb832db287fdc8d54794980dd0b3456cc12` in this guide). Include the section, the exact command or link, and the output you saw. No contribution guide is published yet; do not open reports against a fork.
+If a step fails as written, a link is dead, or a value has changed, report it against the ChameleonSI repository (`Pr3eve6ti2o/ChameleonSI`, pinned at `e3b65fb832db287fdc8d54794980dd0b3456cc12` in this guide). Include the section, the exact command or link, and the output you saw. No contribution guide is published yet; do not open reports against a fork.
 
 
 ## Need help?
@@ -1470,4 +1470,4 @@ This section records the prose credit for this guide and the boundary of what th
 
 Prose author: GPT-6-Astra.
 
-Implementation checks, security decisions and release sign-off remain the responsibility of the Bawa maintainers.
+Implementation checks, security decisions and release sign-off remain the responsibility of the Chameleonkit maintainers.

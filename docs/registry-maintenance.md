@@ -2,7 +2,7 @@
 
 ## What this document is, and what you will be able to do after reading it
 
-This document explains how to maintain the Bawa AI Wallet Builder
+This document explains how to maintain the Chameleonkit AI Wallet Builder
 registries — the machine-readable catalogues that record what the
 repository actually provides. After reading it you will be able to
 list the registry files and what each one holds, explain the evidence
@@ -229,7 +229,7 @@ does not know about them will re-introduce the same over-claims:
  (TJ9VWHMsmZLeA5Xp6WmDLiN4as1eySgB9c). The fixture was correct; the
  discrepancy was never a defect. Probe run under Node 22 against
  wallet-core 4.9.3 in apps/web; probe script kept at
- ~/workspace/bawa-fix-remainders-r2/probe-trx173.cjs.
+ ~/workspace/chameleonkit-fix-remainders-r2/probe-trx173.cjs.
 - Balances/history are verified in Node (Lane D, two-source cross-checks);
  the app's own CSP (`connect-src 'self'`) blocks the adapter fetches in
  a served browser preview, so no lane verified balances inside a real
