@@ -1,5 +1,5 @@
-# Standalone verification workflow for the Bawa Android wallet.
-# In the Bawa monorepo the canonical CI is the repo-root
+# Standalone verification workflow for the ChameleonSI Android wallet.
+# In the ChameleonSI monorepo the canonical CI is the repo-root
 # .github/workflows/ci.yml (android job); GitHub does not run nested
 # workflows. This file activates only if apps/android is extracted as
 # its own repository (e.g. a generated project), where it runs the

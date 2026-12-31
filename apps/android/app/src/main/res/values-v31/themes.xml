@@ -5,7 +5,7 @@
      circle-masks the splash icon and the raw art (~90% of
      canvas width) was cropped at the sides on app open. -->
 <resources>
-    <style name="Theme.BawaWallet" parent="android:Theme.Material.NoActionBar">
+    <style name="Theme.ChameleonSIWallet" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowSplashScreenBackground">#BFE3DA</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/wallet_splash_inset</item>
         <item name="android:windowSplashScreenIconBackgroundColor">#BFE3DA</item>

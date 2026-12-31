@@ -30,7 +30,7 @@
 <resources>
     <!-- RES-12 (Job 5 Wave 4D): single source for the app label;
          value is byte-identical to the literals it replaced. -->
-    <string name="app_name">Bawa wallet</string>
+    <string name="app_name">ChameleonSI</string>
     <!-- DEEP-FIX (DL-194): the widget provider labels and the
          watchlist layout title, externalised value-identically. -->
     <string name="shortcut_send_short">Send</string>
@@ -51,7 +51,7 @@
         <item quantity="other">%d open-source components used by this wallet.</item>
     </plurals>
     <string name="licences_text_unreadable">The licence text could not be read.</string>
-    <!-- CMP-06/R16 migration (11 Dec 2026): main surfaces value-identical in English. Language choice DECISION: follow the system locale (Android resource resolution); no in-app picker until a second locale is complete and Bawa picks the language list. Spanish (values-es) is the first complete locale for migrated strings. Fragments, interpolated/concatenated and >140-char disclosure strings remain hardcoded pending format-arg/plurals migration; Send/Swap/Onboarding/Unlock/NonEvm signing surfaces remain for their own pass. -->
+    <!-- CMP-06/R16 migration (11 Dec 2026): main surfaces value-identical in English. Language choice DECISION: follow the system locale (Android resource resolution); no in-app picker until a second locale is complete and ChameleonSI picks the language list. Spanish (values-es) is the first complete locale for migrated strings. Fragments, interpolated/concatenated and >140-char disclosure strings remain hardcoded pending format-arg/plurals migration; Send/Swap/Onboarding/Unlock/NonEvm signing surfaces remain for their own pass. -->
     <string name="accounts_rename">Rename</string>
     <string name="accounts_save">Save</string>
     <string name="accounts_view_only_can_t_send">View only — can\'t send.</string>
@@ -1140,7 +1140,7 @@
     <string name="scam_gate_before_first_send">Before your first send</string>
     <string name="scam_gate_before_first_swap">Before your first swap</string>
     <string name="scam_gate_before_first_reveal">Before your first reveal</string>
-    <string name="scam_gate_bullet_never_advice">Bawa wallet will never give financial advice, contact you about investments, or ask for your recovery phrase.</string>
+    <string name="scam_gate_bullet_never_advice">ChameleonSI will never give financial advice, contact you about investments, or ask for your recovery phrase.</string>
     <string name="scam_gate_bullet_irreversible">Cryptocurrency transactions are irreversible. A sent transaction cannot be cancelled, refunded, or reversed by anyone.</string>
     <string name="scam_gate_bullet_do_not_send">Do not send money to people or organizations you do not know. If someone is pressuring you to send quickly, stop — that is how scams work.</string>
     <string name="scam_gate_ack_terms">I understand and agree to the terms</string>
@@ -1580,7 +1580,7 @@
     <string name="address_close">Close</string>
     <string name="address_clip_label">address</string>
     <string name="browser_connect_title">Use Connect in the site</string>
-    <string name="browser_connect_body">Those connect links can\'t open here. Use the site\'s own Connect button and choose Bawa wallet — every request needs your approval.</string>
+    <string name="browser_connect_body">Those connect links can\'t open here. Use the site\'s own Connect button and choose ChameleonSI — every request needs your approval.</string>
     <string name="browser_load_error">%1$s unavailable — connection failed, retry.</string>
     <string name="browser_http_error">%1$s isn\'t available right now.</string>
     <string name="browser_ssl_error">%1$s couldn\'t be opened securely, so it wasn\'t opened.</string>
@@ -1639,7 +1639,7 @@
     <string name="stepup_use_fingerprint">Use fingerprint</string>
     <string name="stepup_fingerprint_incomplete">Fingerprint check didn\'t complete.</string>
     <string name="stepup_cancel">Cancel</string>
-    <string name="widgets_wallet_logo">Bawa wallet logo</string>
+    <string name="widgets_wallet_logo">ChameleonSI logo</string>
     <string name="allowlist_first_payment">First payment to this address</string>
     <string name="allowlist_unchecked">Your contacts and past payments couldn\'t be read, so this address couldn\'t be checked against them.</string>
     <string name="allowlist_first_on_chain">This address is not in your contacts, isn\'t one of your accounts, and you haven\'t confirmed a payment to it on %1$s before.</string>

@@ -15,5 +15,5 @@ dependencyResolutionManagement {
         }
     }
 }
-rootProject.name = "bawa-android"
+rootProject.name = "chameleonsi-android"
 include(":app")

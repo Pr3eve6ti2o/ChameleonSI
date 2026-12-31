@@ -1,9 +1,9 @@
-# Bawa wallet — Android spec (current)
+# ChameleonSI — Android spec (current)
 
 Supersedes SPEC v1 (EVM-only, targetSdk 35), which described the first
 build and is kept only as programme history in git. Current:
-0.10.88 / versionCode 110, package `com.bawa.wallet`, app name
-Bawa wallet, updated in the Bawa repo 2026-12-28 (replacing the
+0.10.88 / versionCode 110, package `com.chameleonsi.wallet`, app name
+ChameleonSI, updated in the ChameleonSI repo 2026-12-28 (replacing the
 0.11.0 / versionCode 66 tree merged 2026-12-24).
 
 Rule inherited from the audit: **no capability is claimed until

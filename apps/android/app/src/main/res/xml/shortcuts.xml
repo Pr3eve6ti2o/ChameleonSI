@@ -21,9 +21,9 @@
         android:shortcutLongLabel="@string/shortcut_send_long"
         android:shortcutShortLabel="@string/shortcut_send_short">
         <intent
-            android:action="com.bawa.wallet.action.SHORTCUT"
-            android:targetClass="com.bawa.wallet.MainActivity"
-            android:targetPackage="com.bawa.wallet">
+            android:action="com.chameleonsi.wallet.action.SHORTCUT"
+            android:targetClass="com.chameleonsi.wallet.MainActivity"
+            android:targetPackage="com.chameleonsi.wallet">
             <extra
                 android:name="shortcut_target"
                 android:value="send" />
@@ -36,9 +36,9 @@
         android:shortcutLongLabel="@string/shortcut_receive_long"
         android:shortcutShortLabel="@string/shortcut_receive_short">
         <intent
-            android:action="com.bawa.wallet.action.SHORTCUT"
-            android:targetClass="com.bawa.wallet.MainActivity"
-            android:targetPackage="com.bawa.wallet">
+            android:action="com.chameleonsi.wallet.action.SHORTCUT"
+            android:targetClass="com.chameleonsi.wallet.MainActivity"
+            android:targetPackage="com.chameleonsi.wallet">
             <extra
                 android:name="shortcut_target"
                 android:value="receive" />
@@ -51,9 +51,9 @@
         android:shortcutLongLabel="@string/shortcut_swap_long"
         android:shortcutShortLabel="@string/shortcut_swap_short">
         <intent
-            android:action="com.bawa.wallet.action.SHORTCUT"
-            android:targetClass="com.bawa.wallet.MainActivity"
-            android:targetPackage="com.bawa.wallet">
+            android:action="com.chameleonsi.wallet.action.SHORTCUT"
+            android:targetClass="com.chameleonsi.wallet.MainActivity"
+            android:targetPackage="com.chameleonsi.wallet">
             <extra
                 android:name="shortcut_target"
                 android:value="swap" />
@@ -66,9 +66,9 @@
         android:shortcutLongLabel="@string/shortcut_scan_long"
         android:shortcutShortLabel="@string/shortcut_scan_short">
         <intent
-            android:action="com.bawa.wallet.action.SHORTCUT"
-            android:targetClass="com.bawa.wallet.MainActivity"
-            android:targetPackage="com.bawa.wallet">
+            android:action="com.chameleonsi.wallet.action.SHORTCUT"
+            android:targetClass="com.chameleonsi.wallet.MainActivity"
+            android:targetPackage="com.chameleonsi.wallet">
             <extra
                 android:name="shortcut_target"
                 android:value="scan" />

@@ -52,6 +52,9 @@ echo "== [0/5] source guards (IMPORTEDB8 A12) =="
 # The frozen four: safety surfaces that must stay
 # byte-identical across batches. A change here is a STOP,
 # not a warning — it means a batch touched a frozen gate.
+# Re-pinned once for the ChameleonSI rebrand: package/brand
+# string replacements only, verified transform-only against
+# the pre-rename files (no logic, copy or gate change).
 check_frozen() {
     local file="$1" expected="$2"
     local actual
@@ -61,15 +64,15 @@ check_frozen() {
         exit 1
     fi
 }
-SRC="app/src/main/java/com/bawa/wallet"
+SRC="app/src/main/java/com/chameleonsi/wallet"
 check_frozen "$SRC/send/TxFinality.kt" \
-    "d31fb6636c511161345a6190ac2133673df244505cbdfc501ae3de4a041a1a42"
+    "d4c9a937587a56bb5924b7156511c74095857773e2c5110c18341c1a5976da40"
 check_frozen "$SRC/ui/screens/Defense.kt" \
-    "b2421f26b8738986b0481a56d4f07803a8dc7833d9d7cdb0fa2ee37040256ae8"
+    "c27d6e0ef0ed8566d6de768198dbc915736b6d74b789d3bf13ee1b6dc154c91c"
 check_frozen "$SRC/ui/DefensePolicy.kt" \
-    "ac7e71577c1a093eb4a827d909ad576a45eca810fdf4b04283e2dcdde79f0b0e"
+    "d001ed91a10839476d673374050f2c3f87857173ca4a1a9cbdf5736553f18a43"
 check_frozen "$SRC/ui/SuccessBeat.kt" \
-    "8c308a7be6809450f9c7d80df088cf1e3dd3edc107e359c57c5919cfbfb43b52"
+    "6e52f7b08bc188bb7267acd214f086618cf1f427ea7cd1b61abc7257fd775e2f"
 echo "frozen four byte-identical."
 # No Upstream endpoint anywhere in the shipped source — the
 # wallet is keyless and backend-free; a Upstream host string

@@ -1,5 +1,5 @@
-# Detekt configuration for the Bawa Android wallet.
-# Supplied 2026-12-24 during the Bawa repo merge (the F5 practice
+# Detekt configuration for the ChameleonSI Android wallet.
+# Supplied 2026-12-24 during the ChameleonSI repo merge (the F5 practice
 # artefacts test expects this file in-tree). No Gradle plugin:
 # scripts/verify.sh runs the detekt CLI against this config and
 # config/detekt/baseline.xml, and FAILS if either the CLI or the

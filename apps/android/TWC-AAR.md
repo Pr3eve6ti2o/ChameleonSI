@@ -11,7 +11,7 @@ No substitute version, library, or route was used.
 ## Source
 
 - Clone: the official Trust Wallet Core source, built 2026-11-28 from a
-  read-only clone outside the Bawa repo (that build directory no longer
+  read-only clone outside the ChameleonSI repo (that build directory no longer
   exists; the artefacts below, with their SHA-256 hashes, are the
   in-repo record of what was built).
 - Commit: `d40d24a63d92619167903369308bf0e2f7eb3a59` (tag 4.8.4, verified)

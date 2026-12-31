@@ -1,6 +1,6 @@
 # apps/android — agent notes
 
-Package-local rules for the Bawa Android wallet (`com.bawa.wallet`).
+Package-local rules for the ChameleonSI Android wallet (`com.chameleonsi.wallet`).
 Repo-wide rules live in the root `AGENTS.md`; the canonical Android
 build skill is `.agents/skills/perfect-android-wallet/SKILL.md` at the
 repo root — read it before touching screens or safety surfaces.
@@ -48,7 +48,7 @@ JDK 17; Android SDK platform 36 + build-tools 36.0.0 via
   before the run, hit it exactly).
 - `./gradlew :app:lintDebug` — baseline checked in, `abortOnError`.
 - `./gradlew :app:assembleDebug` — arm64 split + universal APK, signed
-  with the pinned debug identity (`keystore/bawa-debug.keystore`,
+  with the pinned debug identity (`keystore/chameleonsi-debug.keystore`,
   public debug convention; release keystore is owner-held, unsigned
   release by design).
 - `bash scripts/verify.sh` — the full delivery gate (source guards,
@@ -59,7 +59,7 @@ JDK 17; Android SDK platform 36 + build-tools 36.0.0 via
 
 ## Working rules
 
-- This tree is part of the Bawa git repo; branch, commit and push by
+- This tree is part of the ChameleonSI git repo; branch, commit and push by
   the repo rules in the root `AGENTS.md`. Ledgers in docs are history,
   not a substitute for git.
 - Large monoliths (`ui/WalletViewModel.kt`, `ui/screens/Portfolio.kt`,

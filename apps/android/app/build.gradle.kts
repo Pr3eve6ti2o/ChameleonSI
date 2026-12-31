@@ -32,22 +32,22 @@ plugins {
     alias(libs.plugins.dropshots)
 }
 android {
-    namespace = "com.bawa.wallet"
+    namespace = "com.chameleonsi.wallet"
     compileSdk = 36  // FINAL: Play requires API 36
     defaultConfig {
-        applicationId = "com.bawa.wallet"
+        applicationId = "com.chameleonsi.wallet"
         minSdk = 26
         targetSdk = 36
         versionCode = appVersion.getProperty("versionCode").toInt()
         versionName = appVersion.getProperty("versionName")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        // COMPLETE-TEST: English only (Bawa 17 Dec) — the
+        // COMPLETE-TEST: English only (ChameleonSI 17 Dec) — the
         // shipped APK carries English resources only, whatever
         // the phone system locale; no half-translation surface.
         resConfigs("en")
     }
     // JOB1 (DEEP-LEVEL, 8 Dec 2026): ONE pinned debug signing identity for ALL
-    // deliveries, stored in the project tree at keystore/bawa-debug.keystore
+    // deliveries, stored in the project tree at keystore/chameleonsi-debug.keystore
     // and backed up with the project. Debug credentials follow the AOSP debug
     // convention (alias androiddebugkey, passwords "android") — public and
     // non-secret by design; this key signs DEBUG builds only. The release
@@ -55,7 +55,7 @@ android {
     // Certificate SHA-256: 6a4801327f4d2a17a2fdf628da9b114621d786d7ec959cd298ad73b39fc70329
     signingConfigs {
         create("pinnedDebug") {
-            storeFile = rootProject.file("keystore/bawa-debug.keystore")
+            storeFile = rootProject.file("keystore/chameleonsi-debug.keystore")
             storePassword = "android"
             keyAlias = "androiddebugkey"
             keyPassword = "android"

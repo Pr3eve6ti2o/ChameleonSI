@@ -1,4 +1,4 @@
-# Bawa wallet — Design System
+# ChameleonSI — Design System
 
 (impeccable `document`/`extract` artefact, from Theme.kt and
 the shipped screens, 2 Dec 2026; extended with the
@@ -184,7 +184,7 @@ migration in progress.
 - **AddressBlock**: the grouped-address block; tap opens
   the full-address sheet. The one way addresses are shown
   in flows.
-- **SwipeConfirm** (VU6, on Bawa's override): armed
+- **SwipeConfirm** (VU6, on ChameleonSI's override): armed
   only when every gate/ack of its surface is satisfied;
   the verb-labelled tap CTA always remains beside it.
 - **Buttons**: primary actions 48–52 dp tall, full width at
@@ -419,7 +419,7 @@ waveform. Tick: segment switch, chart-scrub tick. Click: copy,
 settings toggle, pull-to-refresh trigger, send/swap confirm
 press (at the press — it marks the press, not success), QR
 scan success, recovery-phrase reveal (UI2-12 amendment,
-Bawa-approved 7 Dec 2026: REVEAL → CLICK, fired once when
+ChameleonSI-approved 7 Dec 2026: REVEAL → CLICK, fired once when
 the phrase becomes visible at either reveal site, never on
 hide — the amended map is the pinned state). Double-tick: broadcast (submitted, not settled).
 Heavy: a blocked action only. **Never:** tab switches,
@@ -510,7 +510,7 @@ Two presentation facts settled by the pass
 
 ## ADJ (8 Dec 2026 — the adjudicated QA items)
 
-Bawa's ruling on QA-015/QA-017/QA-022
+ChameleonSI's ruling on QA-015/QA-017/QA-022
 (branches/ADJ-adjudications.md) settles three things, the
 first of them a standing rule:
 

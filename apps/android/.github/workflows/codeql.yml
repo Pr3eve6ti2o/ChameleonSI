@@ -1,5 +1,5 @@
-# Standalone CodeQL workflow for the Bawa Android wallet.
-# In the Bawa monorepo, security scanning is governed from the repo
+# Standalone CodeQL workflow for the ChameleonSI Android wallet.
+# In the ChameleonSI monorepo, security scanning is governed from the repo
 # root; GitHub does not run nested workflows. This file activates
 # only if apps/android is extracted as its own repository.
 name: codeql

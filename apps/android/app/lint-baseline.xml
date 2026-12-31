@@ -480,7 +480,7 @@
         errorLine1="    private fun reviewFixture(dark: Boolean) {"
         errorLine2="                ~~~~~~~~~~~~~">
         <location
-            file="src/androidTest/java/com/bawa/wallet/ui/G31BatchSendTest.kt"
+            file="src/androidTest/java/com/chameleonsi/wallet/ui/G31BatchSendTest.kt"
             line="74"
             column="17"/>
     </issue>
@@ -491,7 +491,7 @@
         errorLine1="    private fun pageContent("
         errorLine2="                ~~~~~~~~~~~">
         <location
-            file="src/androidTest/java/com/bawa/wallet/ui/U12TokenCandlesTest.kt"
+            file="src/androidTest/java/com/chameleonsi/wallet/ui/U12TokenCandlesTest.kt"
             line="215"
             column="17"/>
     </issue>
@@ -502,7 +502,7 @@
         errorLine1="    private fun host("
         errorLine2="                ~~~~">
         <location
-            file="src/androidTest/java/com/bawa/wallet/ui/UI2BatchReviewTest.kt"
+            file="src/androidTest/java/com/chameleonsi/wallet/ui/UI2BatchReviewTest.kt"
             line="86"
             column="17"/>
     </issue>
@@ -513,7 +513,7 @@
         errorLine1="    modifier: Modifier = Modifier,"
         errorLine2="    ~~~~~~~~">
         <location
-            file="src/main/java/com/bawa/wallet/ui/screens/Widgets.kt"
+            file="src/main/java/com/chameleonsi/wallet/ui/screens/Widgets.kt"
             line="560"
             column="5"/>
     </issue>
@@ -535,7 +535,7 @@
         errorLine1="        if (Build.VERSION.SDK_INT &lt; Build.VERSION_CODES.O) return"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/bawa/wallet/data/SettleObserver.kt"
+            file="src/main/java/com/chameleonsi/wallet/data/SettleObserver.kt"
             line="106"
             column="13"/>
     </issue>
@@ -553,7 +553,7 @@
         errorLine1="    var lastWatchCount by remember { mutableStateOf(watchAccounts.size) }"
         errorLine2="                                     ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/bawa/wallet/ui/screens/Accounts.kt"
+            file="src/main/java/com/chameleonsi/wallet/ui/screens/Accounts.kt"
             line="220"
             column="38"/>
     </issue>
@@ -564,7 +564,7 @@
         errorLine1="        mutableStateOf("
         errorLine2="        ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/bawa/wallet/ui/screens/AddToken.kt"
+            file="src/main/java/com/chameleonsi/wallet/ui/screens/AddToken.kt"
             line="58"
             column="9"/>
     </issue>
@@ -575,7 +575,7 @@
         errorLine1="    var messageRow by remember { mutableStateOf(-1) }"
         errorLine2="                                 ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/bawa/wallet/ui/screens/Contacts.kt"
+            file="src/main/java/com/chameleonsi/wallet/ui/screens/Contacts.kt"
             line="441"
             column="34"/>
     </issue>
@@ -586,7 +586,7 @@
         errorLine1="    var swept by remember { mutableStateOf(0f) }"
         errorLine2="                            ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/bawa/wallet/ui/DataShapes.kt"
+            file="src/main/java/com/chameleonsi/wallet/ui/DataShapes.kt"
             line="68"
             column="29"/>
     </issue>
@@ -594,10 +594,10 @@
     <issue
         id="AutoboxingStateCreation"
         message="Prefer `mutableIntStateOf` instead of `mutableStateOf`"
-        errorLine1="        mutableStateOf(com.bawa.wallet.ui.BackupReminderPolicy.dismissalCount(reminderPrefs))"
+        errorLine1="        mutableStateOf(com.chameleonsi.wallet.ui.BackupReminderPolicy.dismissalCount(reminderPrefs))"
         errorLine2="        ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/bawa/wallet/ui/screens/Portfolio.kt"
+            file="src/main/java/com/chameleonsi/wallet/ui/screens/Portfolio.kt"
             line="362"
             column="9"/>
     </issue>
@@ -608,7 +608,7 @@
         errorLine1="    var attempts by mutableStateOf(0)"
         errorLine2="                    ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/bawa/wallet/ui/QuizPolicy.kt"
+            file="src/main/java/com/chameleonsi/wallet/ui/QuizPolicy.kt"
             line="104"
             column="21"/>
     </issue>
@@ -619,7 +619,7 @@
         errorLine1="    var requoteCount by remember(originalHash, kind) { mutableStateOf(0) }"
         errorLine2="                                                       ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/bawa/wallet/ui/screens/ReplacementReview.kt"
+            file="src/main/java/com/chameleonsi/wallet/ui/screens/ReplacementReview.kt"
             line="306"
             column="56"/>
     </issue>
@@ -630,7 +630,7 @@
         errorLine1="    var latchPulse by remember { mutableStateOf(0) }"
         errorLine2="                                 ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/bawa/wallet/ui/screens/Scan.kt"
+            file="src/main/java/com/chameleonsi/wallet/ui/screens/Scan.kt"
             line="85"
             column="34"/>
     </issue>
@@ -641,7 +641,7 @@
         errorLine1="        mutableStateOf("
         errorLine2="        ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/bawa/wallet/ui/screens/Settings.kt"
+            file="src/main/java/com/chameleonsi/wallet/ui/screens/Settings.kt"
             line="521"
             column="9"/>
     </issue>
@@ -652,7 +652,7 @@
         errorLine1="        mutableStateOf("
         errorLine2="        ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/bawa/wallet/ui/screens/Settings.kt"
+            file="src/main/java/com/chameleonsi/wallet/ui/screens/Settings.kt"
             line="537"
             column="9"/>
     </issue>
@@ -663,7 +663,7 @@
         errorLine1="    var revealStage by remember { mutableStateOf(0) } // 0 idle, 1 warning, 2 password, 3 revealed"
         errorLine2="                                  ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/bawa/wallet/ui/screens/Settings.kt"
+            file="src/main/java/com/chameleonsi/wallet/ui/screens/Settings.kt"
             line="547"
             column="35"/>
     </issue>
@@ -674,7 +674,7 @@
         errorLine1="    var backupStage by remember { mutableStateOf(0) }"
         errorLine2="                                  ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/bawa/wallet/ui/screens/Settings.kt"
+            file="src/main/java/com/chameleonsi/wallet/ui/screens/Settings.kt"
             line="556"
             column="35"/>
     </issue>
@@ -685,7 +685,7 @@
         errorLine1="    var slippageBps by remember { mutableStateOf(JupiterPolicy.DEFAULT_SLIPPAGE_BPS) }"
         errorLine2="                                  ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/bawa/wallet/ui/screens/SolanaExtras.kt"
+            file="src/main/java/com/chameleonsi/wallet/ui/screens/SolanaExtras.kt"
             line="797"
             column="35"/>
     </issue>
@@ -696,7 +696,7 @@
         errorLine1="    var flipTurns by remember { mutableStateOf(0) }"
         errorLine2="                                ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/bawa/wallet/ui/screens/Swap.kt"
+            file="src/main/java/com/chameleonsi/wallet/ui/screens/Swap.kt"
             line="255"
             column="33"/>
     </issue>
@@ -707,7 +707,7 @@
         errorLine1="    var quoteAtMillis by remember { mutableStateOf(0L) }"
         errorLine2="                                    ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/bawa/wallet/ui/screens/Swap.kt"
+            file="src/main/java/com/chameleonsi/wallet/ui/screens/Swap.kt"
             line="289"
             column="37"/>
     </issue>
@@ -718,7 +718,7 @@
         errorLine1="    var nowMillis by remember { mutableStateOf(System.currentTimeMillis()) }"
         errorLine2="                                ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/bawa/wallet/ui/screens/Swap.kt"
+            file="src/main/java/com/chameleonsi/wallet/ui/screens/Swap.kt"
             line="290"
             column="33"/>
     </issue>
@@ -729,7 +729,7 @@
         errorLine1="    var trackWidthPx by remember { mutableStateOf(0) }"
         errorLine2="                                   ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/bawa/wallet/ui/screens/SwipeConfirm.kt"
+            file="src/main/java/com/chameleonsi/wallet/ui/screens/SwipeConfirm.kt"
             line="100"
             column="36"/>
     </issue>
@@ -740,7 +740,7 @@
         errorLine1="    var thumbWidthPx by remember { mutableStateOf(0) }"
         errorLine2="                                   ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/bawa/wallet/ui/screens/SwipeConfirm.kt"
+            file="src/main/java/com/chameleonsi/wallet/ui/screens/SwipeConfirm.kt"
             line="101"
             column="36"/>
     </issue>
@@ -751,7 +751,7 @@
         errorLine1="    var offsetPx by remember { mutableStateOf(0f) }"
         errorLine2="                               ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/bawa/wallet/ui/screens/SwipeConfirm.kt"
+            file="src/main/java/com/chameleonsi/wallet/ui/screens/SwipeConfirm.kt"
             line="103"
             column="32"/>
     </issue>
@@ -762,7 +762,7 @@
         errorLine1="    var failures by remember { mutableStateOf(vm.unlockFailureCount()) }"
         errorLine2="                               ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/bawa/wallet/ui/screens/Unlock.kt"
+            file="src/main/java/com/chameleonsi/wallet/ui/screens/Unlock.kt"
             line="51"
             column="32"/>
     </issue>
@@ -773,7 +773,7 @@
         errorLine1="        mutableStateOf(((vm.unlockLockoutRemainingMillis() + 999) / 1000).toInt())"
         errorLine2="        ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/bawa/wallet/ui/screens/Unlock.kt"
+            file="src/main/java/com/chameleonsi/wallet/ui/screens/Unlock.kt"
             line="53"
             column="9"/>
     </issue>
@@ -784,7 +784,7 @@
         errorLine1="    var stage by remember(candidates) { mutableStateOf(0) }"
         errorLine2="                                        ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/bawa/wallet/ui/screens/Widgets.kt"
+            file="src/main/java/com/chameleonsi/wallet/ui/screens/Widgets.kt"
             line="350"
             column="41"/>
     </issue>

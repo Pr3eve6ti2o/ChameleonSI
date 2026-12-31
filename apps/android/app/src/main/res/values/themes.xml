@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.BawaWallet" parent="android:Theme.Material.NoActionBar">
+    <style name="Theme.ChameleonSIWallet" parent="android:Theme.Material.NoActionBar">
         <!-- RES-13 (Job 5 Wave 4D): API 26–30 have no SplashScreen
              attributes, so give the base theme the same mint brand
              field (#BFE3DA) as the window background;

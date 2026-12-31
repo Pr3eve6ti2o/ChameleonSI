@@ -18,7 +18,7 @@ investigate before delivering.
 
 ## What makes it reproducible here
 
-- One pinned signing keystore (`keystore/bawa-debug.keystore`,
+- One pinned signing keystore (`keystore/chameleonsi-debug.keystore`,
   certificate SHA-256 `94e4f7ab…`, attested by `apps/android/scripts/verify.sh`)
   — no per-machine debug key.
 - AGP ABI splits produce the deliverable; the hand-slim
@@ -39,6 +39,6 @@ investigate before delivering.
   A different AGP or JDK may legitimately produce different
   bytes; the compare script catches drift, it does not
   promise cross-toolchain identity.
-- The release build is Bawa's to sign (he holds the
+- The release build is ChameleonSI's to sign (he holds the
   release keystore); this check covers the debug
   deliverable this programme ships.

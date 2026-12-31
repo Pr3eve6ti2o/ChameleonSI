@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Secret scan for the wallet repo — written for B12 as the anti-DA-001.
 
-DA-001 in the bawa audit was a CI "secret scan" whose script had no CLI
+DA-001 in the chameleonsi audit was a CI "secret scan" whose script had no CLI
 entry point: it scanned nothing and exited 0 (false green). This scanner
 is the opposite on purpose:
 

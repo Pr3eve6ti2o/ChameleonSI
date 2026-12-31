@@ -14,7 +14,7 @@
        filesDir/vault.json (WalletApplication.vaultFile) — plus
        the cacheDir/history_exports/ CSV shares and any
        library-owned files under the app sandbox.
-     - database: the Room database bawa-wallet.db
+     - database: the Room database chameleonsi-wallet.db
        (AppDatabase.NAME — balances, history, contacts,
        accounting journal, snapshots) and library databases
        (e.g. WorkManager's).

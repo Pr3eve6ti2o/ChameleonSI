@@ -1,4 +1,4 @@
-# Bawa wallet — Codebase Guide
+# ChameleonSI — Codebase Guide
 
 Current state: **0.10.88 / versionCode 110**
 (`version.properties`; README.md and ARCHITECTURE.md agree).
@@ -18,7 +18,7 @@ batch 10, 17 Dec 2026 — interim APK in the thorough programme, 10h
 floor ends 18 Dec 00:21 IST, final delivery only after the floor;
 machine **the build machine** — the build machine stopped, historical references
 only). Current proof as of 17 Dec: APK
-`Bawa-Wallet-0.10.16.apk` 58,080,941 B, SHA-256
+`ChameleonSI-0.10.16.apk` 58,080,941 B, SHA-256
 `fc067c306dd82548cfc414c9439b31c4d29b0de54763efc9e6fe795fde5b45e2`,
 hash-verified local = the build machine (manifest 1,214 files,
 `continuation/batch10-manifest.sha256`); unit forced XML tally
@@ -33,7 +33,7 @@ exchange tier re-measured batch 9 (Coinbase ~708ms vs ~1,127ms
 DEX sequence, Binance 451 this egress). Sources:
 `continuation/THOROUGH-PLAN.md`, `continuation/LEDGER.md`,
 `continuation/REPORT.md`, `continuation/findings/`.
-Open Bawa decisions: OpenSea instant-key keep/remove;
+Open ChameleonSI decisions: OpenSea instant-key keep/remove;
 EIP-1193 connecting vs view-only. WalletConnect removed (optional
 recipe only); extras/owl removed — do not resurrect. Phone verdict
 (Nord CE3) remains acceptance; historical crash root cause not
@@ -55,7 +55,7 @@ every screen. Paths/counts re-verified against the tree
 ## 1. What this is
 
 Native Android non-custodial crypto wallet. Single app module,
-Kotlin + Jetpack Compose, package `com.bawa.wallet`,
+Kotlin + Jetpack Compose, package `com.chameleonsi.wallet`,
 minSdk 26 / compile+targetSdk 36. No backend, no developer analytics (Google ML Kit scanner diagnostics are disclosed in Settings → Privacy), no embedded
 API keys. One seed, 29 EVM built-ins (Berachain+Fantom removed 0.10.4) + custom networks, and
 non-EVM chains (BTC, SOL, UTXO family, Cosmos, TON, Tron, Sui,
@@ -99,7 +99,7 @@ tap-to-copy phrase (owner override, sensitive clipboard only).
 | `build.gradle.kts`, `settings.gradle.kts`, `gradlew` | Root build. Gradle wrapper 8.11.1 / JDK 17. |
 | `scripts/` | `verify.sh` (the gate), `secret_scan.py` + allowlist, `dependency-licence-audit.py`, `reproduce.md/.sh`, `bip39-english.txt`. (`wc-dapp-peer.mjs` deleted with WalletConnect, 14 Dec 2026.) |
 | `keystore/` | Pinned debug keystore. One keystore forever; release signing is owner-held, never here. |
-| `Bawa-Wallet-<version>.apk` | Clean-named deliverable at root (arm64 split; a download losing `.apk` once read as a zip on the phone). Size + SHA-256 in the delivering programme's report. |
+| `ChameleonSI-<version>.apk` | Clean-named deliverable at root (arm64 split; a download losing `.apk` once read as a zip on the phone). Size + SHA-256 in the delivering programme's report. |
 | `THIRD-PARTY-LICENSES.md`, `DEPENDENCY-LICENCES.md` | Licence attributions (Upstream MIT, Heroicons MIT, WalletCore Apache-2.0…). |
 | `CHAIN-LOGO-MAPPING.md` | Chain/token icon mapping (trustwallet/assets). |
 | `QA-REGISTER.md`, `QA2-REGISTER.md`, `QA2-REPORT.md` | QA passes: issues, dispositions. |
@@ -140,7 +140,7 @@ the checkpoint trail; tree is not a git repo):
 | `app/src/main/res/` | values (English only — no `values-es`; `resConfigs("en")`), values-v31, mipmaps (drawn-wallet launcher (ICON-QR): mint ground, safe-zone adaptive foregrounds, legacy square/round regenerated), drawable (incl. `ic_launcher_monochrome.xml` themed icon, `ic_notification_wallet.xml` silhouette, `wallet_splash.webp`; owl + widget assets deleted), font, xml, raw. Themes System/Light/Dark/Night (true black). |
 | `app/src/main/assets/licences/` | Bundled licence texts shown in-app. |
 
-## 4. Package map (`app/src/main/java/com/bawa/wallet/`)
+## 4. Package map (`app/src/main/java/com/chameleonsi/wallet/`)
 
 Root files: `MainActivity.kt` (entry), `WalletApplication.kt`,
 `SettingsPrefs.kt`, `SafePrefs.kt`, `ShortcutTargetPolicy.kt`,
@@ -190,7 +190,7 @@ scripts/verify.sh
 # it uninstalls the app and deletes in-test captures)
 adb install -r app/build/outputs/apk/debug/app-arm64-v8a-debug.apk
 adb shell am instrument -w -e class <fqcn> \
-  com.bawa.wallet.test/androidx.test.runner.AndroidJUnitRunner
+  com.chameleonsi.wallet.test/androidx.test.runner.AndroidJUnitRunner
 ```
 
 Captures: FLAG_SECURE makes screencap black — capture in-test via
@@ -225,7 +225,7 @@ diff, applied review fixes, builds/captures/judges. This supersedes
 the old "Muse builds UI, not GPT" rule for the external model only; GPT-6.2-Sol
 stays reference-only. Ledger: `astra/LEDGER.md`.
 
-**WalletConnect: removed from the app** at Bawa's direction —
+**WalletConnect: removed from the app** at ChameleonSI's direction —
 29 files deleted (`wc/` package, WalletConnect screen,
 `WcSimulationPolicy`, their tests, scripts/wc-dapp-peer.mjs (deleted)),
 98 files edited, deps (`com.walletconnect` 1.35.2 `android-core` +
@@ -233,7 +233,7 @@ stays reference-only. Ledger: `astra/LEDGER.md`.
 directory (`discover/`); Scan refuses `wc:`/`WC:` by name; stored
 projectId migrates out (`WalletSecrets.CONSUMED_API_KEYS =
 emptySet()`, `apiKeys` parser kept). No projectId is owed; it is
-not a blocker. **Optional re-add only if Bawa directs it:**
+not a blocker. **Optional re-add only if ChameleonSI directs it:**
 restore the 1.35.2 deps, user-supplied projectId in vault
 `apiKeys` (`walletconnect_project_id`, re-added to
 `CONSUMED_API_KEYS`, never embedded), `wc/` package around
@@ -291,7 +291,7 @@ so system circle/safe-zone masks stop cropping the wallet.
   normalisation (12/15/18/21/24 words, numbered pastes); custom
   chain hex IDs. Named remains (still open 17 Dec): ZEC
   receive-only, BTC broadcast unproven, OpenSea instant-key
-  Bawa decision, EIP-1193 vs view-only Bawa decision,
+  ChameleonSI decision, EIP-1193 vs view-only ChameleonSI decision,
   release signing owner-held, independent audit outstanding.
   Privacy/terms drafts: `launch/PRIVACY-DRAFT.md`,
   `launch/TERMS-DRAFT.md` (drafts, not legal advice).
@@ -675,7 +675,7 @@ i18n parity as current spec; parity text is history).
   not app defect); clean rerun PASSED part7 pm-clear
   fresh, 1 test 9/9 legs (ledger 17:34 IST; integration2
   17:32 rerun collided with wave9 tour2, nothing signed).
-  OpenSea review leg PASS wave11 to Bawa wallet
+  OpenSea review leg PASS wave11 to ChameleonSI
   Installed wallet list; native-sheet reject OWED,
   no buy (round 6 below).
 - **Integration2 proof (round 5):** full unit
@@ -714,7 +714,7 @@ i18n parity as current spec; parity text is history).
   Success, captures Wave9 6+Wave10 12+Wave11 8=26/26
   judged (`connect3h/wave11/shots{,2}/`); tour remainder
   PASS Send-fee/Swap-live-quote x3/More/About/Manage/
-  pump-chart. OpenSea review PASS to Bawa wallet
+  pump-chart. OpenSea review PASS to ChameleonSI
   Installed (EIP-6963 live); native-sheet reject OWED
   (WebView row zero a11y bounds, FLAG_SECURE black
   screencap, scans closed modal; DappConnect 9/9 proves
@@ -1984,7 +1984,7 @@ i18n parity as current spec; parity text is history).
   tap-to-enlarge indication null so no ripple paints over QR
   modules; theme LocalTextSelectionColors +
   LocalOverscrollConfiguration scheme-paired primary handle/tint +
-  overscroll glow in BawaWalletTheme, resting unchanged --
+  overscroll glow in ChameleonSIWalletTheme, resting unchanged --
   wave30 closed filled-silhouette ripple, row/toggle/selectable/tile
   species left); census bare Text 1 intentional picker default, Icon
   no-tint 1 nav declared, Surface no-contentColor 4 Skeleton
@@ -2900,11 +2900,11 @@ i18n parity as current spec; parity text is history).
 ## Appendix — sources consulted for skill + guide (14 Dec 2026)
 
 Chats read: main chat (newest pages; FLOP monitor traffic),
-`bawa android wallet` (parent transcript incl. compacted summary of
+`chameleonsi android wallet` (parent transcript incl. compacted summary of
 1–10 Dec programmes), `Text Prompt` (prompts chat: UPSTREAM-DATA,
 RECHECK, crash/UI, VM-restore, makeover prompts), `QnA for Muse`,
 `Check VM status`. No separate "Redesign wallet UI" chat exists in
-chat.list — that work lives in the bawa chat. Memory: `~/MEMORY.md`,
+chat.list — that work lives in the chameleonsi chat. Memory: `~/MEMORY.md`,
 alignment synthesis, people index. Files: `AGENTS.md`, `SPEC.md`,
 `DESIGN.md`, `design/DESIGN.md`, `design/screens.md` (via records),
 `POINTERS.md`, `REQUIRED-SKILLS-AND-REPOS.md`, programme reports/
@@ -2926,7 +2926,7 @@ Browser link-only, optional re-add documented only.
 - **0.9.8–0.10.15:** FINAL launch finish; skill deep review fixes (0.9.9); additional features removed entirely (0.10.0/code22, unit 2,594); DEEP TEST/RETEST8H/RETEST10H (0.10.1–0.10.6); continuation/thorough batches 1–9 (0.10.7/code29 → 0.10.15/code37, unit 2,969). Records: `final/`, `skill-test/`, `deeptest/`, `retest8h/`, `retest10h/`, `continuation/`; story: `TIMELINE.md`; index: `PROGRAMMES-INDEX.md`; lessons: skill §10.
 - **Minor12h (18–19 Dec 2026, in progress):** 12-hour minor-mistakes programme, `minor12h/PLAN.md` + `LEDGER.md`; batches 1–11 shipped 0.10.24/code46 → 0.10.34/code56 (unit 3,201 batch 11), batch 12 fault/monkey/skill deepen; floor 10:20 IST 19 Dec, no final claim before floor; lessons in skill "Minor-mistakes 12h" section (1,954 lines, copies identical).
 - **ClickTour expansion (20 Dec 2026, 0.10.38/code60):** click-everything
-  live test + Bawa items 1-11. Additional features = Mini features
+  live test + ChameleonSI items 1-11. Additional features = Mini features
   only (`MiniFeaturesPolicy.kt`: mini_send_to_many/mini_news/
   mini_positions/mini_nfts, defaults ON, display/entry gating only;
   `AdditionalFeatures.kt` More row after About). Swap picker full-detent
@@ -2967,7 +2967,7 @@ Browser link-only, optional re-add documented only.
   VM drafts only (keyed non-EVM draft, takeover keys,
   Back clears), Golden+ zoom scale (one step down from Arm
   Bold; `ActionPillHeight` decoupled; pitch 69.1dp model /
-  69.3dp live; blind gate owed to Bawa's eye),
+  69.3dp live; blind gate owed to ChameleonSI's eye),
   `SwapSheets` extraction (SwapScreen dex register limit —
   split before growing it), verify.sh skip-guard (detekt
   absent = loud WARN, never silent pass) + detekt baseline
@@ -3248,4 +3248,4 @@ Swap picker: disabled Selected opposite-side canonical + scroll reset on query. 
 0.10.79: Swap picker network-chips row removed; Swap smart routing automatic, numeric pad removed, slippage beside MAX. 0.10.80: USD button and 'Slippage Auto' text removed (25%/50%/75%/MAX/0.5% one row); perfect-android-wallet skill upgrade (templates/references/scripts/lessons, fresh-agent test). 0.10.81: Buy/green circle removed, chain click bounded to selector pill, random quote display. 0.10.82: minimum received/warning removed, one button Get quote -> Swipe to swap, auto re-quote, route visual, Activity/NFT empty icons. 0.10.83: route visual original, fees hidden until Details click, Activity Retry cause fixed. 0.10.84/code106: route horizontal original style, Fees & route/Relay removed (Details only), Ethereum alignment both panels. Gate PASS unit 4195/0 monkey clean.
 
 ## 0.10.85-0.10.88 (29 Dec 2026)
-0.10.85: token pages unified all hosts, Ethereum pill closer, News offline cause fixed. 0.10.86: BeInCrypto feed handling. 0.10.87: News short ~60s one-page read (BeInCrypto/NewsBTC shortened, Decrypt/CryptoSlate preserved), Swap chain pill chains-only + token picker chain tokens only, renamed Bawa wallet everywhere current. 0.10.88/code110: BeInCrypto one-page cap, gate PASS unit 4217/0 monkey clean, Bawa-Wallet-0.10.88.apk. Repo organised: README/docs index, 76 APK releases matched, skill copies identical, skill deep-checked can create fully functional wallet.
+0.10.85: token pages unified all hosts, Ethereum pill closer, News offline cause fixed. 0.10.86: BeInCrypto feed handling. 0.10.87: News short ~60s one-page read (BeInCrypto/NewsBTC shortened, Decrypt/CryptoSlate preserved), Swap chain pill chains-only + token picker chain tokens only, renamed ChameleonSI everywhere current. 0.10.88/code110: BeInCrypto one-page cap, gate PASS unit 4217/0 monkey clean, ChameleonSI-0.10.88.apk. Repo organised: README/docs index, 76 APK releases matched, skill copies identical, skill deep-checked can create fully functional wallet.

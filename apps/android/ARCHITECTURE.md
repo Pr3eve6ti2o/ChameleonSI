@@ -1,7 +1,7 @@
-# Bawa wallet (Android) — architecture
+# ChameleonSI (Android) — architecture
 
 Current as of 0.10.88 / versionCode 110 (2026-12-28 update of the
-Bawa Android wallet at `apps/android`, package `com.bawa.wallet`,
+ChameleonSI Android wallet at `apps/android`, package `com.chameleonsi.wallet`,
 replacing the 0.11.0 / versionCode 66 tree merged 2026-12-24). Earlier versions of
 this file described 0.10.1; `CODEBASE-GUIDE.md` is the full map and the
 canonical skill is `.agents/skills/perfect-android-wallet/SKILL.md`.

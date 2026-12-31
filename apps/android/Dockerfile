@@ -1,8 +1,8 @@
-# Reproducible debug build for the Bawa Android wallet.
-# Supplied 2026-12-24 during the Bawa repo merge (F5 practice
+# Reproducible debug build for the ChameleonSI Android wallet.
+# Supplied 2026-12-24 during the ChameleonSI repo merge (F5 practice
 # artefact). Builds the arm64 + universal debug APKs with the pinned
 # debug identity; release signing stays owner-held and out of tree.
-# Usage (from apps/android): docker build -t bawa-android .
+# Usage (from apps/android): docker build -t chameleonsi-android .
 FROM eclipse-temurin:17-jdk-jammy
 
 ARG CMDTOOLS=https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip

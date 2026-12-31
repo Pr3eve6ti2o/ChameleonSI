@@ -1,4 +1,4 @@
-# Bawa wallet release rules (B12).
+# ChameleonSI release rules (B12).
 # R8 full-mode with minify + resource shrinking is enabled for release.
 
 # Trust Wallet Core: the whole API surface is JNI — native methods are
@@ -14,14 +14,14 @@
 -dontwarn org.bouncycastle.**
 
 # Room: generated database/DAO implementations are instantiated by name.
--keep class com.bawa.wallet.data.** { *; }
+-keep class com.chameleonsi.wallet.data.** { *; }
 
 # kotlinx.serialization: generated serializers are referenced from
 # companion objects by name.
 -keepattributes *Annotation*, InnerClasses
 -dontnote kotlinx.serialization.**
 -keep class **$$serializer { *; }
--keep class com.bawa.wallet.**$$serializer { *; }
+-keep class com.chameleonsi.wallet.**$$serializer { *; }
 
 # OkHttp / Okio ship their own consumer rules; silence platform notes.
 -dontwarn okhttp3.**
