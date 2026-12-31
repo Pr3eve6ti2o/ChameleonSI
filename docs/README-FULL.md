@@ -600,9 +600,9 @@ After generation, check these paths relative to the repository root:
 |---|---:|
 | `secrets/` | `0700` |
 | `secrets/seed.enc.json` | `0600` |
-| `seed-backup/` | `0700` |
-| `seed-backup/seed.enc.json` | `0600` |
-| `.env` | `0600` |
+| `~/.local/share/bawa/seed-backup/` | `0700` |
+| `~/.local/share/bawa/seed-backup/seed.enc.json` | `0600` |
+| `~/.local/share/bawa/public.env` | `0600` |
 
 Check the **full mode, including special bits**: no group or other access, and no special bits. Stop if anything differs.
 
@@ -617,8 +617,8 @@ import stat
 from pathlib import Path
 
 secrets = Path(os.environ.get("BAWA_SECRETS_DIR", "secrets"))
-backup = Path(os.environ.get("BAWA_BACKUP_DIR", "seed-backup"))
-env_file = Path(os.environ.get("BAWA_ENV_FILE", ".env"))
+backup = Path(os.environ.get("BAWA_BACKUP_DIR", Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share")) / "bawa/seed-backup"))
+env_file = Path(os.environ.get("BAWA_ENV_FILE", Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share")) / "bawa/public.env"))
 
 paths = (
     (secrets, 0o700, True),
@@ -661,9 +661,9 @@ PY
 > ```text
 > secrets/ 0700
 > secrets/seed.enc.json 0600
-> seed-backup/ 0700
-> seed-backup/seed.enc.json 0600
-> .env 0600
+> ~/.local/share/bawa/seed-backup/ 0700
+> ~/.local/share/bawa/seed-backup/seed.enc.json 0600
+> ~/.local/share/bawa/public.env 0600
 > ```
 >
 > With overrides, the paths change but the required modes do not. A failed check prints `STOP:` and exits with status 1. Do not continue.
@@ -1033,7 +1033,7 @@ An xpub or zpub cannot recover the wallet. It gives you public descendants only.
 
 Run the script through Python: `tools/decrypt_seed.py` is mode `0644`, not executable.
 
-The default seed bundle is `secrets/seed.enc.json`. Symlinked artefacts are refused. Supply the data key through `BAWA_DATA_KEY` as hex decoding to exactly 32 bytes, or enter it at the prompt `Bawa data key (hex): `. Do not put the key in `.env`.
+The default seed bundle is `secrets/seed.enc.json`. Symlinked artefacts are refused. Enter the data key at the prompt (the `BAWA_DATA_KEY` environment form needs `BAWA_ALLOW_ENV_DATA_KEY=1` opt-in, A-TL4; hex decoding to exactly 32 bytes), or enter it at the prompt `Bawa data key (hex): `. Do not put the key in `.env`.
 
 Run from the repository root:
 
@@ -1288,7 +1288,7 @@ What Bawa protects, and what it does not: Bawa's trusted, offline side creates t
 
 Assets: the mnemonic (24 words, BIP-39), the seed (64 bytes), the data key (256-bit random), private keys and account-level public roots, the encrypted seed bundle (seed.enc.json), the.env file with public roots, and the vault unlock passphrase. Highest sensitivity: the mnemonic, the seed, the data key, private keys. Privacy-sensitive public material: account-level public roots (xpubs/zpubs) — they reveal addresses and balances, so keep them out of public commits, issues, screenshots and support logs; use placeholders in examples and redact diagnostic material.
 
-Filesystem rules: secrets/ 0700; seed.enc.json 0600; seed-backup/ 0700; backup copy 0600;.env 0600. The seed bundle is verified with tools/decrypt_seed.py plus the separate offline data key — never with a vault unlock passphrase. Keep seed words, private signing keys and their extended forms out of public commits, issues, screenshots and support logs; the same applies to keys used to decrypt recovery data,.env files used in production, wallet-backup artefacts, account/service credentials.
+Filesystem rules: secrets/ 0700; seed.enc.json 0600; ~/.local/share/bawa/seed-backup/ 0700 (outside the repo tree, A-TL3; an in-tree BAWA_BACKUP_DIR is refused); backup copy 0600; ~/.local/share/bawa/public.env 0600 (A-TL9). The seed bundle is verified with tools/decrypt_seed.py plus the separate offline data key — never with a vault unlock passphrase. Keep seed words, private signing keys and their extended forms out of public commits, issues, screenshots and support logs; the same applies to keys used to decrypt recovery data,.env files used in production, wallet-backup artefacts, account/service credentials.
 
 Dependency rules: every dependency is pinned exactly — @trustwallet/wallet-core 4.11.1, cryptography==50.0.2, bip-utils==2.12.3, Node >=22 <23, Python >=3.11. Wallet Core 4.9.2 was demonstrated (D21, 2026-11-08) but the repository has since been re-pinned to 4.9.3 (E02, 2026-11-13). Live verification in this guide used Node v24.22.2, outside the declared `>=22 <23` range — the suite was re-run on Node v22.23.4 on 2026-11-08 with identical results (D22). Version pins are not a lockfile; a root `package-lock.json` now exists (added 2026-11-23, commit `7328f93`), and `apps/web/package-lock.json` and `tools/hdwallet-gen/package-lock.json` are committed project lockfiles whose existence alone proves neither clean-install provenance nor reproduction of the exact tested dependency graph. Review every dependency change; do not add a dependency without a stated reason and a pinned version.
 

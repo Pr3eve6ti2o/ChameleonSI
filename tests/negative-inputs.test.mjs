@@ -555,6 +555,25 @@ test("compare.js: matching BAWA_ENV_FILE and NOVA_ENV warns and uses the file", 
   assert.match(result.stderr, /NOVA_ENV is deprecated; use BAWA_ENV_FILE/);
 });
 
+// A-TL9: with no selector, compare.js defaults to
+// $XDG_DATA_HOME/bawa/public.env outside the checkout, not repo .env.
+test("compare.js: default env file is outside the checkout", () => {
+  const dataHome = fs.mkdtempSync(path.join(os.tmpdir(), "bawa-xdg-"));
+  fs.mkdirSync(path.join(dataHome, "bawa"), { recursive: true });
+  const text = Object.entries(VALID_ENV).map(([k, v]) => `${k}=${v}`).join("\n") + "\n";
+  fs.writeFileSync(path.join(dataHome, "bawa", "public.env"), text);
+  const env = { ...process.env, XDG_DATA_HOME: dataHome };
+  delete env.BAWA_ENV_FILE;
+  delete env.NOVA_ENV;
+  const result = spawnSync(
+    process.execPath,
+    [path.join(ROOT, "tools", "hdwallet-gen", "compare.js")],
+    { cwd: ROOT, env, encoding: "utf8", timeout: 60_000 },
+  );
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, new RegExp(FIXTURES.btc.address));
+});
+
 // F-35: invalid arguments fail without waiting for stdin EOF. The stdin
 // pipe is never closed; the usage error must arrive promptly.
 // NOTE: the spawned arguments must be INVALID. This test was born

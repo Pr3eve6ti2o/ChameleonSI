@@ -484,9 +484,9 @@ Run `compare.js` from the repository root:
 node tools/hdwallet-gen/compare.js
 ```
 
-It reads the repository-root `.env`, or the file named by `BAWA_ENV_FILE`. `NOVA_ENV` is a deprecated alias for the same selection. Ensure the selected env file exists before running `compare.js`. If the selected file does not exist, the script exits 1 with a `FATAL` message and no stack trace. This is separate from the documented missing-chain-xpub error.
+It reads `~/.local/share/bawa/public.env` by default (outside the checkout, A-TL9), or the file named by `BAWA_ENV_FILE`. `NOVA_ENV` is a deprecated alias for the same selection. Ensure the selected env file exists before running `compare.js`. If the selected file does not exist, the script exits 1 with a `FATAL` message and no stack trace. This is separate from the documented missing-chain-xpub error.
 
-`tools/make_wallet.py` writes public configuration to `BAWA_ENV_FILE`, defaulting to `<repo>/.env`. `compare.js` selects its input through the same `BAWA_ENV_FILE`, also defaulting to `<repo>/.env`. If generation used a custom `BAWA_ENV_FILE`, `compare.js` reads that same file. `NOVA_ENV` remains as a deprecated alias for the selection. The launcher's other path overrides are `BAWA_SECRETS_DIR` (default `<repo>/secrets`) and `BAWA_BACKUP_DIR` (default `~/.local/share/bawa/seed-backup`, outside the repo tree). The launcher refuses a symlinked secrets directory, `.env` file or backup directory.
+`tools/make_wallet.py` writes public configuration to `BAWA_ENV_FILE`, defaulting to `~/.local/share/bawa/public.env`. `compare.js` selects its input through the same `BAWA_ENV_FILE`, with the same outside-checkout default. If generation used a custom `BAWA_ENV_FILE`, `compare.js` reads that same file. `NOVA_ENV` remains as a deprecated alias for the selection. The launcher's other path overrides are `BAWA_SECRETS_DIR` (default `<repo>/secrets`) and `BAWA_BACKUP_DIR` (default `~/.local/share/bawa/seed-backup`, outside the repo tree). The launcher refuses a symlinked secrets directory, `.env` file or backup directory.
 
 The script takes `XPUB_BTC`, `XPUB_ETH` and `XPUB_TRX` and prints the first three receiving addresses per chain, at indexes `0`, `1` and `2`. Output is public-only: a chain label plus three addresses, not xpubs or private material.
 
