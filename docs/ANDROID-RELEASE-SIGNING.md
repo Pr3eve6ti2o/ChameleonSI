@@ -1,7 +1,8 @@
 # Android release signing — owner-held key plan
 
 Status: first release-signed APK ships as 0.10.89 (versionCode 111) on
-GitHub Releases. The release key is owner-held outside this repository;
+GitHub Releases, built unsigned by `.github/workflows/release-apk.yml`
+and signed locally. The release key is owner-held outside this repository;
 no key or password is in this tree. Any
 `Chameleonkit-Wallet-0.10.88.apk` in circulation remains a
 **test-only debug build**.
