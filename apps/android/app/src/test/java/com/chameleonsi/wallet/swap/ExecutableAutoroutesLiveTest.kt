@@ -143,18 +143,39 @@ class ExecutableAutoroutesLiveTest {
     @Test fun liveRelayTokenQuoteValidates() = runBlocking {
         val usdcBase = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"
         val usdcArb = "0xaf88d065e77c8cC2239327C5EDb3A432268e5831"
-        val parsed = RelayClient.getQuote(
-            RelayClient.QuoteRequest(
-                user = user, originChainId = 8453,
-                destinationChainId = 42161,
-                originCurrency = usdcBase,
-                destinationCurrency = usdcArb,
-                amount = BigInteger("10000000"), recipient = user,
-                fromNetwork = "Base", toNetwork = "Arbitrum",
-                fromSymbol = "USDC", toSymbol = "USDC",
-                topupGas = true,
-            ),
-        )
+        // Relay keyless v2 is throttled/retiring and v3
+        // needs an API key (secure proxy pending): an
+        // unauthenticated or retryable HTTP refusal is a
+        // counted skip, never a silent pass. Any other
+        // failure still fails.
+        val parsed = try {
+            RelayClient.getQuote(
+                RelayClient.QuoteRequest(
+                    user = user, originChainId = 8453,
+                    destinationChainId = 42161,
+                    originCurrency = usdcBase,
+                    destinationCurrency = usdcArb,
+                    amount = BigInteger("10000000"), recipient = user,
+                    fromNetwork = "Base", toNetwork = "Arbitrum",
+                    fromSymbol = "USDC", toSymbol = "USDC",
+                    topupGas = true,
+                ),
+            )
+        } catch (e: IllegalStateException) {
+            val code = Regex("Relay HTTP (\\d+)")
+                .find(e.message ?: "")?.groupValues?.get(1)
+                ?.toIntOrNull()
+            if (code == null ||
+                (code !in setOf(401, 403, 408, 429) && code < 500)
+            ) throw e
+            println("LIVE-SKIP Relay HTTP $code (keyless refused)")
+            org.junit.Assume.assumeTrue(
+                "Relay keyless quote refused (HTTP $code) - " +
+                    "live test skipped, not passed",
+                false,
+            )
+            throw e // unreachable: Assume throws
+        }
         println(
             "RELAY-TOKEN exec=${parsed.cross.executable} " +
                 "limit=${parsed.cross.limitation} " +
