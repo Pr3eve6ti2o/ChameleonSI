@@ -257,10 +257,14 @@ Report security problems [privately](https://github.com/Pr3eve6ti2o/ChameleonSI/
 
 ## Screenshots
 
-Homepage views only: web desktop, web mobile and Android mobile, fully loaded. Tap any image for the full-size capture.
+Homepage views only: web desktop, web mobile, Android home and one image with four wallet home UIs. Tap any image for the full-size capture.
 
 <table>
-<tbody><tr><td width="50%"><sub><strong>Web desktop home</strong></sub><br><a href="docs/preview/home-desktop.png"><img src="docs/preview/home-desktop-thumb.png" alt="Home screen of the Chameleonkit example web wallet on desktop" width="100%"></a></td><td width="25%"><sub><strong>Web mobile home</strong></sub><br><a href="docs/preview/home-mobile.png"><img src="docs/preview/home-mobile-thumb.png" alt="Home screen of the Chameleonkit example web wallet on mobile" width="100%"></a></td><td width="25%"><sub><strong>Android home</strong></sub><br><a href="docs/preview/android-home.png"><img src="docs/preview/android-home-thumb.png" alt="Home screen inside the Chameleonkit Android wallet app" width="100%"></a></td></tr></tbody>
+<tbody><tr><td width="66%" valign="top"><sub><strong>Web desktop home</strong></sub><br><a href="docs/preview/home-desktop.png"><img src="docs/preview/home-desktop-thumb.png" alt="Home screen of the Chameleonkit example web wallet on desktop" width="100%"></a></td><td width="34%" valign="top" align="center"><sub><strong>Web mobile home</strong></sub><br><a href="docs/preview/home-mobile.png"><img src="docs/preview/home-mobile-thumb.png" alt="Home screen of the Chameleonkit example web wallet on mobile" width="72%"></a></td></tr></tbody>
+</table>
+
+<table>
+<tbody><tr><td width="34%" valign="top" align="center"><sub><strong>Android home</strong></sub><br><a href="docs/preview/android-home.png"><img src="docs/preview/android-home-thumb.png" alt="Home screen inside the Chameleonkit Android wallet app" width="72%"></a></td><td width="66%" valign="top"><sub><strong>Four wallet home UIs in one image</strong></sub><br><a href="docs/preview/home-four-wallet-ui.png"><img src="docs/preview/home-four-wallet-ui-thumb.png" alt="Four Chameleonkit wallet home UIs in one image: web desktop, web mobile, Android and web 412" width="100%"></a></td></tr></tbody>
 </table>
 
 ## Contributing and licence
