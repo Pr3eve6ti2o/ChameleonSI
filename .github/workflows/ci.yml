@@ -836,7 +836,7 @@ jobs:
               exit 0
             fi
             echo "Android unit tests attempt $attempt failed; retrying"
-            sleep 20
+            sleep 60
           done
           exit 1
 
