@@ -1,5 +1,5 @@
 // GENERATED — do not hand-edit. Regenerate with: node scripts/generate-activity-timeline.mjs
-// Source: git history at 37fbf8305fc5a5f140668ccb1ad5a3447c3f0801 (through 2027-01-01). Days are calendar days (author date);
+// Source: git history at 79c3f18ce5e465e645aca5b5ace5a711c1d67d56 (through 2027-01-01). Days are calendar days (author date);
 // merges count as commits but carry no file/line counts (git reports no diff for them).
 export type ActivityTimelineLabel = { label: string; commits: number };
 export type ActivityTimelineDay = {
@@ -12,7 +12,7 @@ export type ActivityTimelineDay = {
 };
 export type ActivityTimeline = { generatedFrom: string; generatedAt: string; days: ActivityTimelineDay[] };
 export const ACTIVITY_TIMELINE: ActivityTimeline = {
-  "generatedFrom": "37fbf8305fc5a5f140668ccb1ad5a3447c3f0801",
+  "generatedFrom": "79c3f18ce5e465e645aca5b5ace5a711c1d67d56",
   "generatedAt": "2027-01-01",
   "days": [
     {
@@ -1220,10 +1220,10 @@ export const ACTIVITY_TIMELINE: ActivityTimeline = {
     },
     {
       "date": "2027-01-01",
-      "commits": 17,
+      "commits": 18,
       "filesChanged": 175,
-      "insertions": 2153,
-      "deletions": 1018,
+      "insertions": 2159,
+      "deletions": 1023,
       "labels": [
         {
           "label": "Android app",
@@ -1234,11 +1234,11 @@ export const ACTIVITY_TIMELINE: ActivityTimeline = {
           "commits": 3
         },
         {
-          "label": "Keyless build: placeholder keys, BSC/Base…",
+          "label": "Documentation",
           "commits": 1
         },
         {
-          "label": "Prices",
+          "label": "Keyless build: placeholder keys, BSC/Base…",
           "commits": 1
         }
       ]
