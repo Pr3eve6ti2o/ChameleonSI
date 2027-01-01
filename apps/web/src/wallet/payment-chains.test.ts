@@ -2,7 +2,11 @@
 // S6 (UI/UX REDO 2): payable chains — the merchant picker gate.
 // The payable set is the history-verified set (mainnet) and the four
 // devnet chains (devnet). Fixture chains only; no network calls.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+// BSC/Base payable needs builder keys ([your keys]); stub them so
+// the full 33-chain payable set is exercised in tests.
+vi.stubEnv('VITE_NODEREAL_API_KEY', '[your keys]');
+vi.stubEnv('VITE_ANKR_API_KEY', '[your keys]');
 import { availableFor } from './chains';
 import { DEVNET_CHAINS } from './devnet-endpoints';
 import { getAdapter, registerAllAdapters } from './adapters/index';

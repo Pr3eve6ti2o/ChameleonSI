@@ -51,7 +51,18 @@ export function payablePaymentChains(devnet: boolean): ChainId[] {
   // testnet: its USDC has no value, so a payment page must
   // never take it as settlement. History-verified is not
   // payable for this one chain, stated here, not hidden.
-  return availableFor('history').filter((chain) => chain !== 'arc');
+  const env = (import.meta.env ?? {}) as Record<string, unknown>;
+  const hasKey = (name: string) => typeof env[name] === 'string' && (env[name] as string).length > 0;
+  return availableFor('history').filter((chain) => {
+    if (chain === 'arc') return false;
+    // BSC history needs a NodeReal key and Base history an Ankr key
+    // (set VITE_NODEREAL_API_KEY / VITE_ANKR_API_KEY to [your keys]).
+    // Without the key the payer page cannot check payment, so the
+    // chain is not offered as payable in a keyless build.
+    if (chain === 'bsc' && !hasKey('VITE_NODEREAL_API_KEY')) return false;
+    if (chain === 'base' && !hasKey('VITE_ANKR_API_KEY')) return false;
+    return true;
+  });
 }
 
 /** True when a payment page can take this chain in this mode. */

@@ -46,21 +46,8 @@ android {
         // the phone system locale; no half-translation surface.
         resConfigs("en")
     }
-    // JOB1 (DEEP-LEVEL, 8 Dec 2026): ONE pinned debug signing identity for ALL
-    // deliveries, stored in the project tree at keystore/chameleonsi-debug.keystore
-    // and backed up with the project. Debug credentials follow the AOSP debug
-    // convention (alias androiddebugkey, passwords "android") — public and
-    // non-secret by design; this key signs DEBUG builds only. The release
-    // keystore remains owner-held and is never part of this tree.
-    // Certificate SHA-256: 6a4801327f4d2a17a2fdf628da9b114621d786d7ec959cd298ad73b39fc70329
-    signingConfigs {
-        create("pinnedDebug") {
-            storeFile = rootProject.file("keystore/chameleonsi-debug.keystore")
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
-        }
-    }
+    // Debug builds use the standard local debug key; no keystore is
+    // kept in this tree. The release keystore is owner-held only.
     // JOB1: AGP ABI splits replace the retired hand-slim zipfile recipe.
     // The universal APK measures 145,293,225 B (four ABIs of native libs);
     // the arm64-v8a split is the deliverable (~62 MB). universalApk stays on
@@ -75,7 +62,6 @@ android {
     }
     buildTypes {
         debug {
-            signingConfig = signingConfigs.getByName("pinnedDebug")
         }
         release {
             // B12: minified + resource-shrunk release. No signing config:
