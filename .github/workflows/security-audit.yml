@@ -6,9 +6,9 @@
 # was cancelled or was skipped (B13, 2026-12-24). Making it a
 # blocking per-PR check stays an owner decision.
 # Action versions: checkout/setup-node/setup-python match the repo's
-# own ci.yml, pinned to full commit SHAs per repo policy; setup-go v7
-# (d8cbb8045d7f43706b9177cceb36c1f91a6644d5) + Go 1.27.3 per the
-# OSV-Scanner v2.7.1 changelog.
+# own ci.yml, pinned to full commit SHAs per repo policy. OSV-Scanner
+# is the pinned v2.8.0 release binary, SHA-256 checked below (no
+# mutable go-install tag, no setup-go step).
 name: Security audit (weekly)
 
 on:
@@ -146,21 +146,22 @@ jobs:
         continue-on-error: true
         run: $RUNNER_TEMP/mobsfscan-venv/bin/mobsfscan --type android --no-fail apps/android/app/src/main --json -o mobsfscan.json && test -s mobsfscan.json
 
-      - name: Setup Go (for OSV-Scanner)
-        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # setup-go@v7.1.0
-        with:
-          go-version: "1.27.3"
-
       # Includes the Android Gradle lockfile (QG-04/QG2-02): the
       # committed apps/android/app/gradle.lockfile is the exact
       # resolved graph (STRICT locking), so scanning it covers
       # the shipped + host-JVM (ksp/test) Android dependencies.
+      # osv-scanner.toml triages the 2027-01-01 host-only AGP
+      # internal-test-platform findings with an expiry; anything
+      # not listed there fails this step (and the final gate).
       - name: OSV-Scanner
         id: osv-scanner
         continue-on-error: true
         run: |
-          go install github.com/google/osv-scanner/v2/cmd/osv-scanner@v2.8.0
-          osv-scanner --lockfile tools/hdwallet-gen/package-lock.json --lockfile apps/web/package-lock.json --lockfile package-lock.json --lockfile captcha/package-lock.json --lockfile requirements.txt --lockfile apps/android/app/gradle.lockfile
+          curl -fsSL -o "$RUNNER_TEMP/osv-scanner" \
+            https://github.com/google/osv-scanner/releases/download/v2.8.0/osv-scanner_linux_amd64
+          echo "8ef2f8645e489d8801cfa658c6e7baca2a51e8972170a09e80bedd4ccb768494  $RUNNER_TEMP/osv-scanner" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/osv-scanner"
+          "$RUNNER_TEMP/osv-scanner" scan source --config osv-scanner.toml --lockfile tools/hdwallet-gen/package-lock.json --lockfile apps/web/package-lock.json --lockfile package-lock.json --lockfile captcha/package-lock.json --lockfile requirements.txt --lockfile apps/android/app/gradle.lockfile
 
       - name: Fail if any scan failed
         if: always()

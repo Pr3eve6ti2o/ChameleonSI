@@ -75,7 +75,7 @@ would have found, and you cannot prove the fix changed anything.
 | Tool | Pin (verified 2026-11-12) | Licence | Install / run (repo root unless noted) |
 |---|---|---|---|
 | `npm audit` | Bundled with Node 22 toolchain | — | `cd tools/hdwallet-gen && npm audit --omit=dev`; `cd apps/web && npm audit` |
-| OSV-Scanner | **v2.7.1** (upstream CHANGELOG, top entry; GitHub API was rate-limited for the shared egress IP so the tag was not API-verified) | Apache-2.0 | `go install github.com/google/osv-scanner/v2/cmd/osv-scanner@v2.7.1` (needs Go >= 1.27; VM Go is 1.22.2 — use the release binary or a newer Go) or the release binary; `osv-scanner --lockfile tools/hdwallet-gen/package-lock.json --lockfile apps/web/package-lock.json --lockfile requirements.txt` (requirements.txt is a supported lockfile input) |
+| OSV-Scanner | **v2.8.0** release binary, SHA-256 `8ef2f864…` pinned in `.github/workflows/security-audit.yml` (verified 2027-01-01) | Apache-2.0 | Download the pinned `osv-scanner_linux_amd64` release binary, verify its SHA-256, then `osv-scanner scan source --config osv-scanner.toml --lockfile tools/hdwallet-gen/package-lock.json --lockfile apps/web/package-lock.json --lockfile package-lock.json --lockfile captcha/package-lock.json --lockfile requirements.txt --lockfile apps/android/app/gradle.lockfile`. `osv-scanner.toml` triages host-only AGP internal-test-platform findings with an expiry; unlisted findings fail. |
 | `pip-audit` | **2.10.1** (PyPI) | Apache-2.0 | `pip install --require-hashes -r requirements-audit.lock` (A-SC11); `pip-audit -r requirements.txt` |
 | OWASP Dependency-Check (Gradle) | **13.0.0** (Repology newest 2026-08-11 + independent Sept 2026 skill; confirm on the Gradle Plugin Portal at first use) | Apache-2.0 | Plugin `org.owasp.dependencycheck` version `13.0.0`; `./gradlew dependencyCheckAnalyze --no-configuration-cache` (config-cache-incompatible). Needs an NVD API key for sane DB sync times. |
 
@@ -131,7 +131,7 @@ a security verdict.
 | Ruff (Python) | **0.17.4** (PyPI) | MIT | `pip install --require-hashes -r requirements-audit.lock`; `ruff check --select S tools test`. Default `ruff check` does NOT enable the security rules — `--select S` (flake8-bandit) is mandatory for audit use. Ruff-S is a subset of Bandit; Bandit is the authority, Ruff-S the fast CI gate. |
 | Android Lint | Ships with AGP **8.2.2** (no separate pin) | Apache-2.0 | `./gradlew :app:lint` |
 | MobSF (Android) | **4.6.4** (PyPI, 31 Oct 2026) | GPL-3.0 | `pip install mobsf==4.6.4` or Docker `opensecurity/mobile-security-framework-mobsf:4.6.4`. Scans the built APK (static). Dynamic analysis needs a rooted emulator (docs: up to API 30) or a physical device (v4.6.2+); our target is API 33–35, so treat dynamic analysis as LIMITED and static as the usable part. MobSF itself had CVEs at <= 4.4.6 — pin >= 4.6.4. |
-| detekt (Kotlin) | **1.23.8** (stable line) | Apache-2.0 | Code smells / complexity ONLY — not a security scanner, do not present it as one. Optional. Do NOT use 2.0.0-alpha.6: it needs Kotlin 2.4 / Gradle 9 / AGP 9 / JDK 25 and is incompatible with this repo (Kotlin 1.9.22 / AGP 8.2.2 / JDK 17). |
+| detekt (Kotlin) | **1.23.8** CLI jar, SHA-256 `2ce2ff95…` pinned in `.github/workflows/ci.yml` | Apache-2.0 | Code smells / complexity ONLY — not a security scanner, do not present it as one. Config `apps/android/config/detekt/detekt.yml` + generated `baseline.xml` (389 pre-existing issues, 2027-01-01); CI and `scripts/verify.sh` run the pinned CLI against the baseline, new issues fail. Do NOT use 2.0.0-alpha.6: it needs Kotlin 2.4 / Gradle 9 / AGP 9 / JDK 25 and is incompatible with this repo (JDK 17). |
 
 Two entries need a warning label, because their output is often
 over-read. `eslint-plugin-security` is a cheap tripwire only: its
@@ -236,9 +236,12 @@ the toolchain can claim:
  dependency that Chameleonkit never calls is not a Chameleonkit vulnerability.
 - Dependency-Check CPE matching is noisy for Android/Compose
  artifacts — expect false positives; OSV-Scanner is the
- cross-check. The repo has no Gradle lockfile, so OSV-Scanner
- cannot resolve Gradle versions from a lockfile; Dependency-Check
- (or Gradle dependency locking, a T40+ decision) covers Android.
+ cross-check. The repo has a committed Gradle lockfile
+ (`apps/android/app/gradle.lockfile`, STRICT locking), so
+ OSV-Scanner resolves Android versions from it directly; note it
+ also contains AGP internal unified-test-platform host
+ configurations, whose findings are triaged in
+ `osv-scanner.toml` with evidence and an expiry, not shipped.
 - MobSF dynamic analysis is effectively unavailable for our API 33–35
  target on an emulator; do not claim dynamic coverage. Static APK
  analysis is the usable part.
