@@ -22,3 +22,21 @@ extend-exclude = ["captcha", "apps/android"]
 
 [lint]
 select = ["E9", "F", "W", "I"]
+
+# Weekly security audit (`ruff check --select S tools test`):
+# triaged false positives, scoped per directory and rule — every
+# other S rule still gates both trees, and the Bandit run carries
+# the matching per-line `# nosec` annotations with the same
+# reasons. Nothing here is a blanket S disable.
+[lint.per-file-ignores]
+# test/: S108 literal "/tmp/..." strings are env-value/expected-path
+# fixtures, never opened or created (real temp dirs come from
+# tempfile.TemporaryDirectory); S103 permissive chmod modes are
+# deliberate fixtures proving the tools refuse or leave untouched
+# such directories/files; S603 the tests invoke the CLI under test
+# with argv lists, never a shell.
+"test/**" = ["S108", "S103", "S603"]
+# tools/: S603 both launchers run argv lists with no shell; the
+# Node executable is trust-checked (absolute path, not group/other
+# writable, version-pinned) before it is executed.
+"tools/**" = ["S603"]

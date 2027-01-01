@@ -1,6 +1,6 @@
 import json
 import os
-import subprocess
+import subprocess  # nosec B404
 import sys
 import tempfile
 import unittest
@@ -13,7 +13,8 @@ import chameleonsi_cli
 
 
 def run_cli(args, inp=None, timeout=30):
-    return subprocess.run(
+    # Bandit B603 triage: argv-list subprocess, no shell; the executable/arguments are validated (tools) or the CLI under test (test).
+    return subprocess.run(  # nosec B603
         [sys.executable, str(ROOT / "tools" / "chameleonsi_cli.py")] + args,
         cwd=ROOT,
         input=inp,
@@ -465,7 +466,8 @@ class TestDeriveTool(unittest.TestCase):
             if xpub is None or expected_address is None:
                 self.fail("no published xpub vector in fixtures")
 
-        result = subprocess.run(
+        # Bandit B603 triage: argv-list subprocess, no shell; the executable/arguments are validated (tools) or the CLI under test (test).
+        result = subprocess.run(  # nosec B603
             [
                 chameleonsi_cli.resolve_node(),
                 str(ROOT / "tools" / "hdwallet-gen" / "derive.js"),

@@ -30,6 +30,14 @@ const ALLOWED_PERMISSIONS = new Map([
     'android.permission.DETECT_SCREEN_CAPTURE',
     'warn when a sensitive screen is captured',
   ],
+  [
+    'android.permission.HIDE_OVERLAY_WINDOWS',
+    'hide overlay windows over sensitive screens (tapjacking defence)',
+  ],
+  [
+    'android.permission.USE_BIOMETRIC',
+    'biometric unlock prompt bound to the vault keystore key',
+  ],
 ]);
 
 const manifest = readFileSync(

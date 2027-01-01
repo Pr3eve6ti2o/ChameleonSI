@@ -1,0 +1,268 @@
+# OSV-Scanner gate configuration (weekly security audit).
+#
+# Triage 2027-01-01: the scan of apps/android/app/gradle.lockfile
+# reports 50 advisories across the 10 Maven packages below. Every
+# one of those exact versions appears in the lockfile ONLY on
+# Android Gradle Plugin unified-test-platform host configurations
+# (_internal-unified-test-platform-*, the host-JVM test runner) or,
+# for bcprov-jdk18on 1.78.1, only on
+# testImplementationDependenciesMetadata. None of them is on
+# debug/release compile or runtime classpaths, so none ships in
+# the APK: the shipped graph resolves bcprov-jdk18on 1.85,
+# protobuf-javalite 3.25.5 and no Netty/Guava at all (Guava
+# 33.7.2-jre exists only on the ksp/test host classpaths, pinned
+# by the constraints in apps/android/app/build.gradle.kts).
+#
+# These versions are chosen by AGP 8.9.3's test platform, not by
+# this repo's dependency declarations, and the STRICT lockfile
+# cannot be regenerated without the Android toolchain, so a
+# dependency bump here is not a repo-side edit: the fix is the
+# next AGP upgrade (or an upstream test-platform refresh), after
+# which gradle.lockfile must be regenerated and this file
+# re-triaged. Until then each advisory is ignored individually
+# below — by ID, with this reason — and every entry expires
+# 2027-04-01 so the audit goes red again and forces re-triage
+# instead of silently carrying the ignores forever. A new
+# advisory, or any of these packages appearing on a runtime
+# classpath, is NOT covered by this file and must fail the scan.
+
+
+[[IgnoredVulns]]
+id = "GHSA-xxph-c9ww-hj94"
+reason = "com.google.guava:guava 32.0.1-jre is only on AGP unified-test-platform host/test-metadata configurations in gradle.lockfile, never on a compile/runtime classpath or in the APK; fixed by the next AGP upgrade plus lockfile regeneration, re-triage by the expiry date."
+ignoreUntil = 2027-04-01
+
+[[IgnoredVulns]]
+id = "GHSA-735f-pc8j-v9w8"
+reason = "com.google.protobuf:protobuf-java 3.24.4 + com.google.protobuf:protobuf-kotlin 3.24.4 is only on AGP unified-test-platform host/test-metadata configurations in gradle.lockfile, never on a compile/runtime classpath or in the APK; fixed by the next AGP upgrade plus lockfile regeneration, re-triage by the expiry date."
+ignoreUntil = 2027-04-01
+
+[[IgnoredVulns]]
+id = "GHSA-3p8m-j85q-pgmj"
+reason = "io.netty:netty-codec 4.1.93.Final is only on AGP unified-test-platform host/test-metadata configurations in gradle.lockfile, never on a compile/runtime classpath or in the APK; fixed by the next AGP upgrade plus lockfile regeneration, re-triage by the expiry date."
+ignoreUntil = 2027-04-01
+
+[[IgnoredVulns]]
+id = "GHSA-558v-64gr-wgg4"
+reason = "io.netty:netty-codec 4.1.93.Final is only on AGP unified-test-platform host/test-metadata configurations in gradle.lockfile, never on a compile/runtime classpath or in the APK; fixed by the next AGP upgrade plus lockfile regeneration, re-triage by the expiry date."
+ignoreUntil = 2027-04-01
+
+[[IgnoredVulns]]
+id = "GHSA-mj4r-2hfc-f8p6"
+reason = "io.netty:netty-codec 4.1.93.Final is only on AGP unified-test-platform host/test-metadata configurations in gradle.lockfile, never on a compile/runtime classpath or in the APK; fixed by the next AGP upgrade plus lockfile regeneration, re-triage by the expiry date."
+ignoreUntil = 2027-04-01
+
+[[IgnoredVulns]]
+id = "GHSA-38f8-5428-x5cv"
+reason = "io.netty:netty-codec-http 4.1.93.Final is only on AGP unified-test-platform host/test-metadata configurations in gradle.lockfile, never on a compile/runtime classpath or in the APK; fixed by the next AGP upgrade plus lockfile regeneration, re-triage by the expiry date."
+ignoreUntil = 2027-04-01
+
+[[IgnoredVulns]]
+id = "GHSA-4mp9-239f-g9hg"
+reason = "io.netty:netty-codec-http 4.1.93.Final is only on AGP unified-test-platform host/test-metadata configurations in gradle.lockfile, never on a compile/runtime classpath or in the APK; fixed by the next AGP upgrade plus lockfile regeneration, re-triage by the expiry date."
+ignoreUntil = 2027-04-01
+
+[[IgnoredVulns]]
+id = "GHSA-57rv-r2g8-2cj3"
+reason = "io.netty:netty-codec-http 4.1.93.Final is only on AGP unified-test-platform host/test-metadata configurations in gradle.lockfile, never on a compile/runtime classpath or in the APK; fixed by the next AGP upgrade plus lockfile regeneration, re-triage by the expiry date."
+ignoreUntil = 2027-04-01
+
+[[IgnoredVulns]]
+id = "GHSA-5jpm-x58v-624v"
+reason = "io.netty:netty-codec-http 4.1.93.Final is only on AGP unified-test-platform host/test-metadata configurations in gradle.lockfile, never on a compile/runtime classpath or in the APK; fixed by the next AGP upgrade plus lockfile regeneration, re-triage by the expiry date."
+ignoreUntil = 2027-04-01
+
+[[IgnoredVulns]]
+id = "GHSA-6cqp-g7gg-8hr5"
+reason = "io.netty:netty-codec-http 4.1.93.Final is only on AGP unified-test-platform host/test-metadata configurations in gradle.lockfile, never on a compile/runtime classpath or in the APK; fixed by the next AGP upgrade plus lockfile regeneration, re-triage by the expiry date."
+ignoreUntil = 2027-04-01
+
+[[IgnoredVulns]]
+id = "GHSA-6jqx-86gh-f27w"
+reason = "io.netty:netty-codec-http 4.1.93.Final is only on AGP unified-test-platform host/test-metadata configurations in gradle.lockfile, never on a compile/runtime classpath or in the APK; fixed by the next AGP upgrade plus lockfile regeneration, re-triage by the expiry date."
+ignoreUntil = 2027-04-01
+
+[[IgnoredVulns]]
+id = "GHSA-84h7-rjj3-6jx4"
+reason = "io.netty:netty-codec-http 4.1.93.Final is only on AGP unified-test-platform host/test-metadata configurations in gradle.lockfile, never on a compile/runtime classpath or in the APK; fixed by the next AGP upgrade plus lockfile regeneration, re-triage by the expiry date."
+ignoreUntil = 2027-04-01
+
+[[IgnoredVulns]]
+id = "GHSA-8c42-7qj2-3j46"
+reason = "io.netty:netty-codec-http 4.1.93.Final is only on AGP unified-test-platform host/test-metadata configurations in gradle.lockfile, never on a compile/runtime classpath or in the APK; fixed by the next AGP upgrade plus lockfile regeneration, re-triage by the expiry date."
+ignoreUntil = 2027-04-01
+
+[[IgnoredVulns]]
+id = "GHSA-f6hv-jmp6-3vwv"
+reason = "io.netty:netty-codec-http 4.1.93.Final + io.netty:netty-codec-http2 4.1.93.Final is only on AGP unified-test-platform host/test-metadata configurations in gradle.lockfile, never on a compile/runtime classpath or in the APK; fixed by the next AGP upgrade plus lockfile regeneration, re-triage by the expiry date."
+ignoreUntil = 2027-04-01
+
+[[IgnoredVulns]]
+id = "GHSA-fghv-69vj-qj49"
+reason = "io.netty:netty-codec-http 4.1.93.Final is only on AGP unified-test-platform host/test-metadata configurations in gradle.lockfile, never on a compile/runtime classpath or in the APK; fixed by the next AGP upgrade plus lockfile regeneration, re-triage by the expiry date."
+ignoreUntil = 2027-04-01
+
+[[IgnoredVulns]]
+id = "GHSA-gcjf-9mgh-3p7g"
+reason = "io.netty:netty-codec-http 4.1.93.Final is only on AGP unified-test-platform host/test-metadata configurations in gradle.lockfile, never on a compile/runtime classpath or in the APK; fixed by the next AGP upgrade plus lockfile regeneration, re-triage by the expiry date."
+ignoreUntil = 2027-04-01
+
+[[IgnoredVulns]]
+id = "GHSA-hvcg-qmg6-jm4c"
+reason = "io.netty:netty-codec-http 4.1.93.Final is only on AGP unified-test-platform host/test-metadata configurations in gradle.lockfile, never on a compile/runtime classpath or in the APK; fixed by the next AGP upgrade plus lockfile regeneration, re-triage by the expiry date."
+ignoreUntil = 2027-04-01
+
+[[IgnoredVulns]]
+id = "GHSA-jppx-w49h-x2qq"
+reason = "io.netty:netty-codec-http 4.1.93.Final is only on AGP unified-test-platform host/test-metadata configurations in gradle.lockfile, never on a compile/runtime classpath or in the APK; fixed by the next AGP upgrade plus lockfile regeneration, re-triage by the expiry date."
+ignoreUntil = 2027-04-01
+
+[[IgnoredVulns]]
+id = "GHSA-m4cv-j2px-7723"
+reason = "io.netty:netty-codec-http 4.1.93.Final is only on AGP unified-test-platform host/test-metadata configurations in gradle.lockfile, never on a compile/runtime classpath or in the APK; fixed by the next AGP upgrade plus lockfile regeneration, re-triage by the expiry date."
+ignoreUntil = 2027-04-01
+
+[[IgnoredVulns]]
+id = "GHSA-mvh2-crg5-v77c"
+reason = "io.netty:netty-codec-http 4.1.93.Final is only on AGP unified-test-platform host/test-metadata configurations in gradle.lockfile, never on a compile/runtime classpath or in the APK; fixed by the next AGP upgrade plus lockfile regeneration, re-triage by the expiry date."
+ignoreUntil = 2027-04-01
+
+[[IgnoredVulns]]
+id = "GHSA-pwqr-wmgm-9rr8"
+reason = "io.netty:netty-codec-http 4.1.93.Final is only on AGP unified-test-platform host/test-metadata configurations in gradle.lockfile, never on a compile/runtime classpath or in the APK; fixed by the next AGP upgrade plus lockfile regeneration, re-triage by the expiry date."
+ignoreUntil = 2027-04-01
+
+[[IgnoredVulns]]
+id = "GHSA-q4f6-jm68-57ww"
+reason = "io.netty:netty-codec-http 4.1.93.Final is only on AGP unified-test-platform host/test-metadata configurations in gradle.lockfile, never on a compile/runtime classpath or in the APK; fixed by the next AGP upgrade plus lockfile regeneration, re-triage by the expiry date."
+ignoreUntil = 2027-04-01
+
+[[IgnoredVulns]]
+id = "GHSA-v8h7-rr48-vmmv"
+reason = "io.netty:netty-codec-http 4.1.93.Final is only on AGP unified-test-platform host/test-metadata configurations in gradle.lockfile, never on a compile/runtime classpath or in the APK; fixed by the next AGP upgrade plus lockfile regeneration, re-triage by the expiry date."
+ignoreUntil = 2027-04-01
+
+[[IgnoredVulns]]
+id = "GHSA-xxqh-mfjm-7mv9"
+reason = "io.netty:netty-codec-http 4.1.93.Final is only on AGP unified-test-platform host/test-metadata configurations in gradle.lockfile, never on a compile/runtime classpath or in the APK; fixed by the next AGP upgrade plus lockfile regeneration, re-triage by the expiry date."
+ignoreUntil = 2027-04-01
+
+[[IgnoredVulns]]
+id = "GHSA-563q-j3cm-6jxm"
+reason = "io.netty:netty-codec-http2 4.1.93.Final is only on AGP unified-test-platform host/test-metadata configurations in gradle.lockfile, never on a compile/runtime classpath or in the APK; fixed by the next AGP upgrade plus lockfile regeneration, re-triage by the expiry date."
+ignoreUntil = 2027-04-01
+
+[[IgnoredVulns]]
+id = "GHSA-5x3r-wrvg-rp6q"
+reason = "io.netty:netty-codec-http2 4.1.93.Final is only on AGP unified-test-platform host/test-metadata configurations in gradle.lockfile, never on a compile/runtime classpath or in the APK; fixed by the next AGP upgrade plus lockfile regeneration, re-triage by the expiry date."
+ignoreUntil = 2027-04-01
+
+[[IgnoredVulns]]
+id = "GHSA-93wv-jw9v-4972"
+reason = "io.netty:netty-codec-http2 4.1.93.Final is only on AGP unified-test-platform host/test-metadata configurations in gradle.lockfile, never on a compile/runtime classpath or in the APK; fixed by the next AGP upgrade plus lockfile regeneration, re-triage by the expiry date."
+ignoreUntil = 2027-04-01
+
+[[IgnoredVulns]]
+id = "GHSA-c2gf-v879-257j"
+reason = "io.netty:netty-codec-http2 4.1.93.Final is only on AGP unified-test-platform host/test-metadata configurations in gradle.lockfile, never on a compile/runtime classpath or in the APK; fixed by the next AGP upgrade plus lockfile regeneration, re-triage by the expiry date."
+ignoreUntil = 2027-04-01
+
+[[IgnoredVulns]]
+id = "GHSA-c69g-56f8-xwqj"
+reason = "io.netty:netty-codec-http2 4.1.93.Final is only on AGP unified-test-platform host/test-metadata configurations in gradle.lockfile, never on a compile/runtime classpath or in the APK; fixed by the next AGP upgrade plus lockfile regeneration, re-triage by the expiry date."
+ignoreUntil = 2027-04-01
+
+[[IgnoredVulns]]
+id = "GHSA-prj3-ccx8-p6x4"
+reason = "io.netty:netty-codec-http2 4.1.93.Final is only on AGP unified-test-platform host/test-metadata configurations in gradle.lockfile, never on a compile/runtime classpath or in the APK; fixed by the next AGP upgrade plus lockfile regeneration, re-triage by the expiry date."
+ignoreUntil = 2027-04-01
+
+[[IgnoredVulns]]
+id = "GHSA-w9fj-cfpg-grvv"
+reason = "io.netty:netty-codec-http2 4.1.93.Final is only on AGP unified-test-platform host/test-metadata configurations in gradle.lockfile, never on a compile/runtime classpath or in the APK; fixed by the next AGP upgrade plus lockfile regeneration, re-triage by the expiry date."
+ignoreUntil = 2027-04-01
+
+[[IgnoredVulns]]
+id = "GHSA-xpw8-rcwv-8f8p"
+reason = "io.netty:netty-codec-http2 4.1.93.Final is only on AGP unified-test-platform host/test-metadata configurations in gradle.lockfile, never on a compile/runtime classpath or in the APK; fixed by the next AGP upgrade plus lockfile regeneration, re-triage by the expiry date."
+ignoreUntil = 2027-04-01
+
+[[IgnoredVulns]]
+id = "GHSA-389x-839f-4rhx"
+reason = "io.netty:netty-common 4.1.93.Final is only on AGP unified-test-platform host/test-metadata configurations in gradle.lockfile, never on a compile/runtime classpath or in the APK; fixed by the next AGP upgrade plus lockfile regeneration, re-triage by the expiry date."
+ignoreUntil = 2027-04-01
+
+[[IgnoredVulns]]
+id = "GHSA-xq3w-v528-46rv"
+reason = "io.netty:netty-common 4.1.93.Final is only on AGP unified-test-platform host/test-metadata configurations in gradle.lockfile, never on a compile/runtime classpath or in the APK; fixed by the next AGP upgrade plus lockfile regeneration, re-triage by the expiry date."
+ignoreUntil = 2027-04-01
+
+[[IgnoredVulns]]
+id = "GHSA-3qp7-7mw8-wx86"
+reason = "io.netty:netty-handler 4.1.93.Final is only on AGP unified-test-platform host/test-metadata configurations in gradle.lockfile, never on a compile/runtime classpath or in the APK; fixed by the next AGP upgrade plus lockfile regeneration, re-triage by the expiry date."
+ignoreUntil = 2027-04-01
+
+[[IgnoredVulns]]
+id = "GHSA-4g8c-wm8x-jfhw"
+reason = "io.netty:netty-handler 4.1.93.Final is only on AGP unified-test-platform host/test-metadata configurations in gradle.lockfile, never on a compile/runtime classpath or in the APK; fixed by the next AGP upgrade plus lockfile regeneration, re-triage by the expiry date."
+ignoreUntil = 2027-04-01
+
+[[IgnoredVulns]]
+id = "GHSA-6mjq-h674-j845"
+reason = "io.netty:netty-handler 4.1.93.Final is only on AGP unified-test-platform host/test-metadata configurations in gradle.lockfile, never on a compile/runtime classpath or in the APK; fixed by the next AGP upgrade plus lockfile regeneration, re-triage by the expiry date."
+ignoreUntil = 2027-04-01
+
+[[IgnoredVulns]]
+id = "GHSA-c4c3-7fpv-j4q5"
+reason = "io.netty:netty-handler 4.1.93.Final is only on AGP unified-test-platform host/test-metadata configurations in gradle.lockfile, never on a compile/runtime classpath or in the APK; fixed by the next AGP upgrade plus lockfile regeneration, re-triage by the expiry date."
+ignoreUntil = 2027-04-01
+
+[[IgnoredVulns]]
+id = "GHSA-c653-97m9-rcg9"
+reason = "io.netty:netty-handler 4.1.93.Final is only on AGP unified-test-platform host/test-metadata configurations in gradle.lockfile, never on a compile/runtime classpath or in the APK; fixed by the next AGP upgrade plus lockfile regeneration, re-triage by the expiry date."
+ignoreUntil = 2027-04-01
+
+[[IgnoredVulns]]
+id = "GHSA-fccg-mwvh-qqg4"
+reason = "io.netty:netty-handler 4.1.93.Final is only on AGP unified-test-platform host/test-metadata configurations in gradle.lockfile, never on a compile/runtime classpath or in the APK; fixed by the next AGP upgrade plus lockfile regeneration, re-triage by the expiry date."
+ignoreUntil = 2027-04-01
+
+[[IgnoredVulns]]
+id = "GHSA-x4gw-5cx5-pgmh"
+reason = "io.netty:netty-handler 4.1.93.Final is only on AGP unified-test-platform host/test-metadata configurations in gradle.lockfile, never on a compile/runtime classpath or in the APK; fixed by the next AGP upgrade plus lockfile regeneration, re-triage by the expiry date."
+ignoreUntil = 2027-04-01
+
+[[IgnoredVulns]]
+id = "GHSA-45q3-82m4-75jr"
+reason = "io.netty:netty-handler-proxy 4.1.93.Final is only on AGP unified-test-platform host/test-metadata configurations in gradle.lockfile, never on a compile/runtime classpath or in the APK; fixed by the next AGP upgrade plus lockfile regeneration, re-triage by the expiry date."
+ignoreUntil = 2027-04-01
+
+[[IgnoredVulns]]
+id = "GHSA-574f-3g2m-x479"
+reason = "org.bouncycastle:bcprov-jdk18on 1.78.1 is only on AGP unified-test-platform host/test-metadata configurations in gradle.lockfile, never on a compile/runtime classpath or in the APK; fixed by the next AGP upgrade plus lockfile regeneration, re-triage by the expiry date."
+ignoreUntil = 2027-04-01
+
+[[IgnoredVulns]]
+id = "GHSA-9pwp-9qqc-pr26"
+reason = "org.bouncycastle:bcprov-jdk18on 1.78.1 is only on AGP unified-test-platform host/test-metadata configurations in gradle.lockfile, never on a compile/runtime classpath or in the APK; fixed by the next AGP upgrade plus lockfile regeneration, re-triage by the expiry date."
+ignoreUntil = 2027-04-01
+
+[[IgnoredVulns]]
+id = "GHSA-c3fc-8qff-9hwx"
+reason = "org.bouncycastle:bcprov-jdk18on 1.78.1 is only on AGP unified-test-platform host/test-metadata configurations in gradle.lockfile, never on a compile/runtime classpath or in the APK; fixed by the next AGP upgrade plus lockfile regeneration, re-triage by the expiry date."
+ignoreUntil = 2027-04-01
+
+[[IgnoredVulns]]
+id = "GHSA-cggx-vw4r-j93f"
+reason = "org.bouncycastle:bcprov-jdk18on 1.78.1 is only on AGP unified-test-platform host/test-metadata configurations in gradle.lockfile, never on a compile/runtime classpath or in the APK; fixed by the next AGP upgrade plus lockfile regeneration, re-triage by the expiry date."
+ignoreUntil = 2027-04-01
+
+[[IgnoredVulns]]
+id = "GHSA-p93r-85wp-75v3"
+reason = "org.bouncycastle:bcprov-jdk18on 1.78.1 is only on AGP unified-test-platform host/test-metadata configurations in gradle.lockfile, never on a compile/runtime classpath or in the APK; fixed by the next AGP upgrade plus lockfile regeneration, re-triage by the expiry date."
+ignoreUntil = 2027-04-01
+
+[[IgnoredVulns]]
+id = "GHSA-qp49-qgx5-5m26"
+reason = "org.bouncycastle:bcprov-jdk18on 1.78.1 is only on AGP unified-test-platform host/test-metadata configurations in gradle.lockfile, never on a compile/runtime classpath or in the APK; fixed by the next AGP upgrade plus lockfile regeneration, re-triage by the expiry date."
+ignoreUntil = 2027-04-01

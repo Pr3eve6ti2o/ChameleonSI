@@ -226,24 +226,27 @@ class TestAssertBundleVerified(unittest.TestCase):
 class TestResolveSecretsDir(unittest.TestCase):
     def test_new_name_alone(self):
         self.assertEqual(
-            resolve_secrets_dir({"CHAMELEONKIT_SECRETS_DIR": "/tmp/chameleonkit-secrets"}),
-            "/tmp/chameleonkit-secrets",
+            # Bandit B108 triage: literal path strings below are env-value/expected-path fixtures, never opened or created; real temp dirs use tempfile.TemporaryDirectory.
+            resolve_secrets_dir({"CHAMELEONKIT_SECRETS_DIR": "/tmp/chameleonkit-secrets"}),  # nosec B108
+            "/tmp/chameleonkit-secrets",  # nosec B108
         )
 
     def test_old_name_alone_warns(self):
         buf = io.StringIO()
         with contextlib.redirect_stderr(buf):
-            result = resolve_secrets_dir({"NOVA_SECRETS_DIR": "/tmp/legacy-secrets"})
-        self.assertEqual(result, "/tmp/legacy-secrets")
+            # Bandit B108 triage: literal path strings below are env-value/expected-path fixtures, never opened or created; real temp dirs use tempfile.TemporaryDirectory.
+            result = resolve_secrets_dir({"NOVA_SECRETS_DIR": "/tmp/legacy-secrets"})  # nosec B108
+        self.assertEqual(result, "/tmp/legacy-secrets")  # nosec B108
         self.assertIn("NOVA_SECRETS_DIR", buf.getvalue())
         self.assertIn("deprecated", buf.getvalue())
-        self.assertNotIn("/tmp/legacy-secrets", buf.getvalue())
+        self.assertNotIn("/tmp/legacy-secrets", buf.getvalue())  # nosec B108
 
     def test_both_conflicting_refuses(self):
         with self.assertRaises(SystemExit):
             resolve_secrets_dir({
-                "CHAMELEONKIT_SECRETS_DIR": "/tmp/a",
-                "NOVA_SECRETS_DIR": "/tmp/b",
+                # Bandit B108 triage: literal path strings below are env-value/expected-path fixtures, never opened or created; real temp dirs use tempfile.TemporaryDirectory.
+                "CHAMELEONKIT_SECRETS_DIR": "/tmp/a",  # nosec B108
+                "NOVA_SECRETS_DIR": "/tmp/b",  # nosec B108
             })
 
     def test_neither_uses_default(self):
@@ -253,12 +256,13 @@ class TestResolveSecretsDir(unittest.TestCase):
         buf = io.StringIO()
         with contextlib.redirect_stderr(buf):
             result = resolve_secrets_dir({
-                "CHAMELEONKIT_SECRETS_DIR": "/tmp/same",
-                "NOVA_SECRETS_DIR": "/tmp/same",
+                # Bandit B108 triage: literal path strings below are env-value/expected-path fixtures, never opened or created; real temp dirs use tempfile.TemporaryDirectory.
+                "CHAMELEONKIT_SECRETS_DIR": "/tmp/same",  # nosec B108
+                "NOVA_SECRETS_DIR": "/tmp/same",  # nosec B108
             })
-        self.assertEqual(result, "/tmp/same")
+        self.assertEqual(result, "/tmp/same")  # nosec B108
         self.assertIn("NOVA_SECRETS_DIR", buf.getvalue())
-        self.assertNotIn("/tmp/same", buf.getvalue())
+        self.assertNotIn("/tmp/same", buf.getvalue())  # nosec B108
 
 
 _MNEMONIC_24 = " ".join(["abandon"] * 23 + ["art"])
@@ -282,7 +286,8 @@ def _legitimate_stdout():
             {"name": "bundle_verified", "ok": True},
             {"name": "vec_btc", "ok": True},
         ],
-        "seed_encrypted_to": "/tmp/secrets/seed.enc.json",
+        # Bandit B108 triage: literal path strings below are env-value/expected-path fixtures, never opened or created; real temp dirs use tempfile.TemporaryDirectory.
+        "seed_encrypted_to": "/tmp/secrets/seed.enc.json",  # nosec B108
         "wallet_core_version": "4.9.3",
     }
 
@@ -507,7 +512,8 @@ class TestTrezorMnemonicLibrary(unittest.TestCase):
         from mnemonic import Mnemonic
 
         words = " ".join(["abandon"] * 23 + ["art"])
-        seed = Mnemonic("english").to_seed(words, passphrase="")
+        # Bandit B106 triage: empty BIP-39 passphrase in a published test vector, not a credential.
+        seed = Mnemonic("english").to_seed(words, passphrase="")  # nosec B106
         self.assertEqual(len(seed), 64)
         self.assertEqual(seed, Bip39SeedGenerator(words).Generate())
 
@@ -848,7 +854,8 @@ class TestMakedirs0700Fsynced(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             target = os.path.join(tmp, "a", "b")
             os.makedirs(target, mode=0o755)
-            os.chmod(os.path.join(tmp, "a"), 0o751)
+            # Bandit B103 triage: permissive mode below is a deliberate fixture proving the refusal/untouched behaviour.
+            os.chmod(os.path.join(tmp, "a"), 0o751)  # nosec B103
             _makedirs_0700_fsynced(target)
             _makedirs_0700_fsynced(target)
             self.assertEqual(
@@ -1087,7 +1094,8 @@ class TestResolveNode(unittest.TestCase):
             node = os.path.join(tmp, "node")
             with open(node, "w") as handle:
                 handle.write("#!/bin/sh\nexit 0\n")
-            os.chmod(node, 0o755)
+            # Bandit B103 triage: permissive mode below is a deliberate fixture proving the refusal/untouched behaviour.
+            os.chmod(node, 0o755)  # nosec B103
             yield node
 
     def test_chameleonkit_node_absolute_existing_file(self):
@@ -1121,7 +1129,8 @@ class TestResolveNode(unittest.TestCase):
             node = os.path.join(tmp, "node")
             with open(node, "w") as handle:
                 handle.write("#!/bin/sh\nexit 0\n")
-            os.chmod(node, 0o666)
+            # Bandit B103 triage: permissive mode below is a deliberate fixture proving the refusal/untouched behaviour.
+            os.chmod(node, 0o666)  # nosec B103
             with mock.patch.dict(
                 os.environ, {"CHAMELEONKIT_NODE": node}, clear=True
             ), mock.patch("make_wallet.shutil.which", return_value=None):
@@ -1221,7 +1230,7 @@ class TestResolveNode(unittest.TestCase):
         self.assertEqual(str(raised.exception), self._FILE_UNINSPECTABLE_MESSAGE)
 
     def test_node_version_ok_accepts_v22(self):
-        import subprocess
+        import subprocess  # nosec B404
 
         with mock.patch(
             "make_wallet.subprocess.run",
@@ -1232,7 +1241,7 @@ class TestResolveNode(unittest.TestCase):
             self.assertTrue(_node_version_ok("/trusted/node"))
 
     def test_node_version_ok_rejects_v24_and_non_node(self):
-        import subprocess
+        import subprocess  # nosec B404
 
         for stdout in ("v24.22.1\n", "Python 3.12.3\n", ""):
             with self.subTest(stdout=stdout):
