@@ -20,7 +20,7 @@ import secrets
 import shutil
 import socket
 import stat
-import subprocess
+import subprocess  # nosec B404
 import sys
 import tempfile
 import threading
@@ -838,7 +838,8 @@ def run_generator(cmd, env, timeout_s=GENERATOR_TIMEOUT_S, limit=GENERATOR_OUTPU
     echoing captured content. `pass_fds` are inherited by the child
     (used for the data-key pipe; see main).
     """
-    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env, pass_fds=pass_fds)
+    # Bandit B603 triage: argv-list subprocess, no shell; the executable/arguments are validated (tools) or the CLI under test (test).
+    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env, pass_fds=pass_fds)  # nosec B603
     out = _CappedStream(proc.stdout, limit, proc, "stdout")
     err = _CappedStream(proc.stderr, limit, proc, "stderr")
     t_out = threading.Thread(target=out.run, daemon=True)
@@ -941,7 +942,8 @@ def _node_version_ok(path: str) -> bool:
     or non-Node executable is not OK.
     """
     try:
-        result = subprocess.run(
+        # Bandit B603 triage: argv-list subprocess, no shell; the executable/arguments are validated (tools) or the CLI under test (test).
+        result = subprocess.run(  # nosec B603
             [path, "--version"],
             capture_output=True,
             text=True,

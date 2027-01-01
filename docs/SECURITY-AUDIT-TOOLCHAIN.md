@@ -133,6 +133,28 @@ a security verdict.
 | MobSF (Android) | **4.6.4** (PyPI, 31 Oct 2026) | GPL-3.0 | `pip install mobsf==4.6.4` or Docker `opensecurity/mobile-security-framework-mobsf:4.6.4`. Scans the built APK (static). Dynamic analysis needs a rooted emulator (docs: up to API 30) or a physical device (v4.6.2+); our target is API 33–35, so treat dynamic analysis as LIMITED and static as the usable part. MobSF itself had CVEs at <= 4.4.6 — pin >= 4.6.4. |
 | detekt (Kotlin) | **1.23.8** CLI jar, SHA-256 `2ce2ff95…` pinned in `.github/workflows/ci.yml` | Apache-2.0 | Code smells / complexity ONLY — not a security scanner, do not present it as one. Config `apps/android/config/detekt/detekt.yml` + generated `baseline.xml` (389 pre-existing issues, 2027-01-01); CI and `scripts/verify.sh` run the pinned CLI against the baseline, new issues fail. Do NOT use 2.0.0-alpha.6: it needs Kotlin 2.4 / Gradle 9 / AGP 9 / JDK 25 and is incompatible with this repo (JDK 17). |
 
+Triage recorded 2027-01-01 (weekly workflow): Bandit reported 54
+and Ruff `--select S` 46 findings, all in `tools/`/`test/`
+patterns. The differential-vector asserts became explicit
+`check()` calls (not strippable by `-O`); the rest are triaged
+false positives — literal `/tmp` fixture strings never opened,
+deliberate permissive-chmod fixtures, an empty BIP-39 passphrase
+test vector, and argv-list subprocess use with no shell — carried
+as per-line Bandit `# nosec` annotations with reasons and scoped
+per-directory Ruff ignores in `ruff.toml`, never a blanket
+disable. OSV-Scanner reported 50 advisories across 10 Maven
+packages in `apps/android/app/gradle.lockfile`; every vulnerable
+version sits only on AGP unified-test-platform host
+configurations (or test metadata), never on a compile/runtime
+classpath or in the APK, so `osv-scanner.toml` ignores each
+advisory ID individually with that reason and a 2027-04-01
+expiry; the real fix is the next AGP upgrade plus lockfile
+regeneration. The Android permission allow-list
+(`scripts/check-android-allowlist.mjs`) now includes
+`USE_BIOMETRIC` (biometric unlock bound to the vault keystore
+key) and `HIDE_OVERLAY_WINDOWS` (tapjacking defence), both
+already declared in the manifest and used in the app.
+
 Two entries need a warning label, because their output is often
 over-read. `eslint-plugin-security` is a cheap tripwire only: its
 benchmarked recall is 11/40 (27.5%) at 4.0.1, 0/6 on SQL injection,

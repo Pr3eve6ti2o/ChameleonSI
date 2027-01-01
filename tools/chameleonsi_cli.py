@@ -28,7 +28,7 @@ import json
 import os
 import re
 import shutil
-import subprocess
+import subprocess  # nosec B404
 import sys
 from pathlib import Path
 
@@ -560,7 +560,8 @@ def run_captured(
     if not isinstance(argv, list):
         raise TypeError("argv must be a list")
     try:
-        return subprocess.run(
+        # Bandit B603 triage: argv-list subprocess, no shell; the executable/arguments are validated (tools) or the CLI under test (test).
+        return subprocess.run(  # nosec B603
             argv,
             input=input_text,
             capture_output=True,
@@ -579,7 +580,8 @@ def run_inherited(argv) -> int:
     """Run with inherited stdio, without collecting tool output or secrets."""
     if not isinstance(argv, list):
         raise TypeError("argv must be a list")
-    return subprocess.run(argv).returncode
+    # Bandit B603 triage: argv-list subprocess, no shell; the executable/arguments are validated (tools) or the CLI under test (test).
+    return subprocess.run(argv).returncode  # nosec B603
 
 
 def show_ai_guided(title, doc_paths, notes) -> None:

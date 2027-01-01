@@ -13,7 +13,7 @@ import io
 import json
 import os
 import stat
-import subprocess
+import subprocess  # nosec B404
 import sys
 import tempfile
 import unittest
@@ -131,7 +131,8 @@ class TestMainStdout(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = _write_bundle(plaintext, key, tmp)
             env = dict(os.environ, CHAMELEONKIT_DATA_KEY=key.hex(), CHAMELEONKIT_ALLOW_ENV_DATA_KEY="1")
-            result = subprocess.run(
+            # Bandit B603 triage: argv-list subprocess, no shell; the executable/arguments are validated (tools) or the CLI under test (test).
+            result = subprocess.run(  # nosec B603
                 [sys.executable, os.path.join(TOOLS_DIR, "decrypt_seed.py"),
                  "--stdout", "--allow-plaintext-export", path],
                 capture_output=True,
@@ -147,7 +148,8 @@ class TestMainStdout(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = _write_bundle(_MNEMONIC_24.encode("utf-8"), key, tmp)
             env = dict(os.environ, CHAMELEONKIT_DATA_KEY=key.hex())
-            result = subprocess.run(
+            # Bandit B603 triage: argv-list subprocess, no shell; the executable/arguments are validated (tools) or the CLI under test (test).
+            result = subprocess.run(  # nosec B603
                 [sys.executable, os.path.join(TOOLS_DIR, "decrypt_seed.py"),
                  "--stdout", path],
                 capture_output=True, text=True, env=env, timeout=30,
@@ -176,7 +178,8 @@ class TestMainStdout(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = _write_bundle(_MNEMONIC_24.encode("utf-8"), key, tmp)
             env = dict(os.environ, CHAMELEONKIT_DATA_KEY=wrong_key.hex(), CHAMELEONKIT_ALLOW_ENV_DATA_KEY="1")
-            result = subprocess.run(
+            # Bandit B603 triage: argv-list subprocess, no shell; the executable/arguments are validated (tools) or the CLI under test (test).
+            result = subprocess.run(  # nosec B603
                 [sys.executable, os.path.join(TOOLS_DIR, "decrypt_seed.py"),
                  "--stdout", "--allow-plaintext-export", path],
                 capture_output=True,
@@ -199,7 +202,8 @@ class TestMainOutput(unittest.TestCase):
             env = dict(os.environ, CHAMELEONKIT_DATA_KEY=key.hex(), CHAMELEONKIT_ALLOW_ENV_DATA_KEY="1")
             if extra_env:
                 env.update(extra_env)
-            result = subprocess.run(
+            # Bandit B603 triage: argv-list subprocess, no shell; the executable/arguments are validated (tools) or the CLI under test (test).
+            result = subprocess.run(  # nosec B603
                 [sys.executable, os.path.join(TOOLS_DIR, "decrypt_seed.py"),
                  "--output", out_path, "--allow-plaintext-export", path],
                 capture_output=True,
@@ -312,7 +316,8 @@ class TestMainOutput(unittest.TestCase):
     def test_output_allows_self_owned_sticky_writable_directory(self):
         key = os.urandom(32)
         with tempfile.TemporaryDirectory() as tmp:
-            os.chmod(tmp, 0o1777)
+            # Bandit B103 triage: permissive mode below is a deliberate fixture proving the refusal/untouched behaviour.
+            os.chmod(tmp, 0o1777)  # nosec B103
             out_path = os.path.join(tmp, "recovered.txt")
             result = self._run_cli_output(_MNEMONIC_24.encode("utf-8"), key, out_path)
             self.assertEqual(result.returncode, 0, result.stderr)
@@ -534,7 +539,8 @@ class TestStaleTemporaryCleanup(unittest.TestCase):
             bundle_path = _write_bundle(_MNEMONIC_24.encode("utf-8"), key, tmp)
             output_dir = os.path.join(tmp, "output")
             os.mkdir(output_dir, 0o777)
-            os.chmod(output_dir, 0o777)  # mkdir mode is masked by umask
+            # Bandit B103 triage: permissive mode below is a deliberate fixture proving the refusal/untouched behaviour.
+            os.chmod(output_dir, 0o777)  # mkdir mode is masked by umask  # nosec B103
             stale = os.path.join(output_dir, "chameleonkit-seed-ABCDEFGH.tmp")
             with open(stale, "w") as f:
                 f.write("stale plaintext from an interrupted run\n")
@@ -615,7 +621,8 @@ class TestResolveSecretsDir(unittest.TestCase):
     def test_conflicting_secrets_dirs_refuse(self):
         with self.assertRaises(SystemExit):
             resolve_secrets_dir(
-                {"CHAMELEONKIT_SECRETS_DIR": "/tmp/a", "NOVA_SECRETS_DIR": "/tmp/b"}
+                # Bandit B108 triage: literal path strings below are env-value/expected-path fixtures, never opened or created; real temp dirs use tempfile.TemporaryDirectory.
+                {"CHAMELEONKIT_SECRETS_DIR": "/tmp/a", "NOVA_SECRETS_DIR": "/tmp/b"}  # nosec B108
             )
 
     def test_neither_uses_repo_default(self):

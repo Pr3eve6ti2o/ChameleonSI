@@ -86,6 +86,12 @@ def _bip44_address(seed_bytes, coin, change, index):
     )
 
 
+def check(actual, expected) -> None:
+    """Explicit equality check (not assert, so -O cannot strip it)."""
+    if actual != expected:
+        raise SystemExit(f"differential check failed: {actual!r} != {expected!r}")
+
+
 def main() -> None:
     seed = Bip39SeedGenerator(MNEMONIC).Generate()
 
@@ -109,8 +115,8 @@ def main() -> None:
     btc_address = btc.PublicKey().ToAddress()
     eth_address = eth.PublicKey().ToAddress()
 
-    assert btc_address == EXPECTED_BTC, (btc_address, EXPECTED_BTC)
-    assert eth_address == EXPECTED_ETH, (eth_address, EXPECTED_ETH)
+    check(btc_address, EXPECTED_BTC)
+    check(eth_address, EXPECTED_ETH)
 
     print("bip_utils reference checks: PASS")
     print(f"BTC m/84'/0'/0'/0/0: {btc_address}")
@@ -120,14 +126,14 @@ def main() -> None:
     btc_ctx = Bip84.FromSeed(seed, Bip84Coins.BITCOIN).Purpose().Coin().Account(0)
     btc_1 = btc_ctx.Change(Bip44Changes.CHAIN_EXT).AddressIndex(1).PublicKey().ToAddress()
     btc_change_0 = btc_ctx.Change(Bip44Changes.CHAIN_INT).AddressIndex(0).PublicKey().ToAddress()
-    assert btc_1 == EXPECTED_BTC_1, (btc_1, EXPECTED_BTC_1)
-    assert btc_change_0 == EXPECTED_BTC_CHANGE_0, (btc_change_0, EXPECTED_BTC_CHANGE_0)
+    check(btc_1, EXPECTED_BTC_1)
+    check(btc_change_0, EXPECTED_BTC_CHANGE_0)
     eth_1 = _bip44_address(seed, Bip44Coins.ETHEREUM, Bip44Changes.CHAIN_EXT, 1)
-    assert eth_1 == EXPECTED_ETH_1, (eth_1, EXPECTED_ETH_1)
+    check(eth_1, EXPECTED_ETH_1)
     trx_0 = _bip44_address(seed, Bip44Coins.TRON, Bip44Changes.CHAIN_EXT, 0)
     trx_1 = _bip44_address(seed, Bip44Coins.TRON, Bip44Changes.CHAIN_EXT, 1)
-    assert trx_0 == EXPECTED_TRX, (trx_0, EXPECTED_TRX)
-    assert trx_1 == EXPECTED_TRX_1, (trx_1, EXPECTED_TRX_1)
+    check(trx_0, EXPECTED_TRX)
+    check(trx_1, EXPECTED_TRX_1)
     print(f"BTC m/84'/0'/0'/0/1: {btc_1}")
     print(f"BTC m/84'/0'/0'/1/0: {btc_change_0}")
     print(f"ETH m/44'/60'/0'/0/1: {eth_1}")
@@ -139,8 +145,8 @@ def main() -> None:
     ton_address = ton_ctx.PublicKey().ToAddress()
     ton_slip = Bip32Slip10Ed25519.FromSeed(seed).DerivePath("m/44'/607'/0'")
     ton_pubkey_hex = ton_slip.PublicKey().RawCompressed().ToHex()
-    assert ton_address == EXPECTED_TON, (ton_address, EXPECTED_TON)
-    assert ton_pubkey_hex == "00" + EXPECTED_TON_PUBKEY, (ton_pubkey_hex, EXPECTED_TON_PUBKEY)
+    check(ton_address, EXPECTED_TON)
+    check(ton_pubkey_hex, "00" + EXPECTED_TON_PUBKEY)
     print(f"TON m/44'/607'/0': {ton_address}")
     print(f"TON Ed25519 pubkey: {EXPECTED_TON_PUBKEY}")
 
@@ -151,17 +157,17 @@ def main() -> None:
     abandon_btc_0 = abandon_ctx.Change(Bip44Changes.CHAIN_EXT).AddressIndex(0).PublicKey().ToAddress()
     abandon_btc_1 = abandon_ctx.Change(Bip44Changes.CHAIN_EXT).AddressIndex(1).PublicKey().ToAddress()
     abandon_change_0 = abandon_ctx.Change(Bip44Changes.CHAIN_INT).AddressIndex(0).PublicKey().ToAddress()
-    assert abandon_zpub == EXPECTED_ABANDON_ZPUB, (abandon_zpub, EXPECTED_ABANDON_ZPUB)
-    assert abandon_btc_0 == EXPECTED_ABANDON_BTC_0, (abandon_btc_0, EXPECTED_ABANDON_BTC_0)
-    assert abandon_btc_1 == EXPECTED_ABANDON_BTC_1, (abandon_btc_1, EXPECTED_ABANDON_BTC_1)
-    assert abandon_change_0 == EXPECTED_ABANDON_BTC_CHANGE_0, (abandon_change_0, EXPECTED_ABANDON_BTC_CHANGE_0)
+    check(abandon_zpub, EXPECTED_ABANDON_ZPUB)
+    check(abandon_btc_0, EXPECTED_ABANDON_BTC_0)
+    check(abandon_btc_1, EXPECTED_ABANDON_BTC_1)
+    check(abandon_change_0, EXPECTED_ABANDON_BTC_CHANGE_0)
     print(f"BIP-84 abandon zpub m/84'/0'/0': {abandon_zpub}")
     print(f"BIP-84 abandon BTC m/84'/0'/0'/0/0: {abandon_btc_0}")
 
     # Hardhat account 0.
     seed_hardhat = Bip39SeedGenerator(HARDHAT_FIXTURE).Generate()
     hardhat_eth_0 = _bip44_address(seed_hardhat, Bip44Coins.ETHEREUM, Bip44Changes.CHAIN_EXT, 0)
-    assert hardhat_eth_0 == EXPECTED_HARDHAT_ETH_0, (hardhat_eth_0, EXPECTED_HARDHAT_ETH_0)
+    check(hardhat_eth_0, EXPECTED_HARDHAT_ETH_0)
     print(f"Hardhat ETH m/44'/60'/0'/0/0: {hardhat_eth_0}")
 
     # BIP-32 test vector 1 extended public keys (xpubs only).
@@ -169,7 +175,7 @@ def main() -> None:
     tv1_ctx = Bip32Slip10Secp256k1.FromSeed(tv1_seed)
     for path, expected_xpub in EXPECTED_TV1_XPUBS.items():
         xpub = tv1_ctx.DerivePath(path).PublicKey().ToExtended()
-        assert xpub == expected_xpub, (path, xpub, expected_xpub)
+        check(xpub, expected_xpub)
         print(f"BIP-32 TV1 {path}: {xpub}")
 
     print("bip_utils extended reference checks: PASS")

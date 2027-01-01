@@ -10,7 +10,7 @@
 > modifying or redistributing anything from this folder means
 > complying with those licences, including their source and
 > notice obligations — the MIT terms that cover the rest of ChameleonSI
-> do not apply here. This folder is not part of the web or
+> do not apply here. This folder is not Chameleonkit code and not part of the web or
 > Android wallet: nothing in `apps/` imports it, and
 > `tests/captcha-boundary.test.mjs` plus
 > `scripts/check-captcha-licences.mjs` and

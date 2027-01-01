@@ -117,6 +117,16 @@ jobs:
         continue-on-error: true
         run: $RUNNER_TEMP/audit-venv/bin/pip-audit -r requirements.txt
 
+      # Bandit/Ruff triage (2027-01-01): the 54 Bandit / 46 Ruff
+      # findings were all in tools/ + test/ patterns — asserts in
+      # the differential vectors (now explicit check() calls, so
+      # -O cannot strip them), literal /tmp fixture strings,
+      # deliberate permissive-chmod fixtures, an empty BIP-39
+      # passphrase test vector, and argv-list subprocess use with
+      # no shell. Bandit carries per-line `# nosec` annotations
+      # with the reason on the line above; Ruff carries scoped
+      # per-directory ignores in ruff.toml. Neither is a blanket
+      # disable: every other rule still gates both trees.
       - name: Bandit
         id: bandit
         continue-on-error: true
@@ -150,9 +160,13 @@ jobs:
       # committed apps/android/app/gradle.lockfile is the exact
       # resolved graph (STRICT locking), so scanning it covers
       # the shipped + host-JVM (ksp/test) Android dependencies.
-      # osv-scanner.toml triages the 2027-01-01 host-only AGP
-      # internal-test-platform findings with an expiry; anything
-      # not listed there fails this step (and the final gate).
+      # osv-scanner.toml records the 2027-01-01 triage: 50
+      # advisories / 10 Maven packages exist only on AGP
+      # unified-test-platform host configurations (never on a
+      # compile/runtime classpath, never in the APK), are fixed
+      # by the next AGP upgrade + lockfile regeneration, and are
+      # ignored per advisory ID with an expiry that re-reds this
+      # scan for re-triage. See that file's header.
       - name: OSV-Scanner
         id: osv-scanner
         continue-on-error: true

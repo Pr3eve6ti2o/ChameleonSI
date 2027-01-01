@@ -32,7 +32,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import subprocess
+import subprocess  # nosec B404
 import sys
 import tempfile
 from datetime import datetime, timezone
@@ -95,7 +95,8 @@ def oracle_addresses():
 
 def run_derive(node, tools_dir, chain, index, key):
     """Run derive.js as a black box; return the CompletedProcess."""
-    return subprocess.run(
+    # Bandit B603 triage: argv-list subprocess, no shell; the executable/arguments are validated (tools) or the CLI under test (test).
+    return subprocess.run(  # nosec B603
         [node, os.path.join(tools_dir, "derive.js"), chain, str(index)],
         input=key,
         capture_output=True,
@@ -108,7 +109,8 @@ def run_compare(node, tools_dir, env_file):
     """Run compare.js as a black box; return the CompletedProcess."""
     env = dict(os.environ)
     env["CHAMELEONKIT_ENV_FILE"] = env_file
-    return subprocess.run(
+    # Bandit B603 triage: argv-list subprocess, no shell; the executable/arguments are validated (tools) or the CLI under test (test).
+    return subprocess.run(  # nosec B603
         [node, os.path.join(tools_dir, "compare.js")],
         capture_output=True,
         text=True,
