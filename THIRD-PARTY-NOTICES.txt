@@ -1,4 +1,4 @@
-Third-party notices for Chameleonkit
+Third-party notices for ChameleonSI
 ============================
 
 Material Design 3 (motion tokens)
@@ -12,18 +12,18 @@ resources are available under the Apache License 2.0 or CC BY 4.0
 - Creative Commons Attribution 4.0 International (CC BY 4.0):
   https://creativecommons.org/licenses/by/4.0/
 
-What Chameleonkit took: the Material 3 standard motion scheme (spatial and
+What ChameleonSI took: the Material 3 standard motion scheme (spatial and
 effects tokens: durations and easing values), reimplemented as
-Chameleonkit's own CSS custom properties. No Material code, imagery, logos
+ChameleonSI's own CSS custom properties. No Material code, imagery, logos
 or branding is included, and nothing here implies Google
-endorsement of Chameleonkit.
+endorsement of ChameleonSI.
 
-Changes made: token values adapted to Chameleonkit's surfaces; the
+Changes made: token values adapted to ChameleonSI's surfaces; the
 expressive motion scheme is not used; monetary digits are never
 animated; reduced-motion preferences are respected.
 
 No Astryx, Hairline or 21st.dev code, figures or assets are
-included in Chameleonkit.
+included in ChameleonSI.
 
 Other third-party material in this repository
 ---------------------------------------------
@@ -100,8 +100,8 @@ handled: the 28 carry provenance, not a licence grant.
 Android wallet (apps/android) — added 2026-12-24
 -------------------------------------------------
 
-The Android app is MIT-licensed as part of Chameleonkit (see LICENSE;
-attribution to Chameleonkit). Its third-party components keep their own
+The Android app is MIT-licensed as part of ChameleonSI (see LICENSE;
+attribution to ChameleonSI). Its third-party components keep their own
 licences. Full audit: apps/android/DEPENDENCY-LICENCES.md. Licence
 texts shipped in the app: apps/android/app/src/main/assets/licences/
 (also shown on the in-app Licences screen).
