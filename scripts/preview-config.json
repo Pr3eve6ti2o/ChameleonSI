@@ -11,11 +11,6 @@
       "scope": "production",
       "default": "unset: Banxa buy path hidden"
     },
-    "VITE_CHAMELEONKIT_D2_HISTORY": {
-      "kind": "flag",
-      "scope": "preview-only",
-      "default": "legacy alias, off unless exactly 1"
-    },
     "VITE_BLOCKSCOUT_API_KEY": {
       "kind": "key",
       "scope": "production",
