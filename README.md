@@ -264,7 +264,7 @@ Homepage views only: web desktop, web mobile, Android home and one image with fo
 </table>
 
 <table>
-<tbody><tr><td width="34%" valign="top" align="center"><sub><strong>Android home</strong></sub><br><a href="docs/preview/android-home.png"><img src="docs/preview/android-home-thumb.png" alt="Home screen inside the Chameleonkit Android wallet app" width="72%"></a></td><td width="66%" valign="top"><sub><strong>Four wallet UIs in one image</strong></sub><br><a href="docs/preview/home-four-wallet-ui.png"><img src="docs/preview/home-four-wallet-ui-thumb.png" alt="Four modern crypto wallet dashboards in one image" width="100%"></a></td></tr></tbody>
+<tbody><tr><td width="27%" valign="top" align="center"><sub><strong>Android home</strong></sub><br><a href="docs/preview/android-home.png"><img src="docs/preview/android-home-thumb.png" alt="Home screen inside the Chameleonkit Android wallet app" width="68.5%"></a></td><td width="73%" valign="top"><sub><strong>Four wallet UIs in one image</strong></sub><br><a href="docs/preview/home-four-wallet-ui.png"><img src="docs/preview/home-four-wallet-ui-thumb.png" alt="Four modern crypto wallet dashboards in one image" width="100%"></a></td></tr></tbody>
 </table>
 
 ## Contributing and licence
