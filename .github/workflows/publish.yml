@@ -7,8 +7,20 @@ name: Publish
 # and the publish job cannot start without the gate. Manual dispatch
 # goes through the same gate. The publish job also requires the
 # `production` environment (configure required reviewers in repo
-# settings) and fails closed without payer-key secrets: the strict
-# build refuses a keyless bundle.
+# settings).
+#
+# Payer-key secrets are deliberately NOT stored in GitHub (owner
+# decision; the standing route is the manual keyless republish).
+# So the gate job first checks only whether the two payer-key
+# repository secrets exist — presence by name, never a value. If
+# either is absent the publish job is skipped with a clear notice
+# and nothing is published: this route never builds or ships a
+# silently keyless bundle, and it no longer fails red on every CI
+# completion for a configuration the owner chose on purpose. If
+# both secrets are added later (repository secrets, so this
+# pre-check can see them; environment-only secrets would not be
+# visible to the gate job), the strict build below still refuses
+# a keyless bundle as a second line of defence.
 #
 # A-SC35 cutover: this branch route is the live route until the
 # owner switches Settings -> Pages -> Source to "GitHub Actions"
@@ -43,6 +55,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       sha: ${{ steps.sha.outputs.sha }}
+      payer_secrets_present: ${{ steps.payer-secrets.outputs.present }}
     steps:
       - name: Resolve publish SHA
         id: sha
@@ -68,10 +81,39 @@ jobs:
           CI_HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
         run: node scripts/publish-gate.mjs --sha "${{ steps.sha.outputs.sha }}"
 
+      # Presence only: the step outputs a boolean and names any
+      # missing secret; values are never printed or output.
+      - name: Check payer-key secrets are configured
+        id: payer-secrets
+        env:
+          VITE_ANKR_API_KEY: ${{ secrets.VITE_ANKR_API_KEY }}
+          VITE_NODEREAL_API_KEY: ${{ secrets.VITE_NODEREAL_API_KEY }}
+        run: |
+          missing=""
+          [ -n "$VITE_ANKR_API_KEY" ] || missing="$missing VITE_ANKR_API_KEY"
+          [ -n "$VITE_NODEREAL_API_KEY" ] || missing="$missing VITE_NODEREAL_API_KEY"
+          if [ -n "$missing" ]; then
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Publish skipped::Payer-key repository secret(s) not configured:$missing. Nothing was published; this route never ships a keyless bundle. The manual keyless republish remains the standing route."
+            {
+              echo "### Publish skipped — payer-key secrets not configured"
+              echo ""
+              echo "Missing repository secret(s):$missing"
+              echo ""
+              echo "Nothing was built or published. This is the expected state while payer keys are deliberately kept out of GitHub; the manual keyless republish is the standing route."
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "present=true" >> "$GITHUB_OUTPUT"
+            echo "Both payer-key repository secrets are configured (presence only; values not shown)."
+          fi
+
   publish:
-    # Disabled only after the A-SC35 artifact cutover (see header);
-    # with the variable unset this job runs exactly as before.
-    if: vars.PAGES_DEPLOY_MODE != 'artifact'
+    # Disabled after the A-SC35 artifact cutover (see header), and
+    # skipped (not failed) while the payer-key repository secrets
+    # are not configured — the gate job posts the notice.
+    if: >-
+      vars.PAGES_DEPLOY_MODE != 'artifact' &&
+      needs.gate.outputs.payer_secrets_present == 'true'
     needs: gate
     runs-on: ubuntu-24.04
     timeout-minutes: 20

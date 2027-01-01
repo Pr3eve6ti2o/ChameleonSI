@@ -7,7 +7,11 @@ name: Publish (Pages artifact)
 # out of git history entirely. This workflow is that alternative,
 # with the same gates as publish.yml: green CI for the exact SHA
 # (scripts/publish-gate.mjs), the production environment, and the
-# strict payer-key build that fails closed without secrets.
+# strict payer-key build. Like publish.yml, the gate job checks
+# only whether the two payer-key repository secrets exist; while
+# they are deliberately not stored in GitHub the deploy job is
+# skipped with a clear notice and nothing is deployed — this
+# route never ships a silently keyless bundle.
 #
 # It does nothing until the owner completes the cutover in
 # docs/REPOSITORY-OPERATIONS.md (A-SC35), in this order:
@@ -57,6 +61,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       sha: ${{ steps.sha.outputs.sha }}
+      payer_secrets_present: ${{ steps.payer-secrets.outputs.present }}
     steps:
       - name: Resolve publish SHA
         id: sha
@@ -82,7 +87,36 @@ jobs:
           CI_HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
         run: node scripts/publish-gate.mjs --sha "${{ steps.sha.outputs.sha }}"
 
+      # Presence only: the step outputs a boolean and names any
+      # missing secret; values are never printed or output.
+      - name: Check payer-key secrets are configured
+        id: payer-secrets
+        env:
+          VITE_ANKR_API_KEY: ${{ secrets.VITE_ANKR_API_KEY }}
+          VITE_NODEREAL_API_KEY: ${{ secrets.VITE_NODEREAL_API_KEY }}
+        run: |
+          missing=""
+          [ -n "$VITE_ANKR_API_KEY" ] || missing="$missing VITE_ANKR_API_KEY"
+          [ -n "$VITE_NODEREAL_API_KEY" ] || missing="$missing VITE_NODEREAL_API_KEY"
+          if [ -n "$missing" ]; then
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Deploy skipped::Payer-key repository secret(s) not configured:$missing. Nothing was published; this route never ships a keyless bundle. The manual keyless republish remains the standing route."
+            {
+              echo "### Deploy skipped — payer-key secrets not configured"
+              echo ""
+              echo "Missing repository secret(s):$missing"
+              echo ""
+              echo "Nothing was built or published. This is the expected state while payer keys are deliberately kept out of GitHub; the manual keyless republish is the standing route."
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "present=true" >> "$GITHUB_OUTPUT"
+            echo "Both payer-key repository secrets are configured (presence only; values not shown)."
+          fi
+
   deploy:
+    # Skipped (not failed) while the payer-key repository secrets
+    # are not configured — the gate job posts the notice.
+    if: needs.gate.outputs.payer_secrets_present == 'true'
     needs: gate
     runs-on: ubuntu-24.04
     timeout-minutes: 20

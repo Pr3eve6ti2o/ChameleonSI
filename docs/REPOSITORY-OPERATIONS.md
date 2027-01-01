@@ -9,7 +9,14 @@ claimed. Nothing here changes the wallet UI.
 
 The example wallet is published to GitHub Pages from the `gh-pages`
 branch by `.github/workflows/publish.yml`, gated on green CI for the
-exact commit and failing closed without payer-key secrets. GitHub
+exact commit. Payer-key secrets are deliberately not stored in
+GitHub, so the workflow's gate job checks only whether the two
+payer-key repository secrets exist: while either is absent the
+publish job is skipped with a clear notice and nothing is
+published — that route never ships a silently keyless bundle, and
+the manual keyless republish remains the standing route. Adding
+both as repository secrets later re-enables the strict
+payer-key build (which still refuses a keyless bundle). GitHub
 Pages is example hosting, not a production recommendation: its
 terms are written for static sites, and anyone running a production
 wallet should self-host the same static build (`apps/web`, `npm run
