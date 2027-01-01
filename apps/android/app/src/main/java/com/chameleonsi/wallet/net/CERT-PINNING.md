@@ -1,6 +1,8 @@
 # CORE-174 — certificate pinning: capture + rotation plan
 
-State: wiring live (`CertPins` + `HouseHttp`), pin set empty.
+State: wiring live (`CertPins` + `HouseHttp`), one host pinned
+(`mainnet.base.org`, two matching captures; review by
+10 Feb 2027, before its leaf expires 17 Feb 2027).
 No pin is ever written from memory or copied from a blog post:
 a wrong pin is a hard TLS failure for every install until an
 app update ships.
@@ -81,12 +83,41 @@ Blockscout hosts (`eth.blockscout.com`,
 `base.blockscout.com`): capture timed out — no evidence,
 no pins.
 
-Status: NOT populated into `CertPins.PINS`. The procedure
-above requires a second capture on a different
-day/network before adding; one capture is evidence, not
-a pin. On a matching second capture, add both hosts with
-leaf + intermediate pins and `reviewByMillis` =
-second-capture date + 90 days. Client wiring is complete:
+Status at capture 1: NOT populated into `CertPins.PINS`.
+The procedure above requires a second capture on a
+different day/network before adding; one capture is
+evidence, not a pin.
+
+### Capture 2 — 1 Jan 2027 (fresh live capture, via CONNECT proxy)
+
+Same method as capture 1 (`openssl s_client -proxy …
+-showcerts`, SPKI pin per certificate; real public
+issuers presented, proxy tunnelled TLS).
+
+`mainnet.base.org`: leaf `CN=base.org`, issuer GTS WE1,
+19 Nov 2026 – 17 Feb 2027, pin
+`sha256/eFCs5Q7Jfln2toplYY0hRtvtCCZuSMHMYUQxUrjAOp0=`;
+intermediate GTS WE1, issuer GTS Root R4,
+13 Dec 2023 – 20 Feb 2029, pin
+`sha256/kIdp6NNEd8wsugYyyIYFsi1ylMCED3hZbSR8ZFsa/A4=`.
+Both match capture 1 exactly, so the host is now pinned
+in `CertPins.PINS` with `reviewByMillis` = 10 Feb 2027
+(a week before leaf expiry, deliberately sooner than
+capture + 90 days): re-capture and ship refreshed pins
+before then, or pinning lapses fail-open at review.
+
+`arb1.arbitrum.io`: ROTATED since capture 1 — leaf
+`CN=arbitrum.io`, issuer Let's Encrypt YE2 (was YE1),
+27 Dec 2026 – 27 Mar 2027, pin
+`sha256/R54okG2ff32VOOsS+abp31yqHkheFG9GJniS0/riixQ=`;
+intermediate YE2 pin
+`sha256/s/tdAOmUzd8syaTuqfgGvFcn6DzA5Cmb+Vby1ST+U3Y=`.
+Two captures disagree, so it is NOT pinned; it is listed
+in `CertPins.EXCLUDED` until two captures agree again.
+Pinning it from either single capture would have bricked
+Arbitrum RPC on rotation.
+
+Client wiring is complete:
 every house client (RpcClient, NonEvmHttp, LifiClient,
 KyberClient, GoPlusScreen, NftService, AlertPriceFetcher,
 HistoryService, PriceService, MarketService,

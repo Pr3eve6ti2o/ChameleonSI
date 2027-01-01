@@ -137,8 +137,20 @@ class VaultSecurityLeftoversTest {
             1,
             CertPins.activePins(now, listOf(CertPins.HostPins("h.example", listOf(pin, pin2), 2_000L))).size,
         )
-        // Shipped set is empty until captured — pinner is a no-op.
-        assertNull(CertPins.pinner(now))
+        // Shipped set: mainnet.base.org only (two matching
+        // captures, 11 Dec 2026 + 1 Jan 2027; CERT-PINNING.md).
+        // Active before its 10 Feb 2027 review date, dropped
+        // fail-open after it; arb1.arbitrum.io rotated between
+        // captures and must stay unpinned/excluded.
+        val shipped = CertPins.activePins(1_800_000_000_000L)
+        assertEquals(listOf("mainnet.base.org"), shipped.map { it.host })
+        assertEquals(2, shipped.single().pins.size)
+        assertTrue(shipped.single().pins.all(CertPins::isWellFormedPin))
+        assertTrue(CertPins.pinner(1_800_000_000_000L) != null)
+        assertTrue(CertPins.activePins(1_802_217_600_001L).isEmpty())
+        assertNull(CertPins.pinner(1_802_217_600_001L))
+        assertTrue("arb1.arbitrum.io" in CertPins.EXCLUDED)
+        assertTrue(CertPins.PINS.none { it.host == "arb1.arbitrum.io" })
     }
 
     @Test

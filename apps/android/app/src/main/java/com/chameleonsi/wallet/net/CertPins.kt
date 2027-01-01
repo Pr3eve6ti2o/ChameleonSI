@@ -7,7 +7,9 @@ import okhttp3.CertificatePinner
  * backup pins and a rotation plan — implemented so it can
  * never brick the app.
  *
- * Honest state: [PINS] is EMPTY. A pin is a SHA-256 of a
+ * Honest state: [PINS] holds one host (mainnet.base.org,
+ * two matching captures — see CERT-PINNING.md). A pin is a
+ * SHA-256 of a
  * host's SubjectPublicKeyInfo; a wrong or stale pin is a
  * hard TLS failure for every user until an app update, so
  * pins must be captured from the live hosts and verified
@@ -37,14 +39,33 @@ object CertPins {
     )
 
     /**
-     * Verified pins only. Still empty: capture 1
-     * (11 Dec 2026, mainnet.base.org + arb1.arbitrum.io,
-     * leaf + intermediate each) is recorded in
-     * CERT-PINNING.md, but the procedure requires a
-     * second capture on a different day/network before
-     * populating — a single capture is never pinned.
+     * Verified pins only. mainnet.base.org: capture 1
+     * (11 Dec 2026) and capture 2 (1 Jan 2027, fresh live
+     * capture) agree exactly on leaf + intermediate SPKI
+     * pins (evidence in CERT-PINNING.md), so it is pinned.
+     * The leaf expires 17 Feb 2027, so reviewBy is
+     * 10 Feb 2027 — before expiry, not capture + 90 days:
+     * re-capture and ship refreshed pins before then, or
+     * pinning lapses fail-open at review. arb1.arbitrum.io
+     * rotated between captures (Let's Encrypt YE1 -> YE2,
+     * new leaf) and is deliberately NOT pinned; it is in
+     * [EXCLUDED] until two captures agree again.
      */
-    val PINS: List<HostPins> = emptyList()
+    val PINS: List<HostPins> = listOf(
+        HostPins(
+            host = "mainnet.base.org",
+            pins = listOf(
+                // Leaf CN=base.org, issuer GTS WE1,
+                // 19 Nov 2026 - 17 Feb 2027.
+                "sha256/eFCs5Q7Jfln2toplYY0hRtvtCCZuSMHMYUQxUrjAOp0=",
+                // Intermediate GTS WE1, issuer GTS Root R4,
+                // 13 Dec 2023 - 20 Feb 2029 (backup, different key).
+                "sha256/kIdp6NNEd8wsugYyyIYFsi1ylMCED3hZbSR8ZFsa/A4=",
+            ),
+            // 10 Feb 2027 00:00 UTC, a week before leaf expiry.
+            reviewByMillis = 1_802_217_600_000L,
+        ),
+    )
 
     /**
      * Hosts deliberately not pinned, with the reason.
@@ -54,6 +75,7 @@ object CertPins {
      * identity rotates or is CDN-fronted.
      */
     val EXCLUDED: Map<String, String> = mapOf(
+        "arb1.arbitrum.io" to "Arbitrum RPC; leaf+intermediate rotated between 11 Dec 2026 and 1 Jan 2027 captures (YE1 -> YE2), pinning would brick on rotation",
         "li.quest" to "swap quotes; CDN-fronted, key rotation would brick swaps",
         "api.dexscreener.com" to "price reads; CDN-fronted, failure is already non-fatal",
         "api.geckoterminal.com" to "market reads; CDN-fronted",
