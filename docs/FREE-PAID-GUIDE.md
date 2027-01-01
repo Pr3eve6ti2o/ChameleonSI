@@ -458,7 +458,9 @@ In order. Do not jump to paying.
 6. **Re-date the figure here.** If a provider's page disagrees with this
    guide, the page wins; correct this guide and its check date.
 
-## Appendix: per-chain routes for the 33 payable chains
+## Appendix: per-chain routes for the payable chains
+
+31 chains are payable with no keys. Adding your own BSC/Base keys raises that to 33; the table below covers all 33.
 
 A chain is payable when a payment page can check a payment on it: 33
 chains, being the 34 history-verified chains minus Arc (a testnet, never

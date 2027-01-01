@@ -39,7 +39,7 @@ Each numbered README is organised around a job, not around a topic. Read only wh
 
 ## Additional documentation
 
-- [Free or Paid](FREE-PAID-GUIDE.md) — Free and Paid paths side by side for every chain and service; the per-chain decision table for the 33 payable chains. Read this before choosing a provider, because the free path and the paid path differ in limits, keys, and failure modes.
+- [Free or Paid](FREE-PAID-GUIDE.md) — Free and Paid paths side by side for every chain and service; the per-chain decision table for the payable chains (31 keyless, 33 with your own BSC/Base keys). Read this before choosing a provider, because the free path and the paid path differ in limits, keys, and failure modes.
 - [Mainnet guide](mainnet/MAINNET-GUIDE.md) — Everything mainnet-specific: guards, signing, unsigned transactions, and rehearsal. Mainnet is where real funds move, so this guide states the guards first and the procedures second.
 - [Architecture decisions (ADRs)](adr/README.md) — The decision record: what was decided, why, and what was rejected. Read an ADR when a guide tells you to do something that looks odd — the reason is usually recorded there, not in the guide.
 - [Reference implementation](IMPLEMENTATION.md) — The small reference implementation for creation and watch-only derivation.
@@ -70,7 +70,7 @@ If your task is a single job, ignore the order and go straight to that guide's r
 
 - [Web wallet guide](web-wallet/WEB-GUIDE.md) — The web wallet (`apps/web`): screens, build, and the dated 2026-11-08 testnet build spec it retains, with currency notes for what has changed since.
 - [Android wallet guide](android-wallet/ANDROID-GUIDE.md) — The Android wallet: build, screens, and evidence.
-- [Android release signing](ANDROID-RELEASE-SIGNING.md) — Owner-held release key plan: generation, backup, fingerprint, signing, and tester migration. Current APK is test-only until it ships.
+- [Android release signing](ANDROID-RELEASE-SIGNING.md) — Owner-held release key plan: generation, backup, fingerprint, signing, and tester migration. Release APKs are signed with the owner-held release key and published on GitHub Releases with SHA-256 checksums.
 - [Android crypto wallet UI resources](ANDROID-UI-RESOURCES.md) — Design kits, code templates, design systems, real wallets to study, directories, galleries and icons, with licences and a template inventory.
 
 ## Next step

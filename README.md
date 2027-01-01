@@ -209,9 +209,11 @@ Chameleonkit is free under the MIT licence. Some features need a key from anothe
 | Solana NFTs | Helius key plus a feature flag in your build |
 | Relay swap quotes | Your Relay API key behind a proxy server you run, named in `VITE_RELAY_PROXY_URL` |
 | Buy with a card | A provider account — the tile appears once you set one up |
+| Blockscout history (higher limits) | Free Blockscout Pro key (`proapi_…`) |
+| Android APK | Free — signed release on GitHub Releases |
 | Hosting | Static hosting. It can be free or paid |
 
-The keys are optional. Details and provider plans are in the [Free and Paid guide](docs/FREE-PAID-GUIDE.md). Check the provider's own page for current prices.
+Payment pages check 31 chains with no keys, and 33 when you add your own BSC/Base keys. The keys are optional. Details and provider plans are in the [Free and Paid guide](docs/FREE-PAID-GUIDE.md). Check the provider's own page for current prices.
 
 Key names are in [apps/web/.env.example](apps/web/.env.example). `VITE_*` values ship in the public browser bundle, so keep secrets server-side and put only public values there.
 
