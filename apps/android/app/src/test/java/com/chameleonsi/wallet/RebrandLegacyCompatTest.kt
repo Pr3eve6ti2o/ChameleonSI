@@ -13,7 +13,7 @@ import org.junit.Test
 
 /**
  * ChameleonSI rebrand: pre-rebrand artefacts must keep working.
- * The package rename (com.bawa.wallet -> com.chameleonsi.wallet)
+ * The package rename (com.chameleonkit.wallet -> com.chameleonsi.wallet)
  * is a new install identity, so the migration path is the
  * encrypted backup / export files the old app wrote — their
  * legacy magic and AAD values are accepted on import, and a
@@ -50,7 +50,7 @@ class RebrandLegacyCompatTest {
         val legacyBlob = VaultCrypto.seal(
             key,
             payload,
-            "bawa-wallet-backup-v2".toByteArray(Charsets.UTF_8),
+            "chameleonkit-wallet-backup-v2".toByteArray(Charsets.UTF_8),
         )
         VaultCrypto.wipe(key)
         VaultCrypto.wipe(payload)
@@ -114,7 +114,7 @@ class RebrandLegacyCompatTest {
             val legacyWrapped = VaultCrypto.seal(
                 pwKey,
                 dk,
-                "bawa-vault/pw-wrap/v3".toByteArray(),
+                "chameleonkit-vault/pw-wrap/v3".toByteArray(),
             )
             VaultCrypto.wipe(pwKey)
             VaultCrypto.wipe(dk)

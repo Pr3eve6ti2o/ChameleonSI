@@ -30,10 +30,10 @@ import { mnemonicToSeedSync } from '@scure/bip39';
 import { normalizeMnemonic, normalizePassphrase } from './passphrase';
 import { bytesToBase64Url } from './api-key';
 
-// Domain strings keep their pre-rebrand values on purpose: signed
-// payment links never expire, and changing the domain would make
-// every already-issued signed link fail verification.
-export const PAYMENT_SIGNING_DOMAIN = 'bawa/payment-link-signing/v1';
+// Domain strings were renamed with the product (owner order, no
+// exceptions): signed links issued under the old domain no longer
+// verify and must be reissued.
+export const PAYMENT_SIGNING_DOMAIN = 'chameleonkit/payment-link-signing/v1';
 
 export type PaymentSignatureState = 'signed' | 'altered' | 'unsigned';
 
@@ -216,7 +216,7 @@ function canonicalPaymentLinkBytesV1(
 ): Uint8Array {
   const form = params.get('mode') === 'multi' ? 'multi' : 'single';
   const chunks: Uint8Array[] = [
-    utf8ToBytes(`bawa/payment-link/v1\n${form}\n`),
+    utf8ToBytes(`chameleonkit/payment-link/v1\n${form}\n`),
   ];
   for (const [key, value] of sortedEntries(params)) {
     const valueBytes = utf8ToBytes(value);

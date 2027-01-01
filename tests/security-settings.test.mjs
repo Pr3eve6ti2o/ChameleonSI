@@ -84,7 +84,7 @@ describe('key-storage settings (W-securityBestPractices)', () => {
     assert.match(vault, /export function removeLegacyStoredKey/);
     // The legacy key name may only be read for deletion, never written.
     assert.doesNotMatch(vault, /setItem\(\s*LEGACY_VAULT_KEY_STORAGE_KEY/);
-    assert.doesNotMatch(vault, /setItem\(\s*'bawa-vault-key'/);
+    assert.doesNotMatch(vault, /setItem\(\s*'chameleonkit-vault-key'/);
     for (const file of sourceFiles(webSrc)) {
       const text = readFileSync(file, 'utf8');
       assert.doesNotMatch(

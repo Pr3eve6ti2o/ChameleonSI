@@ -65,15 +65,14 @@ const scope = globalThis;
 // { type: 'CHAMELEONKIT_SW_KILL' } to unregister this worker and drop every
 // chameleonkit-* cache, so a bad shell cannot persist. No UI sends it today.
 scope.addEventListener('message', (event) => {
-  // BAWA_SW_KILL is the pre-rebrand spelling; accept both.
-  if (event.data?.type !== 'CHAMELEONKIT_SW_KILL' && event.data?.type !== 'BAWA_SW_KILL') return;
+  if (event.data?.type !== 'CHAMELEONKIT_SW_KILL') return;
   event.waitUntil(
     scope.caches
       .keys()
       .then((keys) =>
         Promise.all(
           keys
-            .filter((key) => key.startsWith('chameleonkit-') || key.startsWith('bawa-'))
+            .filter((key) => key.startsWith('chameleonkit-'))
             .map((key) => scope.caches.delete(key)),
         ),
       )
@@ -107,7 +106,7 @@ scope.addEventListener('activate', (event) => {
           keys
             .filter(
               (key) =>
-                (key.startsWith('chameleonkit-') || key.startsWith('bawa-')) &&
+                key.startsWith('chameleonkit-') &&
                 key !== SHELL_CACHE &&
                 key !== WASM_CACHE &&
                 key !== previousShell,

@@ -1,5 +1,5 @@
 // Modified from upstream Super Video Downloader (GPL-3.0, see
-// captcha/licenses/GPL-3.0-SVD.txt) in Bawa, last on 2026-12-02; see the
+// captcha/licenses/GPL-3.0-SVD.txt) in ChameleonSI, last on 2026-12-02; see the
 // modified-files list in captcha/README.md. The rest of
 // this file is upstream code.
 package com.myAllVideoBrowser.ui.main.home.browser

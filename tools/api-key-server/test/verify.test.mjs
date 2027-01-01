@@ -143,6 +143,6 @@ test('server verifies over HTTP and refuses secret material', async () => {
 test('config fails closed without hashes or with a short pepper', () => {
   assert.throws(() => loadConfig({}));
   assert.throws(() =>
-    loadConfig({ BAWA_API_KEY_HASHES: hashApiKey(TEST_KEY), BAWA_API_KEY_PEPPER: 'short' }),
+    loadConfig({ CHAMELEONKIT_API_KEY_HASHES: hashApiKey(TEST_KEY), CHAMELEONKIT_API_KEY_PEPPER: 'short' }),
   );
 });

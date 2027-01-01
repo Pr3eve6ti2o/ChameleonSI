@@ -6117,7 +6117,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   // Vault open on mount: a passwordless vault is opened into the vault
   // closure with no prompt, so the vault is open from boot; a password
   // vault stays locked until the user unlocks it. First, the one-time
-  // upgrade cleanup: any `bawa-vault-key` left by the removed auto-unlock
+  // upgrade cleanup: any `chameleonkit-vault-key` left by the removed auto-unlock
   // mechanism is deleted (it is never read). vaultState/vaultProfileIds
   // are read from storage at the same time (no vault -> 'no-vault'). The
   // public addresses rehydrated from storage in initialWalletState need

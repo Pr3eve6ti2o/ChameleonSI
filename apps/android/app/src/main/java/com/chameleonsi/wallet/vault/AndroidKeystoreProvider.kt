@@ -53,10 +53,10 @@ object AndroidKeystoreProvider {
     // still be found, or the blob can never open. A fresh
     // install under the new package has none of these and
     // generates under the current aliases above.
-    private const val LEGACY_KEY_ALIAS = "bawa_wallet_vault_device_key"
-    private const val LEGACY_STRONGBOX_ALIAS = "bawa_wallet_vault_device_key_sb"
-    private const val LEGACY_STRICT_ALIAS = "bawa_wallet_vault_device_key_v2"
-    private const val LEGACY_STRICT_STRONGBOX_ALIAS = "bawa_wallet_vault_device_key_sb_v2"
+    private const val LEGACY_KEY_ALIAS = "chameleonkit_wallet_vault_device_key"
+    private const val LEGACY_STRONGBOX_ALIAS = "chameleonkit_wallet_vault_device_key_sb"
+    private const val LEGACY_STRICT_ALIAS = "chameleonkit_wallet_vault_device_key_v2"
+    private const val LEGACY_STRICT_STRONGBOX_ALIAS = "chameleonkit_wallet_vault_device_key_sb_v2"
     private const val KEYSTORE = "AndroidKeyStore"
     private const val GCM_TAG_BITS = 128
 

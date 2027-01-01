@@ -34,7 +34,7 @@ abstract class AppDatabase : RoomDatabase() {
         // same-package restore, manual copy — it is moved to
         // the current name instead of being orphaned beside a
         // fresh empty database.
-        const val LEGACY_NAME = "bawa-wallet.db"
+        const val LEGACY_NAME = "chameleonkit-wallet.db"
 
         /**
          * Moves a legacy-named database (with its -wal/-shm/

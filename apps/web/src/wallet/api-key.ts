@@ -88,11 +88,11 @@ export const LEGACY_API_KEY_PREFIX = 'bwk_';
 /**
  * Domain separation for the derivation. Bumping the version string
  * derives a wholly different key family — the escape hatch if the
- * scheme itself ever needs replacing. The string keeps its
- * pre-rebrand value on purpose: it is a cryptographic domain, not
- * branding, and changing it would silently rekey every merchant.
+ * scheme itself ever needs replacing. The domain was renamed with
+ * the product (owner order, no exceptions), so keys derived under
+ * the old domain no longer verify.
  */
-export const API_KEY_DOMAIN = 'bawa/api-key/v1';
+export const API_KEY_DOMAIN = 'chameleonkit/api-key/v1';
 
 
 /** HKDF output length: 32 bytes, rendered as 43 base64url chars. */

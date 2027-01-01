@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.24;
 
-/// @title BawaForwarder — one deposit address, one fixed destination.
+/// @title ChameleonSIForwarder — one deposit address, one fixed destination.
 /// @notice Original minimal implementation of the fixed-destination
 /// forwarder pattern used by self-hosted payment gateways.
 /// Design behaviours: verifying a token sweep by the forwarder's resulting
@@ -18,7 +18,7 @@ interface IERC20Minimal {
     function transfer(address to, uint256 amount) external returns (bool);
 }
 
-contract BawaForwarder {
+contract ChameleonSIForwarder {
     address public immutable destination;
     uint256 private _lock;
 
@@ -133,7 +133,7 @@ contract BawaForwarder {
 /// @notice CREATE2 factory: one forwarder per invoice salt, all bound to
 /// the same immutable destination chosen at factory deployment. Changing
 /// the collection wallet means deploying a new factory — by design.
-contract BawaForwarderFactory {
+contract ChameleonSIForwarderFactory {
     address public immutable destination;
 
     event ForwarderDeployed(
@@ -153,7 +153,7 @@ contract BawaForwarderFactory {
 
     function predict(bytes32 salt) public view returns (address) {
         bytes32 initHash = keccak256(
-            abi.encodePacked(type(BawaForwarder).creationCode, abi.encode(destination))
+            abi.encodePacked(type(ChameleonSIForwarder).creationCode, abi.encode(destination))
         );
         return address(uint160(uint256(keccak256(
             abi.encodePacked(bytes1(0xff), address(this), salt, initHash)
@@ -168,7 +168,7 @@ contract BawaForwarderFactory {
     function deploy(bytes32 salt) external returns (address forwarder) {
         forwarder = predict(salt);
         if (forwarder.code.length != 0) return forwarder;
-        forwarder = address(new BawaForwarder{salt: salt}(destination));
+        forwarder = address(new ChameleonSIForwarder{salt: salt}(destination));
         emit ForwarderDeployed(forwarder, salt, forwarder.balance);
     }
 }

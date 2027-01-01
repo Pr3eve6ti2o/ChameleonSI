@@ -1,6 +1,6 @@
-# Bawa Web starter
+# ChameleonSI Web starter
 
-This is the Web starter for Bawa AI Wallet Builder, built on the vendored
+This is the Web starter for ChameleonSI AI Wallet Builder, built on the vendored
 token-ui foundation. It supports in-browser wallet generation and recovery,
 watch-only import, offline signing with broadcast for EVM chains via a
 single Send tap, and read-only balances and transaction history via chain
@@ -236,7 +236,7 @@ TON is derived at `m/44'/607'/0'` (V4 R2) — see the TON entry below.
  an option. Send broadcast on TON is not implemented; a TON swap order can be broadcast through STON.fi. No secrets leave the
  browser.
 - **WalletConnect:** removed in the providers programme (2026-11-26).
- Connecting Bawa to dApps needs a free Reown Cloud project ID, which has
+ Connecting ChameleonSI to dApps needs a free Reown Cloud project ID, which has
  not been set up — without one the relay never connects, so the screen,
  its client modules and the `@walletconnect/*` dependencies were removed
  rather than shipped dead. No keys or funds are affected. To bring it
@@ -422,7 +422,7 @@ Fantom), with one directory correction: Gnosis is `blockchains/xdai`
 `info.json` name was verified at fetch time. Lane 80-APP (2026-11-24)
 adds the thirty-four expanded-chain logos from the same source and
 pinned commit (87 chain logos at that point — 95 today), with directory
-corrections where the Bawa key differs from the Trust Wallet directory
+corrections where the ChameleonSI key differs from the Trust Wallet directory
 (Kava `kavaevm`, Sei EVM `seievm` vs Sei Cosmos `sei`, IoTeX
 `iotexevm`, Conflux `cfxevm`, Ethereum Classic `classic`, ZetaChain
 `zetaevm`, XRP `ripple`, Injective `nativeinjective`). Each logo's
@@ -546,17 +546,17 @@ Sources: a research note kept outside this repository, not included here
 
 - **Card treatment** — instalanding.ai `systems/oishi` (cream paper, ink
  borders, hard offset shadows) and `systems/linework` (dot-grid paper,
- 66 tokens; the closest match to Bawa's drawing-illustration style).
- Bawa's tokens are formalised on Linework's roles in
+ 66 tokens; the closest match to ChameleonSI's drawing-illustration style).
+ ChameleonSI's tokens are formalised on Linework's roles in
  `src/ui/styles/globals.css` (paper / ink / coral + sun accents / mono
- for technical annotations) with a new `--bawa-shadow` token
- (`4px 4px 0 var(--bawa-ink)`, Tailwind `shadow-bawa`). The Popular
+ for technical annotations) with a new `--chameleonkit-shadow` token
+ (`4px 4px 0 var(--chameleonkit-ink)`, Tailwind `shadow-chameleonkit`). The Popular
  chains cards use it, with a press state (translate + shadow off, the
  OJO 8-state active state). No new colours: the 4-colour cap holds. [Superseded 2026-11-27: the owner picked style B (polished financial style), which restores semantic colours and retires the 4-colour cap — see docs/DECISIONS.md §34.]
   Visual polish 2026-12-27 (owner dashboard ideas, branch preview): warm sun wash over paper, rounder cards/buttons (20/14px), soft card/button elevation and a sun-gradient balance hero with pill action tiles — existing tokens via `color-mix` only, no new colours, no decorative art; gradient/shadow selectors pinned in `globals.test.ts`. Additional polish 2026-12-28 (owner Settings/Swap/Activity/Send/Receive ideas; Help & support excluded): soft panels, pill tabs/filters/fee tiers, warm strips and hover rows on those screens — no fake Track/Limit/support surfaces, no decorative art.
 - **Row anatomy** — Ivy Wallet `feature/accounts` (patterns only;
  Kotlin/Compose, GPL-3.0, no code copied): icon + name + balance, no
- Retry. Bawa's no-wallet rows follow it (zero balance, real logo, real
+ Retry. ChameleonSI's no-wallet rows follow it (zero balance, real logo, real
  price state). Ivy `feature/exchange-rates` (price with source +
  freshness) is the strip's price + "per BTC" + CoinGecko attribution.
 - **Hero number** — Magic UI Number Ticker (MIT; re-implemented, not
@@ -603,7 +603,7 @@ Verified on this tree on 2026-12-04 (main `cafe6cf0`, BSC/Base finish — gates 
 4,678 passed + 5 skipped (4,683 total, exit 0); `tsc --noEmit` 0 errors;
 `eslint` 0 errors; `vite build` passes; JS bundle 5,023,538 / 6,000,000
 budget (976,462 B headroom) at the merge tip; republish build 5,024,248 / 6,000,000. The live site
-(<https://pr3eve6ti2o.github.io/bawa/>) serves main `cafe6cf0` (gh-pages `d83dc134`, republished 2026-12-04).
+(<https://pr3eve6ti2o.github.io/ChameleonSI/>) serves main `cafe6cf0` (gh-pages `d83dc134`, republished 2026-12-04).
 
 Verified on this tree on 2026-12-04 (main `a3a9a246`, docs-refresh-2): Vitest 178 files,
 4,613 passed + 5 skipped (4,618 total, exit 0, 88.60 s); `tsc --noEmit` 0 errors;
@@ -615,19 +615,19 @@ Verified on this tree on 2026-12-04 (main `d436dfe3`, fix-remainders merge, CI r
 4,463 passed + 5 skipped (4,468 total, exit 0); `tsc --noEmit` 0 errors;
 `eslint` 0 errors; `vite build` passes; JS bundle 4,928,590 / 6,000,000
 budget (1,071,410 B headroom). The live site
-(<https://pr3eve6ti2o.github.io/bawa/>) serves main `d436dfe3` (gh-pages `5e2b8499`, republished 2026-12-04).
+(<https://pr3eve6ti2o.github.io/ChameleonSI/>) serves main `d436dfe3` (gh-pages `5e2b8499`, republished 2026-12-04).
 
 Verified on this tree on 2026-12-02 (fix-audit-3-b tip, Node v22.23.4, first-hand on build VM B, fix-audit-3 Lane B): Vitest 164 files,
 4,182 passed + 5 skipped (4,187 total, exit 0, 86.89 s); `tsc --noEmit` 0 errors;
 `eslint` 0 errors; `vite build` passes; JS bundle 4,871,797 / 6,000,000
 budget (1,128,203 B headroom). The branch build at the fix-audit-3-b tip is unpublished; the live site
-(<https://pr3eve6ti2o.github.io/bawa/>) serves the latest published build of this branch until the fix-audit-3 merge is republished.
+(<https://pr3eve6ti2o.github.io/ChameleonSI/>) serves the latest published build of this branch until the fix-audit-3 merge is republished.
 
 Verified on this tree on 2026-12-02 (HEAD `0a1963f2`, Node v22.23.4, first-hand on build VM B, fix-audit-2 Lane A): Vitest 163 files,
 4,141 passed + 5 skipped (4,146 total, exit 0, 101.81 s); `tsc --noEmit` 0 errors;
 `eslint` 0 errors; `vite build` passes; JS bundle 4,863,330 / 6,000,000
 budget (1,136,670 B headroom). The live site
-(<https://pr3eve6ti2o.github.io/bawa/>) served the published main build at that tip.
+(<https://pr3eve6ti2o.github.io/ChameleonSI/>) served the published main build at that tip.
 
 ## Where to look next
 

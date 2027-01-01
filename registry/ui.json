@@ -20,7 +20,7 @@
       "operations": [
         "ui"
       ],
-      "notes": "SELECTED Web foundation (Phase 5, inspected 2026-11-10: commit 6380d5d4 exists, dated 2026-05-14; MIT licence confirmed; 107 files; React + Vite + pnpm 10.33.0, Node >=22.12.0. No mnemonic, private-key, seed, keystore, fetch, axios, RPC or WalletConnect code; localStorage only for the theme preference. Provides no engine, derivation, vault, custody, signing, RPC or indexing. Mock data must be replaced by the Bawa engine boundary in Phase 6. See templates/web/UPSTREAM.md."
+      "notes": "SELECTED Web foundation (Phase 5, inspected 2026-11-10: commit 6380d5d4 exists, dated 2026-05-14; MIT licence confirmed; 107 files; React + Vite + pnpm 10.33.0, Node >=22.12.0. No mnemonic, private-key, seed, keystore, fetch, axios, RPC or WalletConnect code; localStorage only for the theme preference. Provides no engine, derivation, vault, custody, signing, RPC or indexing. Mock data must be replaced by the ChameleonSI engine boundary in Phase 6. See templates/web/UPSTREAM.md."
     },
     {
       "id": "web-02-shadcn-ui",
@@ -43,7 +43,7 @@
     },
     {
       "id": "web-03-custom-react",
-      "name": "Custom React UI (Bawa specification)",
+      "name": "Custom React UI (ChameleonSI specification)",
       "status": "PROPOSED",
       "source": "none",
       "revision": "none",
@@ -77,7 +77,7 @@
       "operations": [
         "ui"
       ],
-      "notes": "HISTORICAL (superseded 2026-12-24): this foundation described the replaced watch-only Android starter. The merged Bawa Android wallet uses and-04-custom-compose. Original record: SELECTED Android foundation, UI LAYER ONLY (Phase 5, inspected 2026-11-10: commit a4fa2172 exists, dated 2026-09-30; Apache-2.0 confirmed; 20 files; Gradle 8.7, AGP 8.2.2, Kotlin 1.9.22, Compose BOM 2024.02.00, JVM 17 — JDK 17 CONFIRMED by the starter. Its wdk-core-kotlin engine module is OUTSIDE this repo (settings.gradle includes it from ../wdk-core-kotlin), so the starter does NOT build standalone; UI-only adoption must remove that dependency and all WdkCore imports and rebuild the protected 24-word ceremony. The upstream template has 7 screens (Welcome/Create/Import/Home/Send/Receive/Sign); the Bawa Android starter built on it implements all 14 screens of the docs/14 section 5.1 contract (Welcome, CreateWallet, ImportWallet, MnemonicBackup, Portfolio, AssetList, AssetDetail, Receive, Send, TransactionHistory, TransactionDetail, NetworkSelection, WalletManagement, SecuritySettings), verified by first-hand count in apps/android on 2026-11-20. See templates/android/UPSTREAM.md."
+      "notes": "HISTORICAL (superseded 2026-12-24): this foundation described the replaced watch-only Android starter. The merged ChameleonSI Android wallet uses and-04-custom-compose. Original record: SELECTED Android foundation, UI LAYER ONLY (Phase 5, inspected 2026-11-10: commit a4fa2172 exists, dated 2026-09-30; Apache-2.0 confirmed; 20 files; Gradle 8.7, AGP 8.2.2, Kotlin 1.9.22, Compose BOM 2024.02.00, JVM 17 — JDK 17 CONFIRMED by the starter. Its wdk-core-kotlin engine module is OUTSIDE this repo (settings.gradle includes it from ../wdk-core-kotlin), so the starter does NOT build standalone; UI-only adoption must remove that dependency and all WdkCore imports and rebuild the protected 24-word ceremony. The upstream template has 7 screens (Welcome/Create/Import/Home/Send/Receive/Sign); the ChameleonSI Android starter built on it implements all 14 screens of the docs/14 section 5.1 contract (Welcome, CreateWallet, ImportWallet, MnemonicBackup, Portfolio, AssetList, AssetDetail, Receive, Send, TransactionHistory, TransactionDetail, NetworkSelection, WalletManagement, SecuritySettings), verified by first-hand count in apps/android on 2026-11-20. See templates/android/UPSTREAM.md."
     },
     {
       "id": "and-02-devkit-wallet",
@@ -116,7 +116,7 @@
     },
     {
       "id": "and-04-custom-compose",
-      "name": "Custom Jetpack Compose UI (Bawa specification)",
+      "name": "Custom Jetpack Compose UI (ChameleonSI specification)",
       "status": "IMPLEMENTED_AND_VERIFIED",
       "source": "apps/android (in-repo)",
       "revision": "0.10.88/versionCode 110 (2026-12-24 merge)",
@@ -134,8 +134,8 @@
       "notes": "SELECTED Android foundation since the 2026-12-24 merge: custom Jetpack Compose UI (HouseKit/Theme tokens, 50 screens, Material3, Compose BOM 2024.12.01) in apps/android, package com.chameleonsi.wallet. Canonical skill .agents/skills/perfect-android-wallet/SKILL.md; state/stack apps/android/README.md. Unit/lint/assemble green in CI; androidTest NOT-RUN for the merge; no funded mainnet proof claimed. Supersedes and-01-wdk-starter-kotlin, which described the replaced watch-only starter."
     },
     {
-      "id": "style-04-bawa-balanced",
-      "name": "Bawa Balanced (STYLE-04)",
+      "id": "style-04-chameleonkit-balanced",
+      "name": "ChameleonSI Balanced (STYLE-04)",
       "status": "SUPERSEDED",
       "source": "docs/UI-UX-CATALOGUE.md",
       "revision": "none",
@@ -169,7 +169,7 @@
       "operations": [
         "ui"
       ],
-      "notes": "Current visual direction (owner pick 2026-11-27, docs/DECISIONS.md section 34; ADR-0002 amendment 2026-11-28), superseding Bawa Balanced (STYLE-04) and its 4-colour cap. Polished financial: flat, hairline, tabular, real semantic colour. Only the QR share-card templates and the Welcome illustration keep the paper/comic touch. Design reference only, never source code. (Recorded 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1H-F72.)"
+      "notes": "Current visual direction (owner pick 2026-11-27, docs/DECISIONS.md section 34; ADR-0002 amendment 2026-11-28), superseding ChameleonSI Balanced (STYLE-04) and its 4-colour cap. Polished financial: flat, hairline, tabular, real semantic colour. Only the QR share-card templates and the Welcome illustration keep the paper/comic touch. Design reference only, never source code. (Recorded 2026-12-02, fix-audit-3 Lane F, audit-redo finding 1H-F72.)"
     },
     {
       "id": "research-edge-react-gui",

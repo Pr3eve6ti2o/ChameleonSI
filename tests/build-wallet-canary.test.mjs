@@ -29,7 +29,7 @@ const BUILD_WALLET = join(REPO_ROOT, 'scripts', 'build-wallet.mjs');
 const CANARY = 'PR1-CANARY-7QZ42-NON-SECRET';
 
 function runBuild(t, request, extraEnv = {}) {
-  const dir = mkdtempSync(join(tmpdir(), 'bawa-canary-'));
+  const dir = mkdtempSync(join(tmpdir(), 'chameleonkit-canary-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const reportPath = join(dir, 'report.json');
   const result = spawnSync(

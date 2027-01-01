@@ -66,16 +66,16 @@ def resolve_secrets_dir(env=None):
         return value if isinstance(value, str) and value else None
 
     fresh = _value("CHAMELEONKIT_SECRETS_DIR")
-    # BAWA_SECRETS_DIR is the pre-rebrand name; NOVA_ is older still.
-    legacy = _value("BAWA_SECRETS_DIR") or _value("NOVA_SECRETS_DIR")
+    # NOVA_SECRETS_DIR is the older name, still accepted with a warning.
+    legacy = _value("NOVA_SECRETS_DIR")
     if fresh is not None and legacy is not None:
         if os.path.expanduser(fresh) != os.path.expanduser(legacy):
             raise SystemExit(
                 "conflicting secrets directories: CHAMELEONKIT_SECRETS_DIR and "
-                "a legacy name (BAWA_SECRETS_DIR/NOVA_SECRETS_DIR) are both set to different values; set only one"
+                "a legacy name (NOVA_SECRETS_DIR) are both set to different values; set only one"
             )
         print(
-            "warning: BAWA_SECRETS_DIR/NOVA_SECRETS_DIR is deprecated; use CHAMELEONKIT_SECRETS_DIR",
+            "warning: NOVA_SECRETS_DIR is deprecated; use CHAMELEONKIT_SECRETS_DIR",
             file=sys.stderr,
         )
         return os.path.expanduser(fresh)
@@ -83,7 +83,7 @@ def resolve_secrets_dir(env=None):
         return os.path.expanduser(fresh)
     if legacy is not None:
         print(
-            "warning: BAWA_SECRETS_DIR/NOVA_SECRETS_DIR is deprecated; use CHAMELEONKIT_SECRETS_DIR",
+            "warning: NOVA_SECRETS_DIR is deprecated; use CHAMELEONKIT_SECRETS_DIR",
             file=sys.stderr,
         )
         return os.path.expanduser(legacy)
@@ -114,8 +114,8 @@ def _publish_no_clobber(tmp: str, dest: str) -> None:
 
 
 def _read_key() -> bytearray:
-    raw = os.environ.get("CHAMELEONKIT_DATA_KEY") or os.environ.get("BAWA_DATA_KEY")
-    if raw and os.environ.get("CHAMELEONKIT_ALLOW_ENV_DATA_KEY", os.environ.get("BAWA_ALLOW_ENV_DATA_KEY")) != "1":
+    raw = os.environ.get("CHAMELEONKIT_DATA_KEY")
+    if raw and os.environ.get("CHAMELEONKIT_ALLOW_ENV_DATA_KEY") != "1":
         # A-TL4: an env-carried key is visible to same-user processes;
         # accepting it must be an explicit, per-run opt-in, not a
         # stale export silently taking effect.

@@ -72,14 +72,14 @@ describe('secrets directory resolution (CHAMELEONKIT_SECRETS_DIR migration)', ()
     // T43 r2a Fix 1 / F3: a standalone generate.js run must not bypass
     // the wrapper's refusal — resolveSecretsDir refuses every returned
     // path that is a symlink.
-    const dir = fs.mkdtempSync(join(os.tmpdir(), 'bawa-secrets-dir-'));
+    const dir = fs.mkdtempSync(join(os.tmpdir(), 'chameleonkit-secrets-dir-'));
     try {
       const target = join(dir, 'real');
       fs.mkdirSync(target);
       const link = join(dir, 'link');
       fs.symlinkSync(target, link, 'dir');
       assert.throws(
-        () => resolveSecretsDir({ BAWA_SECRETS_DIR: link }),
+        () => resolveSecretsDir({ CHAMELEONKIT_SECRETS_DIR: link }),
         /refusing symlinked secrets directory/,
       );
       assert.throws(
@@ -92,7 +92,7 @@ describe('secrets directory resolution (CHAMELEONKIT_SECRETS_DIR migration)', ()
   });
 
   test('a missing secrets directory is fine (it is created later)', () => {
-    const missing = join(os.tmpdir(), `bawa-secrets-missing-${process.pid}`);
-    assert.equal(resolveSecretsDir({ BAWA_SECRETS_DIR: missing }), missing);
+    const missing = join(os.tmpdir(), `chameleonkit-secrets-missing-${process.pid}`);
+    assert.equal(resolveSecretsDir({ CHAMELEONKIT_SECRETS_DIR: missing }), missing);
   });
 });

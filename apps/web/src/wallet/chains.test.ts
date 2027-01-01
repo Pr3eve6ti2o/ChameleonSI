@@ -290,19 +290,19 @@ describe('chains registry', () => {
     expect(pathFor('avax', 0, 0)).toBe("m/44'/60'/0'/0/0");
     expect(pathFor('ltc', 0, 0)).toBe("m/84'/2'/0'/0/0");
     expect(pathFor('doge', 0, 0)).toBe("m/44'/3'/0'/0/0");
-    expect(profileFor('btc')).toBe('bawa-btc-bip84-v1');
-    expect(profileFor('eth')).toBe('bawa-evm-bip44-v1');
-    expect(profileFor('trx')).toBe('bawa-trx-bip44-v1');
-    expect(profileFor('ton')).toBe('bawa-ton-v4r2-v1');
-    expect(profileFor('sol')).toBe('bawa-sol-bip44-v1');
-    expect(profileFor('bsc')).toBe('bawa-evm-bip44-v1');
-    expect(profileFor('matic')).toBe('bawa-evm-bip44-v1');
-    expect(profileFor('arb')).toBe('bawa-evm-bip44-v1');
-    expect(profileFor('op')).toBe('bawa-evm-bip44-v1');
-    expect(profileFor('base')).toBe('bawa-evm-bip44-v1');
-    expect(profileFor('avax')).toBe('bawa-evm-bip44-v1');
-    expect(profileFor('ltc')).toBe('bawa-ltc-bip84-v1');
-    expect(profileFor('doge')).toBe('bawa-doge-bip44-v1');
+    expect(profileFor('btc')).toBe('chameleonkit-btc-bip84-v1');
+    expect(profileFor('eth')).toBe('chameleonkit-evm-bip44-v1');
+    expect(profileFor('trx')).toBe('chameleonkit-trx-bip44-v1');
+    expect(profileFor('ton')).toBe('chameleonkit-ton-v4r2-v1');
+    expect(profileFor('sol')).toBe('chameleonkit-sol-bip44-v1');
+    expect(profileFor('bsc')).toBe('chameleonkit-evm-bip44-v1');
+    expect(profileFor('matic')).toBe('chameleonkit-evm-bip44-v1');
+    expect(profileFor('arb')).toBe('chameleonkit-evm-bip44-v1');
+    expect(profileFor('op')).toBe('chameleonkit-evm-bip44-v1');
+    expect(profileFor('base')).toBe('chameleonkit-evm-bip44-v1');
+    expect(profileFor('avax')).toBe('chameleonkit-evm-bip44-v1');
+    expect(profileFor('ltc')).toBe('chameleonkit-ltc-bip84-v1');
+    expect(profileFor('doge')).toBe('chameleonkit-doge-bip44-v1');
   });
 
   it('derives TON addresses per account and index on hardened paths (Lane A)', () => {
@@ -1194,7 +1194,7 @@ describe('capabilities.json registry shape and identity', () => {
       displayName: 'Bitcoin',
       networkId: 'bip122:000000000019d6689c085ae165831e93',
       assetId: 'bip122:000000000019d6689c085ae165831e93/slip44:0',
-      profileId: 'bawa-btc-bip84-v1',
+      profileId: 'chameleonkit-btc-bip84-v1',
       rpcEndpoints: ['https://mempool.space/api', 'https://blockstream.info/api'],
     },
     ethereum: {
@@ -1214,7 +1214,7 @@ describe('capabilities.json registry shape and identity', () => {
       displayName: 'Ethereum',
       networkId: 'eip155:1',
       assetId: 'eip155:1/slip44:60',
-      profileId: 'bawa-evm-bip44-v1',
+      profileId: 'chameleonkit-evm-bip44-v1',
       rpcEndpoints: [
         'https://ethereum-rpc.publicnode.com',
         'https://eth.drpc.org',
@@ -1237,7 +1237,7 @@ describe('capabilities.json registry shape and identity', () => {
       displayName: 'TRON',
       networkId: 'tron:0x2b6653dc',
       assetId: 'tron:0x2b6653dc/slip44:195',
-      profileId: 'bawa-trx-bip44-v1',
+      profileId: 'chameleonkit-trx-bip44-v1',
       // Fix-All Lane A: PublicNode TRON full node joins Trongrid —
       // answers /wallet/* when Trongrid 429s (probed live 2026-11-24).
       rpcEndpoints: [
@@ -1264,7 +1264,7 @@ describe('capabilities.json registry shape and identity', () => {
       displayName: 'TON',
       networkId: 'ton:-239',
       assetId: 'ton:-239/slip44:607',
-      profileId: 'bawa-ton-v4r2-v1',
+      profileId: 'chameleonkit-ton-v4r2-v1',
       rpcEndpoints: ['https://toncenter.com/api/v2/jsonRPC'],
     },
   } as const;
@@ -1994,11 +1994,11 @@ describe('generated chain facts and ed25519 paths (S6b, item 22)', () => {
   it('passes the fully hardened TON path, the live Solana path and the Phantom profile path', () => {
     expect.assertions(9);
     // The Wallet Core default Solana profile is live as CHAINS.sol
-    // (profileId bawa-sol-bip44-v1, hardened path m/44'/501'/0'); it is NOT
+    // (profileId chameleonkit-sol-bip44-v1, hardened path m/44'/501'/0'); it is NOT
     // in SOLANA_PROFILES any more — only the Phantom bip44Change profile
     // stays unsupported there.
     expect(SOLANA_PROFILES['walletcore-solana-default-v1']).toBeUndefined();
-    expect(profileFor('sol')).toBe('bawa-sol-bip44-v1');
+    expect(profileFor('sol')).toBe('chameleonkit-sol-bip44-v1');
     const phantom = SOLANA_PROFILES['solana-phantom-bip44change-v1'];
     expect(phantom).toBeDefined();
     expect(() => assertHardenedEd25519Path(pathFor('ton', 0, 0))).not.toThrow();
@@ -2371,7 +2371,7 @@ describe('UI/UX fixes item 14 — nine new EVM chains', () => {
       expect(config.evmChainId).toBe(chain.evmChainId);
       expect(config.networkId).toBe(`eip155:${chain.evmChainId}`);
       expect(config.assetId).toBe(chain.assetId);
-      expect(config.profileId).toBe('bawa-evm-bip44-v1');
+      expect(config.profileId).toBe('chameleonkit-evm-bip44-v1');
       expect(config.rpcEndpoints.length).toBeGreaterThanOrEqual(2);
       for (const url of config.rpcEndpoints) {
         expect(url.startsWith('https://')).toBe(true);

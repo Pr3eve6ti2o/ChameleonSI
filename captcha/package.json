@@ -6,7 +6,7 @@
   },
   "description": "General captcha challenge-solving runner using the vendored trawl Cloudflare solvers (patchright + headless Chromium).",
   "license": "SEE LICENSE IN README.md",
-  "name": "bawa-captcha-check",
+  "name": "chameleonkit-captcha-check",
   "overrides": {
     "css-what": "^8.1.0",
     "domutils": "^4.1.2"

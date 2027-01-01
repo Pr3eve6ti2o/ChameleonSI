@@ -60,7 +60,7 @@ describe('BackupScreen (locked vault, shares removed)', () => {
     localStorage.clear();
     deleteVault();
     await createVault(TEST_MNEMONIC, TEST_PASSWORD, [
-      'bawa-evm-bip44-v1',
+      'chameleonkit-evm-bip44-v1',
     ]);
     vi.mocked(useWallet).mockReturnValue({
       vaultState: 'locked',

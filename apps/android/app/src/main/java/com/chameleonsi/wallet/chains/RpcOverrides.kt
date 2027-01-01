@@ -91,7 +91,7 @@ object RpcOverrides {
 
     // Pre-rebrand export magic, accepted on import only so an
     // overrides file exported by the old app still imports.
-    const val LEGACY_EXPORT_MAGIC = "bawa-wallet-rpc-overrides"
+    const val LEGACY_EXPORT_MAGIC = "chameleonkit-wallet-rpc-overrides"
 
     fun exportJson(overrides: Map<Long, String>): String {
         val entries = overrides.entries.sortedBy { it.key }.joinToString(",") { (id, url) ->

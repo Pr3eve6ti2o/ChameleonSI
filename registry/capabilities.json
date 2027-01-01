@@ -1713,7 +1713,7 @@
       "displayName": "Bitcoin",
       "networkId": "bip122:000000000019d6689c085ae165831e93",
       "assetId": "bip122:000000000019d6689c085ae165831e93/slip44:0",
-      "profileId": "bawa-btc-bip84-v1",
+      "profileId": "chameleonkit-btc-bip84-v1",
       "rpcEndpoints": [
         "https://mempool.space/api",
         "https://blockstream.info/api"
@@ -1736,7 +1736,7 @@
       "displayName": "Ethereum",
       "networkId": "eip155:1",
       "assetId": "eip155:1/slip44:60",
-      "profileId": "bawa-evm-bip44-v1",
+      "profileId": "chameleonkit-evm-bip44-v1",
       "rpcEndpoints": [
         "https://ethereum-rpc.publicnode.com",
         "https://eth.drpc.org"
@@ -1759,7 +1759,7 @@
       "displayName": "TRON",
       "networkId": "tron:0x2b6653dc",
       "assetId": "tron:0x2b6653dc/slip44:195",
-      "profileId": "bawa-trx-bip44-v1",
+      "profileId": "chameleonkit-trx-bip44-v1",
       "rpcEndpoints": [
         "https://api.trongrid.io",
         "https://tron-rpc.publicnode.com"
@@ -1782,7 +1782,7 @@
       "displayName": "TON",
       "networkId": "ton:-239",
       "assetId": "ton:-239/slip44:607",
-      "profileId": "bawa-ton-v4r2-v1",
+      "profileId": "chameleonkit-ton-v4r2-v1",
       "rpcEndpoints": [
         "https://toncenter.com/api/v2/jsonRPC"
       ]

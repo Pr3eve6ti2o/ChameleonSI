@@ -1,4 +1,4 @@
-// T01 regression tests — Bawa Doc 4 (MAINNET-GUIDE.md) register rows
+// T01 regression tests — ChameleonSI Doc 4 (MAINNET-GUIDE.md) register rows
 // M-05, M-06, M-07, M-09. Pins the corrected claims so a later edit
 // cannot silently reintroduce the wrong fee-unit record, drop the
 // decided vault identifiers, or mark a row resolved without evidence.

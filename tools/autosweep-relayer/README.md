@@ -1,4 +1,4 @@
-# Bawa auto-sweep relayer
+# ChameleonSI auto-sweep relayer
 
 Gas-only relayer for the optional auto-sweep module
 ([`docs/AUTO-SWEEP.md`](../../docs/AUTO-SWEEP.md)). Zero dependencies —
@@ -54,7 +54,7 @@ Compile the factory once and note its creation bytecode:
 
 ```sh
 # any Solidity 0.8.24+ compiler; example with solc-js
-npx solc --bin contracts/autosweep/BawaForwarder.sol   # BawaForwarderFactory bin
+npx solc --bin contracts/autosweep/ChameleonSIForwarder.sol   # ChameleonSIForwarderFactory bin
 ```
 
 Environment (never commit these; the key is gas-only but still secret):
@@ -66,7 +66,7 @@ AUTOSWEEP_RELAYER_PRIVATE_KEY=0x…  # gas-only key, small balance
 AUTOSWEEP_API_KEY=…                # required; relayer refuses to start without it (16+ chars, long random)
 AUTOSWEEP_FACTORY_BYTECODE=0x…     # only for deploy-factory
 # optional: AUTOSWEEP_RPC_84532=https://…  (per-chain RPC override)
-AUTOSWEEP_FORWARDER_CREATION_CODE=0x…  # BawaForwarder creation
+AUTOSWEEP_FORWARDER_CREATION_CODE=0x…  # ChameleonSIForwarder creation
 #           bytecode from your compile; required by default so every
 #           deposit address is cross-checked against local CREATE2
 #           before a payer sees it (or set the init-code hash below;
@@ -105,7 +105,7 @@ no checksum and pass as-is).
 Tron (opt-in via `AUTOSWEEP_TRON_DESTINATION`/`AUTOSWEEP_TRON_FACTORY`;
 optional Tron variables alone do not enable Tron and never stop
 the relayer; partial core configuration refuses to start). Deploy
-`contracts/autosweep/tron/BawaTronForwarder.sol`'s factory on Nile
+`contracts/autosweep/tron/ChameleonSITronForwarder.sol`'s factory on Nile
 first with your Tron collection wallet as destination, stake TRX
 for energy on the relayer, and note the forwarder init-code hash
 (keccak of creation code + destination argument — prediction is

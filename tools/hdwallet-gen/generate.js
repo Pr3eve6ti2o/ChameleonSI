@@ -158,7 +158,7 @@ function resolveSecretsDir(env = process.env) {
     return p;
   };
   const fresh = value("CHAMELEONKIT_SECRETS_DIR");
-  const legacy = value("BAWA_SECRETS_DIR") || value("NOVA_SECRETS_DIR");
+  const legacy = value("NOVA_SECRETS_DIR");
   if (fresh !== undefined && legacy !== undefined) {
     if (expand(fresh) !== expand(legacy)) {
       throw new Error(
@@ -740,7 +740,7 @@ async function main() {
   // CHAMELEONKIT_DATA_KEY_HEX (standalone use); otherwise a fresh key is generated.
   // A supplied key must be exactly 32 raw bytes (fd) or 64 hex chars (env).
   const dataKey = (() => {
-    const fdRaw = process.env.CHAMELEONKIT_DATA_KEY_FD ?? process.env.BAWA_DATA_KEY_FD;
+    const fdRaw = process.env.CHAMELEONKIT_DATA_KEY_FD;
     if (fdRaw !== undefined) {
       if (!/^\d+$/.test(fdRaw)) {
         throw new Error(
@@ -751,12 +751,12 @@ async function main() {
       // readDataKeyFromFd closes the descriptor on every path (R05 r2a).
       return readDataKeyFromFd(fd);
     }
-    const supplied = process.env.CHAMELEONKIT_DATA_KEY_HEX ?? process.env.BAWA_DATA_KEY_HEX;
+    const supplied = process.env.CHAMELEONKIT_DATA_KEY_HEX;
     if (supplied === undefined) return crypto.randomBytes(32);
     // A-TL4: env key input needs explicit per-run opt-in; refusing
     // (rather than ignoring) avoids silently generating a fresh key
     // the operator did not expect.
-    if ((process.env.CHAMELEONKIT_ALLOW_ENV_DATA_KEY ?? process.env.BAWA_ALLOW_ENV_DATA_KEY) !== "1") {
+    if ((process.env.CHAMELEONKIT_ALLOW_ENV_DATA_KEY) !== "1") {
       throw new Error(
         "CHAMELEONKIT_DATA_KEY_HEX is set but env key input is not opted in; " +
           "set CHAMELEONKIT_ALLOW_ENV_DATA_KEY=1 or unset CHAMELEONKIT_DATA_KEY_HEX"

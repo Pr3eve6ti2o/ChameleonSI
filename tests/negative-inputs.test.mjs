@@ -155,14 +155,14 @@ function runDerive(xpub, chain, index) {
   };
 }
 
-// Select the env file through BAWA_ENV_FILE (canonical), NOVA_ENV
+// Select the env file through CHAMELEONKIT_ENV_FILE (canonical), NOVA_ENV
 // (deprecated fallback), or both. When neither is specified the test
 // defaults to NOVA_ENV, preserving the pre-F-15 contract for the
-// existing tests. Inherited BAWA_ENV_FILE/NOVA_ENV are removed first
+// existing tests. Inherited CHAMELEONKIT_ENV_FILE/NOVA_ENV are removed first
 // so the operator's shell cannot leak into the test.
-function runCompare(envFile, { bawaEnvFile, novaEnv, timeout = 60_000 } = {}) {
+function runCompare(envFile, { chameleonkitEnvFile, novaEnv, timeout = 60_000 } = {}) {
   const env = { ...process.env };
-  delete env.BAWA_ENV_FILE;
+  delete env.CHAMELEONKIT_ENV_FILE;
   delete env.CHAMELEONKIT_ENV_FILE;
   delete env.NOVA_ENV;
 
@@ -171,9 +171,9 @@ function runCompare(envFile, { bawaEnvFile, novaEnv, timeout = 60_000 } = {}) {
     delete env[key];
   }
 
-  if (bawaEnvFile !== undefined) env.CHAMELEONKIT_ENV_FILE = bawaEnvFile;
+  if (chameleonkitEnvFile !== undefined) env.CHAMELEONKIT_ENV_FILE = chameleonkitEnvFile;
   if (novaEnv !== undefined) env.NOVA_ENV = novaEnv;
-  if (bawaEnvFile === undefined && novaEnv === undefined) {
+  if (chameleonkitEnvFile === undefined && novaEnv === undefined) {
     env.NOVA_ENV = envFile;
   }
 
@@ -199,7 +199,7 @@ function runCompare(envFile, { bawaEnvFile, novaEnv, timeout = 60_000 } = {}) {
 
 function writeTempEnv(entries) {
   const directory = fs.mkdtempSync(
-    path.join(os.tmpdir(), "bawa-negative-inputs-"),
+    path.join(os.tmpdir(), "chameleonkit-negative-inputs-"),
   );
   temporaryDirectories.add(directory);
 
@@ -215,7 +215,7 @@ function writeTempEnv(entries) {
 
 function writeTempEnvText(text) {
   const directory = fs.mkdtempSync(
-    path.join(os.tmpdir(), "bawa-negative-inputs-"),
+    path.join(os.tmpdir(), "chameleonkit-negative-inputs-"),
   );
   temporaryDirectories.add(directory);
 
@@ -504,23 +504,23 @@ test("compare.js: rejects a duplicate XPUB_BTC assignment", () => {
 // open indefinitely (no writer ever appears). The short spawn timeout
 // keeps a regression from hanging the suite (it fails the test instead).
 test("compare.js: refuses a FIFO env file quickly instead of hanging", () => {
-  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "bawa-compare-fifo-"));
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "chameleonkit-compare-fifo-"));
   temporaryDirectories.add(directory);
   const fifoPath = path.join(directory, "env.fifo");
   const mkfifo = spawnSync("mkfifo", [fifoPath], { encoding: "utf8" });
   assert.equal(mkfifo.status, 0, mkfifo.stderr);
 
-  const result = runCompare(null, { bawaEnvFile: fifoPath, timeout: 10_000 });
+  const result = runCompare(null, { chameleonkitEnvFile: fifoPath, timeout: 10_000 });
 
   assert.notEqual(result.status, 0);
   assert.equal(result.stdout, "");
   assert.match(result.stderr, /env file is not a readable file/);
 });
 
-// F-15: BAWA_ENV_FILE is the canonical selector and works silently.
+// F-15: CHAMELEONKIT_ENV_FILE is the canonical selector and works silently.
 test("compare.js: CHAMELEONKIT_ENV_FILE selects the env file without a warning", () => {
   const envFile = writeTempEnv(VALID_ENV);
-  const result = runCompare(envFile, { bawaEnvFile: envFile });
+  const result = runCompare(envFile, { chameleonkitEnvFile: envFile });
 
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.stderr, "");
@@ -540,7 +540,7 @@ test("compare.js: NOVA_ENV alone warns it is deprecated", () => {
 test("compare.js: conflicting CHAMELEONKIT_ENV_FILE and NOVA_ENV refuses", () => {
   const first = writeTempEnv(VALID_ENV);
   const second = writeTempEnv(VALID_ENV);
-  const result = runCompare(first, { bawaEnvFile: first, novaEnv: second });
+  const result = runCompare(first, { chameleonkitEnvFile: first, novaEnv: second });
 
   assert.notEqual(result.status, 0);
   assert.equal(result.stdout, "");
@@ -550,21 +550,21 @@ test("compare.js: conflicting CHAMELEONKIT_ENV_FILE and NOVA_ENV refuses", () =>
 // F-15: both names set to the same file warn and use it.
 test("compare.js: matching CHAMELEONKIT_ENV_FILE and NOVA_ENV warns and uses the file", () => {
   const envFile = writeTempEnv(VALID_ENV);
-  const result = runCompare(envFile, { bawaEnvFile: envFile, novaEnv: envFile });
+  const result = runCompare(envFile, { chameleonkitEnvFile: envFile, novaEnv: envFile });
 
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stderr, /NOVA_ENV is deprecated; use CHAMELEONKIT_ENV_FILE/);
 });
 
 // A-TL9: with no selector, compare.js defaults to
-// $XDG_DATA_HOME/bawa/public.env outside the checkout, not repo .env.
+// $XDG_DATA_HOME/chameleonkit/public.env outside the checkout, not repo .env.
 test("compare.js: default env file is outside the checkout", () => {
-  const dataHome = fs.mkdtempSync(path.join(os.tmpdir(), "bawa-xdg-"));
-  fs.mkdirSync(path.join(dataHome, "bawa"), { recursive: true });
+  const dataHome = fs.mkdtempSync(path.join(os.tmpdir(), "chameleonkit-xdg-"));
+  fs.mkdirSync(path.join(dataHome, "chameleonkit"), { recursive: true });
   const text = Object.entries(VALID_ENV).map(([k, v]) => `${k}=${v}`).join("\n") + "\n";
-  fs.writeFileSync(path.join(dataHome, "bawa", "public.env"), text);
+  fs.writeFileSync(path.join(dataHome, "chameleonkit", "public.env"), text);
   const env = { ...process.env, XDG_DATA_HOME: dataHome };
-  delete env.BAWA_ENV_FILE;
+  delete env.CHAMELEONKIT_ENV_FILE;
   delete env.CHAMELEONKIT_ENV_FILE;
   delete env.NOVA_ENV;
   const result = spawnSync(
@@ -911,12 +911,12 @@ test("daemon: remains usable after a non-JSON line", async () => {
 // unrelated process-readable file (c3b §1).
 test("compare.js: refuses a symlinked env file", () => {
   const target = writeTempEnv(VALID_ENV);
-  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "bawa-compare-symlink-"));
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "chameleonkit-compare-symlink-"));
   temporaryDirectories.add(directory);
   const linkPath = path.join(directory, "env.link");
   fs.symlinkSync(target, linkPath);
 
-  const result = runCompare(null, { bawaEnvFile: linkPath, timeout: 10_000 });
+  const result = runCompare(null, { chameleonkitEnvFile: linkPath, timeout: 10_000 });
 
   assert.notEqual(result.status, 0);
   assert.equal(result.stdout, "");

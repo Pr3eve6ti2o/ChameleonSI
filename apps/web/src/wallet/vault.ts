@@ -5,7 +5,7 @@
  * of 2026-11-28 ~14:05 IST): the vault unlocks by PASSWORD ONLY, and the
  * password itself is OPTIONAL. The auto-unlock stored-key mechanism is
  * GONE: no derived key is ever written to storage, there is no
- * `bawa-vault-key` entry, no autoUnlock() bypass, and no code path reads a
+ * `chameleonkit-vault-key` entry, no autoUnlock() bypass, and no code path reads a
  * stored key. The non-extractable IndexedDB key rework is superseded — it
  * was never implemented and must not be.
  *
@@ -32,7 +32,7 @@
  * from it and stays locked.
  *
  * Upgrade: a vault created before this change may still hold a
- * `bawa-vault-key` entry in localStorage. removeLegacyStoredKey() deletes
+ * `chameleonkit-vault-key` entry in localStorage. removeLegacyStoredKey() deletes
  * it on first run (called from the wallet context's boot effect). The entry
  * is never read by any code path.
  *
@@ -130,7 +130,7 @@ export const VAULT_BACKUP_STORAGE_KEY = 'chameleonkit-vault-backup';
  */
 // Pre-rebrand name: installs from before the ChameleonSI rebrand
 // left the entry under this key, so this is the name to delete.
-const LEGACY_VAULT_KEY_STORAGE_KEY = 'bawa-vault-key';
+const LEGACY_VAULT_KEY_STORAGE_KEY = 'chameleonkit-vault-key';
 const VAULT_VERSION = 2;
 const LEGACY_VAULT_VERSION = 1;
 export const PBKDF2_ITERATIONS = 600_000;
@@ -384,8 +384,7 @@ export function migrateEnvelope(parsed: unknown): VaultEnvelope {
 }
 
 function readEnvelope(): VaultEnvelope | null {
-  // Read-old-write-new: an envelope stored by a pre-rebrand build
-  // under the legacy key is found and copied forward, never lost.
+  // The envelope lives under its current key only.
   const raw = readMigratedItem(getStorage(), VAULT_STORAGE_KEY);
   if (raw === null) {
     return null;
@@ -411,7 +410,7 @@ function writeEnvelope(envelope: VaultEnvelope): void {
 
 /**
  * One-time upgrade cleanup (owner order 2026-11-28: auto-unlock removed).
- * Deletes any `bawa-vault-key` entry the removed stored-key mechanism left
+ * Deletes any `chameleonkit-vault-key` entry the removed stored-key mechanism left
  * in localStorage. It only ever DELETES — no code reads the entry any
  * more, and nothing here re-imports it. Safe to call on every boot:
  * removing an absent key is a no-op.
@@ -1069,7 +1068,7 @@ function clearWalletScopedStorage(): void {
   try {
     const storage = getStorage();
     for (const key of WALLET_SCOPED_STORAGE_KEYS) {
-      // Both names: a pre-rebrand copy must not outlive the vault.
+      // Wallet-scoped records must not outlive the vault.
       removeMigratedItem(storage, key);
     }
   } catch {

@@ -3,7 +3,7 @@
 // security removal deleted the token-injection
 // `deliver` method, so this file is not verbatim
 // upstream. Everything else is the upstream file.
-// Modified in Bawa, last on 2026-12-26; see the modified-files
+// Modified in ChameleonSI, last on 2026-12-26; see the modified-files
 // list in captcha/README.md.
 import type { Page } from "patchright"
 

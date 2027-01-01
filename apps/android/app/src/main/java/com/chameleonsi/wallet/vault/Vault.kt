@@ -142,11 +142,11 @@ class Vault private constructor(
         // writes always use the current AAD above; a legacy
         // open migrates through the existing re-seal paths.
         private fun legacyAadPw(version: Int): ByteArray =
-            "bawa-vault/pw-wrap/v$version".toByteArray()
+            "chameleonkit-vault/pw-wrap/v$version".toByteArray()
         private fun legacyAadDev(version: Int): ByteArray =
-            "bawa-vault/dev-wrap/v$version".toByteArray()
+            "chameleonkit-vault/dev-wrap/v$version".toByteArray()
         private fun legacyAadPayload(version: Int): ByteArray =
-            "bawa-vault/payload/v$version".toByteArray()
+            "chameleonkit-vault/payload/v$version".toByteArray()
 
         // DEEP-FIX (DL-271): encodeDefaults so the Record's
         // version field is actually written to disk (kotlinx

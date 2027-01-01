@@ -10,7 +10,7 @@
 
 The full upstream licence text must be preserved with any vendored code. A `NOTICE` must credit Consenlabs.
 
-**Vendoring status: NOT VENDORED.** No token-ui code is in Bawa's repository at Phase 5. Phase 6 performs the adoption; this file records the source, pin, licence and boundaries that adoption must respect.
+**Vendoring status: NOT VENDORED.** No token-ui code is in ChameleonSI's repository at Phase 5. Phase 6 performs the adoption; this file records the source, pin, licence and boundaries that adoption must respect.
 
 ## 2. What was inspected
 
@@ -53,26 +53,26 @@ These lists define the Phase 6 adoption scope, not work already completed.
 ### Adopted scope
 
 - The `packages/ui` component library.
-- The demo app's structure as the starting point for Bawa's `apps/web`.
+- The demo app's structure as the starting point for ChameleonSI's `apps/web`.
 
 ### Not adopted
 
-- The demo's mock data. Phase 6 replaces it through the Bawa engine boundary.
+- The demo's mock data. Phase 6 replaces it through the ChameleonSI engine boundary.
 - Engine, derivation, vault, custody, signing, RPC or indexing code. None is supplied by token-ui; no engine, vault or signing code is inherited.
 
 ## 4. Compatibility notes
 
-- Bawa pins Node `>=22 <23`.
+- ChameleonSI pins Node `>=22 <23`.
 - token-ui requires Node `>=22.12.0`.
 - The requirements are compatible: the shared range is `>=22.12.0 <23`.
 
-token-ui's package manager is pnpm 10.33.0; Bawa's tools use npm. **Phase 6 must decide and record which package manager the Web starter uses.** This record does not select either manager for the starter.
+token-ui's package manager is pnpm 10.33.0; ChameleonSI's tools use npm. **Phase 6 must decide and record which package manager the Web starter uses.** This record does not select either manager for the starter.
 
 ## 5. What Phase 6 must do
 
 - Perform the adoption from the recorded pin within the scope above.
 - Preserve the full upstream MIT licence text with vendored code and provide a `NOTICE` crediting Consenlabs.
-- Replace the demo's mock data and wire the Bawa engine boundary.
+- Replace the demo's mock data and wire the ChameleonSI engine boundary.
 - Build the 25 routes specified in `docs/14`, section 5.1 (23 leaf screen routes + the layout parent + the catch-all).
 - Keep secrets out of UI state, logs and telemetry.
 - Use the compatible Node range and record the Web starter's chosen package manager.

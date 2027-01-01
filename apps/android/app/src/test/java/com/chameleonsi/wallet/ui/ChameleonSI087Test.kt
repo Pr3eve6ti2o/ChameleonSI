@@ -60,7 +60,7 @@ class ChameleonSI087Test {
         val offenders = root().walkTopDown()
             .filter { it.isFile && it.extension == "kt" }
             .filter { it.name !in legacyCompat }
-            .filter { it.readText().contains("bawa", ignoreCase = true) }
+            .filter { it.readText().contains("chameleonkit", ignoreCase = true) }
             .map { it.name }
             .toList()
         assertEquals(emptyList<String>(), offenders)

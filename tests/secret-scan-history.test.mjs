@@ -19,7 +19,7 @@ function git(root, args) {
 
 describe('scanHistory()', () => {
   test('clean history passes with non-zero counts', () => {
-    const root = mkdtempSync(join(tmpdir(), 'bawa-history-'));
+    const root = mkdtempSync(join(tmpdir(), 'chameleonkit-history-'));
     git(root, ['init', '-q']);
     git(root, ['config', 'user.email', 'test@example.com']);
     git(root, ['config', 'user.name', 'Test']);
@@ -33,7 +33,7 @@ describe('scanHistory()', () => {
   });
 
   test('a planted canary in history is found', () => {
-    const root = mkdtempSync(join(tmpdir(), 'bawa-history-'));
+    const root = mkdtempSync(join(tmpdir(), 'chameleonkit-history-'));
     git(root, ['init', '-q']);
     git(root, ['config', 'user.email', 'test@example.com']);
     git(root, ['config', 'user.name', 'Test']);
@@ -47,7 +47,7 @@ describe('scanHistory()', () => {
   });
 
   test('a canary only on gh-pages is found by default (A-SC3)', () => {
-    const root = mkdtempSync(join(tmpdir(), 'bawa-history-'));
+    const root = mkdtempSync(join(tmpdir(), 'chameleonkit-history-'));
     git(root, ['init', '-q']);
     git(root, ['config', 'user.email', 'test@example.com']);
     git(root, ['config', 'user.name', 'Test']);

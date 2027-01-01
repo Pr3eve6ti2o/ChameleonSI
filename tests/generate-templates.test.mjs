@@ -65,7 +65,7 @@ process.stdout.write(address + '\\n');
 // resolve to the stub — never to the real repo (which would need the
 // engine installed). Returns { fakeRoot, cleanup }.
 function fakeRepoRoot() {
-  const fakeRoot = mkdtempSync(join(tmpdir(), 'bawa-f18-root-'));
+  const fakeRoot = mkdtempSync(join(tmpdir(), 'chameleonkit-f18-root-'));
   mkdirSync(join(fakeRoot, 'tools', 'hdwallet-gen'), { recursive: true });
   writeFileSync(
     join(fakeRoot, 'tools', 'hdwallet-gen', 'derive.js'),
@@ -189,7 +189,7 @@ describe('generate-templates (1E-F18)', () => {
   test('templates fail clearly with no repo root above them', () => {
     // The walk-up must terminate at the filesystem root with a clear
     // message, not a spawn of a wrong path or a hang.
-    const isolated = mkdtempSync(join(tmpdir(), 'bawa-f18-isolated-'));
+    const isolated = mkdtempSync(join(tmpdir(), 'chameleonkit-f18-isolated-'));
     try {
       copyFileSync(
         join(repoRoot, 'scripts', 'generate-templates', 'derive.mjs'),

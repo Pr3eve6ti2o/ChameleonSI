@@ -97,7 +97,7 @@ function truncatedHash(domain: string, value: string): string {
  * entry — issuance then skips an index, the safe direction. */
 export function issuedAddressHash(address: string): string {
   return truncatedHash(
-    'bawa/issued-address/v1',
+    'chameleonkit/issued-address/v1',
     address.trim().toLowerCase(),
   );
 }
@@ -112,7 +112,7 @@ export function issuedWalletGroupHash(
 ): string | null {
   if (mainAddress === undefined || mainAddress === '') return null;
   return truncatedHash(
-    'bawa/issued-address-group/v1',
+    'chameleonkit/issued-address-group/v1',
     mainAddress.trim().toLowerCase(),
   );
 }

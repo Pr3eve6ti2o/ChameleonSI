@@ -38,7 +38,7 @@ describe('generate-project containment (F-23)', () => {
   let realDir;
 
   beforeEach(() => {
-    outsideDir = mkdtempSync(join(tmpdir(), 'bawa-f23-outside-'));
+    outsideDir = mkdtempSync(join(tmpdir(), 'chameleonkit-f23-outside-'));
     linkPath = join(generatedRoot, '__f23-test__');
     realDir = join(generatedRoot, '__f23-real__');
   });

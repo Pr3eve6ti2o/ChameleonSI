@@ -20,7 +20,7 @@ const MAX_VALUE_CHARS = 200;
 // CHAMELEONKIT_SECRETS_DIR in tools/make_wallet.py.)
 function resolveEnvPath() {
   const fresh = process.env.CHAMELEONKIT_ENV_FILE;
-  const legacy = process.env.BAWA_ENV_FILE || process.env.NOVA_ENV;
+  const legacy = process.env.NOVA_ENV;
   const has = (value) => typeof value === "string" && value.length > 0;
   if (has(fresh) && has(legacy)) {
     if (fresh !== legacy) {
@@ -40,12 +40,7 @@ function resolveEnvPath() {
   const dataHome =
     process.env.XDG_DATA_HOME ||
     path.join(require("os").homedir(), ".local", "share");
-  const freshPath = path.join(dataHome, "chameleonkit", "public.env");
-  // Pre-rebrand default location is honoured when it already
-  // exists and the new one does not.
-  const legacyPath = path.join(dataHome, "bawa", "public.env");
-  if (!fs.existsSync(freshPath) && fs.existsSync(legacyPath)) return legacyPath;
-  return freshPath;
+  return path.join(dataHome, "chameleonkit", "public.env");
 }
 
 // Read at most maxBytes bytes; refuse when the file is longer. A stat

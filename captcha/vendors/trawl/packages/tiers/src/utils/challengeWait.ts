@@ -1,5 +1,5 @@
 // Modified from upstream trawl (AGPL-3.0, see
-// captcha/licenses/AGPL-3.0-TRAWL.txt) in Bawa, last on 2026-12-02; see the
+// captcha/licenses/AGPL-3.0-TRAWL.txt) in ChameleonSI, last on 2026-12-02; see the
 // modified-files list in captcha/README.md. The rest of
 // this file is upstream code.
 // Mirrors Byparr's CF challenge resolution strategy:

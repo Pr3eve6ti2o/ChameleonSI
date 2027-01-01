@@ -449,7 +449,7 @@ function tonCoin(overrides = {}) {
     displayName: 'TON',
     networkId: 'ton:-239',
     assetId: 'ton:-239/slip44:607',
-    profileId: 'bawa-ton-v4r2-v1',
+    profileId: 'chameleonkit-ton-v4r2-v1',
     rpcEndpoints: ['https://toncenter.com/api/v2/jsonRPC'],
     ...overrides,
   };
@@ -479,7 +479,7 @@ function coinFixture(overrides = {}) {
     displayName: 'Bitcoin',
     networkId: 'bip122:000000000019d6689c085ae165831e93',
     assetId: 'bip122:000000000019d6689c085ae165831e93/slip44:0',
-    profileId: 'bawa-btc-bip84-v1',
+    profileId: 'chameleonkit-btc-bip84-v1',
     rpcEndpoints: ['https://mempool.space/api'],
     ...overrides,
   };

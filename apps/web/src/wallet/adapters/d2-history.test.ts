@@ -60,8 +60,8 @@ describe('D2 gate (OFF by default)', () => {
     }
   });
 
-  it('pre-rebrand flag name still works as a fallback', () => {
-    vi.stubEnv('VITE_BAWA_D2_HISTORY', '1');
+  it('flag name works', () => {
+    vi.stubEnv('VITE_CHAMELEONKIT_D2_HISTORY', '1');
     expect(d2HistoryFlagOn()).toBe(true);
   });
 

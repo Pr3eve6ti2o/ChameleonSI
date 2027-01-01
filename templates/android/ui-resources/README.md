@@ -1,6 +1,6 @@
 # Android UI resources: template inventory
 
-Every Android crypto wallet UI resource from the owner-supplied list of 2026-12-14, fed into the guide on 2026-12-15. The guide page is [docs/ANDROID-UI-RESOURCES.md](../../../docs/ANDROID-UI-RESOURCES.md). This folder holds the machine-readable inventory and the fetch script; it does not vendor third-party code or design files into Bawa.
+Every Android crypto wallet UI resource from the owner-supplied list of 2026-12-14, fed into the guide on 2026-12-15. The guide page is [docs/ANDROID-UI-RESOURCES.md](../../../docs/ANDROID-UI-RESOURCES.md). This folder holds the machine-readable inventory and the fetch script; it does not vendor third-party code or design files into ChameleonSI.
 
 - `manifest.json` — all 604 curated and bulk-appendix entries with section, title, URLs and licence position (527 unique URLs, 363 bulk-appendix repositories).
 - `fetch-templates.sh` — shallow-clones the permissively licensed template, design-system and icon repositories below into a local folder for template creation. Each clone keeps its own licence file; credit the source and keep notices with any copied code.

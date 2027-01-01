@@ -27,7 +27,7 @@ describe('backup-state', () => {
     await createVault(
       'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about',
       'correct horse battery staple',
-      ['bawa-evm-bip44-v1'],
+      ['chameleonkit-evm-bip44-v1'],
     );
     writeBackupDone();
     expect(readBackupDone()).toBe(true);
@@ -42,7 +42,7 @@ describe('backup-state', () => {
     await createVault(
       'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about',
       'correct horse battery staple',
-      ['bawa-evm-bip44-v1'],
+      ['chameleonkit-evm-bip44-v1'],
     );
     const leftovers = [
       'chameleonkit-vault-addresses:v1',

@@ -51,8 +51,8 @@ const ROUTE_NAMES: Record<string, string> = {
 function routeNameFromPath(pathname: string): string | null {
   if (typeof window === 'undefined') return null;
   const segments = pathname.split('/').filter(Boolean);
-  // Deployment subpath segment (legacy 'bawa' on old links too).
-  if (segments[0] === 'ChameleonSI' || segments[0] === 'bawa') segments.shift();
+  // Deployment subpath segment (legacy 'chameleonkit' on old links too).
+  if (segments[0] === 'ChameleonSI' || segments[0] === 'chameleonkit') segments.shift();
   const [first, second] = segments;
   if (first === undefined) return 'Home';
   if (first === 'transactions' && second !== undefined) return 'Transaction details';

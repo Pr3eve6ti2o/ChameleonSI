@@ -41,7 +41,7 @@ import { PasswordField } from '../ui/components/patterns';
 // One row per DISTINCT derivation profile across all 95 supported
 // chains — the same dedup the create and import flows use when they
 // store the vault's profileIds. The sixty-six chains with an EVM
-// chain id share bawa-evm-bip44-v1, so they collapse to one "Ethereum" row; Solana,
+// chain id share chameleonkit-evm-bip44-v1, so they collapse to one "Ethereum" row; Solana,
 // Litecoin and Dogecoin have their own profiles and get their own
 // rows. The old four-chain list understated what the phrase
 // recovers: a vault stores twenty-seven profiles, not four.
@@ -51,7 +51,7 @@ const BACKUP_PROFILES: readonly string[] = [
 
 // F3 (polish, I-07): every profile shows a human name — the display
 // name of the first chain that uses it (Ethereum for the shared EVM
-// profile, Cosmos Hub for bawa-cosmos-bip44-v1, and so on). Derived from
+// profile, Cosmos Hub for chameleonkit-cosmos-bip44-v1, and so on). Derived from
 // the chain table, not a hand-kept map, so a future profile can never
 // fall back to a bare internal ID. The ID stays as small secondary text
 // under the name: it is what a restore log shows, and the user writing

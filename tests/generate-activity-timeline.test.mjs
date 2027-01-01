@@ -67,7 +67,7 @@ test('a real commit still moves the timeline', () => {
 // PATH; the generated file exists in this repo, so the old code's
 // warn-and-keep path would have returned 0.
 function runGeneratorWithFailingGit(args) {
-  const bin = mkdtempSync(join(tmpdir(), 'bawa-f22-bin-'));
+  const bin = mkdtempSync(join(tmpdir(), 'chameleonkit-f22-bin-'));
   try {
     const shim = join(bin, 'git');
     writeFileSync(shim, '#!/bin/sh\nexit 1\n', 'utf8');

@@ -796,7 +796,7 @@ export const GENERATED_CHAIN_FACTS: Record<
     coinTypeName: 'bitcoin',
     networkId: 'bip122:000000000019d6689c085ae165831e93',
     assetId: 'bip122:000000000019d6689c085ae165831e93/slip44:0',
-    profileId: 'bawa-btc-bip84-v1',
+    profileId: 'chameleonkit-btc-bip84-v1',
     rpcEndpoints: [
       'https://mempool.space/api',
       'https://blockstream.info/api',
@@ -809,7 +809,7 @@ export const GENERATED_CHAIN_FACTS: Record<
     coinTypeName: 'ethereum',
     networkId: 'eip155:1',
     assetId: 'eip155:1/slip44:60',
-    profileId: 'bawa-evm-bip44-v1',
+    profileId: 'chameleonkit-evm-bip44-v1',
     rpcEndpoints: [
       'https://ethereum-rpc.publicnode.com',
       'https://eth.drpc.org',
@@ -822,7 +822,7 @@ export const GENERATED_CHAIN_FACTS: Record<
     coinTypeName: 'tron',
     networkId: 'tron:0x2b6653dc',
     assetId: 'tron:0x2b6653dc/slip44:195',
-    profileId: 'bawa-trx-bip44-v1',
+    profileId: 'chameleonkit-trx-bip44-v1',
     rpcEndpoints: [
       'https://api.trongrid.io',
       'https://tron-rpc.publicnode.com',
@@ -835,7 +835,7 @@ export const GENERATED_CHAIN_FACTS: Record<
     coinTypeName: 'ton',
     networkId: 'ton:-239',
     assetId: 'ton:-239/slip44:607',
-    profileId: 'bawa-ton-v4r2-v1',
+    profileId: 'chameleonkit-ton-v4r2-v1',
     rpcEndpoints: ['https://toncenter.com/api/v2/jsonRPC'],
     evmChainId: null,
   },
@@ -849,7 +849,7 @@ export const GENERATED_CHAIN_FACTS: Record<
 // `eip155:<evmChainId>`; assetId is `eip155:<id>/slip44:<slip44>`
 // with slip44 60 unless the chain's own coin type differs (the ten
 // chains that pass one explicitly); profileId is always
-// 'bawa-evm-bip44-v1'. The values are identical to the literals
+// 'chameleonkit-evm-bip44-v1'. The values are identical to the literals
 // they replace — the chains tests pin them.
 function evmChainFacts(
   evmChainId: number,
@@ -863,7 +863,7 @@ function evmChainFacts(
       reference: String(evmChainId),
     }),
     assetId: `eip155:${evmChainId}/slip44:${slip44}`,
-    profileId: 'bawa-evm-bip44-v1',
+    profileId: 'chameleonkit-evm-bip44-v1',
   };
 }
 
@@ -924,7 +924,7 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     coinTypeName: 'solana',
     networkId: 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp',
     assetId: 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp/slip44:501',
-    profileId: 'bawa-sol-bip44-v1',
+    profileId: 'chameleonkit-sol-bip44-v1',
     pathFor: (account, index) => {
       assertAccountIndex(account, index);
       // Lane A: see ed25519PathFor — account 0 index 0 keeps the
@@ -1128,7 +1128,7 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     coinTypeName: 'litecoin',
     networkId: 'bip122:12a765e31ffd4059bada1e25190f6e98c99d9714d334efa41a195a7e7e04bfe2',
     assetId: 'bip122:12a765e31ffd4059bada1e25190f6e98c99d9714d334efa41a195a7e7e04bfe2/slip44:2',
-    profileId: 'bawa-ltc-bip84-v1',
+    profileId: 'chameleonkit-ltc-bip84-v1',
     pathFor: (account, index) => {
       assertAccountIndex(account, index);
       return `m/84'/2'/${account}'/0/${index}`;
@@ -1144,7 +1144,7 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     coinTypeName: 'dogecoin',
     networkId: 'bip122:1a91e3dace36e2be3bf030a65679fe821aa1d6ef92e7c9902eb318182c355691',
     assetId: 'bip122:1a91e3dace36e2be3bf030a65679fe821aa1d6ef92e7c9902eb318182c355691/slip44:3',
-    profileId: 'bawa-doge-bip44-v1',
+    profileId: 'chameleonkit-doge-bip44-v1',
     pathFor: (account, index) => {
       assertAccountIndex(account, index);
       return `m/44'/3'/${account}'/0/${index}`;
@@ -1950,7 +1950,7 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     coinTypeName: 'cosmos',
     networkId: 'cosmos:cosmoshub-4',
     assetId: 'cosmos:cosmoshub-4/slip44:118',
-    profileId: 'bawa-cosmos-bip44-v1',
+    profileId: 'chameleonkit-cosmos-bip44-v1',
     pathFor: expandedPathFor("m/44'/118'/{account}'/0/{index}"),
     rpcEndpoints: ['https://cosmos-rpc.publicnode.com/status', 'https://cosmos-rpc.polkachu.com/status'],
     evmChainId: null,
@@ -1974,7 +1974,7 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     coinTypeName: 'osmosis',
     networkId: 'cosmos:osmosis-1',
     assetId: 'cosmos:osmosis-1/slip44:118',
-    profileId: 'bawa-osmosis-bip44-v1',
+    profileId: 'chameleonkit-osmosis-bip44-v1',
     pathFor: expandedPathFor("m/44'/118'/{account}'/0/{index}"),
     rpcEndpoints: ['https://osmosis-rpc.publicnode.com/status', 'https://rpc.osmosis.zone/status'],
     evmChainId: null,
@@ -1998,7 +1998,7 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     coinTypeName: 'xrp',
     networkId: 'xrpl:0',
     assetId: 'xrpl:0/slip44:144',
-    profileId: 'bawa-xrp-bip44-v1',
+    profileId: 'chameleonkit-xrp-bip44-v1',
     pathFor: expandedPathFor("m/44'/144'/{account}'/0/{index}"),
     // A-CL10 (probed 2026-12-31): s1.ripple.com answers without
     // a CORS header; xrplcluster.com answers CORS * and is the
@@ -2025,7 +2025,7 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     coinTypeName: 'stellar',
     networkId: 'stellar:pubnet',
     assetId: 'stellar:pubnet/slip44:148',
-    profileId: 'bawa-stellar-bip44-v1',
+    profileId: 'chameleonkit-stellar-bip44-v1',
     pathFor: expandedPathFor("m/44'/148'/{account}'"),
     rpcEndpoints: ['https://horizon.stellar.org/', 'https://horizon.stellar.lobstr.co/'],
     evmChainId: null,
@@ -2049,7 +2049,7 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     coinTypeName: 'polkadot',
     networkId: 'polkadot:91b171bb158e2d3848fa23a9f1c25182fb8e20313b2c1eb49219da7a70ce90c3',
     assetId: 'polkadot:91b171bb158e2d3848fa23a9f1c25182fb8e20313b2c1eb49219da7a70ce90c3/slip44:354',
-    profileId: 'bawa-polkadot-bip44-v1',
+    profileId: 'chameleonkit-polkadot-bip44-v1',
     pathFor: expandedPathFor("m/44'/354'/{account}'/0'/{index}'"),
     rpcEndpoints: ['https://polkadot-rpc.publicnode.com', 'https://rpc.polkadot.io'],
     evmChainId: null,
@@ -2074,7 +2074,7 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     coinTypeName: 'near',
     networkId: 'near:mainnet',
     assetId: 'near:mainnet/slip44:397',
-    profileId: 'bawa-near-bip44-v1',
+    profileId: 'chameleonkit-near-bip44-v1',
     pathFor: expandedPathFor("m/44'/397'/{account}'"),
     rpcEndpoints: ['https://rpc.mainnet.near.org', 'https://near.drpc.org'],
     evmChainId: null,
@@ -2098,7 +2098,7 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     coinTypeName: 'aptos',
     networkId: 'aptos:1',
     assetId: 'aptos:1/slip44:637',
-    profileId: 'bawa-aptos-bip44-v1',
+    profileId: 'chameleonkit-aptos-bip44-v1',
     pathFor: expandedPathFor("m/44'/637'/{account}'/0'/{index}'"),
     rpcEndpoints: ['https://fullnode.mainnet.aptoslabs.com/v1/', 'https://api.mainnet.aptoslabs.com/v1/'],
     evmChainId: null,
@@ -2129,7 +2129,7 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     coinTypeName: 'tezos',
     networkId: 'tezos:NetXdQprcVkpaWU',
     assetId: 'tezos:NetXdQprcVkpaWU/slip44:1729',
-    profileId: 'bawa-tezos-bip44-v1',
+    profileId: 'chameleonkit-tezos-bip44-v1',
     pathFor: expandedPathFor("m/44'/1729'/{account}'/0'"),
     rpcEndpoints: ['https://rpc.tzbeta.net/chains/main/blocks/head/header', 'https://rpc.tzkt.io/mainnet/chains/main/blocks/head/header'],
     evmChainId: null,
@@ -2153,7 +2153,7 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     coinTypeName: 'algorand',
     networkId: 'algorand:wGHE2Pwdvd7S12BL5FaOP20EGYesN73ktiC1qzkkit8=',
     assetId: 'algorand:wGHE2Pwdvd7S12BL5FaOP20EGYesN73ktiC1qzkkit8=/slip44:283',
-    profileId: 'bawa-algorand-bip44-v1',
+    profileId: 'chameleonkit-algorand-bip44-v1',
     pathFor: expandedPathFor("m/44'/283'/{account}'/0'/{index}'"),
     rpcEndpoints: ['https://mainnet-api.algonode.cloud/v2/status', 'https://mainnet-api.4160.nodely.dev/v2/status'],
     evmChainId: null,
@@ -2177,7 +2177,7 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     coinTypeName: 'hedera',
     networkId: 'hedera:mainnet',
     assetId: 'hedera:mainnet/slip44:3030',
-    profileId: 'bawa-hedera-bip44-v1',
+    profileId: 'chameleonkit-hedera-bip44-v1',
     pathFor: expandedPathFor("m/44'/3030'/{account}'/0'/{index}"),
     rpcEndpoints: ['https://mainnet-public.mirrornode.hedera.com/api/v1/network/exchangerate', 'https://mainnet.mirrornode.hedera.com/api/v1/network/exchangerate'],
     evmChainId: null,
@@ -2202,7 +2202,7 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     coinTypeName: 'nativeInjective',
     networkId: 'cosmos:injective-1',
     assetId: 'cosmos:injective-1/slip44:60',
-    profileId: 'bawa-injective-bip44-v1',
+    profileId: 'chameleonkit-injective-bip44-v1',
     pathFor: expandedPathFor(EVM_PATH),
     rpcEndpoints: ['https://injective-rpc.publicnode.com/status', 'https://injective-rpc.polkachu.com/status'],
     evmChainId: null,
@@ -2226,7 +2226,7 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     coinTypeName: 'tia',
     networkId: 'cosmos:celestia',
     assetId: 'cosmos:celestia/slip44:118',
-    profileId: 'bawa-celestia-bip44-v1',
+    profileId: 'chameleonkit-celestia-bip44-v1',
     pathFor: expandedPathFor("m/44'/118'/{account}'/0/{index}"),
     rpcEndpoints: ['https://celestia-rpc.publicnode.com/status', 'https://celestia-rpc.polkachu.com/status'],
     evmChainId: null,
@@ -2250,7 +2250,7 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     coinTypeName: 'dydx',
     networkId: 'cosmos:dydx-mainnet-1',
     assetId: 'cosmos:dydx-mainnet-1/slip44:118',
-    profileId: 'bawa-dydx-bip44-v1',
+    profileId: 'chameleonkit-dydx-bip44-v1',
     pathFor: expandedPathFor("m/44'/118'/{account}'/0/{index}"),
     rpcEndpoints: ['https://dydx-rpc.publicnode.com/status', 'https://dydx-rpc.polkachu.com/status'],
     evmChainId: null,
@@ -2274,7 +2274,7 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     coinTypeName: 'sei',
     networkId: 'cosmos:pacific-1',
     assetId: 'cosmos:pacific-1/slip44:118',
-    profileId: 'bawa-seicosmos-bip44-v1',
+    profileId: 'chameleonkit-seicosmos-bip44-v1',
     pathFor: expandedPathFor("m/44'/118'/{account}'/0/{index}"),
     rpcEndpoints: ['https://sei-rpc.publicnode.com/status', 'https://sei-rpc.polkachu.com/status'],
     evmChainId: null,
@@ -2298,7 +2298,7 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     coinTypeName: 'axelar',
     networkId: 'cosmos:axelar-dojo-1',
     assetId: 'cosmos:axelar-dojo-1/slip44:118',
-    profileId: 'bawa-axelar-bip44-v1',
+    profileId: 'chameleonkit-axelar-bip44-v1',
     pathFor: expandedPathFor("m/44'/118'/{account}'/0/{index}"),
     rpcEndpoints: ['https://axelar-rpc.publicnode.com/status', 'https://axelar-rpc.polkachu.com/status'],
     evmChainId: null,
@@ -2322,7 +2322,7 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     coinTypeName: 'noble',
     networkId: 'cosmos:noble-1',
     assetId: 'cosmos:noble-1/slip44:118',
-    profileId: 'bawa-noble-bip44-v1',
+    profileId: 'chameleonkit-noble-bip44-v1',
     pathFor: expandedPathFor("m/44'/118'/{account}'/0/{index}"),
     rpcEndpoints: ['https://noble-rpc.polkachu.com/status', 'https://rpc-noble.keplr.app/status'],
     evmChainId: null,
@@ -2346,7 +2346,7 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     coinTypeName: 'juno',
     networkId: 'cosmos:juno-1',
     assetId: 'cosmos:juno-1/slip44:118',
-    profileId: 'bawa-juno-bip44-v1',
+    profileId: 'chameleonkit-juno-bip44-v1',
     pathFor: expandedPathFor("m/44'/118'/{account}'/0/{index}"),
     rpcEndpoints: ['https://juno-rpc.publicnode.com/status', 'https://juno-rpc.polkachu.com/status'],
     evmChainId: null,
@@ -2370,7 +2370,7 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     coinTypeName: 'cardano',
     networkId: 'cardano:mainnet',
     assetId: 'cardano:mainnet/slip44:1815',
-    profileId: 'bawa-cardano-cip1852-v1',
+    profileId: 'chameleonkit-cardano-cip1852-v1',
     pathFor: expandedPathFor("m/1852'/1815'/{account}'/0/{index}"),
     rpcEndpoints: ['https://api.koios.rest/api/v1/tip', 'https://api.koios.rest/api/v1/blocks'],
     evmChainId: null,
@@ -2383,7 +2383,7 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     coinTypeName: 'kaspa',
     networkId: 'kaspa:mainnet',
     assetId: 'kaspa:mainnet/slip44:111111',
-    profileId: 'bawa-kaspa-bip44-v1',
+    profileId: 'chameleonkit-kaspa-bip44-v1',
     pathFor: expandedPathFor("m/44'/111111'/{account}'/0/{index}"),
     rpcEndpoints: ['https://api.kaspa.org/info/blockdag', 'https://api.kaspa.org/info/network'],
     evmChainId: null,
@@ -2407,7 +2407,7 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     coinTypeName: 'starknet',
     networkId: 'starknet:SN_MAIN',
     assetId: 'starknet:SN_MAIN/slip44:9004',
-    profileId: 'bawa-starknet-bip44-v1',
+    profileId: 'chameleonkit-starknet-bip44-v1',
     pathFor: expandedPathFor("m/44'/9004'/{account}'/0/{index}"),
     rpcEndpoints: ['https://starknet-rpc.publicnode.com', 'https://starkscan.co/rpc/v0_10/SN_MAIN'],
     evmChainId: null,
@@ -2503,7 +2503,7 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     coinTypeName: 'sui',
     networkId: 'sui:mainnet',
     assetId: 'sui:mainnet/slip44:784',
-    profileId: 'bawa-sui-bip44-v1',
+    profileId: 'chameleonkit-sui-bip44-v1',
     pathFor: expandedPathFor("m/44'/784'/{account}'/0'/{index}'"),
     rpcEndpoints: ['https://graphql.mainnet.sui.io/graphql'],
     evmChainId: null,
@@ -2531,7 +2531,7 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     coinTypeName: 'provenance',
     networkId: 'cosmos:pio-mainnet-1',
     assetId: 'cosmos:pio-mainnet-1/slip44:505',
-    profileId: 'bawa-provenance-bip44-v1',
+    profileId: 'chameleonkit-provenance-bip44-v1',
     pathFor: expandedPathFor("m/44'/505'/{account}'/0/{index}"),
     rpcEndpoints: ['https://rpc.provenance.io', 'https://provenance-rpc.kleomedes.network'],
     evmChainId: null,
@@ -2562,7 +2562,7 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     coinTypeName: 'hyperEVM',
     networkId: 'hyperliquid:mainnet',
     assetId: 'hyperliquid:mainnet/slip44:60',
-    profileId: 'bawa-hyperliquid-bip44-v1',
+    profileId: 'chameleonkit-hyperliquid-bip44-v1',
     pathFor: expandedPathFor(EVM_PATH),
     rpcEndpoints: ['https://api.hyperliquid.xyz'],
     evmChainId: null,
@@ -2583,7 +2583,7 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
 
 export const SUPPORTED_CHAINS: readonly ChainId[] = ['btc', 'eth', 'trx', 'ton', 'sol', 'bsc', 'matic', 'arb', 'op', 'base', 'avax', 'ltc', 'doge', 'gnosis', 'celo', 'linea', 'mantle', 'scroll', 'opbnb', 'metis', 'aurora', 'fantom', 'zksync', 'cronos', 'kava', 'filecoin', 'zora', 'mode', 'fraxtal', 'berachain', 'sei', 'arbnova', 'worldchain', 'manta', 'unichain', 'ink', 'abstract', 'soneium', 'apechain', 'sonic', 'hyperevm', 'monad', 'ronin', 'immutable', 'fuse', 'velas', 'syscoin', 'theta', 'iotex', 'xlayer', 'boba', 'taiko', 'astar', 'telos', 'conflux', 'core', 'songbird', 'rootstock', 'pulsechain', 'xdc', 'chiliz', 'etc', 'flare', 'zetachain', 'hemi', 'bob', 'flowevm', 'cosmos', 'osmosis', 'xrp', 'stellar', 'polkadot', 'near', 'aptos', 'tezos', 'algorand', 'hedera', 'injective', 'celestia', 'dydx', 'seicosmos', 'axelar', 'noble', 'juno', 'cardano', 'kaspa', 'starknet', 'robinhood', 'arc', 'plasma', 'stable', 'pharos', 'sui', 'provenance', 'hyperliquid'];
 
-// The Wallet Core default Solana profile is now supported as bawa-sol-bip44-v1; only the Phantom bip44Change profile stays unsupported.
+// The Wallet Core default Solana profile is now supported as chameleonkit-sol-bip44-v1; only the Phantom bip44Change profile stays unsupported.
 interface UnsupportedProfile {
   profileId: string;
   path: string;

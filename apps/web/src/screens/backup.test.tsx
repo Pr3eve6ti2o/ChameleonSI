@@ -41,10 +41,10 @@ const TEST_PASSWORD = 'correct horse battery staple';
 // profiles the wallet uses, marking the three missing ones as not
 // stored with this vault.
 const TEST_PROFILES = [
-  'bawa-btc-bip84-v1',
-  'bawa-evm-bip44-v1',
-  'bawa-trx-bip44-v1',
-  'bawa-ton-v4r2-v1',
+  'chameleonkit-btc-bip84-v1',
+  'chameleonkit-evm-bip44-v1',
+  'chameleonkit-trx-bip44-v1',
+  'chameleonkit-ton-v4r2-v1',
 ];
 
 // Every distinct derivation profile across all 84 supported chains —
@@ -316,9 +316,9 @@ describe.sequential('BackupScreen (recovery phrase only)', () => {
       expect(text).toContain('Solana');
       expect(text).toContain('Litecoin');
       expect(text).toContain('Dogecoin');
-      expect(text).toContain('bawa-sol-bip44-v1');
-      expect(text).toContain('bawa-ltc-bip84-v1');
-      expect(text).toContain('bawa-doge-bip44-v1');
+      expect(text).toContain('chameleonkit-sol-bip44-v1');
+      expect(text).toContain('chameleonkit-ltc-bip84-v1');
+      expect(text).toContain('chameleonkit-doge-bip44-v1');
       const profiles = div.querySelector('[aria-labelledby="backup-profiles"]');
       expect(profiles?.querySelectorAll('li').length).toBe(30);
     } finally {
@@ -328,7 +328,7 @@ describe.sequential('BackupScreen (recovery phrase only)', () => {
 
   it('names every recovery profile in plain words, not bare internal IDs', async () => {
     // F3 (polish, I-07): 20 of 30 rows used to show only an internal
-    // ID ("bawa-cosmos-bip44-v1") while the screen tells the user to
+    // ID ("chameleonkit-cosmos-bip44-v1") while the screen tells the user to
     // "back up the profile names". Every row now leads with a human
     // name; the ID stays as small secondary text.
     await createVault(TEST_MNEMONIC, TEST_PASSWORD, ALL_CHAIN_PROFILE_IDS);

@@ -61,7 +61,7 @@ test('1E-F23: a missing registry file fails through fail(), not a traceback', ()
 });
 
 test('1E-F23: invalid registry JSON fails through fail(), not a traceback', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'bawa-f23-registry-'));
+  const dir = mkdtempSync(join(tmpdir(), 'chameleonkit-f23-registry-'));
   try {
     mkdirSync(join(dir, 'ercs'), { recursive: true });
     writeFileSync(join(dir, 'ercs', 'calldata-erc20-tokens.json'), '{not json', 'utf8');

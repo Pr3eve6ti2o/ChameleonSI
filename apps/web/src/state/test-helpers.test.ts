@@ -11,11 +11,11 @@ describe('test-helpers (1C-F16)', () => {
       TEST_VAULT_PROFILE_IDS,
     );
     for (const profileId of [
-      'bawa-sol-bip44-v1',
-      'bawa-starknet-bip44-v1',
-      'bawa-cosmos-bip44-v1',
-      'bawa-kaspa-bip44-v1',
-      'bawa-cardano-cip1852-v1',
+      'chameleonkit-sol-bip44-v1',
+      'chameleonkit-starknet-bip44-v1',
+      'chameleonkit-cosmos-bip44-v1',
+      'chameleonkit-kaspa-bip44-v1',
+      'chameleonkit-cardano-cip1852-v1',
     ]) {
       expect(ALL_CHAIN_PROFILE_IDS).toContain(profileId);
     }

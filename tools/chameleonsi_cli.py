@@ -43,7 +43,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 NODE_CANDIDATES = [
     candidate
     for candidate in [
-        os.environ.get("CHAMELEONKIT_NODE") or os.environ.get("BAWA_NODE"),
+        os.environ.get("CHAMELEONKIT_NODE"),
         shutil.which("node"),
     ]
     if isinstance(candidate, str) and candidate
@@ -660,7 +660,6 @@ def wallet_exists() -> bool:
     """
     secrets = (
         os.environ.get("CHAMELEONKIT_SECRETS_DIR")
-        or os.environ.get("BAWA_SECRETS_DIR")
         or os.environ.get("NOVA_SECRETS_DIR")
     )
     base = (

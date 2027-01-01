@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 const repoRoot = fileURLToPath(new URL('../', import.meta.url));
 
 function makeScaffold(t) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'bawa-t46-scaffold-'));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'chameleonkit-t46-scaffold-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   fs.cpSync(path.join(repoRoot, 'scripts'), path.join(root, 'scripts'), {
     recursive: true,

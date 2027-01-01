@@ -31,7 +31,7 @@ def is_online(timeout=2.0):
 
 
 def require_offline():
-    if os.environ.get("CHAMELEONKIT_REQUIRE_OFFLINE", os.environ.get("BAWA_REQUIRE_OFFLINE")) == "1" and is_online():
+    if os.environ.get("CHAMELEONKIT_REQUIRE_OFFLINE") == "1" and is_online():
         raise SystemExit(
             "CHAMELEONKIT_REQUIRE_OFFLINE=1 but this machine can reach the "
             "internet; disconnect it before generating seed material"

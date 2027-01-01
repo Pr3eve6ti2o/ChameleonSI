@@ -32,7 +32,7 @@ const repoRoot = fileURLToPath(new URL('../', import.meta.url));
 const DIRS = ['.', 'tools', 'tools/hdwallet-gen', 'apps/web'];
 
 test('engine-declaring projects enable engine-strict (OI-095)', (t) => {
-  const tmp = mkdtempSync(join(tmpdir(), 'bawa-npm-config-'));
+  const tmp = mkdtempSync(join(tmpdir(), 'chameleonkit-npm-config-'));
   t.after(() => rmSync(tmp, { recursive: true, force: true }));
 
   const userConfig = join(tmp, 'user.npmrc');

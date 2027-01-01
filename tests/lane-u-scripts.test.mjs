@@ -61,7 +61,7 @@ describe('report-unused (DEV-21)', () => {
 
 describe('build-hashes (F134)', () => {
   test('manifest is deterministic, sorted and content-addressed', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'bawa-hashes-'));
+    const dir = mkdtempSync(join(tmpdir(), 'chameleonkit-hashes-'));
     mkdirSync(join(dir, 'sub'));
     writeFileSync(join(dir, 'b.txt'), 'bee');
     writeFileSync(join(dir, 'sub/a.txt'), 'aye');

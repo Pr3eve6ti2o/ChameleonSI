@@ -26,10 +26,10 @@ import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 export const API_KEY_PATTERN = /^(?:chk_|bwk_)[A-Za-z0-9_-]{43}$/;
 
 const HASH_HEX_PATTERN = /^[0-9a-f]{64}$/;
-// Enrolment-hash domain: keeps its pre-rebrand value on purpose —
-// changing it would invalidate every enrolled hash. It is a
-// cryptographic domain separator, not branding.
-const DOMAIN = 'bawa/api-key-server/v1';
+// Enrolment-hash domain: renamed with the product (owner order,
+// no exceptions), so hashes enrolled under the old domain no
+// longer verify and must be re-enrolled.
+const DOMAIN = 'chameleonkit/api-key-server/v1';
 
 export function isWellFormedApiKey(value) {
   return typeof value === 'string' && API_KEY_PATTERN.test(value);

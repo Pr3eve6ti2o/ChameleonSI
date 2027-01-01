@@ -193,8 +193,8 @@ describe('vault', () => {
     await createVault(TEST_MNEMONIC, TEST_PASSWORD, TEST_PROFILES);
     // No derived key is ever written to storage: the removed auto-unlock
     // mechanism was the only writer. localStorage holds the envelope
-    // only — no 'bawa-vault-key' entry exists after creation.
-    expect(localStorage.getItem('bawa-vault-key')).toBeNull();
+    // only — no 'chameleonkit-vault-key' entry exists after creation.
+    expect(localStorage.getItem('chameleonkit-vault-key')).toBeNull();
     // Envelope, backup, accounts — plus the non-secret cross-tab
     // lock signal written by the setup deleteVault (iter22).
     expect(localStorage.length).toBe(4);
@@ -244,7 +244,7 @@ describe('vault', () => {
     expect(await fresh.openVaultIfPasswordless()).toBe(false);
     await fresh.unlock('new password here');
     expect(fresh.withMnemonic((m) => m)).toBe(TEST_MNEMONIC);
-    expect(localStorage.getItem('bawa-vault-key')).toBeNull();
+    expect(localStorage.getItem('chameleonkit-vault-key')).toBeNull();
   });
 
   it('removes the password with an empty new password, and refuses a missing vault', async () => {
@@ -279,7 +279,7 @@ describe('vault', () => {
     expect(hasVault()).toBe(false);
     expect(vaultProfiles()).toBeNull();
     expect(localStorage.getItem(VAULT_STORAGE_KEY)).toBeNull();
-    expect(localStorage.getItem('bawa-vault-key')).toBeNull();
+    expect(localStorage.getItem('chameleonkit-vault-key')).toBeNull();
     expect(localStorage.getItem(VAULT_BACKUP_STORAGE_KEY)).toBeNull();
     expect(() => withMnemonic((m) => m)).toThrow('Vault is not unlocked.');
   });
@@ -424,23 +424,23 @@ describe('vaultHasPassword', () => {
 });
 
 describe('removeLegacyStoredKey', () => {
-  it('deletes a leftover bawa-vault-key entry and is a no-op without one', async () => {
+  it('deletes a leftover chameleonkit-vault-key entry and is a no-op without one', async () => {
     await createVault(TEST_MNEMONIC, TEST_PASSWORD, TEST_PROFILES);
     // A pre-change install left the raw key behind; the upgrade
     // cleanup deletes it and nothing else.
-    localStorage.setItem('bawa-vault-key', encodeB64(new Uint8Array(32)));
+    localStorage.setItem('chameleonkit-vault-key', encodeB64(new Uint8Array(32)));
     const envelopeBefore = localStorage.getItem(VAULT_STORAGE_KEY);
     removeLegacyStoredKey();
-    expect(localStorage.getItem('bawa-vault-key')).toBeNull();
+    expect(localStorage.getItem('chameleonkit-vault-key')).toBeNull();
     expect(localStorage.getItem(VAULT_STORAGE_KEY)).toBe(envelopeBefore);
     expect(hasVault()).toBe(true);
     removeLegacyStoredKey();
-    expect(localStorage.getItem('bawa-vault-key')).toBeNull();
+    expect(localStorage.getItem('chameleonkit-vault-key')).toBeNull();
   });
 
   it('never reads the leftover key: the vault still needs its password', async () => {
     await createVault(TEST_MNEMONIC, TEST_PASSWORD, TEST_PROFILES);
-    localStorage.setItem('bawa-vault-key', encodeB64(new Uint8Array(32)));
+    localStorage.setItem('chameleonkit-vault-key', encodeB64(new Uint8Array(32)));
     const fresh = await freshVaultModule();
     expect(await fresh.openVaultIfPasswordless()).toBe(false);
     expect(fresh.isLocked()).toBe(true);
@@ -901,13 +901,13 @@ describe('password-only: no key is ever stored', () => {
   it('creates no stored key with auto-lock ON or OFF', async () => {
     writeAutoLockEnabled(true);
     await createVault(TEST_MNEMONIC, TEST_PASSWORD, TEST_PROFILES);
-    expect(localStorage.getItem('bawa-vault-key')).toBeNull();
+    expect(localStorage.getItem('chameleonkit-vault-key')).toBeNull();
     expect(isLocked()).toBe(false);
     deleteVault();
 
     writeAutoLockEnabled(false);
     await createVault(TEST_MNEMONIC, TEST_PASSWORD, TEST_PROFILES);
-    expect(localStorage.getItem('bawa-vault-key')).toBeNull();
+    expect(localStorage.getItem('chameleonkit-vault-key')).toBeNull();
     expect(isLocked()).toBe(false);
   });
 
@@ -917,24 +917,24 @@ describe('password-only: no key is ever stored', () => {
     lock();
     await unlock(TEST_PASSWORD);
     expect(isLocked()).toBe(false);
-    expect(localStorage.getItem('bawa-vault-key')).toBeNull();
+    expect(localStorage.getItem('chameleonkit-vault-key')).toBeNull();
 
     writeAutoLockEnabled(false);
     lock();
     await unlock(TEST_PASSWORD);
     expect(isLocked()).toBe(false);
-    expect(localStorage.getItem('bawa-vault-key')).toBeNull();
+    expect(localStorage.getItem('chameleonkit-vault-key')).toBeNull();
   });
 
   it('stores no key when changing the password, with auto-lock ON or OFF', async () => {
     writeAutoLockEnabled(false);
     await createVault(TEST_MNEMONIC, TEST_PASSWORD, TEST_PROFILES);
     await changePassword(`${TEST_PASSWORD}-changed`);
-    expect(localStorage.getItem('bawa-vault-key')).toBeNull();
+    expect(localStorage.getItem('chameleonkit-vault-key')).toBeNull();
 
     writeAutoLockEnabled(true);
     await changePassword(`${TEST_PASSWORD}-changed-again`);
-    expect(localStorage.getItem('bawa-vault-key')).toBeNull();
+    expect(localStorage.getItem('chameleonkit-vault-key')).toBeNull();
 
     // The new password still opens the vault after a reload.
     const fresh = await freshVaultModule();
@@ -945,24 +945,24 @@ describe('password-only: no key is ever stored', () => {
 
   it('leaves a planted legacy key untouched until the upgrade cleanup runs', async () => {
     await createVault(TEST_MNEMONIC, TEST_PASSWORD, TEST_PROFILES);
-    localStorage.setItem('bawa-vault-key', encodeB64(new Uint8Array(32)));
+    localStorage.setItem('chameleonkit-vault-key', encodeB64(new Uint8Array(32)));
     lock();
     await unlock(TEST_PASSWORD);
     await changePassword(`${TEST_PASSWORD}-changed`);
     // Vault operations never read or delete the leftover entry — only
     // the boot-time removeLegacyStoredKey() removes it.
-    expect(localStorage.getItem('bawa-vault-key')).not.toBeNull();
+    expect(localStorage.getItem('chameleonkit-vault-key')).not.toBeNull();
     removeLegacyStoredKey();
-    expect(localStorage.getItem('bawa-vault-key')).toBeNull();
+    expect(localStorage.getItem('chameleonkit-vault-key')).toBeNull();
     expect(hasVault()).toBe(true);
   });
 
   it('deletes a planted legacy key with the vault', async () => {
     await createVault(TEST_MNEMONIC, TEST_PASSWORD, TEST_PROFILES);
-    localStorage.setItem('bawa-vault-key', encodeB64(new Uint8Array(32)));
+    localStorage.setItem('chameleonkit-vault-key', encodeB64(new Uint8Array(32)));
     deleteVault();
     expect(hasVault()).toBe(false);
-    expect(localStorage.getItem('bawa-vault-key')).toBeNull();
+    expect(localStorage.getItem('chameleonkit-vault-key')).toBeNull();
   });
 });
 

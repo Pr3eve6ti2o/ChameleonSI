@@ -1,5 +1,5 @@
 // Modified from upstream Super Video Downloader (GPL-3.0, see
-// captcha/licenses/GPL-3.0-SVD.txt) in Bawa, last on 2026-12-03; see the
+// captcha/licenses/GPL-3.0-SVD.txt) in ChameleonSI, last on 2026-12-03; see the
 // modified-files list in captcha/README.md. The rest of
 // this file is upstream code.
 package com.myAllVideoBrowser.ui.main.home.browser
@@ -107,7 +107,7 @@ class BrowserFragment : BaseFragment(), BrowserServicesProvider {
         var DESKTOP_USER_AGENT =
             "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
 
-        // UPSTREAM (super-video-downloader vendor) TODO: different agents for different androids — vendor note, not a Bawa action item.
+        // UPSTREAM (super-video-downloader vendor) TODO: different agents for different androids — vendor note, not a ChameleonSI action item.
         var MOBILE_USER_AGENT =
             "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36"
     }
@@ -417,7 +417,7 @@ class BrowserFragment : BaseFragment(), BrowserServicesProvider {
         }
     }
 
-    // UPSTREAM (super-video-downloader vendor) TODO: Show dialog with variants: "Open in New Tab", "Load in Current Tab", "Block", "Don't show again" — vendor note, not a Bawa action item.
+    // UPSTREAM (super-video-downloader vendor) TODO: Show dialog with variants: "Open in New Tab", "Load in Current Tab", "Block", "Don't show again" — vendor note, not a ChameleonSI action item.
     private fun handleOpenTabEvent() {
         browserViewModel.openPageEvent.observe(viewLifecycleOwner) { webTab ->
             val newList = browserViewModel.tabs.get()?.plus(webTab) ?: emptyList()

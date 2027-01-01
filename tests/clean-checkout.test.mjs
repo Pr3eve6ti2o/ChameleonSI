@@ -37,7 +37,7 @@ function includeInCheckout(source) {
 }
 
 before(() => {
-  temporaryRoot = fs.mkdtempSync(join(tmpdir(), 'bawa-clean-checkout-'));
+  temporaryRoot = fs.mkdtempSync(join(tmpdir(), 'chameleonkit-clean-checkout-'));
   checkout = join(temporaryRoot, 'checkout');
   fs.cpSync(repositoryRoot, checkout, {
     recursive: true,
@@ -109,7 +109,7 @@ test('web wallet request verifies from a clean checkout', () => {
 });
 
 test('android wallet request generates from a clean checkout (merged app)', () => {
-  // Android merge (2026-12-24): apps/android is the full Bawa Android
+  // Android merge (2026-12-24): apps/android is the full ChameleonSI Android
   // wallet with on-device creation, so the one-prompt builder no
   // longer plan-rejects Android create (the starter-era rejection is
   // retired). It generates the apps/android copy and then needs

@@ -1777,7 +1777,7 @@ describe('item 36 broadcast guard with real vaults (S6b-2)', () => {
       await createVault(
         mnemonic,
         password,
-        ['bawa-evm-bip44-v1'],
+        ['chameleonkit-evm-bip44-v1'],
         '',
         TEST_PROVENANCE,
       );
@@ -1788,7 +1788,7 @@ describe('item 36 broadcast guard with real vaults (S6b-2)', () => {
 
       // createVault refuses when a vault already exists.
       deleteVault();
-      await createVault(mnemonic, password, ['bawa-evm-bip44-v1'], '');
+      await createVault(mnemonic, password, ['chameleonkit-evm-bip44-v1'], '');
 
       // Send-fix Lane D: a non-test vault passes the guard and reaches
       // the adapter — the top-level eth stub's broadcast throws plain
@@ -3124,7 +3124,7 @@ describe('devnet send (temporary devnet mode)', () => {
       await createVault(
         mnemonic,
         'test-only-password',
-        ['bawa-evm-bip44-v1'],
+        ['chameleonkit-evm-bip44-v1'],
         '',
         TEST_PROVENANCE,
       );

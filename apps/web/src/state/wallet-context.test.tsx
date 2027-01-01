@@ -631,18 +631,18 @@ describe('wallet context — optional auto-lock', () => {
     expect(exposed!.vaultAddresses.eth.length).toBeGreaterThan(0);
     // Password-only: no derived key is ever stored, with auto-lock off
     // or on — the vault stays open in memory only.
-    expect(localStorage.getItem('bawa-vault-key')).toBeNull();
+    expect(localStorage.getItem('chameleonkit-vault-key')).toBeNull();
   });
 
   it('enabling auto-lock leaves the vault open in memory and stores no key', async () => {
-    expect(localStorage.getItem('bawa-vault-key')).toBeNull();
+    expect(localStorage.getItem('chameleonkit-vault-key')).toBeNull();
 
     await act(async () => {
       await exposed!.setAutoLockEnabled(true);
     });
 
     expect(exposed!.autoLockEnabled).toBe(true);
-    expect(localStorage.getItem('bawa-vault-key')).toBeNull();
+    expect(localStorage.getItem('chameleonkit-vault-key')).toBeNull();
     expect(exposed!.vaultState).toBe('unlocked');
     expect(exposed!.vaultAddresses.eth.length).toBeGreaterThan(0);
   });
@@ -666,7 +666,7 @@ describe('wallet context — optional auto-lock', () => {
     expect(exposed!.vaultState).toBe('locked');
     expect(Object.values(exposed!.vaultAddresses).every((addresses) => addresses.length === 0)).toBe(true);
     expect(exposed!.balances.eth.status).toBe('unavailable');
-    expect(localStorage.getItem('bawa-vault-key')).toBeNull();
+    expect(localStorage.getItem('chameleonkit-vault-key')).toBeNull();
   });
 
   it('resets the timer on pointerdown activity', async () => {
@@ -704,7 +704,7 @@ describe('wallet context — optional auto-lock', () => {
       await exposed!.setAutoLockEnabled(true);
     });
 
-    expect(localStorage.getItem('bawa-vault-key')).toBeNull();
+    expect(localStorage.getItem('chameleonkit-vault-key')).toBeNull();
 
     await act(async () => {
       vi.advanceTimersByTime(59_000);
@@ -717,7 +717,7 @@ describe('wallet context — optional auto-lock', () => {
     });
 
     expect(exposed!.autoLockEnabled).toBe(false);
-    expect(localStorage.getItem('bawa-vault-key')).toBeNull();
+    expect(localStorage.getItem('chameleonkit-vault-key')).toBeNull();
 
     await act(async () => {
       vi.advanceTimersByTime(10 * 60_000);
@@ -725,7 +725,7 @@ describe('wallet context — optional auto-lock', () => {
 
     expect(exposed!.vaultState).toBe('unlocked');
     expect(exposed!.vaultAddresses.eth.length).toBeGreaterThan(0);
-    expect(localStorage.getItem('bawa-vault-key')).toBeNull();
+    expect(localStorage.getItem('chameleonkit-vault-key')).toBeNull();
   });
 
   it('disabling while locked just flips the preference; unlocking stores no key', async () => {
@@ -739,7 +739,7 @@ describe('wallet context — optional auto-lock', () => {
     });
 
     expect(exposed!.vaultState).toBe('locked');
-    expect(localStorage.getItem('bawa-vault-key')).toBeNull();
+    expect(localStorage.getItem('chameleonkit-vault-key')).toBeNull();
 
     // Disabling auto-lock while locked needs no password step any more:
     // toggling is a preference flip only, and the vault stays locked.
@@ -749,7 +749,7 @@ describe('wallet context — optional auto-lock', () => {
 
     expect(exposed!.autoLockEnabled).toBe(false);
     expect(exposed!.vaultState).toBe('locked');
-    expect(localStorage.getItem('bawa-vault-key')).toBeNull();
+    expect(localStorage.getItem('chameleonkit-vault-key')).toBeNull();
 
     await act(async () => {
       await exposed!.unlockVault(TEST_PASSWORD);
@@ -757,7 +757,7 @@ describe('wallet context — optional auto-lock', () => {
 
     expect(exposed!.vaultState).toBe('unlocked');
     expect(exposed!.vaultAddresses.eth.length).toBeGreaterThan(0);
-    expect(localStorage.getItem('bawa-vault-key')).toBeNull();
+    expect(localStorage.getItem('chameleonkit-vault-key')).toBeNull();
   });
 
   it('locks on pagehide when Immediately (0 minutes) is enabled', async () => {
@@ -776,7 +776,7 @@ describe('wallet context — optional auto-lock', () => {
     expect(exposed!.vaultState).toBe('locked');
     expect(Object.values(exposed!.vaultAddresses).every((addresses) => addresses.length === 0)).toBe(true);
     expect(exposed!.balances.eth.status).toBe('unavailable');
-    expect(localStorage.getItem('bawa-vault-key')).toBeNull();
+    expect(localStorage.getItem('chameleonkit-vault-key')).toBeNull();
   });
 
   it('locks and unlocks a password vault through the context', async () => {
@@ -798,21 +798,21 @@ describe('wallet context — optional auto-lock', () => {
     });
     expect(exposed!.vaultState).toBe('unlocked');
     expect(exposed!.vaultAddresses.eth.length).toBeGreaterThan(0);
-    expect(localStorage.getItem('bawa-vault-key')).toBeNull();
+    expect(localStorage.getItem('chameleonkit-vault-key')).toBeNull();
   });
 
   it('removes a leftover stored key on mount (upgrade migration)', async () => {
     // A pre-change install left the raw key behind. The mount effect
     // deletes it; nothing ever reads it.
-    localStorage.setItem('bawa-vault-key', 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=');
-    expect(localStorage.getItem('bawa-vault-key')).not.toBeNull();
+    localStorage.setItem('chameleonkit-vault-key', 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=');
+    expect(localStorage.getItem('chameleonkit-vault-key')).not.toBeNull();
 
     await cleanup!();
     cleanup = undefined;
     const remounted = await mountProvider();
     cleanup = remounted.cleanup;
 
-    expect(localStorage.getItem('bawa-vault-key')).toBeNull();
+    expect(localStorage.getItem('chameleonkit-vault-key')).toBeNull();
     expect(exposed!.vaultState).toBe('unlocked');
   });
 
@@ -866,7 +866,7 @@ describe('wallet context — auto-lock real-time timer', () => {
         expect(exposed!.vaultState).toBe('locked');
         // Allow one second of timing tolerance, but reject premature locking.
         expect(Date.now() - startedAt).toBeGreaterThanOrEqual(59_000);
-        expect(localStorage.getItem('bawa-vault-key')).toBeNull();
+        expect(localStorage.getItem('chameleonkit-vault-key')).toBeNull();
       } finally {
         await mounted.cleanup();
       }

@@ -66,7 +66,7 @@ function readRegistry(dir, name) {
 }
 
 function makeFixture(t) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bawa-registry-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'chameleonkit-registry-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
 
   // Include the schemas and dereference links to keep all mutations isolated.
@@ -444,7 +444,7 @@ function promptFile(id) {
 }
 
 function makeRepoFixture(t, { pin = '4.11.2', webPin = '4.11.2' } = {}) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'bawa-t46-repo-'));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'chameleonkit-t46-repo-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const registry = path.join(root, 'registry');
   fs.cpSync(registryDir, registry, { recursive: true, dereference: true });
@@ -637,7 +637,7 @@ test('F-04 (Phase 4): PARTIAL is a recognised status and a partial history claim
 });
 
 // Phase 4, F-17: the coins table is validated — shape per entry plus
-// the cross-reference to chainSupport (a coin's bawaChainId, when set,
+// the cross-reference to chainSupport (a coin's chameleonkitChainId, when set,
 // must name a real chain; registryId must equal the coin's key).
 function mutateFixtureCapabilities(fixture, mutate) {
   const filename = path.join(fixture.registry, 'capabilities.json');
@@ -918,7 +918,7 @@ test("F-01: validateCapabilityDrift reports no drift on the real repo", async ()
 });
 
 test("F-01: validateCapabilityDrift skips with a reason when the web toolchain is absent", async () => {
-  const empty = fs.mkdtempSync(path.join(os.tmpdir(), "bawa-no-web-"));
+  const empty = fs.mkdtempSync(path.join(os.tmpdir(), "chameleonkit-no-web-"));
   const drift = await validateCapabilityDrift(path.join(empty, "registry"), empty);
   assert.equal(drift.skipped, true);
   assert.match(drift.reason, /cannot load the Android-registry generator/);

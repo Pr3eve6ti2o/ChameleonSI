@@ -1,6 +1,5 @@
-// Rebrand storage migration first: copy any pre-rebrand `bawa-…`
-// records to their `chameleonkit-…` keys before any app module can
-// read storage (see wallet/legacy-storage.ts).
+// Storage cleanup first: delete any raw stored vault key before
+// any app module can read storage (see wallet/legacy-storage.ts).
 import './wallet/legacy-storage'
 import './ui/styles/globals.css'
 

@@ -37,7 +37,7 @@ function lockfile({ spec = '4.11.2', version = '4.11.2', resolved = GOOD_URL, in
 describe('lockfiles (F-27, T44-F5)', () => {
   let root;
   beforeEach(() => {
-    root = mkdtempSync(join(tmpdir(), 'bawa-lockfiles-'));
+    root = mkdtempSync(join(tmpdir(), 'chameleonkit-lockfiles-'));
     mkdirSync(join(root, 'tools', 'hdwallet-gen'), { recursive: true });
   });
   afterEach(() => {

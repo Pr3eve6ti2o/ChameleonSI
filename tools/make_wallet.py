@@ -608,16 +608,16 @@ def resolve_secrets_dir(env=None):
         return value if isinstance(value, str) and value else None
 
     fresh = _value("CHAMELEONKIT_SECRETS_DIR")
-    # BAWA_SECRETS_DIR is the pre-rebrand name; NOVA_ is older still.
-    legacy = _value("BAWA_SECRETS_DIR") or _value("NOVA_SECRETS_DIR")
+    # NOVA_SECRETS_DIR is the older name, still accepted with a warning.
+    legacy = _value("NOVA_SECRETS_DIR")
     if fresh is not None and legacy is not None:
         if os.path.expanduser(fresh) != os.path.expanduser(legacy):
             raise SystemExit(
                 "conflicting secrets directories: CHAMELEONKIT_SECRETS_DIR and "
-                "a legacy name (BAWA_SECRETS_DIR/NOVA_SECRETS_DIR) are both set to different values; set only one"
+                "a legacy name (NOVA_SECRETS_DIR) are both set to different values; set only one"
             )
         print(
-            "warning: BAWA_SECRETS_DIR/NOVA_SECRETS_DIR is deprecated; use CHAMELEONKIT_SECRETS_DIR",
+            "warning: NOVA_SECRETS_DIR is deprecated; use CHAMELEONKIT_SECRETS_DIR",
             file=sys.stderr,
         )
         return os.path.expanduser(fresh)
@@ -625,7 +625,7 @@ def resolve_secrets_dir(env=None):
         return os.path.expanduser(fresh)
     if legacy is not None:
         print(
-            "warning: BAWA_SECRETS_DIR/NOVA_SECRETS_DIR is deprecated; use CHAMELEONKIT_SECRETS_DIR",
+            "warning: NOVA_SECRETS_DIR is deprecated; use CHAMELEONKIT_SECRETS_DIR",
             file=sys.stderr,
         )
         return os.path.expanduser(legacy)
@@ -956,7 +956,7 @@ def _node_version_ok(path: str) -> bool:
 
 def _resolve_node() -> str:
     # CHAMELEONKIT_NODE: explicit override for a trusted node executable.
-    override = os.environ.get("CHAMELEONKIT_NODE") or os.environ.get("BAWA_NODE")
+    override = os.environ.get("CHAMELEONKIT_NODE")
     if override:
         if not os.path.isabs(override) or not os.path.isfile(override):
             raise SystemExit("CHAMELEONKIT_NODE must be an absolute path to an existing file")
@@ -995,7 +995,7 @@ def _require_offline_if_asked() -> None:
     # A-TL2: seed generation belongs on an offline machine. With
     # CHAMELEONKIT_REQUIRE_OFFLINE=1, refuse when an internet route answers.
     # Best-effort probe, not a proof; see tools/check-offline.py.
-    if os.environ.get("CHAMELEONKIT_REQUIRE_OFFLINE", os.environ.get("BAWA_REQUIRE_OFFLINE")) != "1":
+    if os.environ.get("CHAMELEONKIT_REQUIRE_OFFLINE") != "1":
         return
     for host in ("1.1.1.1", "8.8.8.8", "9.9.9.9"):
         try:
@@ -1034,13 +1034,12 @@ def main() -> None:
     # is not orphaned by the rename.
     legacy_env = default_env.replace(
         os.path.join("chameleonkit", "public.env"),
-        os.path.join("bawa", "public.env"),
+        os.path.join("chameleonkit", "public.env"),
     )
     if not os.path.exists(default_env) and os.path.exists(legacy_env):
         default_env = legacy_env
     env_path = os.path.expanduser(
         os.environ.get("CHAMELEONKIT_ENV_FILE")
-        or os.environ.get("BAWA_ENV_FILE")
         or default_env
     )
     if os.path.islink(env_path):
@@ -1087,7 +1086,7 @@ def main() -> None:
         with _data_key_pipe(data_key) as key_r:
             child_env = os.environ.copy()
             child_env.pop("CHAMELEONKIT_DATA_KEY_HEX", None)
-            child_env.pop("BAWA_DATA_KEY_HEX", None)
+            child_env.pop("CHAMELEONKIT_DATA_KEY_HEX", None)
             child_env["CHAMELEONKIT_DATA_KEY_FD"] = str(key_r)
             # F-14: capped collection (see run_generator). The wrapper never
             # echoes generator output: a malformed stdout fails with a generic
@@ -1143,13 +1142,12 @@ def main() -> None:
     )
     legacy_backup = default_backup.replace(
         os.path.join("chameleonkit", "seed-backup"),
-        os.path.join("bawa", "seed-backup"),
+        os.path.join("chameleonkit", "seed-backup"),
     )
     if not os.path.exists(default_backup) and os.path.exists(legacy_backup):
         default_backup = legacy_backup
     raw_bundle = os.path.expanduser(
         os.environ.get("CHAMELEONKIT_BACKUP_DIR")
-        or os.environ.get("BAWA_BACKUP_DIR")
         or default_backup
     )
     if os.path.islink(raw_bundle):

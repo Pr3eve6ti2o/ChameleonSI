@@ -65,7 +65,7 @@ private const val PASSWORD_WRAP_ALIAS = "chameleonsi-password-off-wrap"
 // Pre-rebrand wrap alias, looked up/deleted only: a wrap
 // sealed under it must still open (and still be deletable)
 // if app data arrives with it; new keys use the alias above.
-private const val LEGACY_PASSWORD_WRAP_ALIAS = "bawa-password-off-wrap"
+private const val LEGACY_PASSWORD_WRAP_ALIAS = "chameleonkit-password-off-wrap"
 
 data class AssetRow(
     val chain: Chain,

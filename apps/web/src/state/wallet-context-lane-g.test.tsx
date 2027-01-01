@@ -28,10 +28,10 @@ const VECTOR_MNEMONIC =
 const VECTOR_ETH = '0x27Ef5cDBe01777D62438AfFeb695e33fC2335979';
 const TEST_PASSWORD = 'lane-g-test-password-123';
 const TEST_PROFILES = [
-  'bawa-btc-bip84-v1',
-  'bawa-evm-bip44-v1',
-  'bawa-trx-bip44-v1',
-  'bawa-ton-v4r2-v1',
+  'chameleonkit-btc-bip84-v1',
+  'chameleonkit-evm-bip44-v1',
+  'chameleonkit-trx-bip44-v1',
+  'chameleonkit-ton-v4r2-v1',
 ];
 
 const testGlobal = globalThis as typeof globalThis & {

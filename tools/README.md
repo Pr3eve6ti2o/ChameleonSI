@@ -15,21 +15,21 @@ step:
    cannot be reliably zeroed, so the protection is a short,
    private, offline session, not memory wiping.
 3. **Backups live apart.** The default secrets directory is
-   `~/.bawa/secrets`, outside the repository checkout, so a
+   `~/.chameleonkit/secrets`, outside the repository checkout, so a
    copied or committed tree does not carry the seed bundle.
-   Set `BAWA_SECRETS_DIR` to put it on separate media, and
+   Set `CHAMELEONKIT_SECRETS_DIR` to put it on separate media, and
    keep the written phrase backup in a different place from
    both the device and the encrypted bundle.
 4. **Keys travel by pipe, not environment.** A supplied data
-   key goes over `BAWA_DATA_KEY_FD`; the environment form
-   (`BAWA_DATA_KEY_HEX`, likewise `BAWA_DATA_KEY` for
+   key goes over `CHAMELEONKIT_DATA_KEY_FD`; the environment form
+   (`CHAMELEONKIT_DATA_KEY_HEX`, likewise `CHAMELEONKIT_DATA_KEY` for
    `decrypt_seed.py`) is refused/ignored unless
-   `BAWA_ALLOW_ENV_DATA_KEY=1` opts in per run, and still warns
+   `CHAMELEONKIT_ALLOW_ENV_DATA_KEY=1` opts in per run, and still warns
    because same-user processes can read it (A-TL4). `decrypt_seed.py` prints only to the
    terminal, with a warning, never to a pipe or file.
 5. **Public-key comparison stays public.** `compare.js`
-   reads extended public keys from `BAWA_ENV_FILE`, defaulting
-   to `~/.local/share/bawa/public.env` outside the checkout
+   reads extended public keys from `CHAMELEONKIT_ENV_FILE`, defaulting
+   to `~/.local/share/chameleonkit/public.env` outside the checkout
    (A-TL9), matching `make_wallet.py`'s writer default.
 
 The WASM Wallet Core module is a pinned dependency: its
@@ -54,13 +54,13 @@ without a row, so the inventory stays current with the tree.
 | `tools/check-offline.py` | Network state | Refuses seed generation while online (A-TL2) | No secrets |
 | `tools/decrypt_seed.py` | Encrypted seed bundle + data key | Recovered phrase, terminal only with warning | Phrase never written to pipe/file by default |
 | `tools/hdwallet-gen/.npmrc` | — | npm config | No secrets; install hardening |
-| `tools/hdwallet-gen/compare.js` | Extended public keys (`BAWA_ENV_FILE`) | Address comparison | Public material only |
+| `tools/hdwallet-gen/compare.js` | Extended public keys (`CHAMELEONKIT_ENV_FILE`) | Address comparison | Public material only |
 | `tools/hdwallet-gen/derive-daemon.js` | Derivation requests | Derived addresses | Test/operator material; local process only |
 | `tools/hdwallet-gen/derive-ton.js` | Test phrase | TON address | Dummy or operator test material in CI |
 | `tools/hdwallet-gen/derive.js` | Test phrase | Derived addresses | Dummy or operator test material in CI |
 | `tools/hdwallet-gen/env-file.js` | Env file path | Parsed public config | Public material only |
 | `tools/hdwallet-gen/extended-key.js` | Extended keys | Parsed key parts | Public material in CI |
-| `tools/hdwallet-gen/generate.js` | Offline terminal session | Phrase + data key shown once, encrypted bundle in `~/.bawa/secrets` | Offline flow above; key by pipe (`BAWA_DATA_KEY_FD`) |
+| `tools/hdwallet-gen/generate.js` | Offline terminal session | Phrase + data key shown once, encrypted bundle in `~/.chameleonkit/secrets` | Offline flow above; key by pipe (`CHAMELEONKIT_DATA_KEY_FD`) |
 | `tools/hdwallet-gen/package-lock.json` | — | Locked dependency tree | No secrets |
 | `tools/hdwallet-gen/package.json` | — | Package manifest | No secrets |
 | `tools/hdwallet-gen/recovery-rehearsal.js` | Disposable test phrase | Address reproduction record | Disposable material only |

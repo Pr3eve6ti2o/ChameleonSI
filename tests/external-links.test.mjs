@@ -22,7 +22,7 @@ describe('extractExternalUrls()', () => {
   });
 
   test('collects across markdown files with a source file each', () => {
-    const root = mkdtempSync(join(tmpdir(), 'bawa-links-'));
+    const root = mkdtempSync(join(tmpdir(), 'chameleonkit-links-'));
     writeFileSync(join(root, 'a.md'), 'https://example.com/one\n');
     writeFileSync(join(root, 'b.md'), 'https://example.com/two\n');
     const byUrl = collectExternalUrls(root);

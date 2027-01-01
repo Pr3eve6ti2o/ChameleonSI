@@ -18,7 +18,7 @@ for await (const chunk of process.stdin) chunks.push(chunk);
 const apiKey = Buffer.concat(chunks).toString('utf8').trim();
 const pepper =
   process.env.CHAMELEONKIT_API_KEY_PEPPER ??
-  process.env.BAWA_API_KEY_PEPPER ??
+  process.env.CHAMELEONKIT_API_KEY_PEPPER ??
   '';
 if (pepper !== '' && pepper.length < 16) {
   console.error('hash-key: CHAMELEONKIT_API_KEY_PEPPER must be at least 16 characters.');

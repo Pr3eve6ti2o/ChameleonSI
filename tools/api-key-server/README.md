@@ -27,7 +27,7 @@ The server never sees the seed phrase and cannot derive the key. The
 merchant enrols a one-way hash of the key; the server hashes each
 presented key the same way and compares in constant time:
 
-- Enrolment hash: SHA-256 of `bawa/api-key-server/v1` + the key (the
+- Enrolment hash: SHA-256 of `chameleonkit/api-key-server/v1` + the key (the
   domain string keeps its pre-rebrand value so existing enrolments
   stay valid; legacy `bwk_` keys verify against enrolments made
   under either prefix), or HMAC-SHA256 under an optional

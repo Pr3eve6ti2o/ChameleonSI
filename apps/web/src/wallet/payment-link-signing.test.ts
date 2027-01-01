@@ -57,7 +57,7 @@ describe('signed payment links', () => {
     const entries: Array<[string, string]> = [];
     url.searchParams.forEach((value, k) => entries.push([k, value]));
     entries.sort((x, y) => (x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : 0));
-    const chunks: Uint8Array[] = [utf8ToBytes('bawa/payment-link/v1\nsingle\n')];
+    const chunks: Uint8Array[] = [utf8ToBytes('chameleonkit/payment-link/v1\nsingle\n')];
     for (const [k, value] of entries) {
       const valueBytes = utf8ToBytes(value);
       chunks.push(

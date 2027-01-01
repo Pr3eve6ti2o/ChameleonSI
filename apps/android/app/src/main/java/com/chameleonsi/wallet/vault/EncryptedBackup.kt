@@ -35,7 +35,7 @@ object EncryptedBackup {
      * import into this one — it is a migration path across the
      * package rename, so the legacy value is load-bearing.
      */
-    const val LEGACY_MAGIC = "bawa-wallet-backup"
+    const val LEGACY_MAGIC = "chameleonkit-wallet-backup"
     const val VERSION = 2
     const val FILE_NAME = "chameleonsi-wallet-backup.json"
 
@@ -78,7 +78,7 @@ object EncryptedBackup {
     // Import-only twin of [aad] for pre-rebrand exports: their
     // blob was sealed under the legacy AAD, so opening one with
     // the current AAD would fail the GCM tag check.
-    private fun legacyAad(version: Int) = "bawa-wallet-backup-v$version".toByteArray(Charsets.UTF_8)
+    private fun legacyAad(version: Int) = "chameleonkit-wallet-backup-v$version".toByteArray(Charsets.UTF_8)
     private val b64e = Base64.getEncoder()
     private val b64d = Base64.getDecoder()
 

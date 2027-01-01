@@ -1,4 +1,4 @@
-// Bawa AI Wallet Builder: inspect local toolchain and manifest capabilities.
+// ChameleonSI AI Wallet Builder: inspect local toolchain and manifest capabilities.
 // Usage: node ai/detect-capabilities.mjs
 // Exit 0: all required capability checks pass.
 // Exit 1: one or more required capability checks fail.

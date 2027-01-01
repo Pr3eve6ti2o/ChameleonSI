@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.26;
 
-/// @title BawaTronForwarder — one Tron deposit address, one fixed
+/// @title ChameleonSITronForwarder — one Tron deposit address, one fixed
 /// destination. Original minimal implementation of the
 /// fixed-destination forwarder pattern for TVM.
 /// UNAUDITED: Nile testnet first, audit before mainnet value.
@@ -20,7 +20,7 @@ interface ITRC20Minimal {
     function transfer(address to, uint256 amount) external returns (bool);
 }
 
-contract BawaTronForwarder {
+contract ChameleonSITronForwarder {
     address public immutable destination;
     uint256 private _lock;
 
@@ -121,7 +121,7 @@ contract BawaTronForwarder {
 /// off-chain and checks whether code exists at the predicted
 /// address before deploying, which makes deployment idempotent at
 /// the relayer level even though a duplicate CREATE2 reverts.
-contract BawaTronForwarderFactory {
+contract ChameleonSITronForwarderFactory {
     address public immutable destination;
 
     event ForwarderDeployed(
@@ -140,7 +140,7 @@ contract BawaTronForwarderFactory {
     }
 
     function deploy(bytes32 salt) external returns (address forwarder) {
-        forwarder = address(new BawaTronForwarder{salt: salt}(destination));
+        forwarder = address(new ChameleonSITronForwarder{salt: salt}(destination));
         emit ForwarderDeployed(forwarder, salt, forwarder.balance);
     }
 }

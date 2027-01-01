@@ -42,10 +42,10 @@ const RATE_WINDOW_MS = 60_000;
 
 export function loadConfig(env = process.env) {
   const records = parseEnrolledHashes(
-    env.CHAMELEONKIT_API_KEY_HASHES ?? env.BAWA_API_KEY_HASHES ?? '',
+    env.CHAMELEONKIT_API_KEY_HASHES ?? '',
   );
   const pepper =
-    env.CHAMELEONKIT_API_KEY_PEPPER ?? env.BAWA_API_KEY_PEPPER ?? '';
+    env.CHAMELEONKIT_API_KEY_PEPPER ?? '';
   if (pepper !== '' && pepper.length < 16) {
     throw new Error('CHAMELEONKIT_API_KEY_PEPPER must be at least 16 characters.');
   }

@@ -86,10 +86,10 @@ const VECTOR_MNEMONIC =
   'ripple scissors kick mammal hire column oak again sun offer wealth tomorrow wagon turn fatal';
 const TEST_PASSWORD = 'lane-w-token-cache-test-password-123';
 const TEST_PROFILES = [
-  'bawa-btc-bip84-v1',
-  'bawa-evm-bip44-v1',
-  'bawa-trx-bip44-v1',
-  'bawa-ton-v4r2-v1',
+  'chameleonkit-btc-bip84-v1',
+  'chameleonkit-evm-bip44-v1',
+  'chameleonkit-trx-bip44-v1',
+  'chameleonkit-ton-v4r2-v1',
 ];
 const USDC_KEY = tokenKey('eth', '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48');
 

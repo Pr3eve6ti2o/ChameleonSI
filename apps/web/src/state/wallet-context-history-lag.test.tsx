@@ -32,10 +32,10 @@ const VECTOR_MNEMONIC =
   'ripple scissors kick mammal hire column oak again sun offer wealth tomorrow wagon turn fatal';
 const TEST_PASSWORD = 'lane-b-test-password-123';
 const TEST_PROFILES = [
-  'bawa-btc-bip84-v1',
-  'bawa-evm-bip44-v1',
-  'bawa-trx-bip44-v1',
-  'bawa-ton-v4r2-v1',
+  'chameleonkit-btc-bip84-v1',
+  'chameleonkit-evm-bip44-v1',
+  'chameleonkit-trx-bip44-v1',
+  'chameleonkit-ton-v4r2-v1',
 ];
 
 const testGlobal = globalThis as typeof globalThis & {

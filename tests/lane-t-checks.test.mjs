@@ -99,7 +99,7 @@ describe('check-captcha-vendor-pins (A-SC21)', () => {
   });
 
   test('a drifted vendored file fails', () => {
-    const scratch = mkdtempSync(join(tmpdir(), 'bawa-captcha-pins-'));
+    const scratch = mkdtempSync(join(tmpdir(), 'chameleonkit-captcha-pins-'));
     mkdirSync(join(scratch, 'captcha/vendors/' + 'trawl'), { recursive: true });
     mkdirSync(join(scratch, 'captcha/guides'), { recursive: true });
     writeFileSync(join(scratch, 'captcha/vendors/' + 'trawl/a.ts'), 'drifted\n');
@@ -134,7 +134,7 @@ describe('check-captcha-vendor-pins (A-SC21)', () => {
   });
 
   test('an unpinned vendored file fails', () => {
-    const scratch = mkdtempSync(join(tmpdir(), 'bawa-captcha-pins-'));
+    const scratch = mkdtempSync(join(tmpdir(), 'chameleonkit-captcha-pins-'));
     mkdirSync(join(scratch, 'captcha/vendors/' + 'trawl'), { recursive: true });
     writeFileSync(join(scratch, 'captcha/vendors/' + 'trawl/new.ts'), 'new\n');
     writeFileSync(

@@ -196,7 +196,7 @@ describe('assertOperationAllowed (T25 guard 2)', () => {
 describe('destroyCredentialFile (T25 guard 3a)', () => {
   let dir;
   beforeEach(() => {
-    dir = mkdtempSync(join(tmpdir(), 'bawa-mainnet-guards-'));
+    dir = mkdtempSync(join(tmpdir(), 'chameleonkit-mainnet-guards-'));
   });
   afterEach(() => {
     rmSync(dir, { recursive: true, force: true });
@@ -265,7 +265,7 @@ describe('fingerprintSecret (T25 guard 3a)', () => {
 describe('verifyNoCopies (T25 guard 3b)', () => {
   let dir;
   beforeEach(() => {
-    dir = mkdtempSync(join(tmpdir(), 'bawa-mainnet-guards-'));
+    dir = mkdtempSync(join(tmpdir(), 'chameleonkit-mainnet-guards-'));
   });
   afterEach(() => {
     rmSync(dir, { recursive: true, force: true });
@@ -318,7 +318,7 @@ describe('verifyNoCopies (T25 guard 3b)', () => {
 describe('CLI (T25 guard 3)', () => {
   let dir;
   beforeEach(() => {
-    dir = mkdtempSync(join(tmpdir(), 'bawa-mainnet-guards-'));
+    dir = mkdtempSync(join(tmpdir(), 'chameleonkit-mainnet-guards-'));
   });
   afterEach(() => {
     rmSync(dir, { recursive: true, force: true });

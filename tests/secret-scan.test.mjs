@@ -33,7 +33,7 @@ function write(root, rel, content) {
 describe('secret-scan (F-25/26)', () => {
   let root;
   beforeEach(() => {
-    root = mkdtempSync(join(tmpdir(), 'bawa-secret-scan-'));
+    root = mkdtempSync(join(tmpdir(), 'chameleonkit-secret-scan-'));
     git(root, ['init', '-q']);
     git(root, ['config', 'user.email', 'test@example.invalid']);
     git(root, ['config', 'user.name', 'test']);

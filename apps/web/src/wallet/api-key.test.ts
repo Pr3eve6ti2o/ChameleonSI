@@ -54,18 +54,14 @@ describe('api-key derivation', () => {
     expect(maskApiKey(legacyForm).startsWith('bwk_')).toBe(true);
   });
 
-  it('reads API-key records stored under the pre-rebrand key', () => {
+  it('reads API-key records stored under the current key', () => {
     const seed = seedFor(PHRASE_A);
     const issued = issueApiKeyForSeed(seed);
     const stored = globalThis.localStorage.getItem(API_KEY_RECORDS_KEY);
     expect(stored).not.toBeNull();
-    globalThis.localStorage.removeItem(API_KEY_RECORDS_KEY);
-    globalThis.localStorage.setItem('bawa-api-key:v1', stored as string);
     const legacyForm = `bwk_${issued.key.slice(API_KEY_PREFIX.length)}`;
     expect(verifyApiKey(legacyForm, seed)).toBe(true);
-    // Copied forward on read; the legacy copy is gone.
     expect(globalThis.localStorage.getItem(API_KEY_RECORDS_KEY)).toBe(stored);
-    expect(globalThis.localStorage.getItem('bawa-api-key:v1')).toBeNull();
   });
 
   it('is deterministic for the same phrase', () => {

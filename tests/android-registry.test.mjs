@@ -431,7 +431,7 @@ describe('android registry export', () => {
 
   test('import closure follows static, export-from, side-effect and dynamic imports (1E-F24)', async () => {
     const { collectClosure } = await import(generatorPath);
-    const fixtureDir = mkdtempSync(path.join(tmpdir(), 'bawa-f24-closure-'));
+    const fixtureDir = mkdtempSync(path.join(tmpdir(), 'chameleonkit-f24-closure-'));
     try {
       writeFileSync(
         path.join(fixtureDir, 'entry.ts'),

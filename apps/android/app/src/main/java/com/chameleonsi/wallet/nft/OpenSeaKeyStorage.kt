@@ -102,7 +102,7 @@ class OpenSeaKeyStorage(
         // Pre-rebrand alias, looked up only: a sealed key
         // written under it must still unseal if app data
         // arrives with it; new keys generate under KEY_ALIAS.
-        private const val LEGACY_KEY_ALIAS = "bawa_wallet_opensea_key"
+        private const val LEGACY_KEY_ALIAS = "chameleonkit_wallet_opensea_key"
         private const val GCM_TAG_BITS = 128
         private const val IV_BYTES = 12
 

@@ -3,7 +3,7 @@
 // generic line; it now prints the operational error (redacted).
 // main() refuses to run without a controlling terminal, so the test
 // drives the CLI under script(1), which allocates a PTY. The failure
-// is a conflicting BAWA_SECRETS_DIR / NOVA_SECRETS_DIR pair, which
+// is a conflicting CHAMELEONKIT_SECRETS_DIR / NOVA_SECRETS_DIR pair, which
 // throws after the TTY check and before any wallet is created.
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -19,7 +19,7 @@ describe('generate.js main() error reporting (F-23)', () => {
   test('a failure prints the operational error, not the generic line', { skip: !hasScript }, () => {
     const result = spawnSync(
       'script',
-      ['-qec', `CHAMELEONKIT_SECRETS_DIR=/tmp/a BAWA_SECRETS_DIR=/tmp/b node ${generateJs}`, '/dev/null'],
+      ['-qec', `CHAMELEONKIT_SECRETS_DIR=/tmp/a NOVA_SECRETS_DIR=/tmp/b node ${generateJs}`, '/dev/null'],
       { encoding: 'utf8' },
     );
     const output = `${result.stdout ?? ''}${result.stderr ?? ''}`;

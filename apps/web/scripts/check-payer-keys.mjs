@@ -63,7 +63,7 @@ const present = new Set(
 );
 const missing = payerNames.filter((name) => !present.has(name));
 const strict = ['1', 'true'].includes(
-  (process.env.CHAMELEONKIT_REQUIRE_PAYER_KEYS ?? process.env.BAWA_REQUIRE_PAYER_KEYS ?? '').trim().toLowerCase(),
+  (process.env.CHAMELEONKIT_REQUIRE_PAYER_KEYS ?? '').trim().toLowerCase(),
 );
 if (missing.length > 0) {
   console.warn(

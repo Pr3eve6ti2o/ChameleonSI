@@ -21,7 +21,7 @@
       "evmChainId": null,
       "networkId": "bip122:000000000019d6689c085ae165831e93",
       "assetId": "bip122:000000000019d6689c085ae165831e93/slip44:0",
-      "profileId": "bawa-btc-bip84-v1",
+      "profileId": "chameleonkit-btc-bip84-v1",
       "addressFormat": {
         "kind": "chain",
         "label": "Bitcoin",
@@ -67,7 +67,7 @@
       "evmChainId": 1,
       "networkId": "eip155:1",
       "assetId": "eip155:1/slip44:60",
-      "profileId": "bawa-evm-bip44-v1",
+      "profileId": "chameleonkit-evm-bip44-v1",
       "addressFormat": {
         "kind": "evm",
         "label": "Ethereum (0x)",
@@ -114,7 +114,7 @@
       "evmChainId": null,
       "networkId": "tron:0x2b6653dc",
       "assetId": "tron:0x2b6653dc/slip44:195",
-      "profileId": "bawa-trx-bip44-v1",
+      "profileId": "chameleonkit-trx-bip44-v1",
       "addressFormat": {
         "kind": "chain",
         "label": "TRON",
@@ -159,7 +159,7 @@
       "evmChainId": null,
       "networkId": "ton:-239",
       "assetId": "ton:-239/slip44:607",
-      "profileId": "bawa-ton-v4r2-v1",
+      "profileId": "chameleonkit-ton-v4r2-v1",
       "addressFormat": {
         "kind": "chain",
         "label": "TON",
@@ -204,7 +204,7 @@
       "evmChainId": null,
       "networkId": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
       "assetId": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp/slip44:501",
-      "profileId": "bawa-sol-bip44-v1",
+      "profileId": "chameleonkit-sol-bip44-v1",
       "addressFormat": {
         "kind": "chain",
         "label": "Solana",
@@ -252,7 +252,7 @@
       "evmChainId": 56,
       "networkId": "eip155:56",
       "assetId": "eip155:56/slip44:714",
-      "profileId": "bawa-evm-bip44-v1",
+      "profileId": "chameleonkit-evm-bip44-v1",
       "addressFormat": {
         "kind": "evm",
         "label": "Ethereum (0x)",
@@ -300,7 +300,7 @@
       "evmChainId": 137,
       "networkId": "eip155:137",
       "assetId": "eip155:137/slip44:966",
-      "profileId": "bawa-evm-bip44-v1",
+      "profileId": "chameleonkit-evm-bip44-v1",
       "addressFormat": {
         "kind": "evm",
         "label": "Ethereum (0x)",
@@ -347,7 +347,7 @@
       "evmChainId": 42161,
       "networkId": "eip155:42161",
       "assetId": "eip155:42161/slip44:60",
-      "profileId": "bawa-evm-bip44-v1",
+      "profileId": "chameleonkit-evm-bip44-v1",
       "addressFormat": {
         "kind": "evm",
         "label": "Ethereum (0x)",
@@ -394,7 +394,7 @@
       "evmChainId": 10,
       "networkId": "eip155:10",
       "assetId": "eip155:10/slip44:60",
-      "profileId": "bawa-evm-bip44-v1",
+      "profileId": "chameleonkit-evm-bip44-v1",
       "addressFormat": {
         "kind": "evm",
         "label": "Ethereum (0x)",
@@ -441,7 +441,7 @@
       "evmChainId": 8453,
       "networkId": "eip155:8453",
       "assetId": "eip155:8453/slip44:60",
-      "profileId": "bawa-evm-bip44-v1",
+      "profileId": "chameleonkit-evm-bip44-v1",
       "addressFormat": {
         "kind": "evm",
         "label": "Ethereum (0x)",
@@ -488,7 +488,7 @@
       "evmChainId": 43114,
       "networkId": "eip155:43114",
       "assetId": "eip155:43114/slip44:9000",
-      "profileId": "bawa-evm-bip44-v1",
+      "profileId": "chameleonkit-evm-bip44-v1",
       "addressFormat": {
         "kind": "evm",
         "label": "Ethereum (0x)",
@@ -535,7 +535,7 @@
       "evmChainId": null,
       "networkId": "bip122:12a765e31ffd4059bada1e25190f6e98c99d9714d334efa41a195a7e7e04bfe2",
       "assetId": "bip122:12a765e31ffd4059bada1e25190f6e98c99d9714d334efa41a195a7e7e04bfe2/slip44:2",
-      "profileId": "bawa-ltc-bip84-v1",
+      "profileId": "chameleonkit-ltc-bip84-v1",
       "addressFormat": {
         "kind": "chain",
         "label": "Litecoin",
@@ -581,7 +581,7 @@
       "evmChainId": null,
       "networkId": "bip122:1a91e3dace36e2be3bf030a65679fe821aa1d6ef92e7c9902eb318182c355691",
       "assetId": "bip122:1a91e3dace36e2be3bf030a65679fe821aa1d6ef92e7c9902eb318182c355691/slip44:3",
-      "profileId": "bawa-doge-bip44-v1",
+      "profileId": "chameleonkit-doge-bip44-v1",
       "addressFormat": {
         "kind": "chain",
         "label": "Dogecoin",
@@ -626,7 +626,7 @@
       "evmChainId": 100,
       "networkId": "eip155:100",
       "assetId": "eip155:100/slip44:60",
-      "profileId": "bawa-evm-bip44-v1",
+      "profileId": "chameleonkit-evm-bip44-v1",
       "addressFormat": {
         "kind": "evm",
         "label": "Ethereum (0x)",
@@ -671,7 +671,7 @@
       "evmChainId": 42220,
       "networkId": "eip155:42220",
       "assetId": "eip155:42220/slip44:527",
-      "profileId": "bawa-evm-bip44-v1",
+      "profileId": "chameleonkit-evm-bip44-v1",
       "addressFormat": {
         "kind": "evm",
         "label": "Ethereum (0x)",
@@ -718,7 +718,7 @@
       "evmChainId": 59144,
       "networkId": "eip155:59144",
       "assetId": "eip155:59144/slip44:60",
-      "profileId": "bawa-evm-bip44-v1",
+      "profileId": "chameleonkit-evm-bip44-v1",
       "addressFormat": {
         "kind": "evm",
         "label": "Ethereum (0x)",
@@ -763,7 +763,7 @@
       "evmChainId": 5000,
       "networkId": "eip155:5000",
       "assetId": "eip155:5000/slip44:60",
-      "profileId": "bawa-evm-bip44-v1",
+      "profileId": "chameleonkit-evm-bip44-v1",
       "addressFormat": {
         "kind": "evm",
         "label": "Ethereum (0x)",
@@ -810,7 +810,7 @@
       "evmChainId": 534352,
       "networkId": "eip155:534352",
       "assetId": "eip155:534352/slip44:60",
-      "profileId": "bawa-evm-bip44-v1",
+      "profileId": "chameleonkit-evm-bip44-v1",
       "addressFormat": {
         "kind": "evm",
         "label": "Ethereum (0x)",
@@ -857,7 +857,7 @@
       "evmChainId": 204,
       "networkId": "eip155:204",
       "assetId": "eip155:204/slip44:60",
-      "profileId": "bawa-evm-bip44-v1",
+      "profileId": "chameleonkit-evm-bip44-v1",
       "addressFormat": {
         "kind": "evm",
         "label": "Ethereum (0x)",
@@ -903,7 +903,7 @@
       "evmChainId": 1088,
       "networkId": "eip155:1088",
       "assetId": "eip155:1088/slip44:60",
-      "profileId": "bawa-evm-bip44-v1",
+      "profileId": "chameleonkit-evm-bip44-v1",
       "addressFormat": {
         "kind": "evm",
         "label": "Ethereum (0x)",
@@ -948,7 +948,7 @@
       "evmChainId": 1313161554,
       "networkId": "eip155:1313161554",
       "assetId": "eip155:1313161554/slip44:60",
-      "profileId": "bawa-evm-bip44-v1",
+      "profileId": "chameleonkit-evm-bip44-v1",
       "addressFormat": {
         "kind": "evm",
         "label": "Ethereum (0x)",
@@ -993,7 +993,7 @@
       "evmChainId": 250,
       "networkId": "eip155:250",
       "assetId": "eip155:250/slip44:250",
-      "profileId": "bawa-evm-bip44-v1",
+      "profileId": "chameleonkit-evm-bip44-v1",
       "addressFormat": {
         "kind": "evm",
         "label": "Ethereum (0x)",
@@ -1041,7 +1041,7 @@
       "evmChainId": 324,
       "networkId": "eip155:324",
       "assetId": "eip155:324/slip44:60",
-      "profileId": "bawa-evm-bip44-v1",
+      "profileId": "chameleonkit-evm-bip44-v1",
       "addressFormat": {
         "kind": "evm",
         "label": "Ethereum (0x)",
@@ -1087,7 +1087,7 @@
       "evmChainId": 25,
       "networkId": "eip155:25",
       "assetId": "eip155:25/slip44:60",
-      "profileId": "bawa-evm-bip44-v1",
+      "profileId": "chameleonkit-evm-bip44-v1",
       "addressFormat": {
         "kind": "evm",
         "label": "Ethereum (0x)",
@@ -1134,7 +1134,7 @@
       "evmChainId": 2222,
       "networkId": "eip155:2222",
       "assetId": "eip155:2222/slip44:60",
-      "profileId": "bawa-evm-bip44-v1",
+      "profileId": "chameleonkit-evm-bip44-v1",
       "addressFormat": {
         "kind": "evm",
         "label": "Ethereum (0x)",
@@ -1179,7 +1179,7 @@
       "evmChainId": 314,
       "networkId": "eip155:314",
       "assetId": "eip155:314/slip44:461",
-      "profileId": "bawa-evm-bip44-v1",
+      "profileId": "chameleonkit-evm-bip44-v1",
       "addressFormat": {
         "kind": "chain",
         "label": "Filecoin",
@@ -1224,7 +1224,7 @@
       "evmChainId": 7777777,
       "networkId": "eip155:7777777",
       "assetId": "eip155:7777777/slip44:60",
-      "profileId": "bawa-evm-bip44-v1",
+      "profileId": "chameleonkit-evm-bip44-v1",
       "addressFormat": {
         "kind": "evm",
         "label": "Ethereum (0x)",
@@ -1270,7 +1270,7 @@
       "evmChainId": 34443,
       "networkId": "eip155:34443",
       "assetId": "eip155:34443/slip44:60",
-      "profileId": "bawa-evm-bip44-v1",
+      "profileId": "chameleonkit-evm-bip44-v1",
       "addressFormat": {
         "kind": "evm",
         "label": "Ethereum (0x)",
@@ -1316,7 +1316,7 @@
       "evmChainId": 252,
       "networkId": "eip155:252",
       "assetId": "eip155:252/slip44:60",
-      "profileId": "bawa-evm-bip44-v1",
+      "profileId": "chameleonkit-evm-bip44-v1",
       "addressFormat": {
         "kind": "evm",
         "label": "Ethereum (0x)",
@@ -1361,7 +1361,7 @@
       "evmChainId": 80094,
       "networkId": "eip155:80094",
       "assetId": "eip155:80094/slip44:60",
-      "profileId": "bawa-evm-bip44-v1",
+      "profileId": "chameleonkit-evm-bip44-v1",
       "addressFormat": {
         "kind": "evm",
         "label": "Ethereum (0x)",
@@ -1407,7 +1407,7 @@
       "evmChainId": 1329,
       "networkId": "eip155:1329",
       "assetId": "eip155:1329/slip44:60",
-      "profileId": "bawa-evm-bip44-v1",
+      "profileId": "chameleonkit-evm-bip44-v1",
       "addressFormat": {
         "kind": "evm",
         "label": "Ethereum (0x)",
@@ -1452,7 +1452,7 @@
       "evmChainId": 42170,
       "networkId": "eip155:42170",
       "assetId": "eip155:42170/slip44:60",
-      "profileId": "bawa-evm-bip44-v1",
+      "profileId": "chameleonkit-evm-bip44-v1",
       "addressFormat": {
         "kind": "evm",
         "label": "Ethereum (0x)",
@@ -1497,7 +1497,7 @@
       "evmChainId": 480,
       "networkId": "eip155:480",
       "assetId": "eip155:480/slip44:60",
-      "profileId": "bawa-evm-bip44-v1",
+      "profileId": "chameleonkit-evm-bip44-v1",
       "addressFormat": {
         "kind": "evm",
         "label": "Ethereum (0x)",
@@ -1544,7 +1544,7 @@
       "evmChainId": 169,
       "networkId": "eip155:169",
       "assetId": "eip155:169/slip44:60",
-      "profileId": "bawa-evm-bip44-v1",
+      "profileId": "chameleonkit-evm-bip44-v1",
       "addressFormat": {
         "kind": "evm",
         "label": "Ethereum (0x)",
@@ -1590,7 +1590,7 @@
       "evmChainId": 130,
       "networkId": "eip155:130",
       "assetId": "eip155:130/slip44:60",
-      "profileId": "bawa-evm-bip44-v1",
+      "profileId": "chameleonkit-evm-bip44-v1",
       "addressFormat": {
         "kind": "evm",
         "label": "Ethereum (0x)",
@@ -1637,7 +1637,7 @@
       "evmChainId": 57073,
       "networkId": "eip155:57073",
       "assetId": "eip155:57073/slip44:60",
-      "profileId": "bawa-evm-bip44-v1",
+      "profileId": "chameleonkit-evm-bip44-v1",
       "addressFormat": {
         "kind": "evm",
         "label": "Ethereum (0x)",
@@ -1683,7 +1683,7 @@
       "evmChainId": 2741,
       "networkId": "eip155:2741",
       "assetId": "eip155:2741/slip44:60",
-      "profileId": "bawa-evm-bip44-v1",
+      "profileId": "chameleonkit-evm-bip44-v1",
       "addressFormat": {
         "kind": "evm",
         "label": "Ethereum (0x)",
@@ -1729,7 +1729,7 @@
       "evmChainId": 1868,
       "networkId": "eip155:1868",
       "assetId": "eip155:1868/slip44:60",
-      "profileId": "bawa-evm-bip44-v1",
+      "profileId": "chameleonkit-evm-bip44-v1",
       "addressFormat": {
         "kind": "evm",
         "label": "Ethereum (0x)",
@@ -1775,7 +1775,7 @@
       "evmChainId": 33139,
       "networkId": "eip155:33139",
       "assetId": "eip155:33139/slip44:60",
-      "profileId": "bawa-evm-bip44-v1",
+      "profileId": "chameleonkit-evm-bip44-v1",
       "addressFormat": {
         "kind": "evm",
         "label": "Ethereum (0x)",
@@ -1821,7 +1821,7 @@
       "evmChainId": 146,
       "networkId": "eip155:146",
       "assetId": "eip155:146/slip44:60",
-      "profileId": "bawa-evm-bip44-v1",
+      "profileId": "chameleonkit-evm-bip44-v1",
       "addressFormat": {
         "kind": "evm",
         "label": "Ethereum (0x)",
@@ -1866,7 +1866,7 @@
       "evmChainId": 999,
       "networkId": "eip155:999",
       "assetId": "eip155:999/slip44:60",
-      "profileId": "bawa-evm-bip44-v1",
+      "profileId": "chameleonkit-evm-bip44-v1",
       "addressFormat": {
         "kind": "evm",
         "label": "Ethereum (0x)",
@@ -1911,7 +1911,7 @@
       "evmChainId": 143,
       "networkId": "eip155:143",
       "assetId": "eip155:143/slip44:60",
-      "profileId": "bawa-evm-bip44-v1",
+      "profileId": "chameleonkit-evm-bip44-v1",
       "addressFormat": {
         "kind": "evm",
         "label": "Ethereum (0x)",
@@ -1956,7 +1956,7 @@
       "evmChainId": 2020,
       "networkId": "eip155:2020",
       "assetId": "eip155:2020/slip44:60",
-      "profileId": "bawa-evm-bip44-v1",
+      "profileId": "chameleonkit-evm-bip44-v1",
       "addressFormat": {
         "kind": "chain",
         "label": "Ronin",
@@ -2000,7 +2000,7 @@
       "evmChainId": 13371,
       "networkId": "eip155:13371",
       "assetId": "eip155:13371/slip44:60",
-      "profileId": "bawa-evm-bip44-v1",
+      "profileId": "chameleonkit-evm-bip44-v1",
       "addressFormat": {
         "kind": "evm",
         "label": "Ethereum (0x)",
@@ -2046,7 +2046,7 @@
       "evmChainId": 122,
       "networkId": "eip155:122",
       "assetId": "eip155:122/slip44:60",
-      "profileId": "bawa-evm-bip44-v1",
+      "profileId": "chameleonkit-evm-bip44-v1",
       "addressFormat": {
         "kind": "evm",
         "label": "Ethereum (0x)",
@@ -2091,7 +2091,7 @@
       "evmChainId": 106,
       "networkId": "eip155:106",
       "assetId": "eip155:106/slip44:60",
-      "profileId": "bawa-evm-bip44-v1",
+      "profileId": "chameleonkit-evm-bip44-v1",
       "addressFormat": {
         "kind": "evm",
         "label": "Ethereum (0x)",
@@ -2137,7 +2137,7 @@
       "evmChainId": 57,
       "networkId": "eip155:57",
       "assetId": "eip155:57/slip44:60",
-      "profileId": "bawa-evm-bip44-v1",
+      "profileId": "chameleonkit-evm-bip44-v1",
       "addressFormat": {
         "kind": "evm",
         "label": "Ethereum (0x)",
@@ -2182,7 +2182,7 @@
       "evmChainId": 361,
       "networkId": "eip155:361",
       "assetId": "eip155:361/slip44:500",
-      "profileId": "bawa-evm-bip44-v1",
+      "profileId": "chameleonkit-evm-bip44-v1",
       "addressFormat": {
         "kind": "evm",
         "label": "Ethereum (0x)",
@@ -2226,7 +2226,7 @@
       "evmChainId": 4689,
       "networkId": "eip155:4689",
       "assetId": "eip155:4689/slip44:304",
-      "profileId": "bawa-evm-bip44-v1",
+      "profileId": "chameleonkit-evm-bip44-v1",
       "addressFormat": {
         "kind": "evm",
         "label": "Ethereum (0x)",
@@ -2271,7 +2271,7 @@
       "evmChainId": 196,
       "networkId": "eip155:196",
       "assetId": "eip155:196/slip44:60",
-      "profileId": "bawa-evm-bip44-v1",
+      "profileId": "chameleonkit-evm-bip44-v1",
       "addressFormat": {
         "kind": "evm",
         "label": "Ethereum (0x)",
@@ -2316,7 +2316,7 @@
       "evmChainId": 288,
       "networkId": "eip155:288",
       "assetId": "eip155:288/slip44:60",
-      "profileId": "bawa-evm-bip44-v1",
+      "profileId": "chameleonkit-evm-bip44-v1",
       "addressFormat": {
         "kind": "evm",
         "label": "Ethereum (0x)",
@@ -2361,7 +2361,7 @@
       "evmChainId": 167000,
       "networkId": "eip155:167000",
       "assetId": "eip155:167000/slip44:60",
-      "profileId": "bawa-evm-bip44-v1",
+      "profileId": "chameleonkit-evm-bip44-v1",
       "addressFormat": {
         "kind": "evm",
         "label": "Ethereum (0x)",
@@ -2407,7 +2407,7 @@
       "evmChainId": 592,
       "networkId": "eip155:592",
       "assetId": "eip155:592/slip44:60",
-      "profileId": "bawa-evm-bip44-v1",
+      "profileId": "chameleonkit-evm-bip44-v1",
       "addressFormat": {
         "kind": "evm",
         "label": "Ethereum (0x)",
@@ -2452,7 +2452,7 @@
       "evmChainId": 40,
       "networkId": "eip155:40",
       "assetId": "eip155:40/slip44:60",
-      "profileId": "bawa-evm-bip44-v1",
+      "profileId": "chameleonkit-evm-bip44-v1",
       "addressFormat": {
         "kind": "evm",
         "label": "Ethereum (0x)",
@@ -2497,7 +2497,7 @@
       "evmChainId": 1030,
       "networkId": "eip155:1030",
       "assetId": "eip155:1030/slip44:60",
-      "profileId": "bawa-evm-bip44-v1",
+      "profileId": "chameleonkit-evm-bip44-v1",
       "addressFormat": {
         "kind": "evm",
         "label": "Ethereum (0x)",
@@ -2541,7 +2541,7 @@
       "evmChainId": 1116,
       "networkId": "eip155:1116",
       "assetId": "eip155:1116/slip44:60",
-      "profileId": "bawa-evm-bip44-v1",
+      "profileId": "chameleonkit-evm-bip44-v1",
       "addressFormat": {
         "kind": "evm",
         "label": "Ethereum (0x)",
@@ -2586,7 +2586,7 @@
       "evmChainId": 19,
       "networkId": "eip155:19",
       "assetId": "eip155:19/slip44:60",
-      "profileId": "bawa-evm-bip44-v1",
+      "profileId": "chameleonkit-evm-bip44-v1",
       "addressFormat": {
         "kind": "evm",
         "label": "Ethereum (0x)",
@@ -2631,7 +2631,7 @@
       "evmChainId": 30,
       "networkId": "eip155:30",
       "assetId": "eip155:30/slip44:137",
-      "profileId": "bawa-evm-bip44-v1",
+      "profileId": "chameleonkit-evm-bip44-v1",
       "addressFormat": {
         "kind": "evm",
         "label": "Ethereum (0x)",
@@ -2675,7 +2675,7 @@
       "evmChainId": 369,
       "networkId": "eip155:369",
       "assetId": "eip155:369/slip44:60",
-      "profileId": "bawa-evm-bip44-v1",
+      "profileId": "chameleonkit-evm-bip44-v1",
       "addressFormat": {
         "kind": "evm",
         "label": "Ethereum (0x)",
@@ -2721,7 +2721,7 @@
       "evmChainId": 50,
       "networkId": "eip155:50",
       "assetId": "eip155:50/slip44:60",
-      "profileId": "bawa-evm-bip44-v1",
+      "profileId": "chameleonkit-evm-bip44-v1",
       "addressFormat": {
         "kind": "evm",
         "label": "Ethereum (0x)",
@@ -2766,7 +2766,7 @@
       "evmChainId": 88888,
       "networkId": "eip155:88888",
       "assetId": "eip155:88888/slip44:60",
-      "profileId": "bawa-evm-bip44-v1",
+      "profileId": "chameleonkit-evm-bip44-v1",
       "addressFormat": {
         "kind": "evm",
         "label": "Ethereum (0x)",
@@ -2812,7 +2812,7 @@
       "evmChainId": 61,
       "networkId": "eip155:61",
       "assetId": "eip155:61/slip44:61",
-      "profileId": "bawa-evm-bip44-v1",
+      "profileId": "chameleonkit-evm-bip44-v1",
       "addressFormat": {
         "kind": "evm",
         "label": "Ethereum (0x)",
@@ -2857,7 +2857,7 @@
       "evmChainId": 14,
       "networkId": "eip155:14",
       "assetId": "eip155:14/slip44:60",
-      "profileId": "bawa-evm-bip44-v1",
+      "profileId": "chameleonkit-evm-bip44-v1",
       "addressFormat": {
         "kind": "evm",
         "label": "Ethereum (0x)",
@@ -2903,7 +2903,7 @@
       "evmChainId": 7000,
       "networkId": "eip155:7000",
       "assetId": "eip155:7000/slip44:60",
-      "profileId": "bawa-evm-bip44-v1",
+      "profileId": "chameleonkit-evm-bip44-v1",
       "addressFormat": {
         "kind": "evm",
         "label": "Ethereum (0x)",
@@ -2948,7 +2948,7 @@
       "evmChainId": 43111,
       "networkId": "eip155:43111",
       "assetId": "eip155:43111/slip44:60",
-      "profileId": "bawa-evm-bip44-v1",
+      "profileId": "chameleonkit-evm-bip44-v1",
       "addressFormat": {
         "kind": "evm",
         "label": "Ethereum (0x)",
@@ -2994,7 +2994,7 @@
       "evmChainId": 60808,
       "networkId": "eip155:60808",
       "assetId": "eip155:60808/slip44:60",
-      "profileId": "bawa-evm-bip44-v1",
+      "profileId": "chameleonkit-evm-bip44-v1",
       "addressFormat": {
         "kind": "evm",
         "label": "Ethereum (0x)",
@@ -3040,7 +3040,7 @@
       "evmChainId": 747,
       "networkId": "eip155:747",
       "assetId": "eip155:747/slip44:60",
-      "profileId": "bawa-evm-bip44-v1",
+      "profileId": "chameleonkit-evm-bip44-v1",
       "addressFormat": {
         "kind": "evm",
         "label": "Ethereum (0x)",
@@ -3086,7 +3086,7 @@
       "evmChainId": null,
       "networkId": "cosmos:cosmoshub-4",
       "assetId": "cosmos:cosmoshub-4/slip44:118",
-      "profileId": "bawa-cosmos-bip44-v1",
+      "profileId": "chameleonkit-cosmos-bip44-v1",
       "addressFormat": {
         "kind": "chain",
         "label": "Cosmos Hub",
@@ -3131,7 +3131,7 @@
       "evmChainId": null,
       "networkId": "cosmos:osmosis-1",
       "assetId": "cosmos:osmosis-1/slip44:118",
-      "profileId": "bawa-osmosis-bip44-v1",
+      "profileId": "chameleonkit-osmosis-bip44-v1",
       "addressFormat": {
         "kind": "chain",
         "label": "Osmosis",
@@ -3176,7 +3176,7 @@
       "evmChainId": null,
       "networkId": "xrpl:0",
       "assetId": "xrpl:0/slip44:144",
-      "profileId": "bawa-xrp-bip44-v1",
+      "profileId": "chameleonkit-xrp-bip44-v1",
       "addressFormat": {
         "kind": "chain",
         "label": "XRP Ledger",
@@ -3221,7 +3221,7 @@
       "evmChainId": null,
       "networkId": "stellar:pubnet",
       "assetId": "stellar:pubnet/slip44:148",
-      "profileId": "bawa-stellar-bip44-v1",
+      "profileId": "chameleonkit-stellar-bip44-v1",
       "addressFormat": {
         "kind": "chain",
         "label": "Stellar",
@@ -3266,7 +3266,7 @@
       "evmChainId": null,
       "networkId": "polkadot:91b171bb158e2d3848fa23a9f1c25182fb8e20313b2c1eb49219da7a70ce90c3",
       "assetId": "polkadot:91b171bb158e2d3848fa23a9f1c25182fb8e20313b2c1eb49219da7a70ce90c3/slip44:354",
-      "profileId": "bawa-polkadot-bip44-v1",
+      "profileId": "chameleonkit-polkadot-bip44-v1",
       "addressFormat": {
         "kind": "chain",
         "label": "Polkadot",
@@ -3311,7 +3311,7 @@
       "evmChainId": null,
       "networkId": "near:mainnet",
       "assetId": "near:mainnet/slip44:397",
-      "profileId": "bawa-near-bip44-v1",
+      "profileId": "chameleonkit-near-bip44-v1",
       "addressFormat": null,
       "derivationPath": "m/44'/397'/0'",
       "derivationTemplate": "m/44'/397'/{account}'",
@@ -3350,7 +3350,7 @@
       "evmChainId": null,
       "networkId": "aptos:1",
       "assetId": "aptos:1/slip44:637",
-      "profileId": "bawa-aptos-bip44-v1",
+      "profileId": "chameleonkit-aptos-bip44-v1",
       "addressFormat": null,
       "derivationPath": "m/44'/637'/0'/0'/0'",
       "derivationTemplate": "m/44'/637'/{account}'/0'/{index}'",
@@ -3389,7 +3389,7 @@
       "evmChainId": null,
       "networkId": "tezos:NetXdQprcVkpaWU",
       "assetId": "tezos:NetXdQprcVkpaWU/slip44:1729",
-      "profileId": "bawa-tezos-bip44-v1",
+      "profileId": "chameleonkit-tezos-bip44-v1",
       "addressFormat": {
         "kind": "chain",
         "label": "Tezos",
@@ -3434,7 +3434,7 @@
       "evmChainId": null,
       "networkId": "algorand:wGHE2Pwdvd7S12BL5FaOP20EGYesN73ktiC1qzkkit8=",
       "assetId": "algorand:wGHE2Pwdvd7S12BL5FaOP20EGYesN73ktiC1qzkkit8=/slip44:283",
-      "profileId": "bawa-algorand-bip44-v1",
+      "profileId": "chameleonkit-algorand-bip44-v1",
       "addressFormat": null,
       "derivationPath": "m/44'/283'/0'/0'/0'",
       "derivationTemplate": "m/44'/283'/{account}'/0'/{index}'",
@@ -3473,7 +3473,7 @@
       "evmChainId": null,
       "networkId": "hedera:mainnet",
       "assetId": "hedera:mainnet/slip44:3030",
-      "profileId": "bawa-hedera-bip44-v1",
+      "profileId": "chameleonkit-hedera-bip44-v1",
       "addressFormat": {
         "kind": "chain",
         "label": "Hedera",
@@ -3518,7 +3518,7 @@
       "evmChainId": null,
       "networkId": "cosmos:injective-1",
       "assetId": "cosmos:injective-1/slip44:60",
-      "profileId": "bawa-injective-bip44-v1",
+      "profileId": "chameleonkit-injective-bip44-v1",
       "addressFormat": {
         "kind": "chain",
         "label": "Injective",
@@ -3563,7 +3563,7 @@
       "evmChainId": null,
       "networkId": "cosmos:celestia",
       "assetId": "cosmos:celestia/slip44:118",
-      "profileId": "bawa-celestia-bip44-v1",
+      "profileId": "chameleonkit-celestia-bip44-v1",
       "addressFormat": {
         "kind": "chain",
         "label": "Celestia",
@@ -3608,7 +3608,7 @@
       "evmChainId": null,
       "networkId": "cosmos:dydx-mainnet-1",
       "assetId": "cosmos:dydx-mainnet-1/slip44:118",
-      "profileId": "bawa-dydx-bip44-v1",
+      "profileId": "chameleonkit-dydx-bip44-v1",
       "addressFormat": {
         "kind": "chain",
         "label": "dYdX",
@@ -3652,7 +3652,7 @@
       "evmChainId": null,
       "networkId": "cosmos:pacific-1",
       "assetId": "cosmos:pacific-1/slip44:118",
-      "profileId": "bawa-seicosmos-bip44-v1",
+      "profileId": "chameleonkit-seicosmos-bip44-v1",
       "addressFormat": {
         "kind": "chain",
         "label": "Sei",
@@ -3697,7 +3697,7 @@
       "evmChainId": null,
       "networkId": "cosmos:axelar-dojo-1",
       "assetId": "cosmos:axelar-dojo-1/slip44:118",
-      "profileId": "bawa-axelar-bip44-v1",
+      "profileId": "chameleonkit-axelar-bip44-v1",
       "addressFormat": {
         "kind": "chain",
         "label": "Axelar",
@@ -3742,7 +3742,7 @@
       "evmChainId": null,
       "networkId": "cosmos:noble-1",
       "assetId": "cosmos:noble-1/slip44:118",
-      "profileId": "bawa-noble-bip44-v1",
+      "profileId": "chameleonkit-noble-bip44-v1",
       "addressFormat": {
         "kind": "chain",
         "label": "Noble",
@@ -3786,7 +3786,7 @@
       "evmChainId": null,
       "networkId": "cosmos:juno-1",
       "assetId": "cosmos:juno-1/slip44:118",
-      "profileId": "bawa-juno-bip44-v1",
+      "profileId": "chameleonkit-juno-bip44-v1",
       "addressFormat": {
         "kind": "chain",
         "label": "Juno",
@@ -3830,7 +3830,7 @@
       "evmChainId": null,
       "networkId": "cardano:mainnet",
       "assetId": "cardano:mainnet/slip44:1815",
-      "profileId": "bawa-cardano-cip1852-v1",
+      "profileId": "chameleonkit-cardano-cip1852-v1",
       "addressFormat": null,
       "derivationPath": "m/1852'/1815'/0'/0/0",
       "derivationTemplate": "m/1852'/1815'/{account}'/0/{index}",
@@ -3869,7 +3869,7 @@
       "evmChainId": null,
       "networkId": "kaspa:mainnet",
       "assetId": "kaspa:mainnet/slip44:111111",
-      "profileId": "bawa-kaspa-bip44-v1",
+      "profileId": "chameleonkit-kaspa-bip44-v1",
       "addressFormat": null,
       "derivationPath": "m/44'/111111'/0'/0/0",
       "derivationTemplate": "m/44'/111111'/{account}'/0/{index}",
@@ -3907,7 +3907,7 @@
       "evmChainId": null,
       "networkId": "starknet:SN_MAIN",
       "assetId": "starknet:SN_MAIN/slip44:9004",
-      "profileId": "bawa-starknet-bip44-v1",
+      "profileId": "chameleonkit-starknet-bip44-v1",
       "addressFormat": null,
       "derivationPath": "m/44'/9004'/0'/0/0",
       "derivationTemplate": "m/44'/9004'/{account}'/0/{index}",
@@ -3946,7 +3946,7 @@
       "evmChainId": 4663,
       "networkId": "eip155:4663",
       "assetId": "eip155:4663/slip44:60",
-      "profileId": "bawa-evm-bip44-v1",
+      "profileId": "chameleonkit-evm-bip44-v1",
       "addressFormat": {
         "kind": "evm",
         "label": "Ethereum (0x)",
@@ -3993,7 +3993,7 @@
       "evmChainId": 5042,
       "networkId": "eip155:5042",
       "assetId": "eip155:5042/slip44:60",
-      "profileId": "bawa-evm-bip44-v1",
+      "profileId": "chameleonkit-evm-bip44-v1",
       "addressFormat": {
         "kind": "evm",
         "label": "Ethereum (0x)",
@@ -4038,7 +4038,7 @@
       "evmChainId": 9745,
       "networkId": "eip155:9745",
       "assetId": "eip155:9745/slip44:60",
-      "profileId": "bawa-evm-bip44-v1",
+      "profileId": "chameleonkit-evm-bip44-v1",
       "addressFormat": {
         "kind": "evm",
         "label": "Ethereum (0x)",
@@ -4084,7 +4084,7 @@
       "evmChainId": 988,
       "networkId": "eip155:988",
       "assetId": "eip155:988/slip44:60",
-      "profileId": "bawa-evm-bip44-v1",
+      "profileId": "chameleonkit-evm-bip44-v1",
       "addressFormat": {
         "kind": "evm",
         "label": "Ethereum (0x)",
@@ -4129,7 +4129,7 @@
       "evmChainId": 1672,
       "networkId": "eip155:1672",
       "assetId": "eip155:1672/slip44:60",
-      "profileId": "bawa-evm-bip44-v1",
+      "profileId": "chameleonkit-evm-bip44-v1",
       "addressFormat": {
         "kind": "evm",
         "label": "Ethereum (0x)",
@@ -4176,7 +4176,7 @@
       "evmChainId": null,
       "networkId": "sui:mainnet",
       "assetId": "sui:mainnet/slip44:784",
-      "profileId": "bawa-sui-bip44-v1",
+      "profileId": "chameleonkit-sui-bip44-v1",
       "addressFormat": null,
       "derivationPath": "m/44'/784'/0'/0'/0'",
       "derivationTemplate": "m/44'/784'/{account}'/0'/{index}'",
@@ -4214,7 +4214,7 @@
       "evmChainId": null,
       "networkId": "cosmos:pio-mainnet-1",
       "assetId": "cosmos:pio-mainnet-1/slip44:505",
-      "profileId": "bawa-provenance-bip44-v1",
+      "profileId": "chameleonkit-provenance-bip44-v1",
       "addressFormat": null,
       "derivationPath": "m/44'/505'/0'/0/0",
       "derivationTemplate": "m/44'/505'/{account}'/0/{index}",
@@ -4252,7 +4252,7 @@
       "evmChainId": null,
       "networkId": "hyperliquid:mainnet",
       "assetId": "hyperliquid:mainnet/slip44:60",
-      "profileId": "bawa-hyperliquid-bip44-v1",
+      "profileId": "chameleonkit-hyperliquid-bip44-v1",
       "addressFormat": null,
       "derivationPath": "m/44'/60'/0'/0/0",
       "derivationTemplate": "m/44'/60'/{account}'/0/{index}",

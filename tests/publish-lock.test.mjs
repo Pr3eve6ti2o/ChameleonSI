@@ -26,7 +26,7 @@ describe('publish lock (T44-F8)', () => {
   let dir;
   let encPath;
   beforeEach(() => {
-    dir = mkdtempSync(join(tmpdir(), 'bawa-publish-lock-'));
+    dir = mkdtempSync(join(tmpdir(), 'chameleonkit-publish-lock-'));
     encPath = join(dir, 'seed.enc.json');
   });
   afterEach(() => {

@@ -318,7 +318,7 @@ export function MerchantMetaLine({
   signedKeyId?: string | null;
 }) {
   const named = merchantName !== undefined && merchantName.trim() !== '';
-  const borrowsChameleonkitName = named && /(chameleonkit|chameleonsi|bawa)/i.test(merchantName);
+  const borrowsChameleonkitName = named && /(chameleonkit|chameleonsi)/i.test(merchantName);
   return (
     <div className="pay-meta min-w-0">
       {named ? (
@@ -773,7 +773,7 @@ export function MerchantHeader({
   // nothing. B-04: say so beside the header for every named
   // merchant, not only when it borrows the Chameleonkit name and not only
   // in the footer trust line ~1500px down.
-  const borrowsChameleonkitName = /(chameleonkit|chameleonsi|bawa)/i.test(merchantName);
+  const borrowsChameleonkitName = /(chameleonkit|chameleonsi)/i.test(merchantName);
   if (compact) {
     return (
       <div className="flex min-w-0 items-start gap-3">

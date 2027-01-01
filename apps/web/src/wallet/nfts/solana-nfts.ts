@@ -112,13 +112,7 @@ export function isSolanaAddress(value: unknown): value is string {
 /** Build-time env reader — the buy-provider pattern: trimmed, empty = unset. */
 function readEnv(name: string): string | null {
   const env = import.meta.env as Record<string, unknown>;
-  // Pre-rebrand flag names still work as a fallback so an
-  // existing publish environment keeps its flags after the rename.
-  const value =
-    env[name] ??
-    (name.includes('CHAMELEONKIT')
-      ? env[name.replace('CHAMELEONKIT','BAWA')]
-      : undefined);
+  const value = env[name];
   if (typeof value !== 'string') return null;
   const trimmed = value.trim();
   return trimmed === '' ? null : trimmed;

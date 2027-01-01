@@ -1,5 +1,5 @@
 // Modified from upstream YTDLnis (GPL-3.0, see
-// captcha/licenses/GPL-3.0-YTDLNIS.txt) in Bawa, last on 2026-12-02; see the
+// captcha/licenses/GPL-3.0-YTDLNIS.txt) in ChameleonSI, last on 2026-12-02; see the
 // modified-files list in captcha/README.md. The rest of
 // this file is upstream code.
 package com.deniscerri.ytdl.core.packages
@@ -220,7 +220,7 @@ abstract class PackageBase {
     // asset URL and returns it with NO checksum or signature verification
     // anywhere in this vendored code — the package manager's signature
     // check is the only backstop, and only if the install goes through
-    // it. Vendored reference bulk that Bawa never executes; do not copy
+    // it. Vendored reference bulk that ChameleonSI never executes; do not copy
     // this download path into product code, and do not execute a
     // downloaded runtime without verifying it against a hash published
     // by the release author.

@@ -196,7 +196,7 @@ describe('DEV-11 fixture sanitise and replay', () => {
 
 describe('DEV-15 support bundle', () => {
   test('bundle carries versions and hashes, never environment values', () => {
-    const root = mkdtempSync(join(tmpdir(), 'bawa-support-'));
+    const root = mkdtempSync(join(tmpdir(), 'chameleonkit-support-'));
     mkdirSync(join(root, 'apps/web'), { recursive: true });
     writeFileSync(join(root, 'package.json'), JSON.stringify({ name: 'root-pkg', version: '1.0.0', engines: { node: '>=22 <23' } }));
     writeFileSync(join(root, 'apps/web/package.json'), JSON.stringify({ name: 'web-pkg', version: '2.0.0' }));

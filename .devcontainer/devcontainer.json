@@ -13,7 +13,7 @@
     }
   },
   "image": "mcr.microsoft.com/devcontainers/javascript-node:22",
-  "name": "Bawa",
+  "name": "ChameleonSI",
   "postCreateCommand": "node scripts/doctor.mjs --setup",
   "remoteUser": "node"
 }

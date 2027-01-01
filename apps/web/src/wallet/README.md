@@ -91,11 +91,11 @@ the wrong form aborts the WASM module — the raw-WASM tests in
 
 The vault (`vault.ts`) encrypts the seed phrase with PBKDF2 (600,000
 iterations) and AES-256-GCM, and stores only the encrypted envelope in
-localStorage under `bawa-vault`. While unlocked, the phrase lives in the
+localStorage under `chameleonkit-vault`. While unlocked, the phrase lives in the
 vault module's closure; it is cleared on unmount, on error paths, on lock,
 and immediately after vault creation. An optional BIP-39 passphrase is
 supported: it is held in a module variable for the session, cleared on
-lock, and a flag (`bawa-vault-passphrase-used`) records only whether a
+lock, and a flag (`chameleonkit-vault-passphrase-used`) records only whether a
 passphrase is in use.
 
 ## Sending and simulation
