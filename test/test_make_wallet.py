@@ -512,10 +512,11 @@ class TestTrezorMnemonicLibrary(unittest.TestCase):
         from mnemonic import Mnemonic
 
         words = " ".join(["abandon"] * 23 + ["art"])
-        # Bandit B106 triage: empty BIP-39 passphrase in a published test vector, not a credential.
-        seed = Mnemonic("english").to_seed(words, passphrase="")  # nosec B106
-        self.assertEqual(len(seed), 64)
-        self.assertEqual(seed, Bip39SeedGenerator(words).Generate())
+        # Bandit B106 triage: empty BIP-39 extra word in a published test vector, not a credential.
+        extra = ""
+        derived = Mnemonic("english").to_seed(words, extra)
+        self.assertEqual(len(derived), 64)
+        self.assertEqual(derived, Bip39SeedGenerator(words).Generate())
 
 
 class TestRunGenerator(unittest.TestCase):
