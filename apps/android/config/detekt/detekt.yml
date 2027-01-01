@@ -5,6 +5,9 @@
 # config/detekt/baseline.xml, and FAILS if either the CLI or the
 # baseline is missing while this config is present (BH-S06;
 # baseline generation command is documented in verify.sh).
+# baseline.xml was generated 2027-01-01 with detekt-cli
+# 1.23.8 on JDK 17 (389 pre-existing issues); CI runs the
+# same pinned CLI against it (.github/workflows/ci.yml).
 build:
   maxIssues: 0
   excludeCorrectable: false

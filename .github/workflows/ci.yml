@@ -856,6 +856,25 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+      # BH-S06: detekt CLI (no Gradle plugin in the catalog),
+      # pinned version + SHA-256 of the release jar, run
+      # against the checked-in config and baseline exactly as
+      # scripts/verify.sh does. New issues beyond the baseline
+      # fail (detekt.yml maxIssues: 0); regenerate the baseline
+      # only via the --create-baseline command in verify.sh,
+      # reviewed, never hand-edited.
+      - name: Android detekt
+        working-directory: apps/android
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/detekt-cli.jar" \
+            https://github.com/detekt/detekt/releases/download/v1.23.8/detekt-cli-1.23.8-all.jar
+          echo "2ce2ff952e150baf28a29cda70a363b0340b3e81a55f43e51ec5edffc3d066c1  $RUNNER_TEMP/detekt-cli.jar" | sha256sum -c -
+          java -jar "$RUNNER_TEMP/detekt-cli.jar" \
+            --config config/detekt/detekt.yml \
+            --baseline config/detekt/baseline.xml \
+            --input app/src/main/java \
+            --excludes '**/Defense.kt,**/DefensePolicy.kt,**/TxFinality.kt,**/SuccessBeat.kt'
+
       - name: Android lint
         working-directory: apps/android
         run: ./gradlew lintDebug
