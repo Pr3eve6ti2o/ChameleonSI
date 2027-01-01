@@ -491,47 +491,37 @@ describe('multi-token payer page', () => {
     }
   });
 
-  it('lists BSC and Base options now that both are payable (allowlist lane 2026-12-04)', async () => {
-    // BSC (NodeReal) and Base (Ankr Advanced API) joined the payable
-    // set 2026-12-04 — the payer page lists them and watches them
-    // like any other payable chain. Previously both were the
-    // unpayable examples in the two tests above. The price is in
-    // USDC (mocked), so the BNB/ETH rows convert live; the watch
-    // itself is the mocked tracker.
+  it('lists keyless payable options; BSC/Base need builder keys', async () => {
+    // Keyless default: BSC (NodeReal) and Base (Ankr) are payable
+    // only when the builder sets [your keys]; without them the
+    // payer page lists the 31 keyless payable chains. Arbitrum One
+    // and Ethereum stand in here as keyless EVM options.
     const params = multiParams({
-      chains: ['bsc', 'base'],
+      chains: ['arb', 'eth'],
       options: [
-        { chain: 'bsc', tokenSymbol: 'BNB' },
-        { chain: 'base', tokenSymbol: 'ETH' },
+        { chain: 'arb', tokenSymbol: 'ETH' },
+        { chain: 'eth', tokenSymbol: 'ETH' },
       ],
-      // The pricing token must be one of the allowed tokens: price
-      // in native BNB on BSC (the BSC row is then exact; the Base
-      // ETH row converts live and shows "Price unavailable" for the
-      // amount when the feed has no BNB price — the radio still
-      // renders, which is what this test asserts).
       priceAmount: '1',
-      priceChain: 'bsc',
+      priceChain: 'arb',
       priceTokenContract: undefined,
       priceTokenDecimals: undefined,
       priceTokenSymbol: undefined,
     });
     const { cleanup } = await mount(multiLink(params));
     try {
-      // Substring match: the Base row's converted amount needs a BNB
-      // price the mock does not provide, so its label gains the
-      // " · Price unavailable" suffix — the radio still renders.
       expect(
-        document.querySelector('input[aria-label*="BNB · Native coin on BNB Smart Chain"]'),
+        document.querySelector('input[aria-label*="ETH · Native coin on Arbitrum One"]'),
       ).not.toBeNull();
       expect(
-        document.querySelector('input[aria-label*="ETH · Native coin on Base"]'),
+        document.querySelector('input[aria-label*="ETH · Native coin on Ethereum"]'),
       ).not.toBeNull();
-      // Picking the BSC option starts the watch for BSC.
-      await selectToken('BNB · BNB Smart Chain');
+      // Picking the Arbitrum option starts the watch for Arbitrum.
+      await selectToken('ETH · Arbitrum One');
       expect(document.querySelector('[aria-label="Payment QR code"]')).not.toBeNull();
       expect(document.body.textContent).toContain('Waiting');
       expect(vi.mocked(getRecentActivity)).toHaveBeenCalledWith(
-        'bsc',
+        'arb',
         ETH_ADDRESS,
         10,
         { devnet: false },

@@ -166,13 +166,15 @@ The workflow's limits are stated in its own last paragraph on purpose: the build
 ## Capability section (generated from `chains.ts`)
 
 <!-- BEGIN GENERATED: capabilities from apps/web/src/wallet/chains.ts.
-     Generated from chains.ts at 4b10ea011e533335f689b5d8cb214cd727e8b289 — this short line is the
+     Generated from chains.ts at 4c70d7178534c3e4827b3abfbaf4dc908be38964 — this short line is the
      drift-check marker (CI greps the first line containing the word
      for generated output and extracts the hash after "from chains.ts
      at"); keep it the only such line, and put re-verification history
      below it, never on it, so the extraction stays unambiguous.
      Regenerate when chains.ts changes; the CI drift check fails otherwise.
      Re-verification history:
+     Re-checked 2027-01-01 (history rewrite): marker re-pinned to
+     the rewritten chains.ts commit; capability rows stand.
      Re-checked 2026-12-31 (partly30 integration): chains.ts change
      since previous marker reordered Fuse/XRPL RPC endpoints for CORS
      (A-CL10); neither is in the 22-chain curated table, rows stand.

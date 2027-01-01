@@ -845,23 +845,25 @@ describe('iter15 create wizard end-to-end', () => {
       await goToStep2();
       await chooseSpecificMode();
       await expandChain('Ethereum');
-      await expandChain('Base');
+      // Keyless default: Base needs a builder key ([your keys]), so
+      // the second chain here is Arbitrum One (keyless payable).
+      await expandChain('Arbitrum One');
       const ethNative = document.querySelector<HTMLInputElement>(
         'input[aria-label="Ethereum · ETH · Native coin"]',
       );
-      const baseNative = document.querySelector<HTMLInputElement>(
-        'input[aria-label="Base · ETH · Native coin"]',
+      const arbNative = document.querySelector<HTMLInputElement>(
+        'input[aria-label="Arbitrum One · ETH · Native coin"]',
       );
       await act(async () => {
         ethNative?.click();
-        baseNative?.click();
+        arbNative?.click();
         await new Promise((resolve) => setTimeout(resolve, 0));
       });
       await fillAmountAndLabel('0.01', 'Iter15 specific');
       await clickButton(buttonByText('Create payment page'));
       expect(document.body.textContent).toContain('Payment page ready');
       expect(setChainEnabled).toHaveBeenCalledWith('eth', true);
-      expect(setChainEnabled).toHaveBeenCalledWith('base', true);
+      expect(setChainEnabled).toHaveBeenCalledWith('arb', true);
       const link = document.querySelector<HTMLInputElement>('#payment-page-link')?.value ?? '';
       const params = new URL(link).searchParams;
       expect(params.get('exp')).toBeNull();

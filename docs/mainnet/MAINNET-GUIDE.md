@@ -358,7 +358,7 @@ Read §5 before §6, then the applicable procedures in §§7–9. The tool names
 Gate status below is the **2026-11-09 baseline**, not a statement that the gates have passed.
 
 - [ ] **Clean, trusted machine.** Stop before handling seed material or data keys if you cannot establish that the machine is clean and trusted.
-- [ ] **Repository cloned and pinned, §5.** Use `Pr3eve6ti2o/ChameleonSI` at `0b2aa295`. Do this **before any generation**. Stop if the checkout does not match the pinned revision. [M01]
+- [ ] **Repository cloned and pinned, §5.** Use `Pr3eve6ti2o/ChameleonSI` at `c2b26c0a`. Do this **before any generation**. Stop if the checkout does not match the pinned revision. [M01]
 - [ ] **Node, Python and dependencies installed, §6.** Follow the documented runtime requirements and dependency pins. Stop on unresolved installation or version mismatches; do not substitute npm "latest" for the repo pin. [M05]
 - [ ] **Independent security review gate met before real funds.** Stop before **any use with real funds on mainnet**, including the first small receive. This gate is not reserved for sending. [OI-055]
 - [ ] **Backup material and dependencies inventoried before funding.** The seed bundle and its **matching 32-byte data key are a paired dependency**. Stop before funding if either is missing or the recovery dependency inventory is incomplete. [M16-F25] Recovery rehearsal has never been executed: **FAIL, "Unexecuted = FAIL"**. A decrypt round trip is not that rehearsal. [README §18 (README.md:1160-1192 at 56396a20)]
@@ -458,13 +458,13 @@ Use a separate worktree so pinning the code does not replace the guide you are r
 
    > **Expected result — check**
    >
-   > The original directory is still at the cloned baseline commit, its README is still 1275 lines, and its tree is still clean. All three tests must succeed:
+   > The original directory is still at the cloned baseline commit, its README is still 270 lines, and its tree is still clean. All three tests must succeed:
    >
    > Listing 10: Prove the original directory, its README line count, and its clean tree.
    >
    > ```sh
-   > test "$(git rev-parse HEAD)" = "0b2aa295079ec10eaf397b6202e470a9fe6e547e"
-   > test "$(wc -l < README.md | tr -d ' ')" = 1275
+   > test "$(git rev-parse HEAD)" = "c2b26c0accd1d403945524fe3468888e0a2c9f9b"
+   > test "$(wc -l < README.md | tr -d ' ')" = 270
    > test -z "$(git status --short)"
    > ```
 

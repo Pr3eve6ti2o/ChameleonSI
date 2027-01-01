@@ -1089,9 +1089,11 @@ describe('price chart', () => {
       );
       const spans = axisRow?.querySelectorAll('span');
       expect(spans?.length).toBe(3);
-      expect(spans?.[0]?.textContent).toBe('1 Jan');
-      expect(spans?.[1]?.textContent).toBe('4 Jan');
-      expect(spans?.[2]?.textContent).toBe('11 Apr');
+      // Fixture window is in 2026, a past year, so axis labels carry
+      // the year (formatter omits it only for the current year).
+      expect(spans?.[0]?.textContent).toBe('1 Jan 2026');
+      expect(spans?.[1]?.textContent).toBe('4 Jan 2026');
+      expect(spans?.[2]?.textContent).toBe('11 Apr 2026');
     } finally {
       await cleanup();
     }

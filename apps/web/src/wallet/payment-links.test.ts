@@ -2005,13 +2005,15 @@ describe('chain-family matrix — every payable chain (iter16)', () => {
   const payable = payablePaymentChains(false);
 
   it('covers every payable chain with a named fixture', () => {
-    expect(payable.length).toBe(33);
+    // Keyless default: BSC/Base need builder keys ([your keys]), so
+    // 31 of the 33 payable chains are offered without them.
+    expect(payable.length).toBe(31);
     for (const chain of payable) {
       expect(addressFor(chain), `fixture for ${chain}`).not.toContain('MISSING');
     }
   });
 
-  it('native: build -> URI/fallback -> parse round-trip is exact on all 33', () => {
+  it('native: build -> URI/fallback -> parse round-trip is exact on all 31 keyless', () => {
     for (const chain of payable) {
       const address = addressFor(chain);
       const amount = smallestUnit(CHAIN_DECIMALS[chain]);
