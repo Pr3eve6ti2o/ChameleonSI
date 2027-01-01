@@ -1,5 +1,5 @@
 // GENERATED — do not hand-edit. Regenerate with: node scripts/generate-activity-timeline.mjs
-// Source: git history at 7b3fe28f1f008922e39159e32712772f87bc4937 (through 2026-12-31). Days are calendar days (author date);
+// Source: git history at 4d92f7e432e7c2084b92e3c5314b2e270cbefc56 (through 2027-01-01). Days are calendar days (author date);
 // merges count as commits but carry no file/line counts (git reports no diff for them).
 export type ActivityTimelineLabel = { label: string; commits: number };
 export type ActivityTimelineDay = {
@@ -12,8 +12,8 @@ export type ActivityTimelineDay = {
 };
 export type ActivityTimeline = { generatedFrom: string; generatedAt: string; days: ActivityTimelineDay[] };
 export const ACTIVITY_TIMELINE: ActivityTimeline = {
-  "generatedFrom": "7b3fe28f1f008922e39159e32712772f87bc4937",
-  "generatedAt": "2026-12-31",
+  "generatedFrom": "4d92f7e432e7c2084b92e3c5314b2e270cbefc56",
+  "generatedAt": "2027-01-01",
   "days": [
     {
       "date": "2026-10-05",
@@ -1021,7 +1021,7 @@ export const ACTIVITY_TIMELINE: ActivityTimeline = {
     {
       "date": "2026-12-24",
       "commits": 65,
-      "filesChanged": 1754,
+      "filesChanged": 1753,
       "insertions": 350296,
       "deletions": 28925,
       "labels": [
@@ -1121,7 +1121,7 @@ export const ACTIVITY_TIMELINE: ActivityTimeline = {
     {
       "date": "2026-12-28",
       "commits": 15,
-      "filesChanged": 576,
+      "filesChanged": 575,
       "insertions": 41680,
       "deletions": 12076,
       "labels": [
@@ -1146,7 +1146,7 @@ export const ACTIVITY_TIMELINE: ActivityTimeline = {
     {
       "date": "2026-12-29",
       "commits": 24,
-      "filesChanged": 221,
+      "filesChanged": 219,
       "insertions": 5541,
       "deletions": 3042,
       "labels": [
@@ -1196,7 +1196,7 @@ export const ACTIVITY_TIMELINE: ActivityTimeline = {
     {
       "date": "2026-12-31",
       "commits": 66,
-      "filesChanged": 1979,
+      "filesChanged": 1977,
       "insertions": 21823,
       "deletions": 15946,
       "labels": [
@@ -1215,6 +1215,31 @@ export const ACTIVITY_TIMELINE: ActivityTimeline = {
         {
           "label": "Interface polish",
           "commits": 4
+        }
+      ]
+    },
+    {
+      "date": "2027-01-01",
+      "commits": 4,
+      "filesChanged": 13,
+      "insertions": 104,
+      "deletions": 84,
+      "labels": [
+        {
+          "label": "Android app",
+          "commits": 1
+        },
+        {
+          "label": "Keyless build: placeholder keys, BSC/Base…",
+          "commits": 1
+        },
+        {
+          "label": "Prices",
+          "commits": 1
+        },
+        {
+          "label": "fix(ci): leave preview-only keys unset in env…",
+          "commits": 1
         }
       ]
     }
