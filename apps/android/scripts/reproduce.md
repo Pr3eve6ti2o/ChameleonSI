@@ -18,9 +18,12 @@ investigate before delivering.
 
 ## What makes it reproducible here
 
-- One pinned signing keystore (`keystore/chameleonsi-debug.keystore`,
-  certificate SHA-256 `94e4f7ab…`, attested by `apps/android/scripts/verify.sh`)
-  — no per-machine debug key.
+- The same local debug key across both builds on one machine
+  (standard AGP debug key outside the tree; there is no in-tree
+  keystore). `apps/android/scripts/verify.sh` records the debug
+  certificate and rejects the retired former in-tree debug
+  certificate. Byte-identity across *different* machines is not
+  expected, because their debug keys differ.
 - AGP ABI splits produce the deliverable; the hand-slim
   recipe that recompressed `resources.arsc` was retired in
   DEEP-LEVEL Job 1 (it broke installs and reproducibility

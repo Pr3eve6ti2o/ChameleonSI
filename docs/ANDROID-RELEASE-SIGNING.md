@@ -2,19 +2,25 @@
 
 Status: plan only. No release key has been generated, no key is in this
 repository, and no release APK has shipped. Until the steps below are
-done, the saved `Chameleonkit-Wallet-0.10.88.apk` is a **test-only debug build**
-and must be labelled that way wherever it is offered.
+done, any `Chameleonkit-Wallet-0.10.88.apk` in circulation is a
+**test-only debug build** and must be labelled that way wherever it
+is offered. No APK and no keystore (debug or release) is in this
+repository.
 
 ## Why
 
 Android only installs an update over an existing app when the new APK is
-signed with the same key as the installed one. The current APK is signed
-with the pinned debug identity in `apps/android/keystore/chameleonkit-debug.keystore`
-(public AOSP debug convention: alias `androiddebugkey`, passwords
-`android`; certificate SHA-256 is recorded in
-`apps/android/app/build.gradle.kts`). Anyone can sign an APK with that
-key, so it proves nothing about who built it, and a debug build is
-debuggable. It must never be presented as a release.
+signed with the same key as the installed one. Debug builds sign with
+the build machine's standard local AGP debug key, kept outside this
+tree; there is no in-tree keystore and no pinned debug identity. (A
+debug keystore was formerly committed in the tree; it has been
+removed, its key must be treated as public/compromised, and
+`apps/android/scripts/verify.sh` fails attestation if an APK signed
+with that retired certificate is presented for delivery.) A debug
+signature proves nothing about who built the APK, debug builds are
+debuggable, and debug APKs from different machines are not
+update-compatible with each other. A debug build must never be
+presented as a release, and no debug APK is shipped from this repo.
 
 The release build type already has no signing config by design:
 `assembleRelease` produces an unsigned APK for the owner to sign with a
@@ -38,10 +44,12 @@ personal details the owner does not want published.
 
 ## Step 2 — storage and backup
 
-- Keep `chameleonkit-release.jks` outside any git repository. `*.jks` and
-  `*.keystore` are already gitignored in `apps/android/.gitignore`
-  (only the pinned debug keystore is excepted), but the file should
-  never be copied into the tree at all.
+- Keep `chameleonkit-release.jks` outside any git repository. `*.jks`,
+  `*.keystore` and `key.properties` are gitignored in
+  `apps/android/.gitignore` with no exceptions, and
+  `apps/android/scripts/verify.sh` stage 0 fails if any keystore file
+  is present in `apps/android/`; the file should never be copied into
+  the tree at all.
 - Losing this key means no update can ever be installed over the
   release app; users would have to uninstall and reinstall, losing
   app data. Keep at least two encrypted backups in separate places
@@ -92,7 +100,7 @@ base64 GitHub Actions secret plus password secrets, decode it in the
 release job only, and delete it in the same job. This trades safety
 for convenience — anyone who can change workflows could exfiltrate the
 key — so local signing (Step 4) is the recommended default. Debug CI
-builds keep using the pinned debug identity and are never releases.
+builds keep using each machine's local debug key and are never releases.
 
 ## Step 6 — migration for current testers
 

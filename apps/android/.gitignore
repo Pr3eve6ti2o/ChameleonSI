@@ -10,6 +10,9 @@ app/build/
 *.keystore
 key.properties
 
-# The one committed keystore: the pinned DEBUG identity (public AOSP debug
-# convention, signs debug builds only). Release keystores stay uncommittable.
-!keystore/chameleonsi-debug.keystore
+# No keystore is committed, debug or release: debug builds use the
+# local machine's standard AGP debug key (outside the tree), and the
+# release keystore is owner-held only (docs/ANDROID-RELEASE-SIGNING.md).
+# The former in-tree debug keystore was removed and its certificate is
+# retired: never sign a deliverable with it (scripts/verify.sh fails
+# attestation if that certificate reappears).

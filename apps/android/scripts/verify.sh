@@ -17,10 +17,14 @@
 #                             splits produce the arm64 deliverable
 #                             and the universal APK; Job 1 recipe)
 #   5. attestation printout  (SHA-256 + size of the arm64 APK, and
-#                             its signing-certificate SHA-256, which
-#                             MUST equal the pinned Job 1 fingerprint
-#                             below — if it differs, STOP, do not
-#                             deliver)
+#                             its signing-certificate SHA-256. There
+#                             is no in-tree keystore: debug builds
+#                             sign with the local machine's standard
+#                             AGP debug key, so the certificate is
+#                             recorded, not pinned — but it MUST NOT
+#                             equal the retired former in-tree debug
+#                             certificate below, whose key was public
+#                             in this repo; that match is a STOP)
 #
 # Build tool: the checked-in wrapper (Gradle 8.11.1, see
 # gradle/wrapper/gradle-wrapper.properties) on JDK 17; it is
@@ -38,7 +42,9 @@ if [ -n "${JAVA_HOME:-}" ] && [ -x "$JAVA_HOME/bin/java" ]; then
     export PATH
 fi
 
-PINNED_CERT_SHA256="6a4801327f4d2a17a2fdf628da9b114621d786d7ec959cd298ad73b39fc70329"
+# Retired: certificate of the debug keystore formerly committed in
+# this tree (removed; the key must be treated as public/compromised).
+RETIRED_DEBUG_CERT_SHA256="6a4801327f4d2a17a2fdf628da9b114621d786d7ec959cd298ad73b39fc70329"
 APK="app/build/outputs/apk/debug/app-arm64-v8a-debug.apk"
 UNIVERSAL_APK="app/build/outputs/apk/debug/app-universal-debug.apk"
 
@@ -74,6 +80,15 @@ check_frozen "$SRC/ui/DefensePolicy.kt" \
 check_frozen "$SRC/ui/SuccessBeat.kt" \
     "6e52f7b08bc188bb7267acd214f086618cf1f427ea7cd1b61abc7257fd775e2f"
 echo "frozen four byte-identical."
+# No signing keystore in the tree, debug or release: debug
+# uses the local AGP debug key outside the tree, release is
+# owner-held (docs/ANDROID-RELEASE-SIGNING.md).
+KEYSTORE_FILES="$(find . -path ./app/build -prune -o -path ./.gradle -prune -o \( -name '*.keystore' -o -name '*.jks' -o -name '*.p12' \) -print)"
+if [ -n "$KEYSTORE_FILES" ]; then
+    echo "FAIL: signing keystore file(s) present in apps/android: $KEYSTORE_FILES. STOP — remove them; no keystore belongs in this tree." >&2
+    exit 1
+fi
+echo "no signing keystore in tree."
 # No Upstream endpoint anywhere in the shipped source — the
 # wallet is keyless and backend-free; a Upstream host string
 # appearing here means a batch wired one in.
@@ -336,11 +351,15 @@ if [ -n "${APKSIGNER:-}" ]; then
     CERT_LINE="$("$APKSIGNER" verify --print-certs "$APK" | grep -i "SHA-256" | head -n 1 || true)"
     echo "apksigner: $CERT_LINE"
     CERT_SHA256="$(echo "$CERT_LINE" | grep -oE '[0-9a-fA-F]{64}' | head -n 1 | tr 'A-F' 'a-f' || true)"
-    if [ "$CERT_SHA256" != "$PINNED_CERT_SHA256" ]; then
-        echo "FAIL: signing certificate SHA-256 '$CERT_SHA256' != pinned '$PINNED_CERT_SHA256'. STOP — do not deliver." >&2
+    if [ -z "$CERT_SHA256" ]; then
+        echo "FAIL: could not read signing certificate SHA-256. STOP — do not deliver." >&2
         exit 1
     fi
-    echo "signing certificate matches the pinned Job 1 fingerprint."
+    if [ "$CERT_SHA256" = "$RETIRED_DEBUG_CERT_SHA256" ]; then
+        echo "FAIL: APK is signed with the retired former in-tree debug key (public/compromised). STOP — do not deliver." >&2
+        exit 1
+    fi
+    echo "signing certificate recorded above (local debug key; not the retired in-tree debug certificate). Debug APKs are test-only, never releases."
 else
     echo "WARN: apksigner not found — certificate fingerprint NOT verified. Do not deliver on this run." >&2
     exit 1

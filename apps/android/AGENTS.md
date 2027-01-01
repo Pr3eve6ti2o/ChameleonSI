@@ -48,8 +48,8 @@ JDK 17; Android SDK platform 36 + build-tools 36.0.0 via
   before the run, hit it exactly).
 - `./gradlew :app:lintDebug` — baseline checked in, `abortOnError`.
 - `./gradlew :app:assembleDebug` — arm64 split + universal APK, signed
-  with the pinned debug identity (`keystore/chameleonsi-debug.keystore`,
-  public debug convention; release keystore is owner-held, unsigned
+  with the local machine's standard AGP debug key (no in-tree
+  keystore, test-only; release keystore is owner-held, unsigned
   release by design).
 - `bash scripts/verify.sh` — the full delivery gate (source guards,
   secret scan with self-test, unit, lint, assemble, certificate

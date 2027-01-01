@@ -98,7 +98,7 @@ tap-to-copy phrase (owner override, sensitive clipboard only).
 | `gradle/libs.versions.toml` | ONLY place dependency/plugin versions live. |
 | `build.gradle.kts`, `settings.gradle.kts`, `gradlew` | Root build. Gradle wrapper 8.11.1 / JDK 17. |
 | `scripts/` | `verify.sh` (the gate), `secret_scan.py` + allowlist, `dependency-licence-audit.py`, `reproduce.md/.sh`, `bip39-english.txt`. (`wc-dapp-peer.mjs` deleted with WalletConnect, 14 Dec 2026.) |
-| `keystore/` | Pinned debug keystore. One keystore forever; release signing is owner-held, never here. |
+| (no `keystore/`) | No keystore in tree, debug or release: debug uses the local AGP debug key, release signing is owner-held, never here. |
 | `ChameleonSI-<version>.apk` | Clean-named deliverable at root (arm64 split; a download losing `.apk` once read as a zip on the phone). Size + SHA-256 in the delivering programme's report. |
 | `THIRD-PARTY-LICENSES.md`, `DEPENDENCY-LICENCES.md` | Licence attributions (Upstream MIT, Heroicons MIT, WalletCore Apache-2.0…). |
 | `CHAIN-LOGO-MAPPING.md` | Chain/token icon mapping (trustwallet/assets). |

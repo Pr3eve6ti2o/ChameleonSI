@@ -1,9 +1,13 @@
-# Reproducible debug build for the ChameleonSI Android wallet.
+# Debug build for the ChameleonSI Android wallet.
 # Supplied 2026-12-24 during the ChameleonSI repo merge (F5 practice
-# artefact). Builds the arm64 + universal debug APKs with the pinned
-# debug identity; release signing stays owner-held and out of tree.
+# artefact). Builds the arm64 + universal debug APKs; there is no
+# in-tree keystore, so the container's local AGP debug key signs
+# them (test-only, not update-compatible with other machines'
+# debug builds). Release signing stays owner-held and out of tree.
 # Usage (from apps/android): docker build -t chameleonsi-android .
-FROM eclipse-temurin:17-jdk-jammy
+# Base image pinned by digest (resolved 2027-01-01); update the
+# digest deliberately, never float on the mutable tag alone.
+FROM eclipse-temurin:17-jdk-jammy@sha256:163b4478e9f04b27dfa6e0c598fe27727b7bf79b75acd2638cff9d264c258735
 
 ARG CMDTOOLS=https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
 ENV ANDROID_HOME=/opt/android-sdk

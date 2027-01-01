@@ -15,7 +15,7 @@ files they replace were removed. The APK saved at
 rebrand: the file was renamed with the source, but its internal
 package and app label are still the pre-rebrand ones, version
 0.10.88 (code 110). **Test-only:** this APK is a debug build signed
-with the public pinned debug key, not a release; no APK was built
+with a public debug key, not a release; no APK was built
 or shipped as part of the rebrand, and the owner-held release
 signing plan is in
 [`docs/ANDROID-RELEASE-SIGNING.md`](../../docs/ANDROID-RELEASE-SIGNING.md).
@@ -43,7 +43,7 @@ with the web registry counts.
   Android treats it as a different app from the pre-rebrand package,
   so there is no in-place upgrade and no data carry-over — the old
   app and its data stay untouched beside the new install, and the
-  signing certificate (same pinned debug key) does not change that.
+  signing certificate does not change that.
   Migration is by recovery phrase or encrypted-backup import; the
   legacy backup/export magic and vault AAD values are still
   accepted on import/open for exactly that path, and legacy
@@ -95,12 +95,14 @@ bash scripts/verify.sh             # full gate: guards, secret scan,
                                    # unit, lint, assemble, cert attestation
 ```
 
-Debug builds sign with the pinned debug identity in
-`keystore/chameleonsi-debug.keystore` (public AOSP debug convention: alias
-`androiddebugkey`, passwords `android` — non-secret by design, debug
-only; certificate SHA-256 pinned in `app/build.gradle.kts` and
-`scripts/verify.sh`). Release builds are minified/shrunk and unsigned:
-the release keystore is owner-held and never part of this tree.
+Debug builds sign with the build machine's standard local AGP debug
+key, outside this tree: there is no in-tree keystore and no pinned
+debug identity (`scripts/verify.sh` records the debug certificate
+and fails if the retired former in-tree debug certificate
+reappears). Debug APKs are test-only and not update-compatible
+across machines. Release builds are minified/shrunk and unsigned:
+the release keystore is owner-held and never part of this tree, and
+no APK is shipped from this repo.
 
 `compose_compiler_config.conf` (repo of this app root) is the Compose
 compiler stability configuration (AssetRow + FiatDisplay stable types).

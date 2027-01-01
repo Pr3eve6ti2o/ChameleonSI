@@ -43,7 +43,7 @@ Unit 4,217 `@Test`, androidTest 1,376 `@Test` (device/emulator),
 lint with baseline + abortOnError, assembleDebug (arm64 + universal),
 full gate `scripts/verify.sh` (frozen-four hashes, forbidden-endpoint
 grep, registry digest pin, secret scan, unit, lint, assemble,
-certificate attestation). Debug signing: pinned public debug identity.
+certificate attestation). Debug signing: local AGP debug key, no in-tree keystore.
 Release: owner-held keystore, unsigned in-tree.
 
 ## Docs

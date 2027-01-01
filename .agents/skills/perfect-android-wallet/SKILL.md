@@ -1068,12 +1068,16 @@ truth. Restore = verify live → restore groups hash-checked →
 toolchain proof → resume from ledger, never restart.
 
 **Packaging:** AGP ABI-split APK (arm64 deliverable + universal),
-signed with ONE pinned debug keystore (`keystore/`, cert SHA-256
-`94e4f7ab…`). Hand-slimmed/recompressed APKs are retired — recompressing
+signed with the local machine's standard AGP debug key — there is
+no in-tree keystore (the former committed debug keystore was
+removed and its certificate is retired; verify.sh rejects it).
+Hand-slimmed/recompressed APKs are retired — recompressing
 `resources.arsc` caused install failure `[-124: … stored
 uncompressed and aligned]` on a real phone while the emulator
 tolerated it. Per-machine debug certs cause
-`INSTALL_FAILED_UPDATE_INCOMPATIBLE` — one pinned keystore forever.
+`INSTALL_FAILED_UPDATE_INCOMPATIBLE` between machines' debug
+builds, which is accepted: debug APKs are test-only and never
+shipped as releases.
 Release signing is the owner's alone; never handle it. Builds are
 reproducible (two clean builds byte-identical) — keep them so.
 

@@ -176,7 +176,7 @@ never the web registry's 95 chains.
 
 - **Input:** Node 22 for repo scripts; JDK 17 and Android SDK platform 36 + build-tools 36.0.0. Set `ANDROID_HOME` to the SDK root before any Gradle run — without it the build fails with "SDK location not found".
 - **Prompt:** "Build the Android wallet from apps/android (or generate a copy with node scripts/generate-project.mjs android-wallet; the one-prompt planner accepts Android create since the 2026-12-24 merge). Set ANDROID_HOME before Gradle. Build with: cd apps/android && ./gradlew :app:assembleDebug."
-- **Expected output:** debug APKs (arm64 split + universal) signed with the pinned public debug identity.
+- **Expected output:** debug APKs (arm64 split + universal) signed with the local machine's standard AGP debug key (no in-tree keystore; test-only).
 - **Gate:** `./gradlew :app:assembleDebug` succeeds; release signing stays owner-held.
 
 ### Prompt A3 — Chain data honesty

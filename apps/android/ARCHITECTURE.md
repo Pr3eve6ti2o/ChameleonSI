@@ -59,8 +59,9 @@ rename changed their bytes; any later change is a STOP.
 
 Manifest: 5 permissions (INTERNET, VIBRATE, CAMERA, POST_NOTIFICATIONS,
 DETECT_SCREEN_CAPTURE), `allowBackup=false`, cleartext off, network
-security config. Debug signing is a pinned public debug identity;
-release signing is owner-held and unsigned in-tree by design.
+security config. Debug signing uses the local machine's standard
+AGP debug key (no in-tree keystore); release signing is owner-held
+and unsigned in-tree by design.
 
 ## Stated limits
 
