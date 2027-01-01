@@ -1,11 +1,14 @@
 # Android release signing — owner-held key plan
 
-Status: plan only. No release key has been generated, no key is in this
-repository, and no release APK has shipped. Until the steps below are
-done, any `Chameleonkit-Wallet-0.10.88.apk` in circulation is a
-**test-only debug build** and must be labelled that way wherever it
-is offered. No APK and no keystore (debug or release) is in this
-repository.
+Status: first release-signed APK ships as 0.10.89 (versionCode 111) on
+GitHub Releases. The release key is owner-held outside this repository;
+no key or password is in this tree. Any
+`Chameleonkit-Wallet-0.10.88.apk` in circulation remains a
+**test-only debug build**.
+
+Release signing certificate SHA-256 fingerprint:
+
+`24:D6:47:09:9E:88:A4:81:CB:A4:F7:A2:F5:19:3C:00:21:E4:B0:C7:75:E5:9D:6D:70:71:57:5F:D9:67:8D:43`
 
 ## Why
 

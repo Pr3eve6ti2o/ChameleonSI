@@ -1,0 +1,52 @@
+name: Release APK (unsigned)
+
+# Manual only. Builds the unsigned release APK; signing happens
+# locally with the owner-held release key (docs/ANDROID-RELEASE-SIGNING.md).
+# No signing key or password ever enters CI.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # checkout@v7.0.1
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # setup-java@v6.3.0
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+          cache: 'gradle'
+          cache-dependency-path: |
+            apps/android/**/*.gradle.kts
+            apps/android/gradle/libs.versions.toml
+            apps/android/gradle/wrapper/gradle-wrapper.properties
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # setup-android@v4.0.4
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
+
+      - name: Verify Wallet Core AAR checksums
+        run: |
+          cd apps/android/app/libs
+          echo "13830ba664d5c7bf412de2979203b543f804165ac107a088e2fa11bdf7c1f7f1  wallet-core-4.11.2.aar" | sha256sum -c -
+          echo "68757a33472d9726af70a53090a3e2515462fc02589eb2e30d837cf8028cea73  wallet-core-proto-4.11.2.jar" | sha256sum -c -
+
+      - name: Android release build (unsigned)
+        working-directory: apps/android
+        run: ./gradlew :app:assembleRelease
+
+      - name: Upload unsigned release APKs
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # upload-artifact@v7.0.2
+        with:
+          name: unsigned-release-apks
+          path: apps/android/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 7
