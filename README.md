@@ -197,7 +197,7 @@ flowchart LR
 
 ## Free vs Paid
 
-Chameleonkit is free under the MIT licence. Some features need a key from another company. Those companies set their own plans and prices.
+There are both free and paid tiers available. Even on the free tier, you can create a full functional wallet with Chameleonkit, which is free thanks to the open-source contributors and devs — a small advantage for anyone starting out. Some optional features need a key from another company, and those companies set their own plans and prices.
 
 | Feature | What you need |
 | --- | --- |
