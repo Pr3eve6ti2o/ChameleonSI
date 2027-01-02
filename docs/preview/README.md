@@ -6,8 +6,8 @@
 
 ## Contents
 
-- [Totals](#totals) — 113 PNGs, and how to verify the count
-- [Top level — 102 PNGs (51 full-size captures + 51 thumbnails)](#top-level--102-pngs-51-full-size-captures--51-thumbnails)
+- [Totals](#totals) — 117 PNGs, and how to verify the count
+- [Top level — 106 PNGs (53 full-size captures + 53 thumbnails)](#top-level--102-pngs-51-full-size-captures--51-thumbnails)
 - [Thumbnails — 44 PNGs](#thumbnails--44-pngs)
 - [`lane4-bnb-header/` — 11 PNGs](#lane4-bnb-header--11-pngs)
 - [Naming convention](#naming-convention)
@@ -15,22 +15,22 @@
 
 ## Totals
 
-**113 PNGs in total**: 102 at the top level (51 full-size captures + 51 `*-thumb.png` thumbnails, one per capture) plus 11 more in `lane4-bnb-header/`.
+**117 PNGs in total**: 106 at the top level (53 full-size captures + 53 `*-thumb.png` thumbnails, one per capture) plus 11 more in `lane4-bnb-header/`.
 
 Verify the count yourself from the repository root:
 
 ```console
 $ find docs/preview -name '*.png' | wc -l
-113
+117
 ```
 
-Listing 1: Counting every preview PNG. `find` walks `docs/preview/` and its subdirectories; `wc -l` counts the lines, one per file. If the number you get is not 113, a capture has been added or removed since this page was written — update the tables below rather than trusting the old total.
+Listing 1: Counting every preview PNG. `find` walks `docs/preview/` and its subdirectories; `wc -l` counts the lines, one per file. If the number you get is not 117, a capture has been added or removed since this page was written — update the tables below rather than trusting the old total.
 
 The failure mode to watch for: a guide that cites a count instead of a file. Counts go stale every time a capture is added; a filename either exists or it does not. Prefer linking the file (`docs/preview/receive-desktop.png`) over quoting the total.
 
-## Top level — 102 PNGs (51 full-size captures + 51 thumbnails)
+## Top level — 106 PNGs (53 full-size captures + 53 thumbnails)
 
-Home, Assets, Receive, Send, Swap and Activity (desktop + mobile + 412) retaken 2026-12-31 from the live site fully loaded in watch-only mode on a public address (Send from a disposable wallet), replacing the 2026-12-27 set under the same filenames. Android inside captures (`android-home/receive/send/swap/activity/settings.png`, 1080x2400, app 0.10.88 on an emulator with a disposable test wallet, live prices/history/quote) added 2026-12-31 with thumbnails. `home-four-wallet-ui.png` (1672x941, the supplied image with four modern crypto wallet dashboards) and its thumbnail replaced the earlier composite on 2027-01-02 for the README screenshot layout; Home captures (`home-desktop/mobile/412.png`) retaken 2027-01-02 from the current published build in watch-only mode on a public funded address, showing the homepage balance. Create captures (`create-desktop/mobile/412.png`) retaken 2027-01-02 from the current Chameleonkit build. Remaining captures retaken 2026-12-12 from the live site with a fresh unfunded test wallet at 1280 (desktop, 1280x900), 390 (mobile, 390x844) and 412 (412x844), replacing the 2026-12-11 set under the same filenames where the screen already existed and adding Welcome, Create, NFTs, Networks, Buy and the More sheet under new filenames. Add Token was retaken on 2026-12-12 (batch 15) from the live site with an unlocked disposable wallet and the dialog open, after the batch 13 Add Token quieting (14 px floor, pressed-state mode buttons, shorter copy), at 1280x900, 390x844 and 412x844. No recovery-phrase screen is captured. The table lists the full-size capture for each screen and size; the matching thumbnail is the same name with `-thumb` before `.png` (see [Thumbnails](#thumbnails--44-pngs)).
+Home, Assets, Receive, Send, Swap and Activity (desktop + mobile + 412) retaken 2026-12-31 from the live site fully loaded in watch-only mode on a public address (Send from a disposable wallet), replacing the 2026-12-27 set under the same filenames. Android inside captures (`android-home/receive/send/swap/activity/settings.png`, 1080x2400, app 0.10.88 on an emulator with a disposable test wallet, live prices/history/quote) added 2026-12-31 with thumbnails. `home-four-wallet-ui.png` (1672x941, the supplied image with four modern crypto wallet dashboards) and its thumbnail replaced the earlier composite on 2027-01-02 for the README screenshot layout; Home captures (`home-desktop/mobile/412.png`) retaken 2027-01-02 from the current published build in watch-only mode on a public funded address, showing the homepage balance. Create captures (`create-desktop/mobile/412.png`) retaken 2027-01-02 from the current Chameleonkit build. Homepage design option grids (`homepage-designs-desktop.png` 2112x1704, `homepage-designs-mobile.png` 1470x2940, four layouts each: card-stack, minimal list, dashboard, playful consumer) added 2027-01-02 for the README Screenshots section, with thumbnails. Remaining captures retaken 2026-12-12 from the live site with a fresh unfunded test wallet at 1280 (desktop, 1280x900), 390 (mobile, 390x844) and 412 (412x844), replacing the 2026-12-11 set under the same filenames where the screen already existed and adding Welcome, Create, NFTs, Networks, Buy and the More sheet under new filenames. Add Token was retaken on 2026-12-12 (batch 15) from the live site with an unlocked disposable wallet and the dialog open, after the batch 13 Add Token quieting (14 px floor, pressed-state mode buttons, shorter copy), at 1280x900, 390x844 and 412x844. No recovery-phrase screen is captured. The table lists the full-size capture for each screen and size; the matching thumbnail is the same name with `-thumb` before `.png` (see [Thumbnails](#thumbnails--44-pngs)).
 
 | Screen | Desktop | Mobile | 412 |
 | --- | --- | --- | --- |

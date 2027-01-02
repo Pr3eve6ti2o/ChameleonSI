@@ -269,6 +269,14 @@ Homepage views only: web desktop, web mobile, Android home and one image with fo
 <tbody><tr><td width="27%" valign="top" align="center"><sub><strong>Android home</strong></sub><br><a href="docs/preview/android-home.png"><img src="docs/preview/android-home-thumb.png" alt="Home screen inside the Chameleonkit Android wallet app" width="68.5%"></a></td><td width="73%" valign="top"><sub><strong>Four wallet UIs in one image</strong></sub><br><a href="docs/preview/home-four-wallet-ui.png"><img src="docs/preview/home-four-wallet-ui-thumb.png" alt="Four modern crypto wallet dashboards in one image" width="100%"></a></td></tr></tbody>
 </table>
 
+### Homepage design options
+
+Four homepage layouts to choose from — card-stack, minimal list, dashboard and playful consumer — shown for desktop and mobile. Tap any image for the full-size version.
+
+<table>
+<tbody><tr><td width="62%" valign="top"><sub><strong>Desktop designs</strong></sub><br><a href="docs/preview/homepage-designs-desktop.png"><img src="docs/preview/homepage-designs-desktop-thumb.png" alt="Four Chameleonkit homepage design options for desktop: card-stack, minimal list, dashboard and playful consumer" width="100%"></a></td><td width="38%" valign="top" align="center"><sub><strong>Mobile designs</strong></sub><br><a href="docs/preview/homepage-designs-mobile.png"><img src="docs/preview/homepage-designs-mobile-thumb.png" alt="Four Chameleonkit homepage design options for mobile: card-stack, minimal list, dashboard and playful consumer" width="72%"></a></td></tr></tbody>
+</table>
+
 ## Contributing and licence
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md) and report bugs in [Issues](https://github.com/Pr3eve6ti2o/ChameleonSI/issues).
