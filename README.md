@@ -269,7 +269,6 @@ Homepage views only: web desktop, web mobile, Android home and the four mobile w
 <tbody><tr><td width="27%" valign="top" align="center"><sub><strong>Android home</strong></sub><br><a href="docs/preview/android-home.png"><img src="docs/preview/android-home-thumb.png" alt="Home screen inside the Chameleonkit Android wallet app" width="68.5%"></a></td><td width="73%" valign="top"><sub><strong>Four mobile wallet UIs</strong></sub><br><a href="docs/preview/four-mobile-ui.png"><img src="docs/preview/four-mobile-ui-thumb.png" alt="Four modern mobile crypto wallet dashboards beside the Android home screen" width="100%"></a></td></tr></tbody>
 </table>
 
-
 ## Contributing and licence
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md) and report bugs in [Issues](https://github.com/Pr3eve6ti2o/ChameleonSI/issues).
